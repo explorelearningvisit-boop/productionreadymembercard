@@ -191,21 +191,27 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // No outward glow: the shell and its plan-colored canvas
                   // remain within the visible frame.
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(19),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: palette.canvasGradient,
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                key: const ValueKey('dashboard-shell'),
+                child: AnimatedSize(
+                  alignment: Alignment.topCenter,
+                  duration: MediaQuery.maybeOf(context)?.disableAnimations == true
+                      ? Duration.zero
+                      : const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(19),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: palette.canvasGradient,
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
                       ),
-                      Column(
+                      child: Column(
+                        mainAxisSize: _detailsExpanded
+                            ? MainAxisSize.max
+                            : MainAxisSize.min,
                         children: [
                           _dashboardTop(
                             compact: compact,
@@ -221,7 +227,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ],
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               );
@@ -555,7 +561,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       children: [
         Expanded(
           child: InkWell(
-            key: const ValueKey('check-in-button'),            borderRadius: BorderRadius.circular(16),
+            key: const ValueKey('check-in-button'),
+            borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _checkedIn = !_checkedIn),
             child: PerspectiveTilt(
               maxTiltRadians: 0.032,
@@ -563,101 +570,82 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               pressedDepth: 4,
               child: Container(
                 key: const ValueKey('check-in-freeze-header-image'),
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: palette.checkInGradient,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: palette.checkInGradient,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: palette.frameRim, width: 1.25),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x180B0905),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: palette.frameRim, width: 1.25),
-                boxShadow: [
-                  const BoxShadow(
-                    color: Color(0x180B0905),
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Stack(
-                children: [
-                  const Positioned.fill(
-                    child: CustomPaint(painter: _CheckInEnergyPainter()),
-                  ),
-                  Row(
-                    children: [
-                  Container(
-                    width: compact ? 26 : 29,
-                    height: compact ? 26 : 29,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0EA86A),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.2),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x220B0905),
-                          blurRadius: 2,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
+                child: Row(
+                  children: [
+                    Container(
+                      width: compact ? 26 : 29,
+                      height: compact ? 26 : 29,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0EA86A),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.2),
+                      ),
+                      child: Icon(
+                        _checkedIn ? Icons.check_rounded : Icons.login_rounded,
+                        color: Colors.white,
+                        size: compact ? 19 : 21,
+                      ),
                     ),
-                    child: Icon(
-                      _checkedIn ? Icons.check_rounded : Icons.login_rounded,
-                      color: Colors.white,
-                      size: compact ? 19 : 21,
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
                             'Check-in',
                             maxLines: 1,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 14,
+                              fontSize: 13,
                               height: 1,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 2),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Text(
+                          const SizedBox(height: 2),
+                          Text(
                             _checkedIn ? '07:12 AM' : 'TAP TO PREVIEW',
                             maxLines: 1,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.92),
+                              fontSize: compact ? 9 : 10,
                               height: 1,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),                      ],
+                        ],
+                      ),
                     ),
-                  ),                  const SizedBox(width: 3),
-                  ArtworkEntrance(                    motion: 3,
-                    child: Image.asset(
-                      'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
-                      width: compact ? 28 : 42,
-                      height: compact ? 30 : 44,
-                      fit: BoxFit.contain,
-                      alignment: Alignment.bottomCenter,
+                    const SizedBox(width: 3),
+                    ArtworkEntrance(
+                      motion: 3,
+                      child: Image.asset(
+                        'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                        width: compact ? 28 : 42,
+                        height: compact ? 30 : 44,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                      ),
                     ),
-                  ),
-                    ],
-                  ),
-                ],
-              ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -676,100 +664,96 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               hoverDepth: 2,
               pressedDepth: 4,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFFFFFFFF),
-                  Color(0xFFEAF7FC),
-                  Color(0xFFF8FCFE),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: palette.panelEdge, width: 1.2),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x160B0905),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                ArtworkEntrance(
-                  motion: 1,
-                  child: Icon(
-                    Icons.ac_unit_rounded,
-                    color: MemberTheme.iceInk,
-                    size: compact ? 20 : 23,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Freeze',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: compact ? 13 : 14,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      SizedBox(height: compact ? 0 : 1),
-                      Text(
-                        'Stay Cool · Pause Plan',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: MemberTheme.muted,
-                          fontSize: compact ? 7 : 8,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      SizedBox(height: compact ? 0 : 1),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: compact ? 0 : 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.railSelected,
-                          borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: palette.frameRim, width: 0.7),
-                        ),
-                        child: Text(
-                          'DEMO OFFER',
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: palette.planBadgeText,
-                            fontSize: compact ? 6.3 : 7,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      Color(0xFFFFFFFF),
+                      Color(0xFFEAF7FC),
+                      Color(0xFFF8FCFE),
                     ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: palette.panelEdge, width: 1.2),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x160B0905),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 2),
-                ArtworkEntrance(
-                  motion: 2,
-                  child: Icon(
-                    Icons.local_drink_rounded,
-                    color: MemberTheme.emerald,
-                    size: compact ? 27 : 38,
-                  ),
+                child: Row(
+                  children: [
+                    ArtworkEntrance(
+                      motion: 1,
+                      child: Image.asset(
+                        'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
+                        width: compact ? 21 : 24,
+                        height: compact ? 21 : 24,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Freeze',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: compact ? 12.5 : 14,
+                              height: 1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          SizedBox(height: compact ? 1 : 2),
+                          Text(
+                            'Stay Cool · Pause Plan',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: MemberTheme.muted,
+                              fontSize: compact ? 7.2 : 8,
+                              height: 1,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          SizedBox(height: compact ? 1 : 2),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: compact ? 0 : 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFE4F3FA),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: MemberTheme.iceInk.withOpacity(0.18),
+                              ),
+                            ),
+                            child: Text(
+                              'DEMO OFFER',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: MemberTheme.iceInk,
+                                fontSize: compact ? 6.4 : 7,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
               ),
             ),
           ),
@@ -778,7 +762,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
-    Widget _memberIdentity({
+  Widget _memberIdentity({
     required bool compact,
     required double compactProgress,
   }) {
@@ -825,7 +809,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  const CustomPaint(painter: _PortraitEnergyPainter()),
+                  if (member.plan.toLowerCase().contains('gold'))
+                    Image.asset(
+                      'assets/material_pack/inbox/PulseVault/10_gold_photo_backplate.webp',
+                      key: const ValueKey('member-gold-photo-backplate'),
+                      fit: BoxFit.cover,
+                    )
+                  else
+                    ColoredBox(color: palette.accentSoft),
                   ArtworkEntrance(
                     motion: 0,
                     child: Image.asset(
@@ -1376,7 +1367,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             color: MemberTheme.mint,
             asset: 'assets/material_pack/inbox/PulseVault/28_protinex_tub.webp',
             campaign: DashboardCampaigns.protinexAttendance,
-            onCampaignTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.protinexAttendance, accent: palette.accent),
             selectionColor: palette.accent,
             selected: _activeModule == DashboardModule.attendance,
             onTap: () => _selectModule(DashboardModule.attendance),
@@ -1395,7 +1385,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             color: MemberTheme.lavender,
             asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
             campaign: DashboardCampaigns.creatineWorkout,
-            onCampaignTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.creatineWorkout, accent: palette.accent),
             selectionColor: palette.accent,
             selected: _activeModule == DashboardModule.workout,
             onTap: () => _selectModule(DashboardModule.workout),
@@ -1407,13 +1396,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('metric-payment'),
             label: 'Payment',
             compact: compact,
-            value: '${member.paymentDue} Due',
+            value: member.paymentDue,
             note: 'SBI',
-            valueColor: const Color(0xFFD71939),
+            trend: 'DUE',
+            trendColor: MemberTheme.rose,
+            valueColor: MemberTheme.rose,
             color: MemberTheme.sky,
             asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
             campaign: DashboardCampaigns.sbiPayment,
-            onCampaignTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.sbiPayment, accent: palette.accent),
             selectionColor: palette.accent,
             selected: _activeModule == DashboardModule.payment,
             onTap: () => _selectModule(DashboardModule.payment),
@@ -1432,7 +1422,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             color: MemberTheme.mint,
             asset: 'assets/material_pack/inbox/PulseVault/fat_loss_support_tub.png',
             campaign: DashboardCampaigns.fatLossBody,
-            onCampaignTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.fatLossBody, accent: palette.accent),
             selectionColor: palette.accent,
             selected: _activeModule == DashboardModule.body,
             onTap: () => _selectModule(DashboardModule.body),
@@ -1616,89 +1605,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       ),
     );
   }
-}
-
-/// Crisp native facets behind the member cut-out; no raster halo or baked text.
-class _PortraitEnergyPainter extends CustomPainter {
-  const _PortraitEnergyPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final light = Paint()..color = const Color(0x55F2FFF4);
-    final mid = Paint()..color = const Color(0x3348D98A);
-    final deep = Paint()..color = const Color(0x2253F0A0);
-
-    final upperFacet = Path()
-      ..moveTo(0, size.height * 0.08)
-      ..lineTo(size.width * 0.72, 0)
-      ..lineTo(size.width, size.height * 0.16)
-      ..lineTo(size.width * 0.48, size.height * 0.46)
-      ..close();
-    canvas.drawPath(upperFacet, light);
-
-    final lowerFacet = Path()
-      ..moveTo(0, size.height * 0.58)
-      ..lineTo(size.width * 0.48, size.height * 0.34)
-      ..lineTo(size.width, size.height * 0.64)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(lowerFacet, mid);
-
-    final sideFacet = Path()
-      ..moveTo(size.width * 0.78, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(size.width * 0.58, size.height * 0.72)
-      ..close();
-    canvas.drawPath(sideFacet, deep);
-
-    final highlight = Paint()
-      ..color = const Color(0x77FFFFFF)
-      ..strokeWidth = 1
-      ..style = PaintingStyle.stroke;
-    canvas.drawLine(
-      Offset(size.width * 0.08, size.height * 0.18),
-      Offset(size.width * 0.84, size.height * 0.02),
-      highlight,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.06, size.height * 0.72),
-      Offset(size.width * 0.78, size.height * 0.38),
-      highlight,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _PortraitEnergyPainter oldDelegate) => false;
-}
-
-/// Low-cost emerald light planes behind the check-in cut-out.
-class _CheckInEnergyPainter extends CustomPainter {
-  const _CheckInEnergyPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final glow = Paint()..color = const Color(0x335CE4A0);
-    final facet = Paint()..color = const Color(0x2278F2B2);
-    final path = Path()
-      ..moveTo(size.width * 0.48, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height)
-      ..lineTo(size.width * 0.68, size.height)
-      ..close();
-    canvas.drawPath(path, glow);
-    final diagonal = Path()
-      ..moveTo(size.width * 0.58, 0)
-      ..lineTo(size.width * 0.76, 0)
-      ..lineTo(size.width * 0.34, size.height)
-      ..lineTo(size.width * 0.18, size.height)
-      ..close();
-    canvas.drawPath(diagonal, facet);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CheckInEnergyPainter oldDelegate) => false;
 }
 
 /// A restrained liquid-glass highlight behind the existing whey product cut-out.

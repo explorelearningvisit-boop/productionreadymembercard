@@ -53,6 +53,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0 => _page([
             _pairStats('Attendance rate', member.attendance, 'Attendance data',
                 'Sample only', MemberTheme.green, palette.accent),
+            _assetFeature('Protinex', 'Attendance offer preview',
+                '10% OFF · DEMO',
+                '28_protinex_tub.webp', MemberTheme.mint),
             _donutBreakdown(
               'Attendance distribution',
               'Illustrative monthly counts · not a live record',
@@ -265,6 +268,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0 => _page([
             _pairStats('Workout average', member.workout, 'Session history',
                 'Not synced', palette.accent, MemberTheme.green),
+            _assetFeature('Creatine', 'Workout offer preview',
+                '15% OFF · DEMO',
+                '06_creatine_tub.webp', MemberTheme.lavender),
             _chart('DAILY WORKOUT TREND', 'Training minutes · illustrative preview',
                 const [32, 48, 26, 64, 42, 76, 58], palette.accent, unit: 'min', bars: true),
             _note('Workout overview',
@@ -332,7 +338,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0 => _page([
             _pairStats('Payment due', member.paymentDue, 'Days remaining',
                 member.daysRemaining.toString(), MemberTheme.rose, palette.accent),
-            _paymentStatus(),
+            _assetFeature('SBI', 'Payment offer preview',
+                'GET 5% OFF · DEMO',
+                '29_sbi_payment_card_graphic.webp', MemberTheme.sky),
             _goal('Membership period used',
                 '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
                 member.membershipProgress.clamp(0.0, 1.0).toDouble(), MemberTheme.green),
@@ -401,9 +409,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0 => _page([
             _pairStats('Current weight', member.bodyWeight, 'Target weight',
                 'Not set', MemberTheme.green, palette.accent),
-            _assetFeature('Body overview', 'Member transformation artwork',
-                'Current weight only · target not recorded',
-                '01_member_bodybuilder.webp', MemberTheme.mint),
+            _assetFeature('Fat Loss', 'Body progress offer preview',
+                '20% OFF · DEMO',
+                'fat_loss_support_tub.png', MemberTheme.mint),
             _note('Body Intelligence',
                 'Composition and circumference values need dated assessment records',
                 Icons.monitor_weight_rounded),
@@ -765,8 +773,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _assetFeature(String title, String subtitle, String caption,
           String file, Color tint) {
-    final optimizedFile = file;
+    final assetFile = file;
     return Container(
+        key: ValueKey('campaign-feature-$assetFile'),
         width: double.infinity,
         height: compact ? 48 : 60,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -779,7 +788,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           children: [
             ArtworkEntrance(
               motion: 2,
-              child: Image.asset('assets/material_pack/inbox/PulseVault/$optimizedFile',
+              child: Image.asset('assets/material_pack/inbox/PulseVault/$assetFile',
                   width: compact ? 48 : 62, height: compact ? 42 : 54,
                   fit: BoxFit.contain),
             ),
@@ -796,8 +805,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                       style: const TextStyle(color: MemberTheme.muted,
                           fontSize: 8, fontWeight: FontWeight.w600)),
                   Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.purple,
-                          fontSize: 7, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(color: MemberTheme.muted,
+                          fontSize: 7.5, fontWeight: FontWeight.w700)),
                 ],
               ),
             ),

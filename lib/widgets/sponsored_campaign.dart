@@ -6,117 +6,58 @@ import 'ad_motion.dart';
 import 'perspective_tilt.dart';
 
 /// An ad footer is a sibling of the module hit-area, never nested inside it.
-class CampaignFooterButton extends StatelessWidget {
-  const CampaignFooterButton({
+class CampaignFooterLabel extends StatelessWidget {
+  const CampaignFooterLabel({
     required this.campaign,
-    required this.onTap,
     this.compact = false,
     super.key,
   });
 
   final DashboardCampaign campaign;
-  final VoidCallback onTap;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return PerspectiveTilt(
-      maxTiltRadians: 0.026,
-      hoverDepth: 2,
-      pressedDepth: 4,
-      child: Semantics(
-        button: true,
-        label: 'Advertisement. ${campaign.brand}. ${campaign.offer}. Open preview.',
-        child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          key: ValueKey('campaign-footer-${campaign.id}'),
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              // KPI ad footers can be narrower than the overall screen.
-              // Compactness must be driven by the actual card width as well
-              // as the dashboard height to avoid a fractional RenderFlex
-              // overflow at the 360dp reference viewport.
-              final tight = constraints.maxWidth < 80;
-              final horizontalPadding = tight ? 2.0 : 4.0;
-              final itemGap = tight ? 2.0 : 3.0;
-              final artworkWidth = tight ? 20.0 : (compact ? 17.0 : 20.0);
-              final artworkHeight = tight ? 15.0 : (compact ? 15.0 : 17.0);
-              final chevronSize = tight ? 11.0 : (compact ? 13.0 : 15.0);
-              final badgePadding = tight ? 2.0 : 3.0;
-              return Container(
-                height: compact ? 22 : 24,
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-                decoration: BoxDecoration(
-                  color: campaign.accent,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white.withOpacity(0.82)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: badgePadding, vertical: 1),
-                      decoration: BoxDecoration(
-                        color: campaign.accentText.withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        'AD',
-                        style: TextStyle(
-                          color: campaign.accentText,
-                          fontSize: compact ? 8 : 8.5,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: itemGap),
-                    if (campaign.asset.isNotEmpty)
-                      ArtworkEntrance(
-                        motion: 2,
-                        child: Image.asset(
-                          campaign.asset,
-                          width: artworkWidth,
-                          height: artworkHeight,
-                          fit: BoxFit.contain,
-                        ),
-                      )
-                    else
-                      Icon(
-                        campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                        color: campaign.accentText,
-                        size: tight ? 14 : (compact ? 13 : 16),
-                      ),
-                    SizedBox(width: itemGap),
-                    Expanded(
-                      child: Text(
-                        '${campaign.brand} ${campaign.offer}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: campaign.accentText,
-                          fontSize: compact ? 9.25 : 9.5,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: campaign.accentText,
-                      size: chevronSize,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+    return Semantics(
+      label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
+      child: Container(
+        key: ValueKey('campaign-footer-${campaign.id}'),
+        width: double.infinity,
+        height: compact ? 17 : 19,
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          color: campaign.surface,
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: campaign.accent.withOpacity(0.30)),
         ),
-      ),
+        child: Row(
+          children: [
+            Container(
+              width: 4,
+              height: 4,
+              decoration: BoxDecoration(
+                color: campaign.accent,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 3),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${campaign.brand.toUpperCase()} · ${campaign.offer}',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: compact ? 8 : 8.5,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -126,7 +67,6 @@ class CampaignFooterButton extends StatelessWidget {
 class SponsoredCampaignBanner extends StatelessWidget {
   const SponsoredCampaignBanner({
     required this.campaign,
-    required this.onTap,
     required this.height,
     required this.imageWidth,
     this.width,
@@ -135,7 +75,6 @@ class SponsoredCampaignBanner extends StatelessWidget {
   });
 
   final DashboardCampaign campaign;
-  final VoidCallback onTap;
   final double height;
   final double imageWidth;
   final double? width;
@@ -144,114 +83,65 @@ class SponsoredCampaignBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PerspectiveTilt(
-      maxTiltRadians: 0.026,
-      hoverDepth: 2,
-      pressedDepth: 4,
+      maxTiltRadians: 0.02,
+      hoverDepth: 1,
+      pressedDepth: 1,
       child: SizedBox(
         width: width,
         height: height,
         child: Semantics(
-        button: true,
-        label: 'Sponsored advertisement. ${campaign.brand}. ${campaign.offer}. ${campaign.cta}.',
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(9),
-          child: InkWell(
+          label: 'Sponsored content: ${campaign.brand}. ${campaign.offer}.',
+          child: Container(
             key: ValueKey('campaign-banner-${campaign.id}'),
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(9),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: compact ? 3 : 5, vertical: compact ? 1 : 2),
-              decoration: BoxDecoration(
-                color: campaign.surface,
-                borderRadius: BorderRadius.circular(9),
-                border: Border.all(color: campaign.accent.withOpacity(0.35)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: campaign.accent,
-                      borderRadius: BorderRadius.circular(4),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 3 : 5,
+              vertical: compact ? 1 : 2,
+            ),
+            decoration: BoxDecoration(
+              color: campaign.surface,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: campaign.accent.withOpacity(0.35)),
+            ),
+            child: Row(
+              children: [
+                if (campaign.asset.isNotEmpty)
+                  ArtworkEntrance(
+                    motion: 3,
+                    child: Image.asset(
+                      campaign.asset,
+                      width: imageWidth,
+                      height: height - 6,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
                     ),
+                  )
+                else
+                  Icon(
+                    campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                    color: campaign.accent,
+                    size: imageWidth * 0.78,
+                  ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
                     child: Text(
-                      'AD',
+                      '${campaign.brand} · ${campaign.offer}',
+                      maxLines: 1,
                       style: TextStyle(
-                        color: campaign.accentText,
-                        fontSize: compact ? 7.5 : 8,
+                        color: MemberTheme.ink,
+                        fontSize: compact ? 8.5 : 9.5,
                         height: 1,
-                        fontWeight: FontWeight.w900,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 2),
-                  if (campaign.asset.isNotEmpty)
-                    ArtworkEntrance(
-                      motion: 3,
-                      child: Image.asset(campaign.asset, width: imageWidth,
-                          height: height - 6, fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high),
-                    )
-                  else
-                    Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                        color: campaign.accent, size: imageWidth * 0.78),
-                  const SizedBox(width: 2),
-                  Expanded(
-                    child: compact
-                        ? Text(
-                            '${campaign.brand} · ${campaign.offer}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: campaign.accentText == Colors.white
-                                  ? campaign.accent
-                                  : MemberTheme.ink,
-                              fontSize: 8.5,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          )
-                        : Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                campaign.brand,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: 9.5,
-                                  height: 1,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                campaign.offer,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: campaign.accentText == Colors.white
-                                      ? campaign.accent
-                                      : MemberTheme.ink,
-                                  fontSize: 8.5,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                  const SizedBox(width: 2),
-                  Icon(Icons.open_in_new_rounded, color: MemberTheme.muted, size: compact ? 10 : 12),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
       ),
     );
   }

@@ -237,11 +237,6 @@ class AttendancePanel extends StatelessWidget {
                 const SizedBox(width: 3),
                 SponsoredCampaignBanner(
                   campaign: DashboardCampaigns.recoveryHydration,
-                  onTap: () => CampaignPreviewSheet.show(
-                    context,
-                    DashboardCampaigns.recoveryHydration,
-                    accent: palette.accent,
-                  ),
                   width: compact ? 88 : 112,
                   height: recoveryHeight,
                   imageWidth: compact ? 22 : 26,

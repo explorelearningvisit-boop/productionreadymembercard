@@ -79,7 +79,6 @@ class DashboardMetricTile extends StatelessWidget {
     required this.note,
     required this.color,
     required this.campaign,
-    required this.onCampaignTap,
     required this.asset,
     this.trend,
     this.trendColor,
@@ -97,7 +96,6 @@ class DashboardMetricTile extends StatelessWidget {
   final Color color;
   final String asset;
   final DashboardCampaign campaign;
-  final VoidCallback onCampaignTap;
   final String? trend;
   final Color? trendColor;
   final Color valueColor;
@@ -116,84 +114,97 @@ class DashboardMetricTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,
-        child: AnimatedContainer(
-        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-        clipBehavior: Clip.antiAlias,
-        padding: EdgeInsets.fromLTRB(3, compact ? 3 : 4, 3, 3),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color.lerp(color, Colors.white, 0.26)!, color],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+        child: InkWell(
+          key: ValueKey('metric-${label.toLowerCase()}-menu'),
+          onTap: onTap,
           borderRadius: radius,
-          border: Border.all(
-            color: selected ? selectionColor : Colors.white,
-            width: selected ? 1.8 : 1.1,
-          ),
-          boxShadow: const [
-            BoxShadow(color: Color(0x160D0905), blurRadius: 3, offset: Offset(0, 1)),
-            BoxShadow(color: Color(0xBFFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
-          ],
-        ),
-        child: Column(
-          children: [
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  key: ValueKey('metric-${label.toLowerCase()}-menu'),
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(10),
-                  mouseCursor: SystemMouseCursors.click,
-                  hoverColor: Colors.white.withOpacity(0.16),
-                  focusColor: Colors.white.withOpacity(0.20),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-                    child: Column(
-                      children: [
-                        _fit(label, compact ? 11.5 : 12.5, MemberTheme.ink),
-                        SizedBox(height: compact ? 1 : 2),
-                        _fit(value, compact ? 21 : 24, valueColor),
-                        if (trend != null) ...[
-                          const SizedBox(height: 1),
-                          _fit(trend!, compact ? 9 : 10, trendColor ?? MemberTheme.green),
-                        ],
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 1),
-                            child: ArtworkEntrance(
-                              key: ValueKey('artwork-$label'),
-                              motion: label == 'Attendance'
-                                  ? 0
-                                  : label == 'Workout'
-                                      ? 1
-                                      : label == 'Payment'
-                                          ? 2
-                                          : 3,
-                              child: Image.asset(
-                                asset,
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high,
-                              ),
-                            ),
-                          ),
+          mouseCursor: SystemMouseCursors.click,
+          hoverColor: Colors.white.withOpacity(0.10),
+          focusColor: Colors.white.withOpacity(0.14),
+          child: AnimatedContainer(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            clipBehavior: Clip.antiAlias,
+            padding: EdgeInsets.fromLTRB(4, compact ? 3 : 4, 4, 3),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color.lerp(color, Colors.white, 0.26)!, color],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? selectionColor : Colors.white,
+                width: selected ? 1.8 : 1.1,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x160D0905),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
+                ),
+                BoxShadow(
+                  color: Color(0xBFFFFFFF),
+                  blurRadius: 1,
+                  offset: Offset(0, -1),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _fit(
+                        label,
+                        compact ? 8.8 : 9.5,
+                        MemberTheme.ink,
+                      ),
+                    ),
+                    if (trend != null) ...[
+                      const SizedBox(width: 1),
+                      Flexible(
+                        child: _fit(
+                          trend!,
+                          compact ? 7.3 : 8,
+                          trendColor ?? MemberTheme.green,
                         ),
-                      ],
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(height: compact ? 1 : 2),
+                _fit(value, compact ? 18.5 : 20.5, valueColor),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: ArtworkEntrance(
+                      key: ValueKey('artwork-$label'),
+                      motion: label == 'Attendance'
+                          ? 0
+                          : label == 'Workout'
+                              ? 1
+                              : label == 'Payment'
+                                  ? 2
+                                  : 3,
+                      child: Image.asset(
+                        asset,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.high,
+                      ),
                     ),
                   ),
                 ),
-              ),
+                const SizedBox(height: 2),
+                CampaignFooterLabel(
+                  campaign: campaign,
+                  compact: compact,
+                ),
+              ],
             ),
-            const SizedBox(height: 2),
-            CampaignFooterButton(
-              campaign: campaign,
-              compact: compact,
-              onTap: onCampaignTap,
-            ),
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -214,7 +225,8 @@ class DashboardMetricTile extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-      ),    );
+      ),
+    );
   }
 }
 

@@ -465,51 +465,69 @@ void main() {
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
   });
 
-  testWidgets('menu and ad hit areas open different actions', (tester) async {
+  testWidgets('KPI sponsor label selects its module and opens the matching main-page creative', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('campaign-footer-creatine-workout-15')));
+    final workoutFooter = find.byKey(
+      const ValueKey('campaign-footer-creatine-workout-15'),
+    );
+    expect(workoutFooter, findsOneWidget);
+    expect(find.text('AD'), findsNothing);
+    await tester.tap(workoutFooter);
     await tester.pumpAndSettle();
-    expect(find.text('Sponsored offer preview'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('close-campaign-preview-creatine-workout-15')));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('metric-workout-menu')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('navigation-workout-overview')), findsOneWidget);
     expect(find.text('Workout Overview'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('campaign-feature-06_creatine_tub.webp')),
+      findsOneWidget,
+    );
+    expect(find.text('15% OFF · DEMO'), findsOneWidget);
+    expect(find.text('Sponsored offer preview'), findsNothing);
 
-    await tester.tap(find.byKey(const ValueKey('metric-attendance-menu')));
+    await tester.tap(find.byKey(const ValueKey('metric-payment-menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('campaign-banner-blinkit-attendance-30')));
-    await tester.pumpAndSettle();
-    expect(find.text('Sponsored offer preview'), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-attendance-attend')), findsOneWidget);
+    expect(find.text('Payment Overview'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('campaign-feature-29_sbi_payment_card_graphic.webp')),
+      findsOneWidget,
+    );
+    expect(find.text('GET 5% OFF · DEMO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
 
-  testWidgets('compact sponsor controls keep readable labels and isolated tap targets', (tester) async {
+  testWidgets('compact sponsor strip has no separate ad action and routes to its KPI', (tester) async {
     setPhoneViewport(tester, const Size(360, 700));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
-    final footer = find.byKey(const ValueKey('campaign-footer-protinex-attendance-10'));
-    expect(footer, findsOneWidget);
-    expect(tester.getSize(footer).height, 22);
 
-    final bannerText = tester.widget<Text>(
-      find.text('Blinkit · UP TO 30% OFF'),
+    final footer = find.byKey(
+      const ValueKey('campaign-footer-protinex-attendance-10'),
     );
-    expect(bannerText.style?.fontSize, 8.5);
+    expect(footer, findsOneWidget);
+    expect(tester.getSize(footer).height, 17);
+    expect(find.textContaining('PROTINEX'), findsOneWidget);
+    expect(find.text('AD'), findsNothing);
+    expect(
+      tester.widgetList<InkWell>(find.byType(InkWell)).any(
+        (ink) => ink.key ==
+            const ValueKey('campaign-footer-protinex-attendance-10'),
+      ),
+      isFalse,
+    );
 
     await tester.tap(footer);
     await tester.pumpAndSettle();
-    expect(find.text('Sponsored offer preview'), findsOneWidget);
     expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('campaign-feature-28_protinex_tub.webp')),
+      findsOneWidget,
+    );
+    expect(find.text('10% OFF · DEMO'), findsOneWidget);
+    expect(find.text('Sponsored offer preview'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -543,14 +561,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('center arrow removes the detailed workspace without a placeholder card', (tester) async {
+  testWidgets('details toggle collapses the entire shell without blank bordered space', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
+    final shell = find.byKey(const ValueKey('dashboard-shell'));
+    expect(shell, findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
     expect(find.text('Attendance Analytics'), findsOneWidget);
+    final expandedHeight = tester.getSize(shell).height;
 
     await tester.tap(find.byKey(const ValueKey('details-toggle')));
     await tester.pumpAndSettle();
@@ -560,10 +581,14 @@ void main() {
     expect(find.text('Quick view'), findsNothing);
     expect(find.text('Attendance Analytics'), findsNothing);
     expect(find.byKey(const ValueKey('details-toggle')), findsOneWidget);
+    final collapsedHeight = tester.getSize(shell).height;
+    expect(collapsedHeight, lessThan(expandedHeight - 160));
+    expect(collapsedHeight, lessThan(500));
+    expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const ValueKey('details-toggle')));
     await tester.pumpAndSettle();
-
+    expect(tester.getSize(shell).height, greaterThan(collapsedHeight + 160));
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
     expect(find.text('Attendance Analytics'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -676,6 +701,40 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+
+  testWidgets('check-in and Freeze use original PulseVault header graphics', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    final images = tester.widgetList<Image>(find.byType(Image)).toList();
+    expect(
+      images.any((image) =>
+          image.image is AssetImage &&
+          (image.image as AssetImage).assetName.endsWith(
+            '23_freeze_snowflake_graphic.webp',
+          )),
+      isTrue,
+    );
+    expect(
+      images.any((image) =>
+          image.image is AssetImage &&
+          (image.image as AssetImage).assetName.endsWith(
+            '10_gold_photo_backplate.webp',
+          )),
+      isTrue,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('check-in-button')),
+        matching: find.byType(CustomPaint),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
 
 }
