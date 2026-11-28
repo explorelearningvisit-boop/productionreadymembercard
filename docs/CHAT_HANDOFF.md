@@ -83,3 +83,11 @@ Skills used as references: Unslop (CC BY 4.0; retain credit if adapting its sour
 Important asset note: an owner-supplied green shaker PNG was inspected in chat (487×513 RGBA; true alpha; source SHA-256 `2f86e9287620b0a5035c08df06adf4c298b549da1c2e497e900516ec2b2d77ad`). It is not committed. Its top margin is only 2px; create an approved padded 3× runtime derivative with a recorded parent SHA before wiring it. Current Freeze header uses a native green drink icon as a truthful placeholder. Do not claim the PNG has been integrated.
 
 Do not distribute Build #733 as the repaired APK. It predates this change batch. Fresh push CI must pass on the final code/test head before its ARM64 APK can be called verified. The current documentation update has also triggered the workflow; no new run result or APK artifact has been verified here. Physical-device test and aligned screenshot diff are still required before pixel-perfect certification.
+
+## Native 3D motion implementation — 2026-11-28
+- Latest motion implementation adds local Flutter Matrix4 perspective on KPI cards, member/payment/offer panels, sponsor placements and contextual rail items; mouse hover and Android touch drag provide bounded tilt and Z-depth with press response.
+- Context-panel change has a short perspective fade/slide/scale transition. Reduced-motion mode keeps all content and actions while removing spatial motion.
+- No Three.js, WebGL, mesh/GLB pipeline, game engine or pubspec runtime package was added. This is lightweight 3D-styled interface depth.
+- Added the MIT Flutter Motion Engineering and Flutter UI Performance Engineering guidance sets under .agents/skills, plus licenses and provenance notes. Existing Unslop, Animmaster, Skiper and Vengeance documents are preserved.
+- See docs/BADGYM_MOTION_SYSTEM.md for exact effect map and limits.
+- Current code/test/skill work has triggered new GitHub Actions runs. Verify the final branch HEAD run before sharing a fresh APK. Firebase Test Lab and actual-device screenshot/performance validation require separate credentials/device evidence.
