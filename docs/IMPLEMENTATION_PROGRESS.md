@@ -85,7 +85,9 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - `1113430` — muted lavender contrast and preview-only campaign actions
 - `903640c` — stop bundling retired purple assets
 - `0126142` — shorter payment balance note
-- `4160acdb` — final campaign semantics test update
+- `4160acdb` — campaign semantics test update
+- `75588d0` / `2777aea` — smooth usable-height interpolation for header, KPI rows and portrait
+- `7a8656c` — progressive 680/700/720dp layout regression test
 
 ### Asset and validation status
 - No existing PulseVault artwork was duplicated, recolored, cropped or re-encoded; no new art was generated.
