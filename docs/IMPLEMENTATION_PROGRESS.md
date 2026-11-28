@@ -94,3 +94,11 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - The owner-provided green shaker inspected in chat is 487×513 RGBA PNG with true alpha. Its visible bbox is (140, 2, 354, 485), so top transparent breathing margin is only 2px. It still needs a separately approved, 5–8%-padded 3× runtime derivative and parent-SHA manifest entry before it can replace the native icon. It has **not** been committed to the repository.
 - Previous Build #733 is not evidence for this repair batch. A fresh push-triggered CI run must pass format, analyzer, widget tests, ARM64 build and signature checks before a new APK is called verified.
 - Real Xiaomi 11i capture, screenshot overlay/diff and physical-device validation remain pending. Do not claim pixel-perfect certification.
+
+## Owner toggle collapse correction — 2026-11-28
+- The details toggle now conditionally removes the entire lower detailed workspace when OFF. It no longer swaps in a full-height Quick view card, so the lower workspace rail, panel surface and panel border are absent in compact mode.
+- The obsolete _quickSummary placeholder was removed from member_dashboard_screen.dart.
+- Updated the widget regression test to assert that OFF mode has no navigation rail, no Quick view, no Attendance Analytics panel, and that ON restores the detailed workspace.
+- Commits: screen behavior 4a921f42957f710ee0ecded9fc1a9cbcaf93e185; test f05bfd4a24a667e610d38eb2b67f638127818082; obsolete widget removal 7d7af37c5a90b62f708309db163f26049d545ded.
+- CI for these commits has not yet been verified. Do not distribute a new APK or claim the toggle repair is build-verified until the branch workflow passes.
+- Scope boundary: the other app components mentioned by the owner are on another branch and were not merged or edited. The current branch's MemberDashboardScreen is a full-screen Scaffold; exposing another branch's content below the collapsed dashboard requires a parent-shell integration when that branch is intentionally brought together. Do not invent substitute content here.
