@@ -297,8 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                 opacity: animation,
                                                 child: SlideTransition(
                                                   position: position,
-                                                  child: child,
-                                                ),
+                                                  child: child,                                                ),
                                               );
                                             },
                                             child: AttendancePanel(
@@ -317,86 +316,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 },
                               ),
                             );
-
-  Widget _quickSummary({required bool compact}) {
-    final member = widget.member;
-    final (String title, String value, IconData icon, Color tint) =
-        switch (_activeModule) {
-      DashboardModule.attendance => (
-          'Attendance', member.attendance,
-          Icons.event_available_rounded, MemberTheme.emerald
-        ),
-      DashboardModule.workout => (
-          'Workout', member.workout,
-          Icons.fitness_center_rounded, MemberTheme.holiday
-        ),
-      DashboardModule.payment => (
-          'Payment due', member.paymentDue,
-          Icons.account_balance_wallet_rounded, MemberTheme.rose
-        ),
-      DashboardModule.body => (
-          'Body weight', member.bodyWeight,
-          Icons.monitor_weight_outlined, MemberTheme.emerald
-        ),
-    };
-    return Container(
-      key: ValueKey('quick-summary-${_activeModule.name}'),
-      width: double.infinity,
-      alignment: Alignment.center,
-      padding: EdgeInsets.all(compact ? 8 : 14),
-      decoration: BoxDecoration(
-        color: MemberTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: MemberTheme.glassEdge),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: compact ? 38 : 48,
-            height: compact ? 38 : 48,
-            decoration: BoxDecoration(
-              color: tint.withOpacity(0.11),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: tint, size: compact ? 22 : 28),
-          ),
-          SizedBox(height: compact ? 4 : 7),
-          Text(
-            title,
-            style: TextStyle(
-              color: MemberTheme.muted,
-              fontSize: compact ? 10 : 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: TextStyle(
-                color: MemberTheme.ink,
-                fontSize: compact ? 21 : 27,
-                height: 1,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Quick view',
-            style: TextStyle(
-              color: MemberTheme.mutedSoft,
-              fontSize: compact ? 8 : 9,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _navigationRail() {
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
@@ -597,8 +516,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       children: [
         Expanded(
           child: InkWell(
-            key: const ValueKey('check-in-button'),
-            borderRadius: BorderRadius.circular(16),
+            key: const ValueKey('check-in-button'),            borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _checkedIn = !_checkedIn),
             child: Container(
               key: const ValueKey('check-in-freeze-header-image'),
@@ -897,8 +815,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       SizedBox(width: compact ? 4 : 7),
                       Icon(
                         Icons.cake_outlined,
-                        size: compact ? 11 : 12,
-                        color: palette.accent,
+                        size: compact ? 11 : 12,                        color: palette.accent,
                       ),
                       SizedBox(width: compact ? 2 : 3),
                       Text(
@@ -1197,8 +1114,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 ),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFFFFE56A), Color(0xFFFFBA22)],
-                                  ),
+                                    colors: [Color(0xFFFFE56A), Color(0xFFFFBA22)],                                  ),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
@@ -1497,8 +1413,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
+              const SizedBox(height: 8),              const Text(
                 'Freeze request preview',
                 style: TextStyle(
                   color: MemberTheme.ink,
