@@ -541,12 +541,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }) {
     // Recover height across every row rather than shrinking customer-critical
     // text. The short-phone baseline is 560 dp; larger screens expand gently.
-    final topHeight = compact ? 34.0 + 3.0 * compactProgress : 58.0;
-    final identityHeight = compact ? 64.0 + 5.0 * compactProgress : 100.0;
-    final offerHeight = compact ? 35.0 + 3.0 * compactProgress : 62.0;
-    final progressHeight = compact ? 30.0 + 3.0 * compactProgress : 52.0;
-    final metricsHeight = compact ? 83.0 + 6.0 * compactProgress : 130.0;
-    final sectionGap = compact ? 0.0 : 3.5;
+    // Interpolate row budgets across usable height so the layout never
+    // jumps from the compact stack to the full stack at one breakpoint.
+    final topHeight = 34.0 + 24.0 * compactProgress;
+    final identityHeight = 64.0 + 36.0 * compactProgress;
+    final offerHeight = 35.0 + 27.0 * compactProgress;
+    final progressHeight = 30.0 + 22.0 * compactProgress;
+    final metricsHeight = 83.0 + 47.0 * compactProgress;
+    final sectionGap = 3.5 * compactProgress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -811,7 +813,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }) {
     final member = widget.member;
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    final portrait = compact ? 56.0 + 4.0 * compactProgress : 84.0;
+    final portrait = 56.0 + 28.0 * compactProgress;
 
     return DashboardPanel(
       color: palette.surface,
