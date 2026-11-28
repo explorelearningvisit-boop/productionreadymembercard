@@ -247,8 +247,7 @@ void main() {
   });
 
   testWidgets('Freeze and whey campaign actions open honest preview sheets', (tester) async {
-    setPhoneViewport(tester, const Size(360, 780));
-    addViewportReset(tester);
+    setPhoneViewport(tester, const Size(360, 780));    addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
@@ -497,7 +496,6 @@ void main() {
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
-
     final footer = find.byKey(const ValueKey('campaign-footer-protinex-attendance-10'));
     expect(footer, findsOneWidget);
     expect(tester.getSize(footer).height, 22);
@@ -544,19 +542,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('center arrow collapses detailed workspace into a simple snapshot', (tester) async {
+  testWidgets('center arrow removes the detailed workspace without a placeholder card', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
+
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+    expect(find.text('Attendance Analytics'), findsOneWidget);
+
     await tester.tap(find.byKey(const ValueKey('details-toggle')));
     await tester.pumpAndSettle();
+
     expect(find.byKey(const ValueKey('navigation-rail')), findsNothing);
-    expect(find.text('Quick view'), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-summary-view')), findsNothing);
+    expect(find.text('Quick view'), findsNothing);
+    expect(find.text('Attendance Analytics'), findsNothing);
+    expect(find.byKey(const ValueKey('details-toggle')), findsOneWidget);
+
     await tester.tap(find.byKey(const ValueKey('details-toggle')));
     await tester.pumpAndSettle();
+
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+    expect(find.text('Attendance Analytics'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
