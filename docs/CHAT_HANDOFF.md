@@ -35,7 +35,7 @@ Unslop is design audit workflow. Animmaster, Skiper and Vengeance are reference 
 ## Current feature checkpoint
 - Main app auto-rotates Attendance → Workout → Payment → Body every three seconds. The progress strip below the KPI row fills left-to-right; no number.
 - Center arrow collapses/expands the lower content. OFF removes the full detailed workspace and does not render a Quick view placeholder; ON restores the rail and detail panel.
-- Member portrait now has a native Emerald facet backplate behind the existing transparent PulseVault cut-out; Freeze surface uses an ice-white/pale-blue glass gradient. These latest visual changes are pending CI.
+- Member portrait now has a native Emerald facet backplate behind the existing transparent PulseVault cut-out; Freeze surface uses an ice-white/pale-blue glass gradient; Check-in/whey have native layered surfaces and KPI tiles use subtle semantic gradients. The Whey demo CTA is PREVIEW. These latest visual changes are pending CI.
 - Manual card/menu taps remain available; reduced-motion and background app state suspend automatic cycling.
 - Compact vertical row budgets target about 20dp saved net. Sponsored artwork uses finite entrance motion and slightly larger placements.
 - Mandatory owner asset rule: read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md. Earlier derivative pack was repetitive copies, not unique artwork. The optimized folder was absent from live Git tree. The derivative generator and auto-commit workflow are withdrawn. Flutter will reference original PulseVault assets directly where suitable.
