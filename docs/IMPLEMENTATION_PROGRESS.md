@@ -123,3 +123,14 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - Motion contract and tokens: docs/BADGYM_MOTION_SYSTEM.md.
 - Owner-provided PulseVault art is reused unchanged; no new raster art or duplicate derivative pack was made.
 - CI, real Android interaction, frame pacing and screenshot overlay/diff on physical Xiaomi device remain to be verified on the latest commit. Do not call this pixel-perfect or device-certified until those checks exist.
+
+
+## Verified native 3D QA build — 2026-11-28
+- Final code/test head for the motion pass: feb2d0757861c4e094b2c2b2dc62652ba40c9f5c.
+- GitHub Actions run #46168361203 SUCCESS: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46168361203.
+- Passed: PulseVault audit, formatting, Flutter analyze, complete widget suite including perspective mouse/touch/reduced-motion regression, coverage artifact, optimized ARM64 release build, APK signature verification and artifact upload.
+- APK size: 18,947,786 bytes (18.9 MB). SHA-256: a384a71d4d16f0e7f2fc31d8ddefe0ffb8f6ef18e898c36de8b8083dcaccef0d.
+- Artifact: bad-gym-member-card-arm64-release, ID 15272457149, ZIP size 10,766,526 bytes; retention until 2026-12-12.
+- Signature verified using APK Signature Scheme v2. CI reports the signer certificate CN=Android Debug; this is an installable QA build, not a privately keystore-signed Google Play production release. Do not describe it as production-key signed.
+- Firebase Test Lab/App Distribution skipped because Google/Firebase credentials are not configured. Physical device interaction, thermal/frame pacing and aligned screenshot overlay against the owner’s Xiaomi capture remain unverified.
+- APK was extracted from the verified GitHub artifact and SHA-256 rechecked against the CI log.
