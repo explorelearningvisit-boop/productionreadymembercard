@@ -297,8 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                 opacity: animation,
                                                 child: SlideTransition(
                                                   position: position,
-                                                  child: child,                                                ),                                              );
-                                            },
+                                                  child: child,                                                ),                                              );                                            },
                                             child: AttendancePanel(
                                               key: ValueKey(
                                                 'detail-${_activeModule.name}-$_selectedSubmenu',
@@ -536,8 +535,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ],
               ),
-              child: Row(
+              child: Stack(
                 children: [
+                  const Positioned.fill(
+                    child: CustomPaint(painter: _CheckInEnergyPainter()),
+                  ),
+                  Row(
+                    children: [
                   Container(
                     width: compact ? 26 : 29,
                     height: compact ? 26 : 29,
@@ -597,8 +601,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ],
                     ),
                   ),                  const SizedBox(width: 3),
-                  ArtworkEntrance(
-                    motion: 3,
+                  ArtworkEntrance(                    motion: 3,
                     child: Image.asset(
                       'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
                       width: compact ? 28 : 42,
@@ -606,6 +609,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       fit: BoxFit.contain,
                       alignment: Alignment.bottomCenter,
                     ),
+                  ),
+                    ],
                   ),
                 ],
               ),
@@ -897,8 +902,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 color: palette.accent,
                                 fontSize: compact ? 8 : 9.5,
                                 height: 1,
-                                fontWeight: FontWeight.w600,
-                              ),
+                                fontWeight: FontWeight.w600,                              ),
                             ),
                           ],
                         ),
@@ -1074,8 +1078,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               horizontal: 5,
               vertical: compact ? 2 : 5,
             ),
-            child: Row(
+            child: Stack(
               children: [
+                const Positioned.fill(
+                  child: CustomPaint(painter: _WheyLiquidPainter()),
+                ),
+                Row(
+                  children: [
                 ArtworkEntrance(
                   motion: 1,
                   child: Image.asset(
@@ -1150,6 +1159,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     },
                   ),
                 ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -1197,8 +1208,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                       Container(
                         padding: EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: compact ? 2 : 3,
+                          horizontal: 7,                          vertical: compact ? 2 : 3,
                         ),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
@@ -1497,8 +1507,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     Color color,
     Color foreground, {
     IconData? icon,
-    List<Color>? gradient,
-    String? backgroundAsset,
+    List<Color>? gradient,    String? backgroundAsset,
     bool compact = false,
   }) {
     return Container(
@@ -1612,4 +1621,66 @@ class _PortraitEnergyPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _PortraitEnergyPainter oldDelegate) => false;
+}
+
+/// Low-cost emerald light planes behind the check-in cut-out.
+class _CheckInEnergyPainter extends CustomPainter {
+  const _CheckInEnergyPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glow = Paint()..color = const Color(0x335CE4A0);
+    final facet = Paint()..color = const Color(0x2278F2B2);
+    final path = Path()
+      ..moveTo(size.width * 0.48, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(size.width * 0.68, size.height)
+      ..close();
+    canvas.drawPath(path, glow);
+    final diagonal = Path()
+      ..moveTo(size.width * 0.58, 0)
+      ..lineTo(size.width * 0.76, 0)
+      ..lineTo(size.width * 0.34, size.height)
+      ..lineTo(size.width * 0.18, size.height)
+      ..close();
+    canvas.drawPath(diagonal, facet);
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckInEnergyPainter oldDelegate) => false;
+}
+
+/// A restrained liquid-glass highlight behind the existing whey product cut-out.
+class _WheyLiquidPainter extends CustomPainter {
+  const _WheyLiquidPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final wash = Paint()..color = const Color(0x1FFFFFFF);
+    final edge = Paint()
+      ..color = const Color(0x3358C995)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final wave = Path()
+      ..moveTo(0, size.height * 0.18)
+      ..cubicTo(
+        size.width * 0.22, size.height * 0.02,
+        size.width * 0.24, size.height * 0.82,
+        size.width * 0.52, size.height * 0.58,
+      )
+      ..cubicTo(
+        size.width * 0.72, size.height * 0.42,
+        size.width * 0.78, size.height * 0.08,
+        size.width, size.height * 0.24,
+      )
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(wave, wash);
+    canvas.drawPath(wave, edge);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WheyLiquidPainter oldDelegate) => false;
 }
