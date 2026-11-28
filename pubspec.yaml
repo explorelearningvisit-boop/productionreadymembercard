@@ -21,13 +21,11 @@ flutter:
   assets:
     - assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp
     - assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp
-    - assets/material_pack/inbox/PulseVault/04_purple_shaker.webp
     - assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp
     - assets/material_pack/inbox/PulseVault/06_creatine_tub.webp
     - assets/material_pack/inbox/PulseVault/10_gold_photo_backplate.webp
     - assets/material_pack/inbox/PulseVault/21_gold_plan_badge_background.webp
     - assets/material_pack/inbox/PulseVault/22_green_active_badge_background.webp
-    - assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp
     - assets/material_pack/inbox/PulseVault/25_calendar_graphic.webp
     - assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp
     - assets/material_pack/inbox/PulseVault/28_protinex_tub.webp
