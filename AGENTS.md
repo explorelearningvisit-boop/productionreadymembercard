@@ -41,3 +41,8 @@ Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengean
 
 ## Cross-chat continuity
 GitHub docs are durable project memory. New chat reads DESIGN.md, Emerald Pearl spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
+
+## Native motion and performance skills
+- Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.
+- Read .agents/skills/flutter-ui-performance-engineering/SKILL.md for UI/raster frame-pipeline profiling, low-end constraints and release performance gates.
+- Existing Animmaster, Skiper, Vengeance and Unslop skill documents remain reference sources. They are not app dependencies. Translate interaction concepts to Flutter; do not install React/Three.js/web runtime or paid component source.
