@@ -533,7 +533,6 @@ class AttendancePanel extends StatelessWidget {
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
             campaign: DashboardCampaigns.blinkitAttendance,
-            onTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.blinkitAttendance, accent: palette.accent),
             width: compact ? 105 : 128,
             height: height - 2,
             imageWidth: compact ? 23 : 28,
@@ -571,7 +570,6 @@ class AttendancePanel extends StatelessWidget {
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
             campaign: DashboardCampaigns.trainMore,
-            onTap: () => CampaignPreviewSheet.show(context, DashboardCampaigns.trainMore, accent: palette.accent),
             width: compact ? 100 : 120,
             height: height - 2,
             imageWidth: compact ? 18 : 22,
