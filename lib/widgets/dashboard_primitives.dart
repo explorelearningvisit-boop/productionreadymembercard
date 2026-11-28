@@ -4,6 +4,7 @@ import '../theme/member_theme.dart';
 import '../data/dashboard_campaigns.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
+import 'perspective_tilt.dart';
 
 
 class DashboardPanel extends StatelessWidget {
@@ -14,6 +15,7 @@ class DashboardPanel extends StatelessWidget {
     this.radius = 14,
     this.padding = EdgeInsets.zero,
     this.onTap,
+    this.perspective = false,
     super.key,
   });
 
@@ -23,6 +25,7 @@ class DashboardPanel extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
+  final bool perspective;
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +50,24 @@ class DashboardPanel extends StatelessWidget {
       ),
       child: child,
     );
-    if (onTap == null) return panel;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(radius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(radius),
-        mouseCursor: SystemMouseCursors.click,
-        hoverColor: Colors.white.withOpacity(0.10),
-        focusColor: Colors.white.withOpacity(0.14),
-        child: panel,
-      ),
+    final content = onTap == null
+        ? panel
+        : Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(radius),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(radius),
+              mouseCursor: SystemMouseCursors.click,
+              hoverColor: Colors.white.withOpacity(0.10),
+              focusColor: Colors.white.withOpacity(0.14),
+              child: panel,
+            ),
+          );
+    if (!perspective) return content;
+    return PerspectiveTilt(
+      maxTiltRadians: 0.042,
+      child: content,
     );
   }
 }
@@ -101,10 +110,13 @@ class DashboardMetricTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radius = BorderRadius.circular(14);
-    return Material(
-      color: Colors.transparent,
-      borderRadius: radius,
-      child: AnimatedContainer(
+    return PerspectiveTilt(
+      key: ValueKey('perspective-metric-${label.toLowerCase()}'),
+      maxTiltRadians: 0.055,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: AnimatedContainer(
         duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
         clipBehavior: Clip.antiAlias,
@@ -181,6 +193,7 @@ class DashboardMetricTile extends StatelessWidget {
               onTap: onCampaignTap,
             ),
           ],
+        ),
         ),
       ),
     );
