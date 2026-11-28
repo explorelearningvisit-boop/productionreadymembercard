@@ -112,3 +112,14 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - Top Whey demo CTA is PREVIEW, not BUY NOW, because no verified purchase destination is configured. Existing PulseVault cut-outs are reused; no new raster assets were generated because the effects are lightweight native Flutter layers and existing artwork already fills the product slots.
 - Commits: check-in/whey native layers 61f86dff2c814ac30bf2f43206f2350ad21374ca; KPI glass surfaces 771464e0d9e6c95c5f347d6caeeac70881706df9; preview-only CTA 2c0af9a877a7d437f745a54510948686f97fe71e.
 - These changes and the earlier toggle/portrait refinements remain unverified by CI and real-device screenshot comparison.
+
+
+## Native 3D interaction and motion — 2026-11-28
+- Added lib/widgets/perspective_tilt.dart: bounded Flutter Matrix4 perspective, pointer-following hover, touch-drag tilt, small Z lift and press compression. Reduced-motion mode disables spatial movement.
+- Added perspective interaction to four KPI tiles, member/payment/whey panels, sponsored campaign footer/banner surfaces and contextual rail items. Context detail replacement now has a short fade/slide/scale/shallow-perspective hand-off.
+- Added a focused widget regression test for mouse, touch, reset-to-neutral and reduced-motion behavior.
+- No Three.js, WebGL, Unity/3D engine or additional pubspec runtime dependency was added. 3D is native transform-based UI depth, not a full mesh scene.
+- Installed MIT guidance from ariaramin/flutter-skills: Flutter Motion Engineering and Flutter UI Performance Engineering, with references, original MIT LICENSE files and upstream provenance. Existing Unslop/Animmaster/Skiper/Vengeance references remain.
+- Motion contract and tokens: docs/BADGYM_MOTION_SYSTEM.md.
+- Owner-provided PulseVault art is reused unchanged; no new raster art or duplicate derivative pack was made.
+- CI, real Android interaction, frame pacing and screenshot overlay/diff on physical Xiaomi device remain to be verified on the latest commit. Do not call this pixel-perfect or device-certified until those checks exist.
