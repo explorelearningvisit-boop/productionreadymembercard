@@ -43,7 +43,7 @@ abstract final class DashboardCampaigns {
     brand: 'Whey Protein',
     headline: 'Whey Protein',
     offer: '25% OFF',
-    cta: 'BUY NOW',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp',
     surface: Color(0xFF07533E),
     accent: Color(0xFFFFD94F),
@@ -71,9 +71,9 @@ abstract final class DashboardCampaigns {
     offer: '15% OFF',
     cta: 'VIEW',
     asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
-    surface: Color(0xFFF0D9FF),
-    accent: Color(0xFF8F29C9),
-    accentText: Colors.white,
+    surface: MemberTheme.lavender,
+    accent: MemberTheme.lavender,
+    accentText: MemberTheme.ink,
   );
   static const sbiPayment = DashboardCampaign(
     id: 'sbi-payment-5',
@@ -120,12 +120,13 @@ abstract final class DashboardCampaigns {
     placementId: 'attendance-strip-recovery',
     brand: 'Recovery',
     headline: 'Recovery combo',
-    offer: 'UP TO 30% OFF',
-    cta: 'VIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+    offer: 'DEMO OFFER',
+    cta: 'PREVIEW',
+    asset: '',
     surface: MemberTheme.ice,
     accent: MemberTheme.iceInk,
     accentText: MemberTheme.ink,
+    fallbackIcon: Icons.fitness_center_rounded,
   );
   static const trainMore = DashboardCampaign(
     id: 'train-more-15',
