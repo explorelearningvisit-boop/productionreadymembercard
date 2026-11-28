@@ -704,7 +704,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             maxLines: 1,
                             style: TextStyle(
                               color: MemberTheme.ink,
-                              fontSize: compact ? 12.5 : 14,
+                              fontSize: compact ? 12 : 14,
                               height: 1,
                               fontWeight: FontWeight.w700,
                             ),
@@ -721,7 +721,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          SizedBox(height: compact ? 1 : 2),
                           Container(
                             padding: EdgeInsets.symmetric(
                               horizontal: 6,
