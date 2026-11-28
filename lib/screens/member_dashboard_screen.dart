@@ -547,7 +547,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // Interpolate row budgets across usable height so the layout never
     // jumps from the compact stack to the full stack at one breakpoint.
     final topHeight = 34.0 + 24.0 * compactProgress;
-    final identityHeight = 64.0 + 36.0 * compactProgress;
+    // Keep the three-line member identity stack inside its card while the
+    // portrait and text scale interpolate on 560–760dp phones. The extra
+    // breathing room tapers out at the full 800dp reference height.
+    final identityHeight =
+        64.0 + 36.0 * compactProgress + (compactProgress < 1 ? 8.0 : 0.0);
     final offerHeight = 35.0 + 27.0 * compactProgress;
     final progressHeight = 30.0 + 22.0 * compactProgress;
     final metricsHeight = 83.0 + 47.0 * compactProgress;
