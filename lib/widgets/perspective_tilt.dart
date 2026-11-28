@@ -126,6 +126,7 @@ class _PerspectiveTiltState extends State<PerspectiveTilt> {
             onPointerUp: (_) => _release(),
             onPointerCancel: (_) => _release(cancelled: true),
             child: Transform(
+              key: const ValueKey('perspective-tilt-transform'),
               alignment: Alignment.center,
               transform: transform,
               child: AnimatedScale(
