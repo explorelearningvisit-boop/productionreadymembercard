@@ -164,9 +164,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, bounds) {
-              final compact = bounds.maxHeight < 704;
+              final compact = bounds.maxHeight < 700;
               final compactProgress =
-                  ((bounds.maxHeight - 600.0) / 100.0).clamp(0.0, 1.0);
+                  ((bounds.maxHeight - 560.0) / 200.0).clamp(0.0, 1.0);
               final railWidth = bounds.maxWidth < 340
                   ? 50.0
                   : bounds.maxWidth < 380
