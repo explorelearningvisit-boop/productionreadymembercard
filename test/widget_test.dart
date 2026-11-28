@@ -106,8 +106,8 @@ void main() {
   test('campaign preview surfaces stay within the Emerald Pearl semantic palette', () {
     expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
     expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
-    expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.lavender);
-    expect(DashboardCampaigns.creatineWorkout.accentText, MemberTheme.ink);
+    expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.holiday);
+    expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
     expect(DashboardCampaigns.recoveryHydration.asset, isEmpty);
     expect(DashboardCampaigns.recoveryHydration.fallbackIcon, Icons.fitness_center_rounded);
   });
