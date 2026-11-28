@@ -91,3 +91,13 @@ Do not distribute Build #733 as the repaired APK. It predates this change batch.
 - Added the MIT Flutter Motion Engineering and Flutter UI Performance Engineering guidance sets under .agents/skills, plus licenses and provenance notes. Existing Unslop, Animmaster, Skiper and Vengeance documents are preserved.
 - See docs/BADGYM_MOTION_SYSTEM.md for exact effect map and limits.
 - Current code/test/skill work has triggered new GitHub Actions runs. Verify the final branch HEAD run before sharing a fresh APK. Firebase Test Lab and actual-device screenshot/performance validation require separate credentials/device evidence.
+
+
+## Latest verified 3D QA APK — 2026-11-28
+- Code/test head: feb2d0757861c4e094b2c2b2dc62652ba40c9f5c.
+- CI Build #46168361203 SUCCESS: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46168361203.
+- Format, analyzer, full widget suite, ARM64 release build, v2 signature check and artifact upload passed.
+- APK: 18,947,786 bytes; SHA-256 a384a71d4d16f0e7f2fc31d8ddefe0ffb8f6ef18e898c36de8b8083dcaccef0d.
+- Artifact ID 15272457149 (bad-gym-member-card-arm64-release), ZIP size 10,766,526 bytes. Extract app-release.apk from the ZIP.
+- Signer certificate is Android Debug. This is the CI QA installation build, not a Play Store production-key signed release.
+- Firebase Test Lab/App Distribution skipped due missing credentials; physical-device and screenshot overlay/diff remain outstanding.
