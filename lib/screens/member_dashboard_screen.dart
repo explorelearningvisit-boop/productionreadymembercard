@@ -9,6 +9,7 @@ import '../widgets/ad_motion.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/sponsored_campaign.dart';
+import '../widgets/perspective_tilt.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
   const MemberDashboardScreen({
@@ -289,15 +290,48 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             switchInCurve: Curves.easeOutCubic,
                                             switchOutCurve: Curves.easeInCubic,
                                             transitionBuilder: (child, animation) {
+                                              final curved = CurvedAnimation(
+                                                parent: animation,
+                                                curve: Curves.easeOutCubic,
+                                                reverseCurve: Curves.easeInCubic,
+                                              );
                                               final position = Tween<Offset>(
-                                                begin: const Offset(0, 0.025),
+                                                begin: const Offset(0, 0.02),
                                                 end: Offset.zero,
-                                              ).animate(animation);
-                                              return FadeTransition(
-                                                opacity: animation,
-                                                child: SlideTransition(
-                                                  position: position,
-                                                  child: child,                                                ),                                              );                                            },                                            child: AttendancePanel(
+                                              ).animate(curved);
+                                              final scale = Tween<double>(
+                                                begin: 0.985,
+                                                end: 1,
+                                              ).animate(curved);
+                                              final rotation = Tween<double>(
+                                                begin: 0.025,
+                                                end: 0,
+                                              ).animate(curved);
+                                              return AnimatedBuilder(
+                                                animation: curved,
+                                                child: child,
+                                                builder: (context, child) {
+                                                  final perspective = Matrix4.identity()
+                                                    ..setEntry(3, 2, 0.0012)
+                                                    ..rotateY(rotation.value);
+                                                  return FadeTransition(
+                                                    opacity: animation,
+                                                    child: SlideTransition(
+                                                      position: position,
+                                                      child: Transform(
+                                                        alignment: Alignment.center,
+                                                        transform: perspective,
+                                                        child: ScaleTransition(
+                                                          scale: scale,
+                                                          child: child,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
+                                              );
+                                            },
+                                            child: AttendancePanel(
                                               key: ValueKey(
                                                 'detail-${_activeModule.name}-$_selectedSubmenu',
                                               ),
@@ -366,8 +400,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       hoverColor: Colors.white.withOpacity(0.12),
                       focusColor: Colors.white.withOpacity(0.16),
                       onTap: () => _selectSubmenu(i),
-                      child: AnimatedContainer(
-                        duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+                      child: PerspectiveTilt(
+                        key: ValueKey(
+                          'perspective-${DashboardNavigation.keyFor(_activeModule, i)}',
+                        ),
+                        maxTiltRadians: 0.035,
+                        hoverDepth: 2,
+                        pressedDepth: 4,
+                        child: AnimatedContainer(
+                          duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
                         curve: Curves.easeOutCubic,
                         margin: const EdgeInsets.symmetric(vertical: 1),
                         padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -428,6 +469,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                           ],
+                        ),
                         ),
                       ),
                     ),
@@ -735,6 +777,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final portrait = 56.0 + 28.0 * compactProgress;
 
     return DashboardPanel(
+      perspective: true,
       color: palette.surface,
       borderColor: palette.panelEdge,
       radius: 19,
@@ -972,6 +1015,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       children: [
         Expanded(
           child: DashboardPanel(
+            perspective: true,
             color: palette.surface,
             borderColor: palette.panelEdge,
             radius: 17,
@@ -1063,6 +1107,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         Expanded(
           child: DashboardPanel(
             key: const ValueKey('whey-offer-preview'),
+            perspective: true,
             color: const Color(0xFF07533E),
             borderColor: const Color(0xFF78B99A),
             radius: 17,
