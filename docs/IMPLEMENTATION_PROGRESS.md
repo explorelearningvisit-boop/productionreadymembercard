@@ -55,3 +55,40 @@ Resume rule: verify current HEAD and latest CI before trusting this ledger.
 - Verified APK contains `lib/arm64-v8a/libapp.so` and `lib/arm64-v8a/libflutter.so`; signature check passed.
 - Firebase Test Lab/App Distribution skipped because credentials are not configured.
 - Remaining: physical-device validation and actual screenshot overlay/diff across the four approved views. Do not claim pixel-perfect until measured capture comparison is complete.
+
+
+## Visual comparison repair — owner screenshots, 2026-11-28
+
+Compared the current Payment-module capture with the supplied full-dashboard reference and traced differences to source, not just appearance.
+
+### Findings and repairs committed
+- SafeArea height was compared directly against 800dp, so normal 360×800-class devices were incorrectly forced into the compact top-stack budgets. Breakpoint is now 704dp usable height; the full reference stack uses the approved 58 / 100 / 62 / 52 / 130dp row budgets.
+- Context rail was 62dp at 360dp width. It now targets 54dp at 360dp, with 50dp and 56dp responsive neighbours.
+- Membership progress used a hard-coded purple gradient. It now uses the Emerald semantic gradient.
+- Freeze header loaded purple shaker and snowflake assets. Both references were retired from runtime code in favour of native ice/drink icons; the old source images remain in PulseVault but were removed from pubspec bundling.
+- Workout campaign was saturated purple. It now uses the muted lavender surface and restrained semantic accent.
+- Unverified offer actions used purchase/shop language. Campaign actions now open preview only; Freeze and Recovery creative explicitly identify themselves as Demo.
+- Payment detail page top-aligned a short set of cards, leaving a large unused lower region. Shared page layout now distributes sections through the available panel height; the clipped balance note was shortened.
+- Added regression tests for 360dp full-height KPI/rail geometry, native Freeze icons, Demo copy and campaign preview semantics.
+
+### Skills reviewed and applied
+- Unslop: all nine audit passes (spacing, color, icons, copy, type, layout, details, visuals, motion); visual direction remains the owner-approved Emerald + Pearl. Credit: Damir Sokolovsky, Unslop, CC BY 4.0.
+- Animmaster Lib: native Flutter transitions only; existing finite transitions and reduced-motion handling retained. No paid source or web runtime copied.
+- Skiper UI: native Flutter card/status interaction principles only; no React registry component or npm dependency copied.
+- Vengeance UI: native press/focus interaction principles only; no external source copied, so no MIT source file was imported.
+
+### Commits in this repair batch
+- `3c57a51` — safe-area layout, rail and purple art cleanup
+- `43d3b01` — campaign palette and preview CTA
+- `b854bd6` — detail-panel vertical distribution
+- `786cfa3` — viewport and campaign regression tests
+- `1113430` — muted lavender contrast and preview-only campaign actions
+- `903640c` — stop bundling retired purple assets
+- `0126142` — shorter payment balance note
+- `4160acdb` — final campaign semantics test update
+
+### Asset and validation status
+- No existing PulseVault artwork was duplicated, recolored, cropped or re-encoded; no new art was generated.
+- The owner-provided green shaker inspected in chat is 487×513 RGBA PNG with true alpha. Its visible bbox is (140, 2, 354, 485), so top transparent breathing margin is only 2px. It still needs a separately approved, 5–8%-padded 3× runtime derivative and parent-SHA manifest entry before it can replace the native icon. It has **not** been committed to the repository.
+- Previous Build #733 is not evidence for this repair batch. A fresh push-triggered CI run must pass format, analyzer, widget tests, ARM64 build and signature checks before a new APK is called verified.
+- Real Xiaomi 11i capture, screenshot overlay/diff and physical-device validation remain pending. Do not claim pixel-perfect certification.
