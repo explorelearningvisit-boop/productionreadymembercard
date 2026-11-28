@@ -110,7 +110,11 @@ class DashboardMetricTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         padding: EdgeInsets.fromLTRB(3, compact ? 3 : 4, 3, 3),
         decoration: BoxDecoration(
-          color: color,
+          gradient: LinearGradient(
+            colors: [Color.lerp(color, Colors.white, 0.26)!, color],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
           borderRadius: radius,
           border: Border.all(
             color: selected ? selectionColor : Colors.white,
@@ -197,8 +201,7 @@ class DashboardMetricTile extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-      ),
-    );
+      ),    );
   }
 }
 
