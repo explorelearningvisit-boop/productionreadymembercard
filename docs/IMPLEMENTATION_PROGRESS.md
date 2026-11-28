@@ -1,8 +1,22 @@
 # BAD GYM — Emerald Pearl implementation progress
 
-Updated: 2026-11-28  
+Updated: 2026-11-29  
 Branch: grok/purple-neon-member-dashboard  
 Resume rule: verify current HEAD and latest CI before trusting this ledger.
+
+## Current verified status — 2026-11-29
+
+- Latest verified code/test head: `8d828f3551dc6358c0a41392bc13036e244cc634` — compact Freeze header overflow fix plus assertion that both compact Protinex sponsor placements render.
+- GitHub Actions Build **#797 SUCCESS**: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46178109069
+- Passed: PulseVault dimension/transparency audit, source archive, Dart format verification, Flutter analyzer, all **28 widget tests**, optimized Android ARM64 release QA APK build, APK v2 signature verification and artifact upload.
+- QA APK: 19.1 MB; SHA-256 `4e6a45584c96845ffd57f97605b1950b7fdf9e0cbae1d5810b11859b916b0c8c`.
+- Artifact: `bad-gym-member-card-arm64-release`, ID `15276098402`; download page: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46178109069/artifacts/15276098402; expires 2026-12-12 18:54:49 UTC.
+- Signature is valid under APK Signature Scheme v2. Signer certificate is **Android Debug**; this is an installable QA build, not a private-keystore/Play production release.
+- Firebase Test Lab and Firebase App Distribution were skipped because their Google/Firebase credentials are not configured.
+- **Still pending:** install/launch and interaction on the physical Xiaomi 11i; capture Attendance, Workout, Payment and Body at 360dp; align/overlay/diff against the approved owner reference; profile frame pacing on physical hardware. CI success does not certify these.
+- Next action: use the artifact above for physical QA, record model/OS/API/viewport and screenshots, then repair only measured visual/interaction differences. Do not generate or duplicate art without a documented visual gap.
+
+
 
 ## Approved visual and behavior
 - Emerald + Pearl master remains current; specification in docs/BADGYM_EMERALD_PEARL_VISUAL_MASTER_SPEC_2026-11-28.md.

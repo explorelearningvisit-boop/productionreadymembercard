@@ -1,8 +1,20 @@
 # BAD GYM — Cross-chat implementation handoff
 
-Updated: 2026-11-28  
+Updated: 2026-11-29  
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: grok/purple-neon-member-dashboard
+
+## Current verified status — 2026-11-29
+
+- Latest verified code/test commit: `8d828f3551dc6358c0a41392bc13036e244cc634`.
+- Build #797 SUCCESS: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46178109069
+- Gates passed: PulseVault asset audit, Dart formatting, Flutter analyzer, 28 widget tests, Android ARM64 release QA APK, v2 APK signature and artifact upload.
+- APK: 19.1 MB; SHA-256 `4e6a45584c96845ffd57f97605b1950b7fdf9e0cbae1d5810b11859b916b0c8c`.
+- APK artifact ID `15276098402` (`bad-gym-member-card-arm64-release`): https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46178109069/artifacts/15276098402 — expires 2026-12-12 18:54:49 UTC.
+- V2 signature is valid; signer is Android Debug. This is a QA install build, not a private-keystore/Play production release.
+- Firebase Test Lab and App Distribution skipped because Google/Firebase credentials are not configured.
+- Physical Xiaomi 11i install/launch, four-module 360dp capture + owner-reference overlay/diff, and hardware frame-pacing checks remain outstanding. Do not claim pixel-perfect or physical-device certification from CI.
+- Continue from physical QA; make only evidence-based fixes and keep Emerald + Pearl as the approved visual authority.
 
 ## Resume every new chat/agent
 1. Read AGENTS.md and DESIGN.md.
