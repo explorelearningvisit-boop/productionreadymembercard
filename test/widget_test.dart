@@ -103,6 +103,30 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('top stack grows progressively across short phone heights', (tester) async {
+    addViewportReset(tester);
+
+    setPhoneViewport(tester, const Size(360, 680));
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    final at680 = tester.getSize(find.byKey(const ValueKey('metric-attendance'))).height;
+
+    setPhoneViewport(tester, const Size(360, 700));
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    final at700 = tester.getSize(find.byKey(const ValueKey('metric-attendance'))).height;
+
+    setPhoneViewport(tester, const Size(360, 720));
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    final at720 = tester.getSize(find.byKey(const ValueKey('metric-attendance'))).height;
+
+    expect(at700, greaterThan(at680));
+    expect(at720, greaterThan(at700));
+    expect(at720, lessThan(130));
+    expect(tester.takeException(), isNull);
+  });
+
   test('campaign preview surfaces stay within the Emerald Pearl semantic palette', () {
     expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
     expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
