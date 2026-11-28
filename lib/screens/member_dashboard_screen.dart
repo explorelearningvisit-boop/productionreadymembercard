@@ -557,8 +557,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           child: InkWell(
             key: const ValueKey('check-in-button'),            borderRadius: BorderRadius.circular(16),
             onTap: () => setState(() => _checkedIn = !_checkedIn),
-            child: Container(
-              key: const ValueKey('check-in-freeze-header-image'),
+            child: PerspectiveTilt(
+              maxTiltRadians: 0.032,
+              hoverDepth: 2,
+              pressedDepth: 4,
+              child: Container(
+                key: const ValueKey('check-in-freeze-header-image'),
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -654,6 +658,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ],
               ),
+              ),
             ),
           ),
         ),
@@ -666,8 +671,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             mouseCursor: SystemMouseCursors.click,
             hoverColor: palette.accent.withOpacity(0.06),
             focusColor: palette.accent.withOpacity(0.10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            child: PerspectiveTilt(
+              maxTiltRadians: 0.032,
+              hoverDepth: 2,
+              pressedDepth: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
@@ -761,6 +770,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
               ],
             ),
+              ),
             ),
           ),
         ),
@@ -1214,6 +1224,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final member = widget.member;
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
     return DashboardPanel(
+      perspective: true,
       color: palette.accentSoft,
       borderColor: palette.panelEdge,
       radius: 15,
