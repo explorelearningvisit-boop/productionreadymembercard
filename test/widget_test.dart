@@ -87,6 +87,31 @@ void main() {
     );
   });
 
+  testWidgets('reference-height layout uses full KPI and 54dp rail budgets', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    final attendanceTile = find.byKey(const ValueKey('metric-attendance'));
+    final rail = find.byKey(const ValueKey('navigation-rail'));
+    expect(tester.getSize(attendanceTile).height, greaterThanOrEqualTo(125));
+    expect(tester.getSize(rail).width, 54);
+    expect(find.byIcon(Icons.ac_unit_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.local_drink_rounded), findsOneWidget);
+    expect(find.text('DEMO OFFER'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('campaign preview surfaces stay within the Emerald Pearl semantic palette', () {
+    expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
+    expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
+    expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.lavender);
+    expect(DashboardCampaigns.creatineWorkout.accentText, MemberTheme.ink);
+    expect(DashboardCampaigns.recoveryHydration.asset, isEmpty);
+    expect(DashboardCampaigns.recoveryHydration.fallbackIcon, Icons.fitness_center_rounded);
+  });
+
   testWidgets('Spark member receives the shared Emerald Pearl shell and Spark badge', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
