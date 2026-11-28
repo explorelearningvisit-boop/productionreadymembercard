@@ -192,41 +192,36 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // remain within the visible frame.
                 ),
                 key: const ValueKey('dashboard-shell'),
-                child: AnimatedSize(
-                  alignment: Alignment.topCenter,
-                  duration: MediaQuery.maybeOf(context)?.disableAnimations == true
-                      ? Duration.zero
-                      : const Duration(milliseconds: 240),
-                  curve: Curves.easeOutCubic,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(19),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: palette.canvasGradient,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(19),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: palette.canvasGradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Column(
+                      // Expanded fills the available viewport; OFF switches
+                      // to natural height so the complete Emerald frame contracts.
+                      mainAxisSize: _detailsExpanded
+                          ? MainAxisSize.max
+                          : MainAxisSize.min,
+                      children: [
+                        _dashboardTop(
+                          compact: compact,
+                          compactProgress: compactProgress,
                         ),
-                      ),
-                      child: Column(
-                        mainAxisSize: _detailsExpanded
-                            ? MainAxisSize.max
-                            : MainAxisSize.min,
-                        children: [
-                          _dashboardTop(
-                            compact: compact,
-                            compactProgress: compactProgress,
-                          ),
+                        const SizedBox(height: 2),
+                        _detailsToggle(),
+                        if (_detailsExpanded) ...[
                           const SizedBox(height: 2),
-                          _detailsToggle(),
-                          if (_detailsExpanded) ...[
-                            const SizedBox(height: 2),
-                            Expanded(
-                              child: _expandedWorkspace(railWidth: railWidth),
-                            ),
-                          ],
+                          Expanded(
+                            child: _expandedWorkspace(railWidth: railWidth),
+                          ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -504,7 +499,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         64.0 + 36.0 * compactProgress + (compactProgress < 1 ? 8.0 : 0.0);
     final offerHeight = 35.0 + 27.0 * compactProgress;
     final progressHeight = 30.0 + 22.0 * compactProgress;
-    final metricsHeight = 83.0 + 47.0 * compactProgress;
+    final metricsHeight = 82.0 + 47.0 * compactProgress;
     final sectionGap = 3.5 * compactProgress;
 
     return Column(
@@ -690,6 +685,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ArtworkEntrance(
                       motion: 1,
                       child: Image.asset(
+                        key: const ValueKey('freeze-snowflake-artwork'),
                         'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
                         width: compact ? 21 : 24,
                         height: compact ? 21 : 24,

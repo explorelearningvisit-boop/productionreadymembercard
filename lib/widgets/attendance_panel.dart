@@ -532,7 +532,7 @@ class AttendancePanel extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
-            campaign: DashboardCampaigns.blinkitAttendance,
+            campaign: DashboardCampaigns.protinexAttendance,
             width: compact ? 105 : 128,
             height: height - 2,
             imageWidth: compact ? 23 : 28,

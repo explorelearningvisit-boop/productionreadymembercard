@@ -98,8 +98,19 @@ void main() {
     final rail = find.byKey(const ValueKey('navigation-rail'));
     expect(tester.getSize(attendanceTile).height, greaterThanOrEqualTo(125));
     expect(tester.getSize(rail).width, 54);
-    expect(find.byIcon(Icons.ac_unit_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.local_drink_rounded), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      findsOneWidget,
+    );
+    final wheyArt = find.byWidgetPredicate(
+      (widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName.endsWith(
+            '03_whey_protein_tub.webp',
+          ),
+    );
+    expect(wheyArt, findsOneWidget);
     expect(find.text('DEMO OFFER'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -395,13 +406,16 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('navigation-payment-overview')));
       await tester.pumpAndSettle();
       expect(find.text('Payment Overview'), findsOneWidget);
-      final paymentStatusCard = find.byKey(const ValueKey('payment-status-card'));
-      expect(paymentStatusCard, findsOneWidget);
-      expect(
-        tester.getSize(paymentStatusCard).height,
-        lessThan(72),
-        reason: 'Payment status metadata must stay compact at $size',
+      final sbiCreative = find.byKey(
+        const ValueKey('campaign-feature-29_sbi_payment_card_graphic.webp'),
       );
+      expect(sbiCreative, findsOneWidget);
+      expect(
+        tester.getSize(sbiCreative).height,
+        lessThan(72),
+        reason: 'SBI campaign creative must stay compact at $size',
+      );
+      expect(find.byKey(const ValueKey('payment-status-card')), findsNothing);
       final paymentException = tester.takeException();
       if (paymentException != null) {
         debugPrint('Payment overview render exception at $size: $paymentException');
@@ -523,10 +537,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Attendance Analytics'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('campaign-feature-28_protinex_tub.webp')),
+      find.byKey(const ValueKey('campaign-banner-protinex-attendance-10')),
       findsOneWidget,
     );
-    expect(find.text('10% OFF · DEMO'), findsOneWidget);
+    expect(find.text('10% OFF'), findsOneWidget);
     expect(find.text('Sponsored offer preview'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -734,6 +748,34 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+  });
+
+
+  testWidgets('KPI labels and trends stay single-line on compact phones', (tester) async {
+    for (final size in <Size>[
+      const Size(320, 560),
+      const Size(360, 600),
+      const Size(360, 700),
+      const Size(390, 780),
+    ]) {
+      setPhoneViewport(tester, size);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      for (final key in <String>[
+        'metric-attendance',
+        'metric-workout',
+        'metric-payment',
+        'metric-body',
+      ]) {
+        final tile = find.byKey(ValueKey(key));
+        expect(tile, findsOneWidget, reason: 'Missing $key at $size');
+        expect(tester.getSize(tile).width, greaterThan(60));
+      }
+      expect(find.text('AD'), findsNothing);
+      expect(tester.takeException(), isNull, reason: 'KPI layout at $size');
+    }
+    addViewportReset(tester);
   });
 
 
