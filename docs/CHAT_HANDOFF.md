@@ -34,7 +34,7 @@ Unslop is design audit workflow. Animmaster, Skiper and Vengeance are reference 
 
 ## Current feature checkpoint
 - Main app auto-rotates Attendance → Workout → Payment → Body every three seconds. The progress strip below the KPI row fills left-to-right; no number.
-- Center arrow collapses/expands the lower content. Collapse mode is a single simplified snapshot, expand mode restores the rail and detail panel.
+- Center arrow collapses/expands the lower content. OFF removes the full detailed workspace and does not render a Quick view placeholder; ON restores the rail and detail panel.
 - Manual card/menu taps remain available; reduced-motion and background app state suspend automatic cycling.
 - Compact vertical row budgets target about 20dp saved net. Sponsored artwork uses finite entrance motion and slightly larger placements.
 - Mandatory owner asset rule: read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md. Earlier derivative pack was repetitive copies, not unique artwork. The optimized folder was absent from live Git tree. The derivative generator and auto-commit workflow are withdrawn. Flutter will reference original PulseVault assets directly where suitable.
@@ -43,10 +43,11 @@ Unslop is design audit workflow. Animmaster, Skiper and Vengeance are reference 
 
 ## Resume checklist
 1. Read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md before any art work; do not recreate the withdrawn derivative generator/optimized pack.
-2. Install Build #733 QA APK on the actual Xiaomi 11i/owner target device and record launch/overflow behavior.
-3. Capture the four dashboard states (Attendance, Workout, Payment, Body) at the 360dp target and run aligned screenshot overlay/diff against approved references.
-4. Capture 320/390dp and actual short-height scenarios; fix only measured component-level gaps.
-5. Record device model/OS/API/viewport, captures, exact commit and CI run before claiming pixel-perfect.
+2. The 2026-11-28 toggle collapse repair is committed in 4a921f4, f05bfd4 and 7d7af37; CI is pending. Verify the latest branch workflow before distributing an APK.
+3. Install a fresh CI-verified APK on the actual Xiaomi 11i/owner target device and record launch/overflow behavior.
+4. Capture the four dashboard states (Attendance, Workout, Payment, Body) at the 360dp target and run aligned screenshot overlay/diff against approved references.
+5. Capture 320/390dp and actual short-height scenarios; fix only measured component-level gaps.
+6. Record device model/OS/API/viewport, captures, exact commit and CI run before claiming pixel-perfect.
 
 ## Previous baseline
 Build #717 on 1c3ca6cf06e2035d39122a40909b8335e5da9e65 passed format, analyzer, widget tests, ARM64 build, signature and artifact upload. Firebase Test Lab/App Distribution skipped due unavailable credentials. This is pre-Emerald baseline.
