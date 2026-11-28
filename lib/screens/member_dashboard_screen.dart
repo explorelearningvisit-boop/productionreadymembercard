@@ -297,8 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                 opacity: animation,
                                                 child: SlideTransition(
                                                   position: position,
-                                                  child: child,                                                ),
-                                              );
+                                                  child: child,                                                ),                                              );
                                             },
                                             child: AttendancePanel(
                                               key: ValueKey(
@@ -409,7 +408,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             Icon(
                               items[i].icon,
                               color: _selectedSubmenu == i
-                                  ? const Color(0xFF154A35)
+                                  ? MemberTheme.emeraldDeep
                                   : const Color(0xFFFFF8E9),
                               size: iconSize,
                             ),
@@ -422,7 +421,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _selectedSubmenu == i
-                                      ? const Color(0xFF452900)
+                                      ? MemberTheme.ink
                                       : const Color(0xFFFFF8E9),
                                   fontSize: labelSize,
                                   height: 1.05,
@@ -576,7 +575,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               color: Colors.white,
                               fontSize: 14,
                               height: 1,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
@@ -597,8 +596,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(width: 3),
+                  ),                  const SizedBox(width: 3),
                   ArtworkEntrance(
                     motion: 3,
                     child: Image.asset(
@@ -626,7 +624,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFEFC),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFEAF7FC),
+                  Color(0xFFF8FCFE),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: palette.panelEdge, width: 1.2),
               boxShadow: const [
@@ -660,7 +666,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           color: MemberTheme.ink,
                           fontSize: compact ? 13 : 14,
                           height: 1,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                       SizedBox(height: compact ? 0 : 1),
@@ -739,8 +745,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             width: portrait,
             height: portrait,
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: palette.planBadgeGradient,
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFBDF2C8),
+                  Color(0xFF45C77F),
+                  Color(0xFF08734B),
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -756,13 +766,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(15),
-              child: ArtworkEntrance(
-                motion: 0,
-                child: Image.asset(
-                  'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
-                  fit: BoxFit.contain,
-                  alignment: Alignment.bottomCenter,
-                ),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const CustomPaint(painter: _PortraitEnergyPainter()),
+                  ArtworkEntrance(
+                    motion: 0,
+                    child: Image.asset(
+                      'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.bottomCenter,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -897,8 +913,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               MemberTheme.green,
                               Colors.white,
                               icon: Icons.check_circle_rounded,
-                              gradient: const [
-                                Color(0xFF2BBE79),
+                              gradient: const [                                Color(0xFF2BBE79),
                                 Color(0xFF0D925D),
                               ],
                               backgroundAsset: null,
@@ -1197,8 +1212,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               blurRadius: 3,
                               offset: Offset(0, 1),
                             ),
-                          ],
-                        ),
+                          ],                        ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1497,8 +1511,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ? LinearGradient(
                 colors: gradient ??
                     [Color.lerp(color, Colors.white, 0.22)!, color],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topLeft,                end: Alignment.bottomRight,
               )
             : null,
         image: backgroundAsset == null
@@ -1544,4 +1557,59 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       ),
     );
   }
+}
+
+/// Crisp native facets behind the member cut-out; no raster halo or baked text.
+class _PortraitEnergyPainter extends CustomPainter {
+  const _PortraitEnergyPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final light = Paint()..color = const Color(0x55F2FFF4);
+    final mid = Paint()..color = const Color(0x3348D98A);
+    final deep = Paint()..color = const Color(0x2253F0A0);
+
+    final upperFacet = Path()
+      ..moveTo(0, size.height * 0.08)
+      ..lineTo(size.width * 0.72, 0)
+      ..lineTo(size.width, size.height * 0.16)
+      ..lineTo(size.width * 0.48, size.height * 0.46)
+      ..close();
+    canvas.drawPath(upperFacet, light);
+
+    final lowerFacet = Path()
+      ..moveTo(0, size.height * 0.58)
+      ..lineTo(size.width * 0.48, size.height * 0.34)
+      ..lineTo(size.width, size.height * 0.64)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(lowerFacet, mid);
+
+    final sideFacet = Path()
+      ..moveTo(size.width * 0.78, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width, size.height)
+      ..lineTo(size.width * 0.58, size.height * 0.72)
+      ..close();
+    canvas.drawPath(sideFacet, deep);
+
+    final highlight = Paint()
+      ..color = const Color(0x77FFFFFF)
+      ..strokeWidth = 1
+      ..style = PaintingStyle.stroke;
+    canvas.drawLine(
+      Offset(size.width * 0.08, size.height * 0.18),
+      Offset(size.width * 0.84, size.height * 0.02),
+      highlight,
+    );
+    canvas.drawLine(
+      Offset(size.width * 0.06, size.height * 0.72),
+      Offset(size.width * 0.78, size.height * 0.38),
+      highlight,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PortraitEnergyPainter oldDelegate) => false;
 }
