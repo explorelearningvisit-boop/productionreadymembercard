@@ -212,25 +212,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                           const SizedBox(height: 2),
                           _detailsToggle(),
-                          const SizedBox(height: 2),
-                          Expanded(
-                            child: AnimatedSwitcher(
-                              duration: MediaQuery.of(context).disableAnimations
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInCubic,
-                              child: _detailsExpanded
-                                  ? KeyedSubtree(
-                                      key: const ValueKey('expanded-details'),
-                                      child: _expandedWorkspace(railWidth: railWidth),
-                                    )
-                                  : KeyedSubtree(
-                                      key: const ValueKey('quick-summary-view'),
-                                      child: _quickSummary(compact: compact),
-                                    ),
+                          if (_detailsExpanded) ...[
+                            const SizedBox(height: 2),
+                            Expanded(
+                              child: _expandedWorkspace(railWidth: railWidth),
                             ),
-                          ),
+                          ],
                         ],
                       ),
                     ],
@@ -297,8 +284,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         Expanded(
                                           child: AnimatedSwitcher(
                                             duration: MediaQuery.of(context)
-                                                    .disableAnimations
-                                                ? Duration.zero
+                                                    .disableAnimations                                                ? Duration.zero
                                                 : const Duration(milliseconds: 240),
                                             switchInCurve: Curves.easeOutCubic,
                                             switchOutCurve: Curves.easeInCubic,
@@ -597,8 +583,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         SizedBox(height: sectionGap),
         SizedBox(
           height: metricsHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 1),
+          child: Padding(            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: _metrics(compact: compact),
           ),
         ),
@@ -897,8 +882,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           member.memberId,
                           maxLines: 1,
                           style: TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: compact ? 10 : 12,
+                            color: MemberTheme.ink,                            fontSize: compact ? 10 : 12,
                             height: 1,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1197,8 +1181,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                               SizedBox(height: compact ? 1 : 3),
                               Text(
-                                '25% OFF',
-                                maxLines: 1,
+                                '25% OFF',                                maxLines: 1,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: compact ? 14.5 : 19,
@@ -1497,8 +1480,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          decoration: BoxDecoration(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),          decoration: BoxDecoration(
             color: palette.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border.all(color: palette.panelEdge),
