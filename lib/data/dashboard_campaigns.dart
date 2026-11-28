@@ -56,7 +56,7 @@ abstract final class DashboardCampaigns {
     brand: 'Protinex',
     headline: 'Protein',
     offer: '10% OFF',
-    cta: 'VIEW',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/28_protinex_tub.webp',
     surface: MemberTheme.mint,
     accent: MemberTheme.emerald,
@@ -72,8 +72,8 @@ abstract final class DashboardCampaigns {
     cta: 'VIEW',
     asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
     surface: MemberTheme.lavender,
-    accent: MemberTheme.lavender,
-    accentText: MemberTheme.ink,
+    accent: MemberTheme.holiday,
+    accentText: Colors.white,
   );
   static const sbiPayment = DashboardCampaign(
     id: 'sbi-payment-5',
@@ -108,7 +108,7 @@ abstract final class DashboardCampaigns {
     brand: 'Blinkit',
     headline: 'Healthy snacks & gym essentials',
     offer: 'UP TO 30% OFF',
-    cta: 'SHOP',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
     surface: Color(0xFFFFF3C8),
     accent: Color(0xFFFFD943),
