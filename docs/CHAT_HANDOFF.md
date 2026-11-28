@@ -65,3 +65,20 @@ No duplicate/near-duplicate asset packs. Never convert existing PulseVault artwo
 - Test Lab/App Distribution skipped because Google/Firebase secrets are not configured.
 - CI now has responsive tests for 320×560, 320×640, 360×600, 360×700, 390×720 and 800×600, plus 3-second rotation/progress/toggle and reduced-motion tests.
 - Still not pixel-perfect certified: no physical Xiaomi 11i capture or aligned visual diff has been done in this checkpoint.
+
+
+## Owner screenshot comparison repair — 2026-11-28
+
+Latest repair commits are documented in `docs/IMPLEMENTATION_PROGRESS.md`. Summary:
+- 704dp SafeArea breakpoint now enables the approved full top-stack budgets on reference-height phones.
+- Navigation rail is 54dp at 360dp.
+- Membership progress is emerald; purple Freeze assets are no longer runtime UI dependencies.
+- Workout uses muted lavender; unverified offer CTAs say PREVIEW and Recovery no longer reuses the purple shaker.
+- Payment detail sections distribute vertically and the balance note no longer truncates.
+- Regression tests cover reference-height layout, rail width, Freeze iconography, Demo copy and campaign semantics.
+
+Skills used as references: Unslop (CC BY 4.0; retain credit if adapting its source), Animmaster Lib, Skiper UI and Vengeance UI. These are guidance/reference systems only; their web stacks or paid source were not imported. All implementation remains native Flutter and respects reduced motion.
+
+Important asset note: an owner-supplied green shaker PNG was inspected in chat (487×513 RGBA; true alpha; source SHA-256 `2f86e9287620b0a5035c08df06adf4c298b549da1c2e497e900516ec2b2d77ad`). It is not committed. Its top margin is only 2px; create an approved padded 3× runtime derivative with a recorded parent SHA before wiring it. Current Freeze header uses a native green drink icon as a truthful placeholder. Do not claim the PNG has been integrated.
+
+Do not distribute Build #733 as the repaired APK. It predates this change batch. Fresh push CI must pass on the new head; then retrieve its ARM64 APK artifact. Physical-device test and aligned screenshot diff are still required before pixel-perfect certification.
