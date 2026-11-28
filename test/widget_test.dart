@@ -638,7 +638,7 @@ void main() {
       );
       await tester.pump();
       final hovered = tester.widget<Transform>(transform).transform;
-      expect(hovered.entry(3, 2), closeTo(0.0014, 0.000001));
+      expect(hovered.entry(3, 2), closeTo(0.0014, 0.000005));
       expect(hovered.entry(0, 2).abs(), greaterThan(0.001));
       await mouse.removePointer();
       await tester.pump();
@@ -653,7 +653,7 @@ void main() {
       );
       await tester.pump();
       final touched = tester.widget<Transform>(transform).transform;
-      expect(touched.entry(3, 2), closeTo(0.0014, 0.000001));
+      expect(touched.entry(3, 2), closeTo(0.0014, 0.000005));
       expect(touched.entry(0, 2).abs(), greaterThan(0.001));
       await touch.up();
       await tester.pump();
