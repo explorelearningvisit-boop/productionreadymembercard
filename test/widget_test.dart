@@ -9,6 +9,7 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
+import 'package:bad_gym_member_intelligence/widgets/perspective_tilt.dart';
 
 void setPhoneViewport(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -585,6 +586,96 @@ void main() {
     expect(find.text('Attendance Analytics'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+
+  testWidgets(
+    '3D perspective surface responds to mouse and touch and honors reduced motion',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      Widget testApp({bool reducedMotion = false}) {
+        return MediaQuery(
+          data: MediaQueryData(disableAnimations: reducedMotion),
+          child: MaterialApp(
+            theme: MemberTheme.light,
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 220,
+                  height: 120,
+                  child: PerspectiveTilt(
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: MemberTheme.mint,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text('3D surface'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      final transform = find.byKey(
+        const ValueKey('perspective-tilt-transform'),
+      );
+
+      await tester.pumpWidget(testApp());
+      expect(transform, findsOneWidget);
+      expect(tester.widget<Transform>(transform).transform.entry(3, 2), 0);
+
+      final mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.addPointer(location: tester.getCenter(transform));
+      await mouse.moveTo(
+        tester.getTopLeft(transform) + const Offset(205, 60),
+      );
+      await tester.pump();
+      final hovered = tester.widget<Transform>(transform).transform;
+      expect(hovered.entry(3, 2), closeTo(0.0014, 0.000001));
+      expect(hovered.entry(0, 2).abs(), greaterThan(0.001));
+      await mouse.removePointer();
+      await tester.pump();
+      expect(
+        tester.widget<Transform>(transform).transform.entry(0, 2),
+        closeTo(0, 0.000001),
+      );
+
+      final touch = await tester.startGesture(tester.getCenter(transform));
+      await touch.moveTo(
+        tester.getTopLeft(transform) + const Offset(205, 60),
+      );
+      await tester.pump();
+      final touched = tester.widget<Transform>(transform).transform;
+      expect(touched.entry(3, 2), closeTo(0.0014, 0.000001));
+      expect(touched.entry(0, 2).abs(), greaterThan(0.001));
+      await touch.up();
+      await tester.pump();
+
+      await tester.pumpWidget(testApp(reducedMotion: true));
+      await tester.pump();
+      expect(tester.widget<Transform>(transform).transform.entry(3, 2), 0);
+      final reducedMouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+      );
+      await reducedMouse.addPointer(location: tester.getCenter(transform));
+      await reducedMouse.moveTo(
+        tester.getTopLeft(transform) + const Offset(205, 60),
+      );
+      await tester.pump();
+      final reduced = tester.widget<Transform>(transform).transform;
+      expect(reduced.entry(3, 2), 0);
+      expect(reduced.entry(0, 2), 0);
+      await reducedMouse.removePointer();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
 
 }
