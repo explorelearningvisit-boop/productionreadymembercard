@@ -102,3 +102,9 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - Commits: screen behavior 4a921f42957f710ee0ecded9fc1a9cbcaf93e185; test f05bfd4a24a667e610d38eb2b67f638127818082; obsolete widget removal 7d7af37c5a90b62f708309db163f26049d545ded.
 - CI for these commits has not yet been verified. Do not distribute a new APK or claim the toggle repair is build-verified until the branch workflow passes.
 - Scope boundary: the other app components mentioned by the owner are on another branch and were not merged or edited. The current branch's MemberDashboardScreen is a full-screen Scaffold; exposing another branch's content below the collapsed dashboard requires a parent-shell integration when that branch is intentionally brought together. Do not invent substitute content here.
+
+## Reference visual refinement — 2026-11-28
+- Replaced the member portrait's Gold badge backplate with a dedicated Emerald gradient and crisp native geometric facets behind the existing transparent PulseVault bodybuilder cut-out.
+- Changed Freeze surface to an ice-white / pale-blue glass gradient; Check-in and Freeze headings now use a stronger 700 weight; selected rail icon/text use Emerald ink rather than brown.
+- Existing member/product artwork remains the source of truth. No duplicate/cropped/recolored raster art or fake 8K output was generated. Decorative facets, iconography and text remain native Flutter so they stay crisp, editable and lightweight.
+- Visual commit: 9a6382664fc77983298fd57e706e4c5f98e58d9b. CI, actual-device capture and screenshot overlay are pending.
