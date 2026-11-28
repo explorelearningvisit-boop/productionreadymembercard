@@ -871,6 +871,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _page(List<Widget> children) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) SizedBox(height: gap),
