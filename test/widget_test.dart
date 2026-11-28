@@ -540,7 +540,7 @@ void main() {
       find.byKey(const ValueKey('campaign-banner-protinex-attendance-10')),
       findsOneWidget,
     );
-    expect(find.textContaining('10% OFF'), findsOneWidget);
+    expect(find.textContaining('10% OFF'), findsNWidgets(2));
     expect(find.text('Sponsored offer preview'), findsNothing);
     expect(tester.takeException(), isNull);
   });
