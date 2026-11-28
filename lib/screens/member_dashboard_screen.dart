@@ -297,8 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                 opacity: animation,
                                                 child: SlideTransition(
                                                   position: position,
-                                                  child: child,                                                ),                                              );                                            },
-                                            child: AttendancePanel(
+                                                  child: child,                                                ),                                              );                                            },                                            child: AttendancePanel(
                                               key: ValueKey(
                                                 'detail-${_activeModule.name}-$_selectedSubmenu',
                                               ),
@@ -597,8 +596,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ],
+                        ),                      ],
                     ),
                   ),                  const SizedBox(width: 3),
                   ArtworkEntrance(                    motion: 3,
@@ -897,8 +895,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             Text(
                               '${palette.planName} member perks · Sample',
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
+                              overflow: TextOverflow.ellipsis,                              style: TextStyle(
                                 color: palette.accent,
                                 fontSize: compact ? 8 : 9.5,
                                 height: 1,
@@ -1117,7 +1114,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   fontSize: compact ? 10 : 11,
                                   height: 1,
                                   fontWeight: FontWeight.w900,
-                                  fontStyle: FontStyle.italic,
                                 ),
                               ),
                               SizedBox(height: compact ? 1 : 3),
@@ -1142,7 +1138,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  'BUY NOW',
+                                  'PREVIEW',
                                   maxLines: 1,
                                   style: TextStyle(
                                     color: MemberTheme.ink,
@@ -1197,8 +1193,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: Text(
                           'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          overflow: TextOverflow.ellipsis,                          style: TextStyle(
                             color: MemberTheme.ink,
                             fontSize: compact ? 11.5 : 14,
                             height: 1,
@@ -1497,8 +1492,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const SizedBox(height: 14),
             SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.of(sheetContext).pop(), child: const Text('Close profile'))),
           ],
-        ),
-      ),
+        ),      ),
     );
   }
 
