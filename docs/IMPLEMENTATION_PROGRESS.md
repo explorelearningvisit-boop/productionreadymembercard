@@ -8,7 +8,7 @@ Resume rule: verify current HEAD and latest CI before trusting this ledger.
 - Emerald + Pearl master remains current; specification in docs/BADGYM_EMERALD_PEARL_VISUAL_MASTER_SPEC_2026-11-28.md.
 - Four KPI states: Attendance, Workout, Payment, Body; one dashboard and four contextual lower-panel views.
 - Main app cycles through the four KPI states every 3 seconds. A thin line below the KPI row fills from zero to full; no countdown number.
-- Center arrow toggles the lower workspace between contextual rail/details and a simple quick snapshot for users who prefer less information.
+- Center arrow toggles the lower workspace: ON shows contextual rail/details; OFF removes the entire lower workspace without a quick-summary placeholder.
 - Manual KPI taps remain enabled. Reduced-motion or non-resumed lifecycle pauses the timer.
 - Compact row budgets reclaim about 20dp net on the 360dp target while retaining labels/values.
 - Sponsored product artwork uses finite entrance motion; no perpetual animation.
@@ -26,35 +26,32 @@ Resume rule: verify current HEAD and latest CI before trusting this ledger.
 - Previous generator made low-value copies of existing artwork; its script and auto-commit workflow are being removed. No optimized/ binary files were present in the live Git tree despite earlier claims.
 
 ## Validation state
-- Latest verified app CI: **Build #733 SUCCESS** on commit `f413dc9c34fe2976e91e46ada5d61f099f865d2a`.
-- Build #733 passed: original PulseVault audit + source archive, Dart format, Flutter analyzer, full widget tests (including compact 320×560 / 360×780 responsive layouts, auto-rotation, timer progress and detail toggle), ARM64 release APK build, APK signature verification and artifact upload.
+- Latest verified app CI before the current owner-requested changes: **Build #751 SUCCESS** on commit `905d887a669b7864b243fd34e6624de395a120a6`.
+- Build #751 passed: PulseVault dimensions/transparency audit, source asset archive, Dart format, Flutter analyzer, widget tests, optimized ARM64 release APK build, APK v2 signature verification and artifact upload.
 - The initial test failures were corrected in focused commits: analyzer import fixes (`413ab34`), const lint (`0247c95`), narrow KPI ad footer width (`fa24060`, `e41b583`), compact header breakpoint and Freeze/member identity height budgets (`e48618b`), conditional Text const (`f413dc9`). No tests were disabled or weakened.
-- Build #733 APK: 19,189,331 bytes; SHA-256 `f48548f08cf3e39867796bb0949ecb5cfa6bf29ea64858b2e1ee9e8f38be9b19`; `lib/arm64-v8a/libapp.so` and `libflutter.so` verified in package; apksigner verification passed.
-- GitHub artifact: `bad-gym-member-card-arm64-release`, artifact ID `15266626403`; run https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46152936686.
+- Build #751 APK: 18.9MB; SHA-256 `32295699d63e57ad3037f47fcbb98b44847d0cbfde250f16bd28bb9c83ec1289`; ARM64 APK v2 signature verification passed.
+- GitHub artifact: `bad-gym-member-card-arm64-release`, artifact ID `15270102597`; run https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46161803942.
 - Firebase Test Lab/App Distribution skipped because required Google/Firebase credentials are not configured.
 - Physical Xiaomi device install/launch and actual reference screenshot overlay/diff remain pending. CI/widget viewport tests are not device or pixel-perfect certification.
 - No new unique art generated. The owner’s originality/8K/real-alpha policy remains mandatory; the old duplicate derivative generator is withdrawn.
 
 ## Next action
-1. Inspect asset generation workflow and verify all nine optimized files are actually committed to the branch.
-2. Inspect Android workflow's true-alpha/dimension audit artifact.
-3. Review format/analyzer/widget test and ARM64 APK/signature/artifact results.
-4. Only after CI passes, render 320/360/390dp and perform reference overlay/diff.
-5. Record exact commit/run results here and in docs/CHAT_HANDOFF.md.
+1. Verify the latest CI run for the current toggle/visual commits; Build #751 is only the pre-change baseline.
+2. Review original PulseVault assets and their suitability; do not create derivative packs or generate artwork without a documented visual gap.
+3. After CI passes, render 320/360/390dp and perform reference overlay/diff.
+4. Record exact commit/run results here and in docs/CHAT_HANDOFF.md.
 
 - 2026-11-28: Owner mandated unique artwork only, 8K-quality master targets, true transparency/edge verification and no repetitive low-quality WebP duplicates. Durable rule stored in AGENTS.md and docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md.
 - 2026-11-28: Live Git tree had no optimized binaries; earlier statement that these were uploaded was inaccurate. Duplicate derivative workflow withdrawn.
 
 
-## Latest successful checkpoint — Build #733
-- Current code commit: `f413dc9c34fe2976e91e46ada5d61f099f865d2a`.
-- GitHub Actions: Build #733 SUCCESS — https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46152936686
-- Passed: original asset metadata audit, source asset archive upload, formatting, analyzer, widget tests, coverage upload, ARM64 release build, signature verification, installable artifact upload.
-- Widget suite covers: four dashboard module states/navigation, three-second progress sweep and auto-advance, center details expand/collapse, reduced-motion handling, 320×560/320×640/360×600/360×700/390×720/800×600 layout cases and payment panel states.
-- APK artifact ID: 15266626403 (`bad-gym-member-card-arm64-release`); size 19,189,331 bytes; SHA-256 `f48548f08cf3e39867796bb0949ecb5cfa6bf29ea64858b2e1ee9e8f38be9b19`.
-- Verified APK contains `lib/arm64-v8a/libapp.so` and `lib/arm64-v8a/libflutter.so`; signature check passed.
-- Firebase Test Lab/App Distribution skipped because credentials are not configured.
-- Remaining: physical-device validation and actual screenshot overlay/diff across the four approved views. Do not claim pixel-perfect until measured capture comparison is complete.
+## Latest successful checkpoint before current owner changes — Build #751
+- Baseline code commit: `905d887a669b7864b243fd34e6624de395a120a6`.
+- GitHub Actions: Build #751 SUCCESS — https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46161803942
+- Passed: PulseVault dimensions/transparency audit, source archive, formatting, analyzer, widget tests, ARM64 release build, APK v2 signature verification and artifact upload.
+- APK artifact ID: 15270102597 (`bad-gym-member-card-arm64-release`); APK size 18.9MB; SHA-256 `32295699d63e57ad3037f47fcbb98b44847d0cbfde250f16bd28bb9c83ec1289`.
+- Firebase Test Lab was skipped because credentials were not configured. Physical-device validation and aligned screenshot diff remain pending.
+- This is the last verified baseline only. The later toggle and Emerald facet/Freeze refinements are not covered by Build #751.
 
 
 ## Visual comparison repair — owner screenshots, 2026-11-28
