@@ -164,14 +164,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         body: SafeArea(
           child: LayoutBuilder(
             builder: (context, bounds) {
-              final compact = bounds.maxHeight < 800;
+              final compact = bounds.maxHeight < 704;
               final compactProgress =
                   ((bounds.maxHeight - 600.0) / 100.0).clamp(0.0, 1.0);
               final railWidth = bounds.maxWidth < 340
-                  ? 58.0
+                  ? 50.0
                   : bounds.maxWidth < 380
-                      ? 62.0
-                      : 66.0;
+                      ? 54.0
+                      : 56.0;
 
               return Container(
                 margin: const EdgeInsets.all(2),
@@ -729,11 +729,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               children: [
                 ArtworkEntrance(
                   motion: 1,
-                  child: Image.asset(
-                    'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
-                    width: compact ? 20 : 23,
-                    height: compact ? 22 : 27,
-                    fit: BoxFit.contain,
+                  child: Icon(
+                    Icons.ac_unit_rounded,
+                    color: MemberTheme.iceInk,
+                    size: compact ? 20 : 23,
                   ),
                 ),
                 const SizedBox(width: 3),
@@ -775,7 +774,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           border: Border.all(color: palette.frameRim, width: 0.7),
                         ),
                         child: Text(
-                          'UP TO 20% OFF',
+                          'DEMO OFFER',
                           maxLines: 1,
                           style: TextStyle(
                             color: palette.planBadgeText,
@@ -791,11 +790,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 const SizedBox(width: 2),
                 ArtworkEntrance(
                   motion: 2,
-                  child: Image.asset(
-                    'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                    width: compact ? 27 : 38,
-                    height: compact ? 30 : 44,
-                    fit: BoxFit.contain,
+                  child: Icon(
+                    Icons.local_drink_rounded,
+                    color: MemberTheme.emerald,
+                    size: compact ? 27 : 38,
                   ),
                 ),
               ],
@@ -1353,17 +1351,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFC27AF5),
-                                    Color(0xFF8A2BE2),
-                                    Color(0xFF5A0DAA),
+                                    Color(0xFF37B978),
+                                    MemberTheme.emerald,
+                                    MemberTheme.emeraldDeep,
                                   ],
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: palette.accent.withOpacity(0.28),
-                                    blurRadius: 5,
-                                  ),
-                                ],
                               ),
                             ),
                           ),
