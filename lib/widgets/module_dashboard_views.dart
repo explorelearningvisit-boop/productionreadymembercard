@@ -337,7 +337,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
                 member.membershipProgress.clamp(0.0, 1.0).toDouble(), MemberTheme.green),
             _note('Membership balance',
-                'The displayed balance is local sample data until billing sync is connected',
+                'Sample balance · billing sync not connected',
                 Icons.account_balance_wallet_rounded),
           ]),
         1 => _page([
