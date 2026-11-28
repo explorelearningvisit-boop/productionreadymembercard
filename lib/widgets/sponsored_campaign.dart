@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/dashboard_campaigns.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
+import 'perspective_tilt.dart';
 
 /// An ad footer is a sibling of the module hit-area, never nested inside it.
 class CampaignFooterButton extends StatelessWidget {
@@ -19,10 +20,14 @@ class CampaignFooterButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Advertisement. ${campaign.brand}. ${campaign.offer}. Open preview.',
-      child: Material(
+    return PerspectiveTilt(
+      maxTiltRadians: 0.026,
+      hoverDepth: 2,
+      pressedDepth: 4,
+      child: Semantics(
+        button: true,
+        label: 'Advertisement. ${campaign.brand}. ${campaign.offer}. Open preview.',
+        child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
@@ -112,6 +117,7 @@ class CampaignFooterButton extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -137,10 +143,14 @@ class SponsoredCampaignBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: width,
-      height: height,
-      child: Semantics(
+    return PerspectiveTilt(
+      maxTiltRadians: 0.026,
+      hoverDepth: 2,
+      pressedDepth: 4,
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: Semantics(
         button: true,
         label: 'Sponsored advertisement. ${campaign.brand}. ${campaign.offer}. ${campaign.cta}.',
         child: Material(
@@ -241,6 +251,7 @@ class SponsoredCampaignBanner extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
