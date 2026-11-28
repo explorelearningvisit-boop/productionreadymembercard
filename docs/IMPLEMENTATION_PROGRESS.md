@@ -105,3 +105,10 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - Changed Freeze surface to an ice-white / pale-blue glass gradient; Check-in and Freeze headings now use a stronger 700 weight; selected rail icon/text use Emerald ink rather than brown.
 - Existing member/product artwork remains the source of truth. No duplicate/cropped/recolored raster art or fake 8K output was generated. Decorative facets, iconography and text remain native Flutter so they stay crisp, editable and lightweight.
 - Visual commit: 9a6382664fc77983298fd57e706e4c5f98e58d9b. CI, actual-device capture and screenshot overlay are pending.
+
+## Layered campaign and KPI surfaces — 2026-11-28
+- Added native CustomPainter facets behind the existing Check-in bodybuilder cut-out and a restrained liquid-glass wave behind the existing whey product art.
+- KPI tiles now use a subtle semantic tint-to-pearl gradient. The Freeze panel remains an ice-white/pale-blue gradient; member portrait backplate remains Emerald with native facets.
+- Top Whey demo CTA is PREVIEW, not BUY NOW, because no verified purchase destination is configured. Existing PulseVault cut-outs are reused; no new raster assets were generated because the effects are lightweight native Flutter layers and existing artwork already fills the product slots.
+- Commits: check-in/whey native layers 61f86dff2c814ac30bf2f43206f2350ad21374ca; KPI glass surfaces 771464e0d9e6c95c5f347d6caeeac70881706df9; preview-only CTA 2c0af9a877a7d437f745a54510948686f97fe71e.
+- These changes and the earlier toggle/portrait refinements remain unverified by CI and real-device screenshot comparison.
