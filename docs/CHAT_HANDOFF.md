@@ -35,15 +35,16 @@ Unslop is design audit workflow. Animmaster, Skiper and Vengeance are reference 
 ## Current feature checkpoint
 - Main app auto-rotates Attendance → Workout → Payment → Body every three seconds. The progress strip below the KPI row fills left-to-right; no number.
 - Center arrow collapses/expands the lower content. OFF removes the full detailed workspace and does not render a Quick view placeholder; ON restores the rail and detail panel.
+- Member portrait now has a native Emerald facet backplate behind the existing transparent PulseVault cut-out; Freeze surface uses an ice-white/pale-blue glass gradient. These latest visual changes are pending CI.
 - Manual card/menu taps remain available; reduced-motion and background app state suspend automatic cycling.
 - Compact vertical row budgets target about 20dp saved net. Sponsored artwork uses finite entrance motion and slightly larger placements.
 - Mandatory owner asset rule: read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md. Earlier derivative pack was repetitive copies, not unique artwork. The optimized folder was absent from live Git tree. The derivative generator and auto-commit workflow are withdrawn. Flutter will reference original PulseVault assets directly where suitable.
 - Current implementation commits: timer/toggle ba8d4c7e36902d5f3f7447046fd942d15b718cde; ads/assets/tests ef65e9ed67ab4c8c4492052c16ea4d0615458348.
-- Latest successful QA APK is Build #733 (artifact ID 15266626403; SHA-256 `f48548f08cf3e39867796bb0949ecb5cfa6bf29ea64858b2e1ee9e8f38be9b19`; 19,189,331 bytes). CI passed format/analyzer/widget tests/ARM64/signature/upload. Firebase Test Lab/App Distribution skipped for missing credentials. Physical device and screenshot diff remain pending.
+- Latest verified baseline QA APK before current changes is Build #751 (artifact ID 15270102597; SHA-256 `32295699d63e57ad3037f47fcbb98b44847d0cbfde250f16bd28bb9c83ec1289`; 18.9MB). CI passed format/analyzer/widget tests/ARM64/signature/upload. Firebase Test Lab skipped for missing credentials. Physical device and screenshot diff remain pending.
 
 ## Resume checklist
 1. Read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md before any art work; do not recreate the withdrawn derivative generator/optimized pack.
-2. The 2026-11-28 toggle collapse repair is committed in 4a921f4, f05bfd4 and 7d7af37; CI is pending. Verify the latest branch workflow before distributing an APK.
+2. The 2026-11-28 toggle collapse repair is committed in 4a921f4, f05bfd4 and 7d7af37; visual refinement is in 9a63826. CI is pending for these changes. Verify the latest branch workflow before distributing an APK.
 3. Install a fresh CI-verified APK on the actual Xiaomi 11i/owner target device and record launch/overflow behavior.
 4. Capture the four dashboard states (Attendance, Workout, Payment, Body) at the 360dp target and run aligned screenshot overlay/diff against approved references.
 5. Capture 320/390dp and actual short-height scenarios; fix only measured component-level gaps.
@@ -57,15 +58,13 @@ Build #717 on 1c3ca6cf06e2035d39122a40909b8335e5da9e65 passed format, analyzer, 
 No duplicate/near-duplicate asset packs. Never convert existing PulseVault artwork into small WebP copies and present it as unique art. New detailed images target an 8K-quality 7,680px-long-edge master; record actual native resolution and any genuine super-resolution method. Verify real alpha, subject bbox, margins, silhouette edges, crop and 100% detail over light/dark backgrounds. Store approved master and a downsampled 3× runtime derivative separately with parent SHA. No visual gap means no generation. Every new agent must read the policy and AGENTS.md.
 
 
-## Latest verified build — 2026-11-28
-- Commit: `f413dc9c34fe2976e91e46ada5d61f099f865d2a`.
-- Build #733: SUCCESS — https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46152936686
-- Format, analyzer, widget suite, coverage upload, ARM64 APK, signature check and artifact upload all pass.
-- APK artifact: `bad-gym-member-card-arm64-release`, ID `15266626403`, 19,189,331 bytes; SHA-256 `f48548f08cf3e39867796bb0949ecb5cfa6bf29ea64858b2e1ee9e8f38be9b19`.
-- Verified native ARM64 libraries `libapp.so` and `libflutter.so` present.
-- Test Lab/App Distribution skipped because Google/Firebase secrets are not configured.
-- CI now has responsive tests for 320×560, 320×640, 360×600, 360×700, 390×720 and 800×600, plus 3-second rotation/progress/toggle and reduced-motion tests.
-- Still not pixel-perfect certified: no physical Xiaomi 11i capture or aligned visual diff has been done in this checkpoint.
+## Latest verified baseline before current owner changes — 2026-11-28
+- Commit: `905d887a669b7864b243fd34e6624de395a120a6`.
+- Build #751: SUCCESS — https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46161803942
+- Format, analyzer, widget tests, ARM64 APK, v2 signature verification and artifact upload passed.
+- APK artifact: `bad-gym-member-card-arm64-release`, ID `15270102597`, 18.9MB; SHA-256 `32295699d63e57ad3037f47fcbb98b44847d0cbfde250f16bd28bb9c83ec1289`.
+- Firebase Test Lab skipped because credentials are not configured.
+- The current toggle and visual commits are newer than this baseline and still require CI/device verification.
 
 
 ## Owner screenshot comparison repair — 2026-11-28
