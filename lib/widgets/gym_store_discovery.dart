@@ -72,7 +72,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   Widget build(BuildContext context) {
     final compact = widget.compact;
     final campaigns = _visibleCampaigns;
-    final featured = campaigns.isEmpty ? DashboardCampaigns.wheyTop : campaigns.first;
+    final featured = campaigns.isEmpty ? null : campaigns.first;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -117,6 +117,21 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           ),
         ),
         SizedBox(
+          height: compact ? 15 : 18,
+          child: const Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Shop by category',
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: 11,
+                height: 1,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
           height: compact ? 40 : 46,
           child: Row(
             children: [
@@ -125,7 +140,26 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ],
           ),
         ),
-        _featuredBanner(featured, compact),
+        if (featured != null)
+          _featuredBanner(featured, compact)
+        else
+          Container(
+            height: compact ? 47 : 55,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: MemberTheme.raised,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: MemberTheme.glassEdge),
+            ),
+            child: const Text(
+              'No matching partner offers',
+              style: TextStyle(
+                color: MemberTheme.muted,
+                fontSize: 9,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
         SizedBox(
           height: compact ? 15 : 18,
           child: Row(
@@ -170,7 +204,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  onPressed: () => _preview(featured),
+                  onPressed: () {
+                  if (featured != null) _preview(featured);
+                },
                   child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
                 ),
               ],
