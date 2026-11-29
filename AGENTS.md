@@ -40,7 +40,7 @@ Diagnose from logs, make smallest fix + test. Never weaken tests. Never change a
 Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengeance-ui. Native Flutter port only, no web runtime. Check upstream license/free/premium and preserve attribution when source is copied. No paid Animmaster source without license.
 
 ## Cross-chat continuity
-GitHub docs are durable project memory. New chat reads DESIGN.md, Emerald Pearl spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
+GitHub docs are durable project memory. New chat reads DESIGN.md, Wine + Pearl visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
 
 ## Native motion and performance skills
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.

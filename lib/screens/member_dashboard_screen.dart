@@ -454,7 +454,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               : Colors.transparent,
                           gradient: _selectedSubmenu == i
                               ? const LinearGradient(
-                                  colors: [Color(0xFFE7F9ED), Color(0xFFCBEED8)],
+                                  colors: [Color(0xFFFFF4B7), Color(0xFFFDE34F)],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 )
@@ -462,7 +462,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           borderRadius: BorderRadius.circular(10),
                           border: _selectedSubmenu == i
                               ? Border.all(
-                                  color: const Color(0xFFEAF8EF),
+                                  color: const Color(0xFFFFF9D8),
                                   width: 1,
                                 )
                               : null,
@@ -483,7 +483,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             Icon(
                               items[i].icon,
                               color: _selectedSubmenu == i
-                                  ? MemberTheme.emeraldDeep
+                                  ? MemberTheme.forestInk
                                   : const Color(0xFFFFF8E9),
                               size: iconSize,
                             ),
@@ -496,7 +496,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   color: _selectedSubmenu == i
-                                      ? MemberTheme.ink
+                                      ? MemberTheme.forestInk
                                       : const Color(0xFFFFF8E9),
                                   fontSize: labelSize,
                                   height: 1.05,

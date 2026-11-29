@@ -54,6 +54,7 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
     expect(find.text('Payment received · ₹2,000'), findsOneWidget);
@@ -68,6 +69,19 @@ void main() {
     expect(find.text('Absent'), findsOneWidget);
     expect(find.text('Holiday'), findsOneWidget);
     expect(find.text('Late'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('owner reference viewport 360x640 keeps the member dashboard visible', (tester) async {
+    setPhoneViewport(tester, const Size(360, 640));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
+    expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
+    expect(find.byKey(const ValueKey('metric-attendance')), findsOneWidget);
+    expect(find.byKey(const ValueKey('attendance-panel')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -383,7 +397,7 @@ void main() {
     expect(find.text('Sponsored offer preview'), findsOneWidget);
     expect(find.text('CREATIVE PREVIEW'), findsWidgets);
     expect(
-      find.textContaining('verified advertiser landing URL has not been configured'),
+      find.textContaining('QR code, member ID, price or offer embedded in supplied artwork'),
       findsOneWidget,
     );
     await tester.tap(find.text('Close preview'));

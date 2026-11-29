@@ -2,7 +2,7 @@
 
 This is the canonical runtime asset directory for the member-card/dashboard UI.
 
-- The 16 source graphics are shared Git blobs with the original `assets/member_card/` source directory; no duplicate binary payload was added to Git history.
+- The original 16 source graphics remain shared Git blobs with the original `assets/member_card/` source directory; four owner-supplied campaign creatives are now registered in PulseVault, with no duplicate binary payload added to Git history.
 - Existing WebP artwork remains WebP to preserve transparency and reduce Android bundle size. The Fat Loss support source remains PNG for now.
 - UI code and `pubspec.yaml` should reference this directory for new dashboard work.
 - Do not bake additional interface text, menu labels, prices, status values or advertiser claims into artwork. The four owner-uploaded campaign creatives may contain baked illustrative copy/QR/member IDs; display them only as clearly labelled PREVIEW artwork, never as live offers or access credentials. Keep app UI text/data in Flutter.
