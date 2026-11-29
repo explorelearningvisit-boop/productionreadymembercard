@@ -95,12 +95,14 @@ void main() {
     await pumpActivityCenter(tester, tab: 1);
 
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
+    // Gym Timeline is newest-first. Keep these assertions in the same
+    // visual order because scrollTabTo advances down the list only.
     for (final label in [
+      'Workout started',
+      'Cleaning started',
+      'Trainer check-in',
       'UPI payment · ₹1,500',
       'By Ankit Sharma',
-      'Trainer check-in',
-      'Cleaning started',
-      'Workout started',
     ]) {
       await scrollTabTo(tester, find.text(label));
       expect(find.text(label), findsOneWidget);
