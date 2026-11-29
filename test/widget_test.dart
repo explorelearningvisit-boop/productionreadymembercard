@@ -28,9 +28,11 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('check-in-button')), findsOneWidget);
-    expect(find.text('Check-in'), findsOneWidget);
-    expect(find.text('Freeze'), findsOneWidget);
+    expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
+    expect(find.text('Payment received · ₹2,000'), findsOneWidget);
+    expect(find.text('UPI PAYMENT'), findsOneWidget);
+    expect(find.text('Freeze'), findsNothing);
     expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
@@ -99,8 +101,16 @@ void main() {
     expect(tester.getSize(attendanceTile).height, greaterThanOrEqualTo(125));
     expect(tester.getSize(rail).width, 54);
     expect(
-      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      find.byKey(const ValueKey('intelligence-event-card')),
       findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('intelligence-context-card')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      findsNothing,
     );
     final wheyArt = find.byWidgetPredicate(
       (widget) =>
@@ -263,7 +273,10 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('freeze-preview-button')));
+    await tester.tap(find.byKey(const ValueKey('member-profile-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('member-freeze-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('member-freeze-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Freeze request preview'), findsOneWidget);
     expect(
@@ -272,7 +285,13 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(
+      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Close preview'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Close profile'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
@@ -376,18 +395,28 @@ void main() {
     addViewportReset(tester);
   });
 
-  testWidgets('check-in control stays stable across repeated taps', (tester) async {
+  testWidgets('intelligence cards open member and gym activity timelines', (tester) async {
     setPhoneViewport(tester, const Size(360, 700));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
-    final checkIn = find.byKey(const ValueKey('check-in-button'));
-    await tester.tap(checkIn);
+
+    await tester.tap(find.byKey(const ValueKey('intelligence-event-card')));
     await tester.pumpAndSettle();
-    await tester.tap(checkIn);
+    expect(find.text('Activity Center'), findsOneWidget);
+    expect(find.text('Visit history'), findsOneWidget);
+    expect(find.text('Exit time is unknown'), findsOneWidget);
+    await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('07:12 AM'), findsOneWidget);
-    expect(find.byKey(const ValueKey('check-in-freeze-header-image')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
+    expect(find.text('Ankit Sharma'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -717,7 +746,7 @@ void main() {
   );
 
 
-  testWidgets('check-in and Freeze use original PulseVault header graphics', (tester) async {
+  testWidgets('member identity stays unique and Freeze remains a profile action', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
@@ -728,24 +757,34 @@ void main() {
       images.any((image) =>
           image.image is AssetImage &&
           (image.image as AssetImage).assetName.endsWith(
-            '23_freeze_snowflake_graphic.webp',
-          )),
-      isTrue,
-    );
-    expect(
-      images.any((image) =>
-          image.image is AssetImage &&
-          (image.image as AssetImage).assetName.endsWith(
             '10_gold_photo_backplate.webp',
           )),
       isTrue,
     );
     expect(
+      find.byKey(const ValueKey('intelligence-event-card')),
+      findsOneWidget,
+    );
+    expect(
       find.descendant(
-        of: find.byKey(const ValueKey('check-in-button')),
-        matching: find.byType(CustomPaint),
+        of: find.byKey(const ValueKey('intelligence-event-card')),
+        matching: find.text('Ashwani Kumar Singh'),
       ),
       findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('member-profile-button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('member-freeze-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('member-freeze-preview')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('freeze-snowflake-artwork')),
+      findsOneWidget,
     );
     expect(tester.takeException(), isNull);
   });

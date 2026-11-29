@@ -17,6 +17,7 @@
 - Full spec and copy-ready prompt: this file
 - Tokens: assets/design_system/emerald_pearl_theme.json
 - Progress: docs/IMPLEMENTATION_PROGRESS.md
+- Intelligence and event behavior: docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md
 - Handoff: docs/CHAT_HANDOFF.md
 - Runtime art: assets/material_pack/inbox/PulseVault/
 - Theme: lib/theme/member_theme.dart
@@ -29,7 +30,7 @@
 - Character: athletic, assured, human and precise.
 - World: premium fitness club, pearl-glass workspace, deep forest-emerald structural frame.
 - Moments: ice Freeze card, tangible gym product art in four KPI cards, attendance ring/calendar.
-- Signature: compact Member Intelligence workspace with deep-emerald contextual rail and bright pearl data panel.
+- Signature: compact Member Intelligence workspace with deep-emerald contextual rail and bright pearl data panel; the top row is a fixed-geometry Gym Intelligence Strip.
 
 ## Color system
 
@@ -89,7 +90,7 @@ Use a 4dp grid; 2dp optical nudge is allowed. Outer radius 24–28dp, cards 14�
 
 | Order | Region | Target budget | Content |
 |---|---|---:|---|
-| 1 | Check-in / Freeze | 48–50dp | Two adjacent panels |
+| 1 | Gym Intelligence Strip | 48–50dp | Event card + Smart Context card; stable geometry |
 | 2 | Member identity | 92–96dp | Portrait, name/meta, Gold + Active |
 | 3 | Payment / offer | 56–60dp | Due left, product right |
 | 4 | Membership progress | 40–44dp | 22/30, one days chip, 73%, bar |
@@ -101,7 +102,7 @@ Use a 4dp grid; 2dp optical nudge is allowed. Outer radius 24–28dp, cards 14�
 ┌──────────────────────────────────────┐
 │ ANDROID STATUS BAR (system-owned)    │
 ├────────────────────┬─────────────────┤
-│ CHECK-IN           │ FREEZE / ICE    │
+│ EVENT / ACTION     │ SMART CONTEXT   │
 ├──────────────────────────────────────┤
 │ MEMBER PORTRAIT    │ NAME + META     │
 │                    │ GOLD | ACTIVE   │
@@ -133,8 +134,19 @@ Use a 4dp grid; 2dp optical nudge is allowed. Outer radius 24–28dp, cards 14�
 
 ## Component contracts
 
-### Check-in and Freeze
-Check-in is dark emerald with green check, 07:12 AM and member cut-out. Freeze is ice-white/pale-blue with snowflake, Freeze, Stay Cool · Pause Plan, short Demo offer and bottle. Separate touch targets. Freeze remains local preview. Existing purple shaker is a replacement candidate.
+### Gym Intelligence Strip (supersedes the original Check-in / Freeze top row)
+Two adjacent, fixed-height touch targets retain the original 48–50dp row budget:
+- Left is the Event / Action: event title, occurred time, category and semantic priority.
+- Right is Smart Context: source, actor, status, location, transaction reference, responder or next action, selected by event type.
+- Never repeat the selected member's name, photo, ID, plan or status when the main Member Intelligence Card already supplies that identity.
+- Routine events may rotate on a configurable interval; rotation stops with reduced motion or while the app is backgrounded.
+- P0/P1 events take precedence. P0 remains persistent until resolved; P1 remains prominent until acknowledged and stays in the incident workflow. P3 ads are allowed only in the information slot and never replace active alerts.
+- Tapping opens Activity Center / Incident details. The strip is a preview, not a full scrolling event feed.
+- A selected member's events may be featured in Member Context; branch-wide safety alerts may override. Owner/Manager view uses the branch-wide Gym Timeline.
+- Check-in is now a Visit event, not a permanent button. Freeze is a member-plan action in the profile preview; it no longer occupies the second top panel.
+
+### Member Visit and Workout separation
+A check-in starts a Visit only. It does not start a workout. One Visit may contain zero, one or many workout/PT sessions. Ending a workout does not check the member out. Explicit/verified exit is required for confirmed checkout; inactivity, payment or workout completion must not create a false exit time. If a visit ends with an active workout, the session is marked Interrupted, not Completed. See docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md.
 
 ### Member identity
 Transparent portrait in rounded clipped plate. Name one line when possible. Metadata member ID/age/gender with aligned icons and dividers. Gold Plan champagne, Active emerald. Perks/rewards captions subdued and sample-labelled. No text baked into images.
@@ -261,7 +273,7 @@ Visual authority: owner-approved portrait reference generated 2026-11-28, 841×1
 
 Design: Emerald + Pearl; forest-emerald frame/rail, pearl workspace. Gold only Gold Plan. Freeze ice. Attendance mint, Workout muted lavender, Payment sky, Body mint. Due/Absent rose, Late amber, Holiday muted violet, Off neutral grey. Quiet shadows/edges. No purple shell, rainbow gradients, gradient text, heavy blur or permanent glow.
 
-Build check-in/Freeze; member identity/Gold/Active; payment/product offer; membership progress with one Days Left chip; four equal KPI cards; Member Intelligence with six-item rail, attendance ring/legend, streak stats, recovery offer, October calendar and sample-sync footnote. Payment has no AD tag and no duplicate Days Left.
+Build the Gym Intelligence Strip (Event + Smart Context, no duplicate identity); member identity/Gold/Active; payment/product offer; membership progress with one Days Left chip; four equal KPI cards; Member Intelligence with six-item rail, attendance ring/legend, streak stats, recovery offer, October calendar and sample-sync footnote. Freeze stays a member-profile action, not a permanent top card. Follow the event, visit/workout, timeline, incident and admin rules in docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md. Payment has no AD tag and no duplicate Days Left.
 
 Assets: obey docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md. New detailed artwork needs a unique 8K-quality master (7,680px long edge; native or honestly labelled super-resolution), real RGBA/WebP alpha, 5–8% margin, silhouette/crop/halo checks and visual duplicate review against the full repo. Runtime exports are downsampled from an approved master at 3× measured Flutter slot and record parent SHA. Never re-encode existing PulseVault images and call them unique. If no visual gap exists, generate nothing.
 

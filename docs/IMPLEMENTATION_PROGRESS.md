@@ -148,3 +148,43 @@ Compared the current Payment-module capture with the supplied full-dashboard ref
 - Signature verified using APK Signature Scheme v2. CI reports the signer certificate CN=Android Debug; this is an installable QA build, not a privately keystore-signed Google Play production release. Do not describe it as production-key signed.
 - Firebase Test Lab/App Distribution skipped because Google/Firebase credentials are not configured. Physical device interaction, thermal/frame pacing and aligned screenshot overlay against the owner’s Xiaomi capture remain unverified.
 - APK was extracted from the verified GitHub artifact and SHA-256 rechecked against the CI log.
+
+
+## Gym Intelligence & Activity System — implementation batch (2026-11-29)
+
+Owner-approved decisions consolidated:
+- Member + Owner/Manager contexts share one event domain.
+- Top row is a fixed-height Event + Smart Context strip; it never duplicates identity already shown by Member Intelligence.
+- Critical alerts persist until resolved; P1 high alerts stay prominent until acknowledgement and remain in incident history.
+- Advertisements are P3 Information-only; never replace P0/P1.
+- Visit, Workout/PT Session, Payment, Staff Shift and Work Task are separate records.
+- Member Journey and Gym Live Timeline are distinct filtered projections.
+- Acknowledged is not Resolved; resolution requires a note and each transition is retained.
+
+### Files added/changed in this batch
+- Added `lib/data/gym_activity.dart`: event, priority, visit, workout-session and incident history types.
+- Added `lib/data/activity_demo_data.dart`: Ashwani's two-visit day (first visit 17 minutes with no workout; second visit with one session and no confirmed exit), Ankit's separate payment, trainer/housekeeping shifts, cleaning tasks and training-only incident samples.
+- Added `lib/data/gym_activity_store.dart`: local event/visit/session/incident state, start/pause/resume/end workout actions, explicit visit check-in/checkout, incident report and valid state transitions, Admin preferences and protected Safety/System categories.
+- Added `lib/screens/activity_center_screen.dart`: Member Journey, Gym Timeline, Incidents and Admin tabs, manual local incident form, acknowledge/assign/in-progress/resolve-with-note/close/reopen flow.
+- Added `lib/widgets/workout_session_controls.dart` and inserted it into the Workout overview in `lib/widgets/module_dashboard_views.dart`.
+- Updated `lib/screens/member_dashboard_screen.dart`: replaced old permanent Check-in/Freeze top pair with the fixed two-card Intelligence Strip; routine events rotate per local preference, P0/P1 take priority, taps open Activity Center, and Freeze preview is accessible from the member profile rather than occupying the top-right context slot.
+- Updated `test/widget_test.dart` and added `test/activity_center_test.dart` for no duplicate identity, timeline navigation, visit/workout separation, no false checkout, workout pause/resume/end, checkout interruption, incident lifecycle/manual reporting, persistent P0 and protected Admin settings.
+- Added `docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md` and updated DESIGN/master visual spec to supersede the old Check-in/Freeze top row.
+
+### Data and safety rules implemented in local demo
+- No automatic workout on check-in.
+- One visit supports zero/multiple sessions.
+- Ending workout does not check out.
+- No checkout inferred from payment, inactivity or workout end.
+- Active workout at explicit checkout becomes Interrupted, not Completed.
+- Ankit's payment stays in Gym Timeline and is not attached to Ashwani's Member Journey.
+- Demo Chest Press/Medical records are explicitly labelled Training Scenario and excluded from real top-strip critical override.
+- Critical alert override survives strip-off preference; Safety/System event capture categories are locked on.
+- Demo UI explicitly says live API is not connected; manual medical report says it is not sent to emergency services.
+
+### Validation boundary — do not overclaim
+- Source/tests were prepared and pushed for GitHub CI; final format/analyzer/widget-test/ARM64 results are pending for this implementation commit.
+- The local store is in-memory demo state only. No backend persistence, auth, API, RLS/tenant enforcement, realtime subscriptions, real gate/RFID/IoT data, real payment integration, push/SMS/voice delivery, server-side escalation, durable offline queue, ad campaign analytics or emergency-service dispatch has been integrated.
+- Admin switches are local-preview settings, not secure production authorization. Production roles and permissions must be enforced by the backend.
+- Firebase Test Lab/App Distribution credentials are not configured; physical Xiaomi 11i interaction, aligned screenshot diff and frame-pacing QA remain separate tasks.
+- Do not distribute an older Build #797/#798 APK as containing this feature. Only a fresh successful run for the new head can verify a new QA artifact.
