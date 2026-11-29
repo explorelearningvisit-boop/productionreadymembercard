@@ -306,7 +306,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gym-store-featured-campaign')), findsOneWidget);
     expect(find.byKey(const ValueKey('gym-store-product-carousel')), findsOneWidget);
+    expect(find.text('Shop by category'), findsOneWidget);
     expect(find.text('Current picks'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('gym-store-search')),
+      'no-such-product',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No matching partner offers'), findsOneWidget);
+    expect(find.text('No matching Demo products'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('gym-store-clear-search')));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('gym-store-category-strength')));
     await tester.pumpAndSettle();
@@ -325,6 +336,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Member rewards'), findsOneWidget);
     expect(find.byKey(const ValueKey('member-rewards-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('member-rewards-banner')));
+    await tester.pumpAndSettle();
+    expect(find.text('Member rewards preview'), findsOneWidget);
+    await tester.tap(find.text('Close preview'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('member-rewards-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Member rewards preview'), findsOneWidget);
