@@ -382,15 +382,19 @@ class MemberRewardsPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Container(
-          height: compact ? 56 : 68,
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: MemberTheme.forestInk,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: MemberTheme.emerald),
-          ),
-          child: Row(
+        InkWell(
+          key: const ValueKey('member-rewards-banner'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showPreview(context),
+          child: Container(
+            height: compact ? 56 : 68,
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: MemberTheme.forestInk,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: MemberTheme.emerald),
+            ),
+            child: Row(
             children: [
               const Icon(Icons.card_giftcard_rounded, color: MemberTheme.gold, size: 30),
               const SizedBox(width: 8),
@@ -408,6 +412,7 @@ class MemberRewardsPreview extends StatelessWidget {
               ),
               const Icon(Icons.chevron_right_rounded, color: MemberTheme.gold, size: 18),
             ],
+          ),
           ),
         ),
         SizedBox(
