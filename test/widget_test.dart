@@ -300,6 +300,8 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('metric-body')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('navigation-body-nutrition')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gym-store-featured-campaign')), findsOneWidget);
@@ -317,6 +319,8 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const ValueKey('metric-payment')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('navigation-payment-rewards')));
     await tester.pumpAndSettle();
     expect(find.text('Member rewards'), findsOneWidget);
