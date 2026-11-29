@@ -133,7 +133,7 @@ class MemberVisitRecord {
   final List<WorkoutSessionRecord> sessions;
 
   Duration? get visitDuration =>
-      endedAt == null ? null : endedAt!.difference(startedAt);
+      endedAt?.difference(startedAt);
 
   MemberVisitRecord copyWith({
     DateTime? endedAt,
@@ -228,7 +228,7 @@ class IncidentRecord {
 String formatActivityTime(DateTime value) {
   final hour = value.hour % 12 == 0 ? 12 : value.hour % 12;
   final minute = value.minute.toString().padLeft(2, '0');
-  return '$hour:$minute ' + (value.hour >= 12 ? 'PM' : 'AM');
+  return '$hour:$minute ${value.hour >= 12 ? 'PM' : 'AM'}';
 }
 
 String activityCategoryLabel(ActivityCategory category) {

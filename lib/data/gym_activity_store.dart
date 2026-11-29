@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'activity_demo_data.dart';
@@ -61,8 +60,7 @@ class GymActivityStore extends ChangeNotifier {
     _incidents
       ..clear()
       ..addAll(ActivityDemoData.incidents);
-    _categoryEnabled
-      ..updateAll((_, __) => true);
+    _categoryEnabled.updateAll((_, __) => true);
     _stripEnabled = true;
     _memberTimelineEnabled = true;
     _gymTimelineEnabled = true;
@@ -157,8 +155,7 @@ class GymActivityStore extends ChangeNotifier {
           ? Icons.health_and_safety_rounded
           : Icons.build_circle_outlined,
       contextTitle: incident.title,
-      contextDetail: incident.location + ' · ' +
-          incidentStatusLabel(incident.status),
+      contextDetail: '${incident.location} · ${incidentStatusLabel(incident.status)}',
       actor: incident.reporter,
       location: incident.location,
       source: 'Incident workflow',
@@ -263,12 +260,12 @@ class GymActivityStore extends ChangeNotifier {
   }) {
     if (currentVisitFor(memberId) != null) return false;
     final timestamp = at ?? DateTime.now();
-    final visitId = 'visit-' + (_nextVisitNumber++).toString();
+    final visitId = 'visit-${_nextVisitNumber++}';
     final event = GymActivityEvent(
-      id: 'evt-' + visitId + '-in',
+      id: 'evt-$visitId-in',
       occurredAt: timestamp,
       title: 'Check-in',
-      detail: 'Entry recorded · ' + visitId,
+      detail: 'Entry recorded · $visitId',
       category: ActivityCategory.member,
       priority: ActivityPriority.normal,
       icon: Icons.login_rounded,
@@ -324,7 +321,7 @@ class GymActivityStore extends ChangeNotifier {
         );
         generated.add(
           GymActivityEvent(
-            id: 'evt-' + session.id + '-interrupted',
+            id: 'evt-${session.id}-interrupted'',
             occurredAt: timestamp,
             title: 'Workout interrupted by checkout',
             detail: 'Session closed as interrupted, not completed',
@@ -343,7 +340,7 @@ class GymActivityStore extends ChangeNotifier {
     }
 
     final checkout = GymActivityEvent(
-      id: 'evt-' + visit.id + '-out-' + timestamp.microsecondsSinceEpoch.toString(),
+      id: 'evt-${visit.id}-out-${timestamp.microsecondsSinceEpoch}',
       occurredAt: timestamp,
       title: 'Check-out',
       detail: 'Member confirmed visit exit',
@@ -351,7 +348,7 @@ class GymActivityStore extends ChangeNotifier {
       priority: ActivityPriority.normal,
       icon: Icons.logout_rounded,
       contextTitle: 'VISIT ENDED',
-      contextDetail: 'Exit confirmed · ' + source,
+      contextDetail: 'Exit confirmed · $source',
       memberId: memberId,
       visitId: visit.id,
       actor: memberName,
@@ -381,7 +378,7 @@ class GymActivityStore extends ChangeNotifier {
     final visit = currentVisitFor(memberId);
     if (visit == null || activeWorkoutFor(memberId) != null) return false;
     final timestamp = at ?? DateTime.now();
-    final sessionId = 'session-' + (_nextSessionNumber++).toString();
+    final sessionId = 'session-${_nextSessionNumber++}';
     final session = WorkoutSessionRecord(
       id: sessionId,
       title: title,
@@ -390,15 +387,15 @@ class GymActivityStore extends ChangeNotifier {
       status: WorkoutSessionStatus.active,
     );
     final event = GymActivityEvent(
-      id: 'evt-' + sessionId + '-start',
+      id: 'evt-$sessionId-start',
       occurredAt: timestamp,
       title: 'Workout started',
-      detail: title + ' · Session started',
+      detail: '$title · Session started',
       category: ActivityCategory.workout,
       priority: ActivityPriority.normal,
       icon: Icons.play_circle_fill_rounded,
       contextTitle: 'SELF WORKOUT',
-      contextDetail: title + ' · Active',
+      contextDetail: '$title · Active',
       memberId: memberId,
       visitId: visit.id,
       actor: memberName,
@@ -505,9 +502,9 @@ class GymActivityStore extends ChangeNotifier {
       visit: visit,
       session: active,
       title: 'Workout completed',
-      detail: 'Workout completed · ' + duration.inMinutes.toString() + ' min',
+      detail: 'Workout completed · ${duration.inMinutes} min',
       contextTitle: 'WORKOUT COMPLETE',
-      contextDetail: duration.inMinutes.toString() + ' min · Completed',
+      contextDetail: '${duration.inMinutes} min · Completed',
       icon: Icons.task_alt_rounded,
       memberName: memberName,
       at: timestamp,
@@ -551,7 +548,7 @@ class GymActivityStore extends ChangeNotifier {
     required DateTime at,
   }) {
     return GymActivityEvent(
-      id: 'evt-' + session.id + '-' + at.microsecondsSinceEpoch.toString(),
+      id: 'evt-${session.id}-${at.microsecondsSinceEpoch}',
       occurredAt: at,
       title: title,
       detail: detail,
@@ -577,7 +574,7 @@ class GymActivityStore extends ChangeNotifier {
     DateTime? at,
   }) {
     final timestamp = at ?? DateTime.now();
-    final id = 'INC-DEMO-' + (_nextIncidentNumber++).toString();
+    final id = 'INC-DEMO-${_nextIncidentNumber++}';
     final incident = IncidentRecord(
       id: id,
       title: title,
@@ -601,7 +598,7 @@ class GymActivityStore extends ChangeNotifier {
     _events.insert(
       0,
       GymActivityEvent(
-        id: 'evt-' + id,
+        id: 'evt-$id',
         occurredAt: timestamp,
         title: title,
         detail: description,
@@ -657,9 +654,9 @@ class GymActivityStore extends ChangeNotifier {
     _events.insert(
       0,
       GymActivityEvent(
-        id: 'evt-workflow-' + (_nextEventNumber++).toString(),
+        id: 'evt-workflow-${_nextEventNumber++}',
         occurredAt: timestamp,
-        title: 'Incident ' + incidentStatusLabel(status).toLowerCase(),
+        title: 'Incident ${incidentStatusLabel(status).toLowerCase()}',
         detail: current.title,
         category: current.category,
         priority: current.priority,
@@ -669,7 +666,7 @@ class GymActivityStore extends ChangeNotifier {
             : Icons.manage_history_rounded,
         contextTitle: current.title,
         contextDetail:
-            current.location + ' · ' + incidentStatusLabel(status),
+            '${current.location} · ${incidentStatusLabel(status)}',
         actor: actor,
         location: current.location,
         source: 'Incident workflow',

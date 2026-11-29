@@ -601,8 +601,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final eventTitle = event?.title ?? 'No new activity';
         final eventDetail = event == null
             ? 'Sample activity feed'
-            : formatActivityTime(event.occurredAt) + ' · ' +
-                activityCategoryLabel(event.category);
+            : '${formatActivityTime(event.occurredAt)} · ${activityCategoryLabel(event.category)}';
         final contextTitle = event?.contextTitle ?? 'GYM STATUS';
         final contextDetail = event?.contextDetail ?? 'No priority event';
         final targetTab = urgent ? 2 : 0;

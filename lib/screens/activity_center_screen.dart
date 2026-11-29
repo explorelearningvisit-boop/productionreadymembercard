@@ -227,7 +227,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             const SizedBox(width: 6),
             Expanded(
               child: _summaryMetric(
-                workoutMinutes.toString() + 'm',
+                '${workoutMinutes}m',
                 'Workout',
                 Icons.timer_outlined,
               ),
@@ -295,7 +295,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                     ),
                   ),
                   Text(
-                    widget.member.memberId + ' · ' + widget.member.plan,
+                    '${widget.member.memberId} · ${widget.member.plan}',
                     style: const TextStyle(
                       color: MemberTheme.muted,
                       fontSize: 11,
@@ -375,8 +375,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           Text(
             visit == null
                 ? 'No open visit is recorded for this member.'
-                : 'Visit ' + visit.id + ' · Started ' +
-                    formatActivityTime(visit.startedAt),
+                : 'Visit ${visit.id} · Started ${formatActivityTime(visit.startedAt)}',
             style: const TextStyle(
               color: MemberTheme.muted,
               fontSize: 10,
@@ -450,7 +449,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   Widget _visitCard(MemberVisitRecord visit, int index) {
     final exitConfirmed = visit.exitConfirmed && visit.endedAt != null;
     return _surface(
-      key: ValueKey('visit-' + visit.id),
+      key: ValueKey('visit-${visit.id}'),
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -459,8 +458,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             children: [
               Expanded(
                 child: Text(
-                  'Visit #' + (index + 1).toString() +
-                      ' · ' + formatActivityTime(visit.startedAt),
+                  'Visit #${index + 1} · ${formatActivityTime(visit.startedAt)}',
                   style: const TextStyle(
                     color: MemberTheme.ink,
                     fontSize: 13,
@@ -478,7 +476,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           _timelineLine(
             Icons.login_rounded,
             'Check-in',
-            formatActivityTime(visit.startedAt) + ' · ' + visit.entrySource,
+            '${formatActivityTime(visit.startedAt)} · ${visit.entrySource}',
             MemberTheme.emerald,
           ),
           for (final session in visit.sessions) ...[
@@ -492,7 +490,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             _timelineLine(
               Icons.account_balance_wallet_rounded,
               event.title,
-              formatActivityTime(event.occurredAt) + ' · ' + event.contextDetail,
+              '${formatActivityTime(event.occurredAt)} · ${event.contextDetail}',
               MemberTheme.skyInk,
             ),
           ],
@@ -503,8 +501,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             _timelineLine(
               Icons.logout_rounded,
               'Check-out',
-              formatActivityTime(event.occurredAt) +
-                  ' · ' + (visit.exitSource ?? 'Exit recorded'),
+              '${formatActivityTime(event.occurredAt)} · ${visit.exitSource ?? 'Exit recorded'}',
               MemberTheme.emerald,
             ),
           ],
@@ -526,7 +523,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           ],
           const SizedBox(height: 7),
           Text(
-            'Visit ID · ' + visit.id,
+            'Visit ID · ${visit.id}',
             style: const TextStyle(
               color: MemberTheme.mutedSoft,
               fontSize: 9,
@@ -565,19 +562,14 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                     ),
                   ),
                   Text(
-                    formatActivityTime(session.startedAt) + ' – ' +
-                        (session.endedAt == null
-                            ? 'In progress'
-                            : formatActivityTime(session.endedAt!)) +
-                        ' · ' + (session.duration?.inMinutes ?? 0).toString() +
-                        ' min',
+                    '${formatActivityTime(session.startedAt)} – ${session.endedAt == null ? 'In progress' : formatActivityTime(session.endedAt!)} · ${session.duration?.inMinutes ?? 0} min',
                     style: const TextStyle(
                       color: MemberTheme.muted,
                       fontSize: 9,
                     ),
                   ),
                   Text(
-                    'Source · ' + session.source,
+                    'Source · ${session.source}',
                     style: const TextStyle(
                       color: MemberTheme.muted,
                       fontSize: 9,
@@ -640,7 +632,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                   Padding(
                     padding: const EdgeInsets.only(right: 5),
                     child: ChoiceChip(
-                      key: ValueKey('timeline-filter-' + filter),
+                      key: ValueKey('timeline-filter-$filter'),
                       label: Text(filter),
                       selected: _timelineFilter == filter,
                       onSelected: (_) =>
@@ -678,7 +670,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                 ),
               ),
               Text(
-                events.length.toString() + ' events',
+                '${events.length} events',
                 style: const TextStyle(
                   color: MemberTheme.muted,
                   fontSize: 10,
@@ -709,7 +701,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   Widget _eventRow(GymActivityEvent event) {
     final color = priorityColor(event.priority);
     return Container(
-      key: ValueKey('event-' + event.id),
+      key: ValueKey('event-${event.id}'),
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -812,7 +804,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   Widget _incidentCard(IncidentRecord incident) {
     final tone = priorityColor(incident.priority);
     return _surface(
-      key: ValueKey('incident-' + incident.id),
+      key: ValueKey('incident-${incident.id}'),
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -842,15 +834,14 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           ),
           const SizedBox(height: 7),
           Text(
-            incident.location + ' · ' + incident.id,
+            '${incident.location} · ${incident.id}',
             style: const TextStyle(
               color: MemberTheme.muted,
               fontSize: 10,
             ),
           ),
           Text(
-            'Reported ' + formatActivityTime(incident.reportedAt) +
-                ' by ' + incident.reporter,
+            'Reported ${formatActivityTime(incident.reportedAt)} by ${incident.reporter}',
             style: const TextStyle(
               color: MemberTheme.muted,
               fontSize: 9,
@@ -867,8 +858,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             _timelineLine(
               _incidentIcon(entry.status),
               incidentStatusLabel(entry.status),
-              formatActivityTime(entry.at) + ' · ' + entry.actor +
-                  (entry.note == null ? '' : ' · ' + entry.note!),
+              '${formatActivityTime(entry.at)} · ${entry.actor}${entry.note == null ? '' : ' · ${entry.note}'}',
               entry.status == IncidentStatus.resolved ||
                       entry.status == IncidentStatus.closed
                   ? MemberTheme.emerald
@@ -878,7 +868,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           ],
           if (incident.assignedTo != null)
             Text(
-              'Assigned to · ' + incident.assignedTo!,
+              'Assigned to · ${incident.assignedTo!}',
               style: const TextStyle(
                 color: MemberTheme.ink,
                 fontSize: 10,
@@ -1261,7 +1251,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
               item.$2,
               _store.isCategoryEnabled(item.$3),
               (value) => _store.setCategoryEnabled(item.$3, value),
-              settingKey: 'setting-category-' + item.$3.name,
+              settingKey: 'setting-category-${item.$3.name}',
               locked: item.$3 == ActivityCategory.safety ||
                   item.$3 == ActivityCategory.system,
             ),
@@ -1306,7 +1296,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                       .map(
                         (seconds) => DropdownMenuItem(
                           value: seconds,
-                          child: Text(seconds.toString() + ' sec'),
+                          child: Text('$seconds sec'),
                         ),
                       )
                       .toList(),
@@ -1419,7 +1409,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
         ),
       ),
       subtitle: Text(
-        locked ? subtitle + ' · Locked on' : subtitle,
+        locked ? '$subtitle · Locked on' : subtitle,
         style: const TextStyle(
           color: MemberTheme.muted,
           fontSize: 9,

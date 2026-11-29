@@ -303,7 +303,7 @@ void main() {
   test('explicit checkout interrupts an active workout instead of completing it', () {
     final store = GymActivityStore.instance;
     store.resetDemoState();
-    final member = MemberSample.demo;
+    const member = MemberSample.demo;
 
     expect(
       store.startWorkout(

@@ -107,7 +107,7 @@ class WorkoutSessionControls extends StatelessWidget {
                 ),
               ] else if (session == null) ...[
                 Text(
-                  'Current visit · ' + visit.id + ' · Exit not recorded',
+                  'Current visit · ${visit.id} · Exit not recorded',
                   style: const TextStyle(
                     color: MemberTheme.muted,
                     fontSize: 10,
@@ -136,8 +136,7 @@ class WorkoutSessionControls extends StatelessWidget {
                 ),
               ] else ...[
                 Text(
-                  session.title + ' · Started ' +
-                      formatActivityTime(session.startedAt),
+                  '${session.title} · Started ${formatActivityTime(session.startedAt)}',
                   style: const TextStyle(
                     color: MemberTheme.ink,
                     fontSize: 11,
