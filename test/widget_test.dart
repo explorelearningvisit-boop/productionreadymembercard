@@ -406,6 +406,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-event-card')));
     await tester.pumpAndSettle();
     expect(find.text('Activity Center'), findsOneWidget);
+    await tester.tap(find.text('Member Journey'));
+    await tester.pumpAndSettle();
     expect(find.text('Visit history'), findsOneWidget);
     expect(find.text('Exit time is unknown'), findsOneWidget);
     await tester.pageBack();

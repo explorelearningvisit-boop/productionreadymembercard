@@ -111,7 +111,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Acknowledge'),
     ));
@@ -124,7 +124,7 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Assign responder')),
         findsOneWidget);
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Assign responder'),
     ));
@@ -137,7 +137,7 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Start work')),
         findsOneWidget);
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Start work'),
     ));
@@ -150,7 +150,7 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Resolve with note')),
         findsOneWidget);
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Resolve with note'),
     ));
@@ -177,7 +177,7 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Close case')),
         findsOneWidget);
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Close case'),
     ));
@@ -190,7 +190,7 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Reopen')),
         findsOneWidget);
 
-    await tester.ensureVisible(find.descendant(
+    await scrollTabTo(tester, find.descendant(
       of: incident,
       matching: find.text('Reopen'),
     ));
@@ -437,7 +437,7 @@ void main() {
       GymActivityStore.instance.currentVisitFor(MemberSample.demo.memberId),
       isNotNull,
     );
-    await tester.ensureVisible(find.byKey(const ValueKey('member-checkout-action')));
+    await scrollTabTo(tester, find.byKey(const ValueKey('member-checkout-action')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('member-checkout-action')));
     await tester.pumpAndSettle();
