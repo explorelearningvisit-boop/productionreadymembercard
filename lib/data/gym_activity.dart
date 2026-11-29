@@ -84,9 +84,10 @@ class WorkoutSessionRecord {
   final DateTime? pausedAt;
   final String? trainerName;
 
-  Duration? get duration => endedAt == null
-      ? null
-      : endedAt!.difference(startedAt) - pausedDuration;
+  Duration? get duration => switch (endedAt) {
+        final end? => end.difference(startedAt) - pausedDuration,
+        null => null,
+      };
 
   WorkoutSessionRecord copyWith({
     DateTime? endedAt,
