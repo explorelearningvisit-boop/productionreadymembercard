@@ -340,7 +340,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             _pairStats('Payment due', member.paymentDue, 'Days remaining',
                 member.daysRemaining.toString(), MemberTheme.rose, palette.accent),
             _assetFeature('SBI', 'Payment offer preview',
-                'GET 5% OFF · DEMO',
+                'PAYMENT PREVIEW · DEMO',
                 '29_sbi_payment_card_graphic.webp', MemberTheme.sky),
             _goal('Membership period used',
                 '${member.membershipDays} / ${member.membershipTotalDays} days · sample',

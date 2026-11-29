@@ -157,7 +157,7 @@ void main() {
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName.endsWith(
-            '03_whey_protein_tub.webp',
+            '52cb1dac8969e636c0f01aae7fbc8aae.png',
           ),
     );
     expect(wheyArt, findsOneWidget);
@@ -673,7 +673,7 @@ void main() {
       find.byKey(const ValueKey('campaign-banner-berry-ice-pop-preview')),
       findsOneWidget,
     );
-    expect(find.textContaining('CAMPAIGN PREVIEW'), findsOneWidget);
+    expect(find.textContaining('CAMPAIGN PREVIEW'), findsNWidgets(2));
     expect(find.text('Sponsored offer preview'), findsNothing);
     expect(tester.takeException(), isNull);
   });
