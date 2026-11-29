@@ -1,23 +1,60 @@
 # BAD GYM — Current product design direction
 
-**Product.** A phone-first Gym Intelligence platform for member journeys, visits, workouts, payments, staff activity, incidents and owner operations.  
-**Character.** Athletic, assured, human and precise.  
-**World.** Deep forest-emerald frame around a bright pearl-white glass workspace.  
-**Moments.** A compact two-card Gym Intelligence Strip, tangible fitness product art in four KPI cards, attendance ring/calendar; Freeze remains a member-plan action.  
-**Signature.** Compact Member Intelligence with a deep-emerald contextual rail, pearl data panel and no duplicated member identity in the top event/context cards.
+**Owner visual reference.** The latest owner-uploaded dashboard screenshot (2026-11-30, 864×1536px) is the composition and styling reference. It is visual guidance only and must never be shipped as a flattened screen or runtime background.
 
-## Supplied commerce and 3D dashboard references (2026-11-29)
-- See docs/SUPPLIED_REFERENCE_ANALYSIS_2026-11-29.md for the image-by-image analysis and exact mapping.
-- The supplied white/green 3D BAD GYM reference reinforces Pearl + Emerald tactile surfaces, member identity, four KPI tiles and attendance intelligence; it does not replace the approved Emerald + Pearl master geometry.
-- Licious/Swadeshi/Flipkart references contribute only search, category discovery, paired campaign banners, compact product cards and reward storytelling inside Body → Nutrition and Payment → Rewards.
-- Do not add cart/checkout, grocery delivery, social-feed chrome, beauty/pink branding, unsupported discounts or fake rewards.
-- No generated/uploaded reference image is a runtime background or production asset. Reuse existing PulseVault art unchanged; native Flutter surfaces carry the rest.
+**Product.** A phone-first Gym Intelligence platform for member journeys, visits, workouts, payments, staff activity, incidents and owner operations.  
+**Character.** Athletic, assured, high-contrast and precise.  
+**World.** Deep wine-burgundy structural frame and navigation rail around a warm pearl/cream workspace.  
+**Moments.** Emerald check-in and progress, champagne Gold Plan and selected navigation, pale ice Freeze, four compact KPI cards and attendance intelligence.  
+**Signature.** Compact Member Intelligence with a wine rail, pearl analytics panel, native Flutter text/data and user-owned campaign art.
 
 ## Visual authority
-Owner-approved Emerald + Pearl dashboard from 2026-11-28. Source 841×1870px, ratio 0.4497, mapped to 360×800dp full-device. Pixels are not Flutter dp.
-- docs/BADGYM_EMERALD_PEARL_VISUAL_MASTER_SPEC_2026-11-28.md
-- docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md
-- assets/design_system/emerald_pearl_theme.json
-- docs/IMPLEMENTATION_PROGRESS.md
 
-Emerald + pearl is the app language. Purple is not shell/rail/frame/background. Gold=Gold Plan; ice=Freeze; sky=Payment; muted lavender=Workout; mint=Attendance/Body. Rose=due/absent, amber=late, muted violet=holiday, grey=off. Keep pearl dominant, restrained depth, no screen glow/rainbow gradients/gradient text/heavy blur. Preserve order and 360dp one-screen composition. Verify 320/360/390dp and 560–800dp usable heights. Keep four KPI modules and six-item rail. The top row is Event + Smart Context (not permanent Check-in + Freeze); see the Intelligence Activity System spec for visit/session, timeline, incident and admin behavior. Use transparent PulseVault art with BoxFit.contain; text/data stay Flutter. No fake LIVE/transactions/partners/AI/health claims. Flutter/Dart native; finite motion and reduced-motion. Old purple documents are historical where conflicting.
+- Current: `docs/BADGYM_WINE_PEARL_VISUAL_SPEC_2026-11-30.md`
+- Activity behavior: `docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md`
+- Theme tokens: `assets/design_system/emerald_pearl_theme.json` (current Wine + Pearl token set; legacy filename retained)
+- Progress: `docs/IMPLEMENTATION_PROGRESS.md`
+- Runtime art: `assets/material_pack/inbox/PulseVault/`
+- Theme: `lib/theme/member_theme.dart`
+- Screen: `lib/screens/member_dashboard_screen.dart`
+
+## Color and material rules
+
+- Wine shell: `#5C021F`; raised wine: `#84032F`; campaign burgundy: `#9C0337`.
+- Warm pearl canvas: `#FCF3EC`; surface: `#FFFAF4`; raised cream: `#FCEADA`.
+- Champagne-yellow: `#FDE34F` for Gold Plan and selected navigation only.
+- Emerald: `#0F8457` for check-in, active state and progress.
+- Mint: `#D9EFE3` for attendance/body success; lavender for workout; ice-grey for Freeze/payment.
+- Rose `#C43E45` for payment due/absence; amber for late; muted violet for holiday; neutral grey for OFF.
+- Pearl cards use fine edges and restrained contact shadows. Burgundy is structural chrome, not a blanket glow.
+- No rainbow gradients, gradient text, full-screen glow, particle field, heavy blur or continuous shimmer.
+
+## Typography and geometry
+
+- Android Roboto; regular 400, medium 500, semibold 600, bold 700. Avoid blanket w900.
+- Preserve the screenshot's compact type hierarchy; text stays native Flutter and remains readable at 360dp.
+- 4dp spacing rhythm; 14–18dp cards, 24–28dp outer shell, 8–12dp controls.
+- Primary width 360dp; verify 320/360/390dp and usable heights 560–800dp. No clipped key data or tablet-sized layout.
+
+## Owner-supplied advertising artwork
+
+The following four campaign images are approved runtime artwork from PulseVault, not screenshots of UI:
+
+- Berry Ice Pop: `911f33165553cef3f9023193cebed6f8.png`
+- Protein Milkshake: `52cb1dac8969e636c0f01aae7fbc8aae.png`
+- Ice Cream: `4b2a51b2e5e9e1743556f01f96041a2e (1).png`
+- Legend Membership: `IMG-20260606-WA0006(1).png`
+
+Use the original files unchanged with `BoxFit.contain`. Their embedded prices, QR patterns and member IDs are illustrative artwork, not live offers or access credentials. All campaign actions remain PREVIEW until a verified advertiser and landing route exist. Keep each image paired with its own campaign label.
+
+## Motion
+
+Use the existing Flutter-native perspective tilt, press-depth and finite ArtworkEntrance primitives. Keep movement local and bounded; no new runtime dependencies, WebGL or Three.js. Respect reduced motion and app lifecycle. Do not add idle autoplay, continuous shimmer, spinning or animated blur.
+
+## Product and data invariants
+
+- Preserve Ashwani Kumar Singh / BG215 / 28 yrs / Male / Gold Plan / Active.
+- Preserve 22/30 membership days, 8 days left, 73%, ₹500 due, 81% attendance, 58 min workout and 69.5 kg.
+- Preserve the attendance breakdown and Demo/source labels. Do not invent live records, rewards, partner validation, prices or discounts.
+- The top row remains the event/action + smart-context strip; never duplicate member identity there.
+- Visit and workout lifecycles remain separate. See the Activity System spec.

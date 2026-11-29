@@ -1,3 +1,5 @@
+> **Historical visual shell:** On 2026-11-30 the owner supplied a new Wine + Pearl dashboard reference. Use `docs/BADGYM_WINE_PEARL_VISUAL_SPEC_2026-11-30.md` for current shell colors, header and campaign-art placement. The data contract, activity lifecycle, accessibility, Flutter-only architecture, responsive targets and verification gates in this historical document remain applicable unless explicitly superseded.
+
 # BAD GYM — Emerald Pearl Member Intelligence Dashboard
 **Version:** 1.0 | **Owner approved:** 2026-11-28 | **Platform:** Flutter/Dart  
 **Working branch:** grok/purple-neon-member-dashboard

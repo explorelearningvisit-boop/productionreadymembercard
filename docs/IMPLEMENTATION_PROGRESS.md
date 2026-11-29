@@ -1,3 +1,27 @@
+# BAD GYM — Wine + Pearl implementation progress
+
+Updated: 2026-11-30  
+Branch: grok/purple-neon-member-dashboard
+
+## Owner reference and campaign integration — 2026-11-30
+
+- New owner-uploaded dashboard screenshot (864×1536px) is the visual reference for the Wine + Pearl shell, brand header, typography hierarchy and section composition. The screenshot is not a runtime asset.
+- Updated the shared plan shell and rail to wine-burgundy and warm pearl; preserved semantic emerald success/progress, champagne Gold Plan, mint Attendance/Body, lavender Workout, ice Freeze/Payment, rose due/absence, amber late and muted-violet holiday.
+- Added a compact BAD GYM brand header with menu, notification preview and member-profile action.
+- Registered four existing owner-uploaded PulseVault campaign files in pubspec and manifest. No binary artwork was regenerated, cropped, recolored, re-encoded or duplicated.
+- Wired Protein Milkshake, Berry Ice Pop, Ice Cream and Legend Membership creatives into existing PREVIEW campaign placements. Embedded QR/member IDs and baked prices remain illustrative and are explicitly not valid credentials or verified offers.
+- Existing member values and Activity/Event domain are unchanged.
+- Updated campaign preview assertions and registered all four PNG assets.
+- Code commits: `dcb03b5cec3ce50b95697f8c274601a863f3957f` and `370b3dfefffd9fcd4f0158c5c12211090d0122eb`.
+- **Validation status:** latest CI must verify pub get, formatter, analyzer, all widget tests and ARM64 build. Physical Xiaomi 11i screenshot overlay/diff and frame-pacing checks remain separate gates.
+
+## Previous verified baseline
+
+- Latest verified code/test commit before this batch: `8d828f3551dc6358c0a41392bc13036e244cc634`.
+- Build #797 passed formatting, analyzer, 28 widget tests, Android ARM64 release QA APK, v2 signature and artifact upload.
+- Build #832 on asset-upload commit `027db61ed8b3463cc0fc61b6e31119929148db3a` succeeded. It verified asset upload only, not the code changes described above.
+- See `docs/CHAT_HANDOFF.md` for the prior APK/device validation boundary.
+
 # BAD GYM — Emerald Pearl implementation progress
 
 Updated: 2026-11-29  

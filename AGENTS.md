@@ -3,7 +3,7 @@
 ## Product scope
 - Flutter Android Member Intelligence dashboard.
 - Active implementation branch: grok/purple-neon-member-dashboard.
-- DESIGN.md and docs/BADGYM_EMERALD_PEARL_VISUAL_MASTER_SPEC_2026-11-28.md are current visual authority; old conflicting docs are historical.
+- DESIGN.md and docs/BADGYM_WINE_PEARL_VISUAL_SPEC_2026-11-30.md are current visual authority; the 2026-11-28 Emerald + Pearl shell spec is historical where it conflicts.
 - Primary width 360dp. Verify 320/360/390dp and 560–800dp usable heights.
 - Preserve app ID, signing setup and app identity.
 - Follow .agents/skills/unslop/SKILL.md on UI design tasks.
@@ -11,12 +11,12 @@
 ## Unslop workflow
 - Nine passes: spacing, colour, icons, copy, type, layout, details, visuals, motion.
 - Inspect rendered UI where available and audit Unslop signs.
-- Five direction lines live in DESIGN.md. Emerald + Pearl has owner approval; do not ask again.
+- Five direction lines live in DESIGN.md. Wine + Pearl has owner approval from the latest owner-uploaded dashboard reference; do not ask again.
 - Preserve feature/order; do not invent data or replace art arbitrarily.
 - Navigation/actions must work.
 - Translate web guidance to Flutter. No React/Next/Tailwind/shadcn/Vite/Framer/GSAP/npm runtime.
 - If no real Flutter capture, say so; never claim visual proof from code review/CI.
-- Quiet chrome: emerald frame/rail, pearl surfaces; rich color only in art, Freeze and charts. Avoid purple shell, rainbow gradients, blanket glow and gradient text.
+- Quiet chrome: wine-burgundy frame/rail, warm pearl surfaces; emerald is reserved for success/progress and champagne for Gold Plan/selection. Avoid purple shell, rainbow gradients, blanket glow and gradient text.
 - No scrolling at reference size; do not shrink key data to hide overflow.
 - Sponsor art/copy/offer remain paired and Demo until verified.
 
