@@ -22,6 +22,36 @@ void addViewportReset(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
+  await tester.pumpAndSettle();
+  final scrollables = find
+      .descendant(
+        of: find.byType(TabBarView),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      )
+      .hitTestable();
+  expect(scrollables, findsWidgets);
+  final state = tester.state<ScrollableState>(scrollables.first);
+
+  for (var attempt = 0; attempt < 32; attempt++) {
+    if (target.hitTestable().evaluate().isNotEmpty) return;
+    final position = state.position;
+    if (!position.hasContentDimensions ||
+        position.pixels >= position.maxScrollExtent - 0.5) {
+      break;
+    }
+    position.jumpTo(
+      (position.pixels + 220).clamp(0.0, position.maxScrollExtent).toDouble(),
+    );
+    await tester.pumpAndSettle();
+  }
+  expect(target.hitTestable(), findsOneWidget);
+}
+
 void main() {
   testWidgets('reference structure, campaign art and pearl glass render', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
@@ -406,9 +436,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-event-card')));
     await tester.pumpAndSettle();
     expect(find.text('Activity Center'), findsOneWidget);
-    await tester.tap(find.text('Member Journey'));
-    await tester.pumpAndSettle();
+    await scrollActivityTabTo(tester, find.text('Visit history'));
     expect(find.text('Visit history'), findsOneWidget);
+    await scrollActivityTabTo(tester, find.text('Exit time is unknown'));
     expect(find.text('Exit time is unknown'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
