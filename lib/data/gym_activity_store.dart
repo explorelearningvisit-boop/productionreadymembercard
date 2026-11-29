@@ -321,7 +321,7 @@ class GymActivityStore extends ChangeNotifier {
         );
         generated.add(
           GymActivityEvent(
-            id: 'evt-${session.id}-interrupted'',
+            id: 'evt-${session.id}-interrupted',
             occurredAt: timestamp,
             title: 'Workout interrupted by checkout',
             detail: 'Session closed as interrupted, not completed',
