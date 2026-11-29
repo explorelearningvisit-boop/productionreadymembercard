@@ -1087,40 +1087,10 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Future<void> _resolveIncident(IncidentRecord incident) async {
-    final controller = TextEditingController();
     final note = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Confirm resolution'),
-        content: TextField(
-          controller: controller,
-          key: const ValueKey('resolution-note-input'),
-          minLines: 2,
-          maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Resolution note (required)',
-            hintText: 'What was fixed and who verified it?',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('confirm-resolution'),
-            onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) {
-                Navigator.of(dialogContext).pop(value);
-              }
-            },
-            child: const Text('Confirm resolution'),
-          ),
-        ],
-      ),
+      builder: (_) => const _IncidentResolutionDialog(),
     );
-    controller.dispose();
     if (!mounted || note == null || note.trim().isEmpty) return;
     _store.transitionIncident(
       incidentId: incident.id,
@@ -1695,3 +1665,56 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
     );
   }
 }
+
+class _IncidentResolutionDialog extends StatefulWidget {
+  const _IncidentResolutionDialog();
+
+  @override
+  State<_IncidentResolutionDialog> createState() =>
+      _IncidentResolutionDialogState();
+}
+
+class _IncidentResolutionDialogState extends State<_IncidentResolutionDialog> {
+  final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  void _confirm() {
+    final note = _noteController.text.trim();
+    if (note.isEmpty) return;
+    Navigator.of(context).pop(note);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Confirm resolution'),
+      content: TextField(
+        controller: _noteController,
+        key: const ValueKey('resolution-note-input'),
+        minLines: 2,
+        maxLines: 4,
+        decoration: const InputDecoration(
+          labelText: 'Resolution note (required)',
+          hintText: 'What was fixed and who verified it?',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('confirm-resolution'),
+          onPressed: _confirm,
+          child: const Text('Confirm resolution'),
+        ),
+      ],
+    );
+  }
+}
+
