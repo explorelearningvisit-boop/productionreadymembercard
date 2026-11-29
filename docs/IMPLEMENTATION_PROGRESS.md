@@ -13,7 +13,10 @@ Branch: grok/purple-neon-member-dashboard
 - Existing member values and Activity/Event domain are unchanged.
 - Updated campaign preview assertions and registered all four PNG assets.
 - Code commits: `dcb03b5cec3ce50b95697f8c274601a863f3957f` and `370b3dfefffd9fcd4f0158c5c12211090d0122eb`.
-- **Validation status:** latest CI must verify pub get, formatter, analyzer, all widget tests and ARM64 build. Physical Xiaomi 11i screenshot overlay/diff and frame-pacing checks remain separate gates.
+- **CI verified — Build #837:** commit `6d3c9754f0206ed0da677b51aa96693c8783f2c8` passed dependency resolution, PulseVault audit, Dart formatting, `flutter analyze`, all **39 Flutter tests** (including the owner-reference 360×640 viewport), ARM64 release build, APK signature verification and artifact upload. [Workflow run](https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46297017353).
+- **QA APK:** `bad-gym-member-card-arm64-release`, 26,172,900 bytes (about 25 MiB), SHA-256 `68fe511c78e1a1aff4a40248b9b10a018adb9b51c5134154cfb67990fb6b66fc`. APK signature v2 verified. This CI artifact is signed with the Android Debug certificate, so it is a QA/install-test build, not a Play Store production-signed build.
+- **PulseVault audit:** 20 manifest entries, 20 files audited, 0 missing. All four uploaded campaign PNGs are RGBA true-alpha. Three art files touch a canvas edge; keep `BoxFit.contain` and inspect final slot framing during device QA. The audit report is available as the `bad-gym-pulsevault-asset-audit` workflow artifact.
+- **Still outstanding:** physical Xiaomi 11i install/capture, aligned screenshot overlay/diff and frame-pacing measurement. Firebase Test Lab did not run because GCP/Firebase credentials are not configured. Do not claim 100% pixel parity or physical-device certification.
 
 ## Previous verified baseline
 
