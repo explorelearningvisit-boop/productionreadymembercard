@@ -20,6 +20,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   String _category = 'All';
 
   static const _categories = <_StoreCategory>[
+    _StoreCategory('All', Icons.grid_view_rounded),
     _StoreCategory('Protein', Icons.local_drink_outlined),
     _StoreCategory('Strength', Icons.fitness_center_rounded),
     _StoreCategory('Nutrition', Icons.restaurant_outlined),
@@ -204,9 +205,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  onPressed: () {
-                  if (featured != null) _preview(featured);
-                },
+                  onPressed: featured == null ? null : () => _preview(featured),
                   child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
                 ),
               ],
@@ -243,7 +242,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               Text(category.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: selected ? MemberTheme.emeraldDeep : MemberTheme.muted,
-                  fontSize: compact ? 7 : 8, height: 1,
+                  fontSize: compact ? 8 : 9, height: 1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
             ],
           ),
@@ -319,10 +318,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(campaign.brand, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w700)),
+                    style: const TextStyle(color: MemberTheme.ink, fontSize: 9, fontWeight: FontWeight.w700)),
                   Text(campaign.offer, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: campaign.accent, fontSize: 8, fontWeight: FontWeight.w700)),
-                  const Text('Demo', style: TextStyle(color: MemberTheme.muted, fontSize: 7)),
+                    style: TextStyle(color: campaign.accent, fontSize: 9, fontWeight: FontWeight.w700)),
+                  const Text('Demo', style: TextStyle(color: MemberTheme.muted, fontSize: 8)),
                 ],
               ),
             ),
