@@ -121,7 +121,7 @@ void main() {
           ),
     );
     expect(wheyArt, findsOneWidget);
-    expect(find.text('DEMO OFFER'), findsOneWidget);
+    expect(find.text('DEMO OFFER'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

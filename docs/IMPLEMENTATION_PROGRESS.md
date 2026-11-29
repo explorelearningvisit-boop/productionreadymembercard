@@ -166,7 +166,7 @@ Owner-approved decisions consolidated:
 - Added `lib/data/activity_demo_data.dart`: Ashwani's two-visit day (first visit 17 minutes with no workout; second visit with one session and no confirmed exit), Ankit's separate payment, trainer/housekeeping shifts, cleaning tasks and training-only incident samples.
 - Added `lib/data/gym_activity_store.dart`: local event/visit/session/incident state, start/pause/resume/end workout actions, explicit visit check-in/checkout, incident report and valid state transitions, Admin preferences and protected Safety/System categories.
 - Added `lib/screens/activity_center_screen.dart`: Member Journey, Gym Timeline, Incidents and Admin tabs, manual local incident form, acknowledge/assign/in-progress/resolve-with-note/close/reopen flow.
-- Added `lib/widgets/workout_session_controls.dart` and inserted it into the Workout overview in `lib/widgets/module_dashboard_views.dart`.
+- Added `lib/widgets/workout_session_controls.dart` and placed Member-side Start/Pause/Resume/End controls in the scrollable Activity Center → Member Journey, not the fixed-height dashboard overview, preserving the approved 360dp dashboard geometry.
 - Updated `lib/screens/member_dashboard_screen.dart`: replaced old permanent Check-in/Freeze top pair with the fixed two-card Intelligence Strip; routine events rotate per local preference, P0/P1 take priority, taps open Activity Center, and Freeze preview is accessible from the member profile rather than occupying the top-right context slot.
 - Updated `test/widget_test.dart` and added `test/activity_center_test.dart` for no duplicate identity, timeline navigation, visit/workout separation, no false checkout, workout pause/resume/end, checkout interruption, incident lifecycle/manual reporting, persistent P0 and protected Admin settings.
 - Added `docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md` and updated DESIGN/master visual spec to supersede the old Check-in/Freeze top row.
@@ -188,3 +188,11 @@ Owner-approved decisions consolidated:
 - Admin switches are local-preview settings, not secure production authorization. Production roles and permissions must be enforced by the backend.
 - Firebase Test Lab/App Distribution credentials are not configured; physical Xiaomi 11i interaction, aligned screenshot diff and frame-pacing QA remain separate tasks.
 - Do not distribute an older Build #797/#798 APK as containing this feature. Only a fresh successful run for the new head can verify a new QA artifact.
+
+
+### Follow-up responsive/test corrections
+- Removed the full WorkoutSessionControls panel from the fixed-height Workout overview because it overflowed the compact mobile dashboard; the same controls are now in the scrollable Member Journey.
+- Reduced the compact Smart Context detail to a single ellipsized line to prevent the 320dp-width header from overflowing while retaining the standard 360dp card design.
+- Replaced the incident-report dialog's externally disposed text controllers with dialog-owned State controllers to avoid disposing TextFields before their route unmounts.
+- Updated timeline and admin widget tests to scroll lazy list content into view; updated the top-strip test to expect no permanent Demo Offer / Freeze card.
+- The next CI run must verify formatter, analyzer, all widget tests and ARM64 QA APK before calling this feature build verified.

@@ -32,19 +32,38 @@ Future<void> pumpActivityCenter(
   await tester.pumpAndSettle();
 }
 
+
+Future<void> scrollTabTo(WidgetTester tester, Finder target) async {
+  final scrollable = find
+      .descendant(
+        of: find.byType(TabBarView),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  await tester.scrollUntilVisible(target, 180, scrollable: scrollable);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('member journey separates visits from optional workout sessions',
       (tester) async {
     setPhoneViewport(tester);
     await pumpActivityCenter(tester);
 
+    await scrollTabTo(tester, find.text('Visit history'));
     expect(find.text('Visit history'), findsOneWidget);
+    await scrollTabTo(tester, find.textContaining('Visit #1'));
     expect(find.textContaining('Visit #1'), findsOneWidget);
+    await scrollTabTo(tester, find.textContaining('Visit #2'));
     expect(find.textContaining('Visit #2'), findsOneWidget);
-    expect(find.text('No workout session recorded'), findsOneWidget);
+    await scrollTabTo(tester, find.text('Exit time is unknown'));
     expect(find.text('Exit time is unknown'), findsOneWidget);
+    await scrollTabTo(tester, find.text('Self workout · Upper body'));
     expect(find.text('Self workout · Upper body'), findsOneWidget);
+    await scrollTabTo(tester, find.text('Payment received · ₹2,000'));
     expect(find.text('Payment received · ₹2,000'), findsOneWidget);
+    await scrollTabTo(tester, find.text('No workout session recorded'));
+    expect(find.text('No workout session recorded'), findsOneWidget);
 
     // Ankit's separate payment must not leak into Ashwani's member journey.
     expect(find.byKey(const ValueKey('event-evt-ankit-payment')), findsNothing);
@@ -57,11 +76,16 @@ void main() {
     await pumpActivityCenter(tester, tab: 1);
 
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
-    expect(find.text('UPI payment · ₹1,500'), findsOneWidget);
-    expect(find.text('By Ankit Sharma'), findsOneWidget);
-    expect(find.text('Trainer check-in'), findsOneWidget);
-    expect(find.text('Cleaning started'), findsOneWidget);
-    expect(find.text('Workout started'), findsOneWidget);
+    for (final label in [
+      'UPI payment · ₹1,500',
+      'By Ankit Sharma',
+      'Trainer check-in',
+      'Cleaning started',
+      'Workout started',
+    ]) {
+      await scrollTabTo(tester, find.text(label));
+      expect(find.text(label), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -71,6 +95,7 @@ void main() {
     await pumpActivityCenter(tester, tab: 2);
 
     final incident = find.byKey(const ValueKey('incident-INC-DEMO-104'));
+    await scrollTabTo(tester, incident);
     expect(incident, findsOneWidget);
     expect(
       find.descendant(
@@ -80,6 +105,11 @@ void main() {
       findsOneWidget,
     );
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Acknowledge'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Acknowledge'),
@@ -88,6 +118,11 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Assign responder')),
         findsOneWidget);
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Assign responder'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Assign responder'),
@@ -96,6 +131,11 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Start work')),
         findsOneWidget);
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Start work'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Start work'),
@@ -104,6 +144,11 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Resolve with note')),
         findsOneWidget);
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Resolve with note'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Resolve with note'),
@@ -115,6 +160,10 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('confirm-resolution')));
     await tester.pumpAndSettle();
+    await scrollTabTo(
+      tester,
+      find.text('Cable replaced and load-tested by technician.'),
+    );
     expect(
       find.text('Cable replaced and load-tested by technician.'),
       findsOneWidget,
@@ -122,6 +171,11 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Close case')),
         findsOneWidget);
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Close case'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Close case'),
@@ -130,6 +184,11 @@ void main() {
     expect(find.descendant(of: incident, matching: find.text('Reopen')),
         findsOneWidget);
 
+    await tester.ensureVisible(find.descendant(
+      of: incident,
+      matching: find.text('Reopen'),
+    ));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(
       of: incident,
       matching: find.text('Reopen'),
@@ -145,6 +204,10 @@ void main() {
     setPhoneViewport(tester);
     await pumpActivityCenter(tester, tab: 2);
 
+    await scrollTabTo(
+      tester,
+      find.byKey(const ValueKey('report-incident-open')),
+    );
     await tester.tap(find.byKey(const ValueKey('report-incident-open')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -158,6 +221,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('report-incident-save')));
     await tester.pumpAndSettle();
 
+    await scrollTabTo(
+      tester,
+      find.text('Chest press cable is frayed and must not be used.'),
+    );
     expect(find.text('Machine fault'), findsOneWidget);
     expect(
       find.text('Chest press cable is frayed and must not be used.'),
@@ -227,12 +294,14 @@ void main() {
 
     final safety = find.byKey(const ValueKey('setting-category-safety'));
     final system = find.byKey(const ValueKey('setting-category-system'));
+    await scrollTabTo(tester, safety);
     expect(safety, findsOneWidget);
-    expect(system, findsOneWidget);
     expect(tester.widget<SwitchListTile>(safety).onChanged, isNull);
+    await scrollTabTo(tester, system);
     expect(tester.widget<SwitchListTile>(system).onChanged, isNull);
 
     final sponsored = find.byKey(const ValueKey('setting-sponsored-info'));
+    await scrollTabTo(tester, sponsored);
     await tester.tap(sponsored);
     await tester.pumpAndSettle();
     expect(GymActivityStore.instance.sponsoredInfoEnabled, isFalse);
@@ -245,7 +314,30 @@ void main() {
   testWidgets('member can start pause resume and end a workout without ending the visit',
       (tester) async {
     setPhoneViewport(tester);
-    GymActivityStore.instance.resetDemoState();
+    final store = GymActivityStore.instance;
+    store.resetDemoState();
+    const workoutMember = MemberSample(
+      name: 'Test Member',
+      memberId: 'TEST-900',
+      age: '25 yrs',
+      gender: 'Other',
+      plan: 'Gold Plan',
+      attendance: '80%',
+      workout: '0 min',
+      bodyWeight: '70 kg',
+      paymentDue: '₹0',
+      membershipDays: 10,
+      membershipTotalDays: 30,
+      daysRemaining: 20,
+    );
+    expect(
+      store.startVisit(
+        memberId: workoutMember.memberId,
+        memberName: workoutMember.name,
+        at: DateTime(2026, 11, 29, 6, 0),
+      ),
+      isTrue,
+    );
 
     await tester.pumpWidget(
       MaterialApp(
@@ -254,7 +346,7 @@ void main() {
           body: ListView(
             padding: const EdgeInsets.all(12),
             children: [
-              WorkoutSessionControls(member: MemberSample.demo),
+              WorkoutSessionControls(member: workoutMember),
             ],
           ),
         ),
@@ -268,7 +360,7 @@ void main() {
     expect(find.byKey(const ValueKey('pause-workout-action')), findsOneWidget);
     expect(
       GymActivityStore.instance
-          .activeWorkoutFor(MemberSample.demo.memberId)
+          .activeWorkoutFor(workoutMember.memberId)
           ?.status,
       WorkoutSessionStatus.active,
     );
@@ -285,13 +377,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('start-workout-action')), findsOneWidget);
     expect(
-      GymActivityStore.instance.currentVisitFor(MemberSample.demo.memberId),
+      GymActivityStore.instance.currentVisitFor(workoutMember.memberId),
       isNotNull,
       reason: 'Ending a workout must not check the member out of the gym.',
     );
     expect(
       GymActivityStore.instance
-          .memberVisitsFor(MemberSample.demo.memberId)
+          .memberVisitsFor(workoutMember.memberId)
           .last
           .sessions
           .last
@@ -339,6 +431,8 @@ void main() {
       GymActivityStore.instance.currentVisitFor(MemberSample.demo.memberId),
       isNotNull,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('member-checkout-action')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('member-checkout-action')));
     await tester.pumpAndSettle();
 

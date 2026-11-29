@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
-import 'workout_session_controls.dart';
 import 'ad_motion.dart';
 import 'member_charts.dart';
 
@@ -267,7 +266,6 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _workout() => switch (widget.sectionIndex) {
         0 => _page([
-            WorkoutSessionControls(member: member),
             _pairStats('Workout average', member.workout, 'Session history',
                 'Not synced', palette.accent, MemberTheme.green),
             _assetFeature('Creatine', 'Workout offer preview',

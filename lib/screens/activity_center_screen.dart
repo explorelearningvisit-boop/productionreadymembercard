@@ -4,6 +4,7 @@ import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
+import '../widgets/workout_session_controls.dart';
 
 class ActivityCenterScreen extends StatefulWidget {
   const ActivityCenterScreen({
@@ -191,6 +192,8 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           const SizedBox(height: 10),
           _visitActionCard(),
           const SizedBox(height: 10),
+          WorkoutSessionControls(member: widget.member),
+          const SizedBox(height: 10),
           _emptyState(
             Icons.history_rounded,
             'No visit history yet',
@@ -206,6 +209,8 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
         _memberHeader(),
         const SizedBox(height: 10),
         _visitActionCard(),
+        const SizedBox(height: 10),
+        WorkoutSessionControls(member: widget.member),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -895,116 +900,30 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Future<void> _reportIncident() async {
-    final descriptionController = TextEditingController();
-    final locationController = TextEditingController();
-    var selectedType = 'Machine fault';
-    final submitted = await showDialog<bool>(
+    final draft = await showDialog<_IncidentReportDraft>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Report an incident'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  value: selectedType,
-                  decoration: const InputDecoration(labelText: 'Incident type'),
-                  items: const [
-                    'Machine fault',
-                    'Medical / safety',
-                    'Facility issue',
-                    'Member complaint',
-                    'System issue',
-                  ]
-                      .map(
-                        (value) => DropdownMenuItem(
-                          value: value,
-                          child: Text(value),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() => selectedType = value);
-                    }
-                  },
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: descriptionController,
-                  key: const ValueKey('report-incident-description'),
-                  minLines: 2,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'What happened?',
-                    hintText: 'Describe the issue',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: locationController,
-                  key: const ValueKey('report-incident-location'),
-                  decoration: const InputDecoration(
-                    labelText: 'Location',
-                    hintText: 'Zone / floor / machine',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Local demo only. Medical reports are not sent to emergency services.',
-                  style: TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              key: const ValueKey('report-incident-save'),
-              onPressed: () {
-                if (descriptionController.text.trim().isEmpty ||
-                    locationController.text.trim().isEmpty) {
-                  return;
-                }
-                Navigator.of(dialogContext).pop(true);
-              },
-              child: const Text('Create report'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _IncidentReportDialog(),
     );
-    final description = descriptionController.text.trim();
-    final location = locationController.text.trim();
-    descriptionController.dispose();
-    locationController.dispose();
-    if (!mounted || submitted != true) return;
+    if (!mounted || draft == null) return;
 
-    final category = switch (selectedType) {
+    final category = switch (draft.type) {
       'Medical / safety' => ActivityCategory.safety,
       'Machine fault' || 'Facility issue' => ActivityCategory.facility,
       'System issue' => ActivityCategory.system,
       _ => ActivityCategory.complaint,
     };
-    final priority = selectedType == 'Medical / safety'
+    final priority = draft.type == 'Medical / safety'
         ? ActivityPriority.critical
-        : selectedType == 'Machine fault' ||
-                selectedType == 'Facility issue' ||
-                selectedType == 'System issue'
+        : draft.type == 'Machine fault' ||
+                draft.type == 'Facility issue' ||
+                draft.type == 'System issue'
             ? ActivityPriority.high
             : ActivityPriority.normal;
 
     _store.reportIncident(
-      title: selectedType,
-      description: description,
-      location: location,
+      title: draft.type,
+      description: draft.description,
+      location: draft.location,
       reporter: 'Demo Manager',
       category: category,
       priority: priority,
@@ -1646,5 +1565,125 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
       case IncidentStatus.cancelled:
         return Icons.cancel_outlined;
     }
+  }
+}
+
+
+class _IncidentReportDraft {
+  const _IncidentReportDraft({
+    required this.type,
+    required this.description,
+    required this.location,
+  });
+
+  final String type;
+  final String description;
+  final String location;
+}
+
+class _IncidentReportDialog extends StatefulWidget {
+  const _IncidentReportDialog({super.key});
+
+  @override
+  State<_IncidentReportDialog> createState() => _IncidentReportDialogState();
+}
+
+class _IncidentReportDialogState extends State<_IncidentReportDialog> {
+  final TextEditingController _descriptionController = TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
+  String _selectedType = 'Machine fault';
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final description = _descriptionController.text.trim();
+    final location = _locationController.text.trim();
+    if (description.isEmpty || location.isEmpty) return;
+    Navigator.of(context).pop(
+      _IncidentReportDraft(
+        type: _selectedType,
+        description: description,
+        location: location,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Report an incident'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              value: _selectedType,
+              decoration: const InputDecoration(labelText: 'Incident type'),
+              items: const [
+                'Machine fault',
+                'Medical / safety',
+                'Facility issue',
+                'Member complaint',
+                'System issue',
+              ]
+                  .map(
+                    (value) => DropdownMenuItem(
+                      value: value,
+                      child: Text(value),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setState(() => _selectedType = value);
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _descriptionController,
+              key: const ValueKey('report-incident-description'),
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'What happened?',
+                hintText: 'Describe the issue',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _locationController,
+              key: const ValueKey('report-incident-location'),
+              decoration: const InputDecoration(
+                labelText: 'Location',
+                hintText: 'Zone / floor / machine',
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Local demo only. Medical reports are not sent to emergency services.',
+              style: TextStyle(
+                color: MemberTheme.muted,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const ValueKey('report-incident-save'),
+          onPressed: _submit,
+          child: const Text('Create report'),
+        ),
+      ],
+    );
   }
 }
