@@ -36,36 +36,41 @@ Future<void> pumpActivityCenter(
 Future<void> scrollTabTo(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 
-  // TabBarView owns a horizontal PageView as well as the active tab's
-  // vertical list. Only use the vertical Scrollable that is hit-testable
-  // in the currently selected page; never call ensureVisible across the
-  // PageView ancestor chain because that can detach the page position.
-  final scrollables = find
-      .descendant(
-        of: find.byType(TabBarView),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Scrollable &&
-              widget.axisDirection == AxisDirection.down,
-        ),
-      )
-      .hitTestable();
-  expect(scrollables, findsWidgets);
+  // Resolve the selected tab by a stable ListView key. TabBarView retains
+  // adjacent pages, so the first vertical Scrollable can be offstage.
+  const listKeys = [
+    'activity-member-journey-list',
+    'activity-gym-timeline-list',
+    'activity-incidents-list',
+    'activity-admin-list',
+  ];
+  Finder? activeList;
+  for (final key in listKeys) {
+    final candidate = find.byKey(ValueKey(key)).hitTestable();
+    if (candidate.evaluate().isNotEmpty) {
+      activeList = candidate;
+      break;
+    }
+  }
+  expect(activeList, isNotNull,
+      reason: 'Selected Activity Center tab must expose its keyed ListView.');
 
-  final scrollableState =
-      tester.state<ScrollableState>(scrollables.first);
-  for (var attempt = 0; attempt < 32; attempt++) {
+  final scrollable = find.descendant(
+    of: activeList!,
+    matching: find.byType(Scrollable),
+  );
+  final state = tester.state<ScrollableState>(scrollable.first);
+
+  for (var attempt = 0; attempt < 40; attempt++) {
     if (target.hitTestable().evaluate().isNotEmpty) return;
-
-    final position = scrollableState.position;
+    final position = state.position;
     if (!position.hasContentDimensions ||
         position.pixels >= position.maxScrollExtent - 0.5) {
       break;
     }
-
-    final nextOffset =
-        (position.pixels + 220).clamp(0.0, position.maxScrollExtent).toDouble();
-    position.jumpTo(nextOffset);
+    position.jumpTo(
+      (position.pixels + 220).clamp(0.0, position.maxScrollExtent).toDouble(),
+    );
     await tester.pumpAndSettle();
   }
   expect(target.hitTestable(), findsOneWidget);
