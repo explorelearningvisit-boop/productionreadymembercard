@@ -196,3 +196,16 @@ Owner-approved decisions consolidated:
 - Replaced the incident-report dialog's externally disposed text controllers with dialog-owned State controllers to avoid disposing TextFields before their route unmounts.
 - Updated timeline and admin widget tests to scroll lazy list content into view; updated the top-strip test to expect no permanent Demo Offer / Freeze card.
 - The next CI run must verify formatter, analyzer, all widget tests and ARM64 QA APK before calling this feature build verified.
+
+
+## Supplied commerce + 3D dashboard references — 2026-11-29
+- Reviewed all ten owner-uploaded references: Swadeshi product/device hero, isolated egg pack, DigiHaat social promotion, Licious home/category screens, Flipkart Minutes carousel promotion, the white/lime BAD GYM 3D dashboard, the eight-theme dashboard collage and the pink beauty campaign poster.
+- Added docs/SUPPLIED_REFERENCE_ANALYSIS_2026-11-29.md with per-image findings, token mapping, integration boundaries and validation criteria.
+- Updated DESIGN.md: Emerald + Pearl remains the approved authority. The 3D white/green reference informs tactile pearl surfaces, member hierarchy and KPI/analytics composition; shopping references inform search, category filters, paired campaign banners, product cards and reward storytelling only.
+- Implemented/retained native Flutter partner discovery in Body → Nutrition: searchable preview campaigns, Protein/Strength/Nutrition/Wellness categories, featured campaign, product carousel, no-results state and clear-search action. No checkout, inventory, delivery estimate, external purchase or live price is implied.
+- Implemented/retained Payment → Rewards preview: tappable rewards banner, visit/training/renewal milestones and explicit not-connected state. No points balance, cashback or redemption is fabricated.
+- Reused existing PulseVault artwork unchanged. No new raster asset, duplicate, crop, recolor or converted asset was committed. The generated dashboard concept is design exploration only and is not runtime artwork.
+- Added widget coverage for module selection, store search/no-results/clear, category filtering, campaign preview and rewards banner/preview.
+- CI Build #822 on a578bff40fecea10da6d9fb45069bb3bd7185c70 failed only in the newly added widget test: it attempted to tap the Body contextual navigation item before selecting the Body KPI, while the rail correctly displays only the active module's destinations. Format and analyzer passed; existing tests passed. Fixed the test sequence by selecting metric-body and metric-payment before their respective contextual destinations.
+- Follow-up runs #825–#827 were cancelled by newer pushes while the reference-analysis documentation was committed. Latest Build #828 is queued for commit 374c7ded79555417b4735a10afcda7d2c7d359ae: https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/46291287248.
+- Not yet verified: latest CI, real 320/360/390dp Flutter captures, aligned 360dp screenshot overlay/diff, physical Xiaomi 11i install/interaction and frame pacing. Do not claim 100% pixel parity or a completed APK until those gates pass.
