@@ -99,9 +99,93 @@
       "blob_sha": "4748e3088d20af936ce99bb34ade26b6a3248809",
       "format": "png",
       "source": "existing repository asset"
+    },
+    {
+      "name": "911f33165553cef3f9023193cebed6f8.png",
+      "blob_sha": "7e95ec7964b36ee4d86f9e6a4bb4a8722ca7a5e6",
+      "format": "png",
+      "source": "owner-uploaded campaign creative",
+      "sha256": "309d891859a513a236fa775241ae56cb44e8b65d10a234c5a6d4a6f8c4d0d",
+      "dimensions_px": {
+        "width": 736,
+        "height": 1308
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          0,
+          0,
+          736,
+          1224
+        ]
+      }
+    },
+    {
+      "name": "IMG-20260606-WA0006(1).png",
+      "blob_sha": "ee9831e00c29c1fcb2cd419710c8b6989bcdb4d2",
+      "format": "png",
+      "source": "owner-uploaded campaign creative",
+      "sha256": "696583b7545f686ecafef395709960c2be770bf3410c884c59a7965969121d81",
+      "dimensions_px": {
+        "width": 1600,
+        "height": 800
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          13,
+          62,
+          1600,
+          737
+        ]
+      }
+    },
+    {
+      "name": "52cb1dac8969e636c0f01aae7fbc8aae.png",
+      "blob_sha": "03d66c49a62bd9e39bc6ad0a5a65dd33174b5668",
+      "format": "png",
+      "source": "owner-uploaded campaign creative",
+      "sha256": "fb68172697c0ce1f3e1f2b8fe217dbb1d2961c17a0a9a94a1f37b1ad1f4300d1",
+      "dimensions_px": {
+        "width": 736,
+        "height": 1104
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          30,
+          57,
+          715,
+          1082
+        ]
+      }
+    },
+    {
+      "name": "4b2a51b2e5e9e1743556f01f96041a2e (1).png",
+      "blob_sha": "2213cfdf7cfe007d4d2d962fb13bdf87c9abd0f2",
+      "format": "png",
+      "source": "owner-uploaded campaign creative",
+      "sha256": "528ba3287fe2cb884f1accca690eadb47d9be38d59fd8a7bc12b7890eb740a6e",
+      "dimensions_px": {
+        "width": 736,
+        "height": 552
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          18,
+          49,
+          723,
+          552
+        ]
+      }
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",
-  "ownerDirection": "No repetitive derivatives of existing files. New detailed art requires repo-wide originality review, unique concept, 8K-quality master target (7680px long edge), honest native/upscale declaration, true alpha and 100%-detail inspection.",
+  "ownerDirection": "The owner-uploaded 2026-11-30 dashboard screenshot is visual guidance only and is never a runtime background. Four owner-supplied campaign creatives are approved runtime art and must remain paired with explicit PREVIEW copy. Preserve original files; no re-encoding or derivative generation.",
   "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate."
 }

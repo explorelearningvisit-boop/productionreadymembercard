@@ -5,7 +5,7 @@ This is the canonical runtime asset directory for the member-card/dashboard UI.
 - The 16 source graphics are shared Git blobs with the original `assets/member_card/` source directory; no duplicate binary payload was added to Git history.
 - Existing WebP artwork remains WebP to preserve transparency and reduce Android bundle size. The Fat Loss support source remains PNG for now.
 - UI code and `pubspec.yaml` should reference this directory for new dashboard work.
-- Do not bake interface text, menu labels, prices, status values or advertiser claims into artwork. Keep these as Flutter text/data so they remain readable and localizable.
+- Do not bake additional interface text, menu labels, prices, status values or advertiser claims into artwork. The four owner-uploaded campaign creatives may contain baked illustrative copy/QR/member IDs; display them only as clearly labelled PREVIEW artwork, never as live offers or access credentials. Keep app UI text/data in Flutter.
 - Advert creatives must be campaign-consistent: image, offer copy and action rotate as one item. Placeholder brands/discounts must be marked as sample until a real campaign is configured.
 - The source copy in `assets/member_card/` is intentionally retained as an archive until the runtime migration has passed CI.
 
@@ -27,6 +27,10 @@ This is the canonical runtime asset directory for the member-card/dashboard UI.
 - `28_protinex_tub.webp`
 - `29_sbi_payment_card_graphic.webp`
 - `fat_loss_support_tub.png`
+- `911f33165553cef3f9023193cebed6f8.png` — owner-uploaded berry ice-pop campaign
+- `52cb1dac8969e636c0f01aae7fbc8aae.png` — owner-uploaded protein milkshake campaign
+- `4b2a51b2e5e9e1743556f01f96041a2e (1).png` — owner-uploaded ice-cream campaign
+- `IMG-20260606-WA0006(1).png` — owner-uploaded Legend membership campaign
 
 
 ## Asset originality / quality gate

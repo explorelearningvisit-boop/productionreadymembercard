@@ -48,7 +48,7 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets('reference structure, campaign art and pearl glass render', (tester) async {
+  testWidgets('reference structure, campaign art and warm pearl surfaces render', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
@@ -71,7 +71,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('all plans share the Emerald Pearl shell and retain tier badges', () {
+  test('all plans share the Wine Pearl shell and retain tier badges', () {
     final gold = MemberPlanPalette.forPlan('Gold Plan');
     final spark = MemberPlanPalette.forPlan('Spark Plan');
     final silver = MemberPlanPalette.forPlan('Silver Plan');
@@ -83,7 +83,7 @@ void main() {
     expect(gold.railGradient, diamond.railGradient);
     expect(gold.frameGradient.first, MemberTheme.forestInk);
     expect(gold.canvasGradient.last, MemberTheme.surface);
-    expect(gold.railSelected, MemberTheme.mint);
+    expect(gold.railSelected, MemberTheme.gold);
     expect(gold.accent, MemberTheme.emerald);
     expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
     expect(gold.planBadgeGradient, isNot(silver.planBadgeGradient));
@@ -175,16 +175,18 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('campaign preview surfaces stay within the Emerald Pearl semantic palette', () {
+  test('campaign preview surfaces use the Wine and Pearl campaign palette', () {
     expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
     expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
     expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.holiday);
     expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
-    expect(DashboardCampaigns.recoveryHydration.asset, isEmpty);
-    expect(DashboardCampaigns.recoveryHydration.fallbackIcon, Icons.fitness_center_rounded);
+    expect(DashboardCampaigns.berryCampaign.asset, contains('911f33165553cef3f9023193cebed6f8.png'));
+    expect(DashboardCampaigns.iceCreamTreat.asset, contains('4b2a51b2e5e9e1743556f01f96041a2e (1).png'));
+    expect(DashboardCampaigns.legendMembership.asset, contains('IMG-20260606-WA0006(1).png'));
+    expect(DashboardCampaigns.wheyTop.asset, contains('52cb1dac8969e636c0f01aae7fbc8aae.png'));
   });
 
-  testWidgets('Spark member receives the shared Emerald Pearl shell and Spark badge', (tester) async {
+  testWidgets('Spark member receives the shared Wine Pearl shell and Spark badge', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     const sparkMember = MemberSample(
@@ -379,7 +381,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
-    expect(find.text('25% OFF'), findsWidgets);
+    expect(find.text('CREATIVE PREVIEW'), findsWidgets);
     expect(
       find.textContaining('verified advertiser landing URL has not been configured'),
       findsOneWidget,
@@ -614,7 +616,7 @@ void main() {
       find.byKey(const ValueKey('campaign-feature-06_creatine_tub.webp')),
       findsOneWidget,
     );
-    expect(find.text('15% OFF · DEMO'), findsOneWidget);
+    expect(find.text('PRODUCT PREVIEW · DEMO'), findsOneWidget);
     expect(find.text('Sponsored offer preview'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('metric-payment-menu')));
@@ -624,7 +626,7 @@ void main() {
       find.byKey(const ValueKey('campaign-feature-29_sbi_payment_card_graphic.webp')),
       findsOneWidget,
     );
-    expect(find.text('GET 5% OFF · DEMO'), findsOneWidget);
+    expect(find.text('PAYMENT PREVIEW · DEMO'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -654,10 +656,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Attendance Analytics'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('campaign-banner-protinex-attendance-10')),
+      find.byKey(const ValueKey('campaign-banner-berry-ice-pop-preview')),
       findsOneWidget,
     );
-    expect(find.textContaining('10% OFF'), findsNWidgets(2));
+    expect(find.textContaining('CAMPAIGN PREVIEW'), findsOneWidget);
     expect(find.text('Sponsored offer preview'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -672,7 +674,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('member-detail-body-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('campaign-banner-blinkit-attendance-30')), findsNothing);
-    expect(find.byKey(const ValueKey('campaign-banner-train-more-15')), findsNothing);
+    expect(find.byKey(const ValueKey('campaign-banner-legend-membership-preview')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
