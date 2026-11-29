@@ -1,49 +1,52 @@
 import 'package:flutter/material.dart';
 
-/// Semantic tokens for BAD GYM's Emerald + Pearl member dashboard.
+/// Semantic tokens for BAD GYM's Wine + Pearl member dashboard.
 abstract final class MemberTheme {
-  static const canvas = Color(0xFFEAF3EF);
+  static const canvas = Color(0xFFFCF3EC);
+  static const burgundy = Color(0xFF5C021F);
+  static const burgundyMid = Color(0xFF84032F);
+  static const burgundyBright = Color(0xFF9C0337);
   static const emerald = Color(0xFF0F8457);
   static const emeraldDeep = Color(0xFF07533E);
-  static const forest = Color(0xFF01493C);
-  static const forestInk = Color(0xFF012022);
+  static const forest = burgundyMid;
+  static const forestInk = burgundy;
 
-  static const gold = Color(0xFFD6AA3C);
-  static const goldSoft = Color(0xFFFFF1C8);
+  static const gold = Color(0xFFFDE34F);
+  static const goldSoft = Color(0xFFFFF4B7);
 
   static const green = emerald;
-  static const rose = Color(0xFFD94B5D);
+  static const rose = Color(0xFFC43E45);
   static const amber = Color(0xFFD69A2D);
   static const holiday = Color(0xFF766899);
   static const off = Color(0xFF7A8983);
 
-  static const ink = Color(0xFF142C25);
-  static const muted = Color(0xFF536A61);
-  static const mutedSoft = Color(0xFF788C83);
+  static const ink = Color(0xFF211116);
+  static const muted = Color(0xFF725C62);
+  static const mutedSoft = Color(0xFF96838A);
 
-  static const surface = Color(0xFFFCFDFD);
-  static const glass = Color(0xFFF6FAFA);
-  static const raised = Color(0xFFF0F6F7);
-  static const glassEdge = Color(0xFFD6E5DC);
+  static const surface = Color(0xFFFFFAF4);
+  static const glass = Color(0xFFFCF3EC);
+  static const raised = Color(0xFFFCEADA);
+  static const glassEdge = Color(0xFFE8D6D5);
 
-  static const sky = Color(0xFFE3F2FA);
+  static const sky = Color(0xFFEEF0F4);
   static const skyInk = Color(0xFF236C98);
-  static const mint = Color(0xFFE0F6E7);
-  static const lavender = Color(0xFFEEEAF6);
-  static const ice = Color(0xFFE5F4FC);
+  static const mint = Color(0xFFD9EFE3);
+  static const lavender = Color(0xFFEFE6F4);
+  static const ice = Color(0xFFEEF0F4);
   static const iceInk = Color(0xFF267CA3);
 
-  // Compatibility aliases: violet is now a muted semantic accent only.
+  // Compatibility aliases for older module code.
   static const purple = holiday;
-  static const deepPurple = forestInk;
-  static const framePurple = forest;
+  static const deepPurple = burgundy;
+  static const framePurple = burgundyMid;
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
-      seedColor: emerald,
+      seedColor: burgundy,
       brightness: Brightness.light,
     ).copyWith(
-      primary: emerald,
+      primary: burgundy,
       secondary: gold,
       surface: surface,
       error: rose,
@@ -108,7 +111,7 @@ class MemberPlanPalette {
             ? const [Color(0xFFF0F4F6), Color(0xFFB9C9D0)]
             : isDiamond
                 ? const [Color(0xFFE5F5FC), Color(0xFF9CCFE0)]
-                : const [Color(0xFFFFF1C8), Color(0xFFD6AA3C)];
+                : const [Color(0xFFFFF4B7), Color(0xFFFDE34F)];
     final badgeText = isSpark
         ? const Color(0xFF174D35)
         : isSilver
@@ -125,22 +128,22 @@ class MemberPlanPalette {
         ? const Color(0xFFEAF0F2)
         : isDiamond
             ? const Color(0xFFE2F3F8)
-            : const Color(0xFFDDF3E6);
+            : const Color(0xFFD9EFE3);
 
-    // All plans share the Emerald/Pearl shell; tier identity stays in the badge.
+    // All plans share the owner-approved Wine + Pearl shell; tier identity stays in the badge.
     return MemberPlanPalette(
       planName: isSpark ? 'Spark' : isSilver ? 'Silver' : isDiamond ? 'Diamond' : 'Gold',
       frameGradient: const [
-        Color(0xFF012022),
-        Color(0xFF01493C),
-        Color(0xFF073B31),
+        Color(0xFF5C021F),
+        Color(0xFF84032F),
+        Color(0xFF9C0337),
       ],
       canvasGradient: const [
-        Color(0xFFF6FAFA),
-        Color(0xFFECF3EE),
-        Color(0xFFFCFDFD),
+        Color(0xFFFCF3EC),
+        Color(0xFFFCEADA),
+        Color(0xFFFFFAF4),
       ],
-      railGradient: const [Color(0xFF07533E), Color(0xFF063D31)],
+      railGradient: const [Color(0xFF5C021F), Color(0xFF3A0618)],
       checkInGradient: const [
         Color(0xFF0B6B49),
         Color(0xFF16885A),
@@ -151,11 +154,11 @@ class MemberPlanPalette {
         Color(0xFF0F8457),
         Color(0xFF08734B),
       ],
-      frameRim: const Color(0xFFB9E1CF),
-      panelEdge: const Color(0xFFD6E5DC),
+      frameRim: const Color(0xFFF1C9D3),
+      panelEdge: const Color(0xFFE8D6D5),
       accent: tierAccent,
       accentSoft: tierAccentSoft,
-      railSelected: const Color(0xFFE0F6E7),
+      railSelected: MemberTheme.gold,
       planBadgeGradient: badge,
       planBadgeText: badgeText,
       surface: MemberTheme.surface,

@@ -236,7 +236,7 @@ class AttendancePanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 3),
                 SponsoredCampaignBanner(
-                  campaign: DashboardCampaigns.recoveryHydration,
+                  campaign: DashboardCampaigns.iceCreamTreat,
                   width: compact ? 88 : 112,
                   height: recoveryHeight,
                   imageWidth: compact ? 22 : 26,
@@ -532,7 +532,7 @@ class AttendancePanel extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
-            campaign: DashboardCampaigns.protinexAttendance,
+            campaign: DashboardCampaigns.berryCampaign,
             width: compact ? 105 : 128,
             height: height - 2,
             imageWidth: compact ? 23 : 28,
@@ -569,7 +569,7 @@ class AttendancePanel extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
-            campaign: DashboardCampaigns.trainMore,
+            campaign: DashboardCampaigns.legendMembership,
             width: compact ? 100 : 120,
             height: height - 2,
             imageWidth: compact ? 18 : 22,

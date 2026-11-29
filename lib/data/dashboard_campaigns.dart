@@ -33,113 +33,118 @@ class DashboardCampaign {
   final IconData? fallbackIcon;
 }
 
-/// Preview inventory. Production campaigns and frequency caps must come
-/// from the server; this local set keeps the reference placements distinct.
+/// Owner-supplied campaign creatives remain paired with their preview copy.
+/// No local entry implies a verified advertiser, price, discount or checkout.
 abstract final class DashboardCampaigns {
   static const wheyTop = DashboardCampaign(
     id: 'whey-top-25',
-    advertiserId: 'whey-nutrition',
-    placementId: 'member-header-whey',
-    brand: 'Whey Protein',
-    headline: 'Whey Protein',
-    offer: '25% OFF',
+    advertiserId: 'milk-yogurt-creative',
+    placementId: 'member-header-protein',
+    brand: 'Milk & Yogurt',
+    headline: 'Protein',
+    offer: 'CREATIVE PREVIEW',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp',
-    surface: Color(0xFF07533E),
-    accent: Color(0xFFFFD94F),
-    accentText: Color(0xFF271140),
+    asset: 'assets/material_pack/inbox/PulseVault/52cb1dac8969e636c0f01aae7fbc8aae.png',
+    surface: MemberTheme.burgundy,
+    accent: MemberTheme.gold,
+    accentText: Colors.white,
   );
+
   static const protinexAttendance = DashboardCampaign(
     id: 'protinex-attendance-10',
     advertiserId: 'protinex',
     placementId: 'kpi-attendance-protinex',
     brand: 'Protinex',
     headline: 'Protein',
-    offer: '10% OFF',
+    offer: 'PRODUCT PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/28_protinex_tub.webp',
     surface: MemberTheme.mint,
     accent: MemberTheme.emerald,
     accentText: MemberTheme.forestInk,
   );
+
   static const creatineWorkout = DashboardCampaign(
     id: 'creatine-workout-15',
     advertiserId: 'creatine-partner',
     placementId: 'kpi-workout-creatine',
     brand: 'Creatine',
     headline: 'Creatine',
-    offer: '15% OFF',
-    cta: 'VIEW',
+    offer: 'PRODUCT PREVIEW',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
     surface: MemberTheme.lavender,
     accent: MemberTheme.holiday,
     accentText: Colors.white,
   );
+
   static const sbiPayment = DashboardCampaign(
     id: 'sbi-payment-5',
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
     brand: 'SBI',
     headline: 'SBI',
-    offer: 'GET 5% OFF',
-    cta: 'VIEW',
+    offer: 'PAYMENT PREVIEW',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
-    surface: Color(0xFFD8EFFF),
+    surface: Color(0xFFEEF0F4),
     accent: Color(0xFF1769C2),
     accentText: Colors.white,
   );
+
   static const fatLossBody = DashboardCampaign(
     id: 'fat-loss-body-20',
     advertiserId: 'fat-loss-partner',
     placementId: 'kpi-body-fat-loss',
     brand: 'Fat Loss',
     headline: 'Fat Loss',
-    offer: '20% OFF',
-    cta: 'VIEW',
+    offer: 'PRODUCT PREVIEW',
+    cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/fat_loss_support_tub.png',
-    surface: Color(0xFFDFF8E8),
+    surface: Color(0xFFD9EFE3),
     accent: Color(0xFF159B52),
     accentText: Colors.white,
   );
-  static const blinkitAttendance = DashboardCampaign(
-    id: 'blinkit-attendance-30',
-    advertiserId: 'blinkit',
-    placementId: 'attendance-header-blinkit',
-    brand: 'Blinkit',
-    headline: 'Healthy snacks & gym essentials',
-    offer: 'UP TO 30% OFF',
+
+  static const berryCampaign = DashboardCampaign(
+    id: 'berry-ice-pop-preview',
+    advertiserId: 'owner-berry-creative',
+    placementId: 'attendance-header-berry',
+    brand: 'Berry',
+    headline: 'Berry Ice Pop',
+    offer: 'CAMPAIGN PREVIEW',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
-    surface: Color(0xFFFFF3C8),
-    accent: Color(0xFFFFD943),
-    accentText: Color(0xFF29163E),
+    asset: 'assets/material_pack/inbox/PulseVault/911f33165553cef3f9023193cebed6f8.png',
+    surface: Color(0xFFFCE8F1),
+    accent: Color(0xFF9C245F),
+    accentText: Color(0xFF381B2B),
   );
-  static const recoveryHydration = DashboardCampaign(
-    id: 'recovery-hydration-30',
-    advertiserId: 'recovery-hydration-partner',
-    placementId: 'attendance-strip-recovery',
-    brand: 'Recovery',
-    headline: 'Recovery combo',
-    offer: 'DEMO OFFER',
+
+  static const iceCreamTreat = DashboardCampaign(
+    id: 'ice-cream-preview',
+    advertiserId: 'owner-ice-cream-creative',
+    placementId: 'attendance-recovery-creative',
+    brand: 'Ice Cream',
+    headline: 'Ice Cream Treat',
+    offer: 'CAMPAIGN PREVIEW',
     cta: 'PREVIEW',
-    asset: '',
-    surface: MemberTheme.ice,
-    accent: MemberTheme.iceInk,
-    accentText: MemberTheme.ink,
-    fallbackIcon: Icons.fitness_center_rounded,
+    asset: 'assets/material_pack/inbox/PulseVault/4b2a51b2e5e9e1743556f01f96041a2e (1).png',
+    surface: Color(0xFFFFEAF1),
+    accent: Color(0xFFD33C7D),
+    accentText: Color(0xFF3A1727),
   );
-  static const trainMore = DashboardCampaign(
-    id: 'train-more-15',
-    advertiserId: 'train-more-partner',
-    placementId: 'attendance-calendar-train-more',
-    brand: 'Train More',
-    headline: 'Train More',
-    offer: 'GET 15% OFF',
-    cta: 'VIEW',
-    asset: '',
-    fallbackIcon: Icons.fitness_center_rounded,
-    surface: MemberTheme.raised,
-    accent: MemberTheme.emerald,
+
+  static const legendMembership = DashboardCampaign(
+    id: 'legend-membership-preview',
+    advertiserId: 'owner-legend-membership-creative',
+    placementId: 'attendance-calendar-legend',
+    brand: 'Legend',
+    headline: 'Membership',
+    offer: 'DESIGN PREVIEW',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/IMG-20260606-WA0006(1).png',
+    surface: Color(0xFF151D10),
+    accent: Color(0xFFA8E92B),
     accentText: Colors.white,
   );
 
@@ -149,9 +154,9 @@ abstract final class DashboardCampaigns {
     creatineWorkout,
     sbiPayment,
     fatLossBody,
-    blinkitAttendance,
-    recoveryHydration,
-    trainMore,
+    berryCampaign,
+    iceCreamTreat,
+    legendMembership,
   ];
 
   static bool get hasUniqueCampaignIds =>

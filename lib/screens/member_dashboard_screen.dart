@@ -541,6 +541,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
+          height: compact ? 32 : 38,
+          child: _brandHeader(compact: compact),
+        ),
+        SizedBox(height: sectionGap),
+        SizedBox(
           height: topHeight,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -585,7 +590,92 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
-    Widget _topActions({required bool compact}) {
+    Widget _brandHeader({required bool compact}) {
+    final iconSize = compact ? 17.0 : 19.0;
+    return Container(
+      key: const ValueKey('brand-header'),
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: MemberTheme.burgundy,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: MemberTheme.gold.withOpacity(0.82), width: 0.8),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Toggle dashboard details',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
+            onPressed: _toggleDetails,
+            icon: Icon(Icons.menu_rounded, color: Colors.white, size: iconSize),
+          ),
+          Icon(Icons.fitness_center_rounded, color: MemberTheme.gold, size: iconSize + 2),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'BAD ', style: TextStyle(color: Colors.white)),
+                      TextSpan(text: 'GYM', style: TextStyle(color: MemberTheme.gold)),
+                    ],
+                  ),
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: compact ? 13 : 15,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+                Text(
+                  'Member Intelligence',
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.92),
+                    fontSize: compact ? 7.5 : 8.5,
+                    height: 1.05,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Notifications preview',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Notifications are a demo preview.')),
+            ),
+            icon: Icon(Icons.notifications_none_rounded, color: Colors.white, size: iconSize),
+          ),
+          IconButton(
+            tooltip: 'Open member profile preview',
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
+            onPressed: () => _showMemberProfile(context),
+            icon: Icon(Icons.account_circle_outlined, color: Colors.white, size: iconSize + 1),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _topActions({required bool compact}) {
     final store = GymActivityStore.instance;
     return AnimatedBuilder(
       animation: store,
@@ -1149,8 +1239,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           child: DashboardPanel(
             key: const ValueKey('whey-offer-preview'),
             perspective: true,
-            color: const Color(0xFF07533E),
-            borderColor: const Color(0xFF78B99A),
+            color: MemberTheme.burgundy,
+            borderColor: MemberTheme.gold,
             radius: 17,
             onTap: () => CampaignPreviewSheet.show(
               context,
@@ -1171,7 +1261,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ArtworkEntrance(
                   motion: 1,
                   child: Image.asset(
-                    'assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp',
+                    DashboardCampaigns.wheyTop.asset,
                     width: compact ? 32 : 48,
                     height: compact ? 34 : 50,
                     fit: BoxFit.contain,
@@ -1192,7 +1282,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Whey Protein',
+                                DashboardCampaigns.wheyTop.brand,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1204,7 +1294,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                               SizedBox(height: compact ? 1 : 3),
                               Text(
-                                '25% OFF',                                maxLines: 1,
+                                DashboardCampaigns.wheyTop.headline,                                maxLines: 1,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: compact ? 14.5 : 19,
@@ -1224,7 +1314,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
-                                  'PREVIEW',
+                                  DashboardCampaigns.wheyTop.cta,
                                   maxLines: 1,
                                   style: TextStyle(
                                     color: MemberTheme.ink,

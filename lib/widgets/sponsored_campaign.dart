@@ -151,7 +151,7 @@ abstract final class CampaignPreviewSheet {
   static Future<void> show(
     BuildContext context,
     DashboardCampaign campaign, {
-    Color accent = MemberTheme.purple,
+    Color accent = MemberTheme.burgundy,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -217,7 +217,7 @@ abstract final class CampaignPreviewSheet {
             ),
             const SizedBox(height: 10),
             const Text(
-              'This is a local creative preview. A verified advertiser landing URL has not been configured, so no purchase or external redirect will be started.',
+              'Local creative preview only. Any QR code, member ID, price or offer embedded in supplied artwork is illustrative and is not a valid access credential or verified offer. No purchase or external redirect is active.',
               style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.3),
             ),
             const SizedBox(height: 14),
