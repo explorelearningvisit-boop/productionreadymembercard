@@ -166,7 +166,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             children: [
               const Expanded(child: Text('Current picks', style: TextStyle(
                 color: MemberTheme.ink, fontSize: 11, height: 1, fontWeight: FontWeight.w700))),
-              Text('\${campaigns.length} previews', style: const TextStyle(
+              Text('${campaigns.length} previews', style: const TextStyle(
                 color: MemberTheme.muted, fontSize: 8, height: 1, fontWeight: FontWeight.w500)),
             ],
           ),
@@ -220,9 +220,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   Widget _categoryTile(_StoreCategory category, bool compact) {
     final selected = _category == category.label;
     return Semantics(
-      button: true, selected: selected, label: '\${category.label} category',
+      button: true, selected: selected, label: '${category.label} category',
       child: InkWell(
-        key: ValueKey('gym-store-category-\${category.label.toLowerCase()}'),
+        key: ValueKey('gym-store-category-${category.label.toLowerCase()}'),
         borderRadius: BorderRadius.circular(9),
         onTap: () => setState(() => _category = selected ? 'All' : category.label),
         child: Padding(
@@ -295,7 +295,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
 
   Widget _productCard(DashboardCampaign campaign, bool compact) {
     return InkWell(
-      key: ValueKey('gym-store-product-\${campaign.id}'),
+      key: ValueKey('gym-store-product-${campaign.id}'),
       borderRadius: BorderRadius.circular(9),
       onTap: () => _preview(campaign),
       child: Container(
