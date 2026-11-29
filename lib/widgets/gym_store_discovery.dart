@@ -1,0 +1,449 @@
+import 'package:flutter/material.dart';
+
+import '../data/dashboard_campaigns.dart';
+import '../theme/member_theme.dart';
+import 'sponsored_campaign.dart';
+
+/// Native Flutter adaptation of the supplied commerce references for the
+/// member-facing gym store. All catalogue values remain local Demo previews.
+class GymStoreDiscovery extends StatefulWidget {
+  const GymStoreDiscovery({required this.compact, required this.palette, super.key});
+  final bool compact;
+  final MemberPlanPalette palette;
+  @override
+  State<GymStoreDiscovery> createState() => _GymStoreDiscoveryState();
+}
+
+class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String _category = 'All';
+
+  static const _categories = <_StoreCategory>[
+    _StoreCategory('Protein', Icons.local_drink_outlined),
+    _StoreCategory('Strength', Icons.fitness_center_rounded),
+    _StoreCategory('Nutrition', Icons.restaurant_outlined),
+    _StoreCategory('Wellness', Icons.spa_outlined),
+  ];
+
+  static const _campaigns = <DashboardCampaign>[
+    DashboardCampaigns.wheyTop,
+    DashboardCampaigns.creatineWorkout,
+    DashboardCampaigns.protinexAttendance,
+    DashboardCampaigns.fatLossBody,
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<DashboardCampaign> get _visibleCampaigns {
+    Iterable<DashboardCampaign> result = _campaigns;
+    switch (_category) {
+      case 'Protein':
+        result = result.where((item) =>
+            item.id == DashboardCampaigns.wheyTop.id ||
+            item.id == DashboardCampaigns.protinexAttendance.id);
+      case 'Strength':
+        result = result.where((item) => item.id == DashboardCampaigns.creatineWorkout.id);
+      case 'Nutrition':
+        result = result.where((item) => item.id == DashboardCampaigns.protinexAttendance.id);
+      case 'Wellness':
+        result = result.where((item) => item.id == DashboardCampaigns.fatLossBody.id);
+      case 'All':
+        break;
+    }
+    final query = _query.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      result = result.where((item) =>
+          item.brand.toLowerCase().contains(query) ||
+          item.headline.toLowerCase().contains(query) ||
+          item.offer.toLowerCase().contains(query));
+    }
+    return result.toList(growable: false);
+  }
+
+  Future<void> _preview(DashboardCampaign campaign) => CampaignPreviewSheet.show(
+        context, campaign, accent: widget.palette.accent);
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = widget.compact;
+    final campaigns = _visibleCampaigns;
+    final featured = campaigns.isEmpty ? DashboardCampaigns.wheyTop : campaigns.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        SizedBox(
+          height: compact ? 27 : 31,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: MemberTheme.raised,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: MemberTheme.glassEdge),
+            ),
+            child: Row(
+              children: [
+                const SizedBox(width: 7),
+                const Icon(Icons.search_rounded, size: 15, color: MemberTheme.muted),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('gym-store-search'),
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                    style: const TextStyle(color: MemberTheme.ink, fontSize: 10, height: 1, fontWeight: FontWeight.w500),
+                    decoration: const InputDecoration(
+                      isDense: true, border: InputBorder.none,
+                      hintText: 'Search gym essentials',
+                      hintStyle: TextStyle(color: MemberTheme.muted, fontSize: 10),
+                    ),
+                  ),
+                ),
+                if (_query.isNotEmpty)
+                  IconButton(
+                    key: const ValueKey('gym-store-clear-search'),
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 28, height: 26),
+                    onPressed: () { _searchController.clear(); setState(() => _query = ''); },
+                    icon: const Icon(Icons.close_rounded, size: 14),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(
+          height: compact ? 40 : 46,
+          child: Row(
+            children: [
+              for (var i = 0; i < _categories.length; i++)
+                Expanded(child: _categoryTile(_categories[i], compact)),
+            ],
+          ),
+        ),
+        _featuredBanner(featured, compact),
+        SizedBox(
+          height: compact ? 15 : 18,
+          child: Row(
+            children: [
+              const Expanded(child: Text('Current picks', style: TextStyle(
+                color: MemberTheme.ink, fontSize: 11, height: 1, fontWeight: FontWeight.w700))),
+              Text('\${campaigns.length} previews', style: const TextStyle(
+                color: MemberTheme.muted, fontSize: 8, height: 1, fontWeight: FontWeight.w500)),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: compact ? 52 : 60,
+          child: campaigns.isEmpty
+              ? const Center(child: Text('No matching Demo products',
+                  style: TextStyle(color: MemberTheme.muted, fontSize: 9)))
+              : ListView.separated(
+                  key: const ValueKey('gym-store-product-carousel'),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: campaigns.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 5),
+                  itemBuilder: (context, index) => _productCard(campaigns[index], compact),
+                ),
+        ),
+        SizedBox(
+          height: compact ? 23 : 27,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: MemberTheme.forestInk, borderRadius: BorderRadius.circular(8)),
+            child: Row(
+              children: [
+                const SizedBox(width: 7),
+                const Icon(Icons.local_offer_outlined, color: Colors.white, size: 12),
+                const SizedBox(width: 5),
+                const Expanded(child: Text('Demo previews · Checkout not connected',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w500))),
+                TextButton(
+                  key: const ValueKey('gym-store-preview-offers'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: MemberTheme.gold,
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _preview(featured),
+                  child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _categoryTile(_StoreCategory category, bool compact) {
+    final selected = _category == category.label;
+    return Semantics(
+      button: true, selected: selected, label: '\${category.label} category',
+      child: InkWell(
+        key: ValueKey('gym-store-category-\${category.label.toLowerCase()}'),
+        borderRadius: BorderRadius.circular(9),
+        onTap: () => setState(() => _category = selected ? 'All' : category.label),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: compact ? 25 : 29, height: compact ? 25 : 29,
+                decoration: BoxDecoration(
+                  color: selected ? MemberTheme.mint : MemberTheme.raised,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: selected ? MemberTheme.emerald : MemberTheme.glassEdge),
+                ),
+                child: Icon(category.icon, size: compact ? 14 : 16, color: MemberTheme.emeraldDeep),
+              ),
+              const SizedBox(height: 2),
+              Text(category.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: selected ? MemberTheme.emeraldDeep : MemberTheme.muted,
+                  fontSize: compact ? 7 : 8, height: 1,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _featuredBanner(DashboardCampaign campaign, bool compact) {
+    return InkWell(
+      key: const ValueKey('gym-store-featured-campaign'),
+      borderRadius: BorderRadius.circular(11),
+      onTap: () => _preview(campaign),
+      child: Container(
+        height: compact ? 47 : 55,
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: MemberTheme.emeraldDeep,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: MemberTheme.emerald),
+        ),
+        child: Row(
+          children: [
+            if (campaign.asset.isNotEmpty)
+              Image.asset(campaign.asset, width: compact ? 39 : 47, height: compact ? 39 : 47, fit: BoxFit.contain)
+            else
+              Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined, color: MemberTheme.gold, size: 28),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(campaign.brand, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: MemberTheme.gold, fontSize: 9, fontWeight: FontWeight.w600)),
+                  Text(campaign.offer, maxLines: 1,
+                    style: const TextStyle(color: Colors.white, fontSize: 15, height: 1, fontWeight: FontWeight.w700)),
+                  const Text('Partner offer · Demo', style: TextStyle(
+                    color: Color(0xFFDCEDE4), fontSize: 7, height: 1, fontWeight: FontWeight.w500)),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _productCard(DashboardCampaign campaign, bool compact) {
+    return InkWell(
+      key: ValueKey('gym-store-product-\${campaign.id}'),
+      borderRadius: BorderRadius.circular(9),
+      onTap: () => _preview(campaign),
+      child: Container(
+        width: compact ? 112 : 124,
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+        decoration: BoxDecoration(
+          color: MemberTheme.surface,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: MemberTheme.glassEdge),
+        ),
+        child: Row(
+          children: [
+            if (campaign.asset.isNotEmpty)
+              Image.asset(campaign.asset, width: compact ? 29 : 34, height: compact ? 40 : 46, fit: BoxFit.contain)
+            else
+              Icon(campaign.fallbackIcon ?? Icons.fitness_center_rounded, size: 24, color: campaign.accent),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(campaign.brand, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w700)),
+                  Text(campaign.offer, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: campaign.accent, fontSize: 8, fontWeight: FontWeight.w700)),
+                  const Text('Demo', style: TextStyle(color: MemberTheme.muted, fontSize: 7)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class MemberRewardsPreview extends StatelessWidget {
+  const MemberRewardsPreview({required this.compact, required this.palette, super.key});
+  final bool compact;
+  final MemberPlanPalette palette;
+
+  void _showPreview(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context, useSafeArea: true, showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+        decoration: const BoxDecoration(
+          color: MemberTheme.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(children: [
+              Icon(Icons.card_giftcard_rounded, color: MemberTheme.emerald, size: 20),
+              SizedBox(width: 7),
+              Expanded(child: Text('Member rewards preview',
+                style: TextStyle(color: MemberTheme.ink, fontSize: 15, fontWeight: FontWeight.w700))),
+            ]),
+            const SizedBox(height: 10),
+            const Text(
+              'Rewards are not connected. Points, eligibility and redemption will appear only after a verified rewards service is configured.',
+              style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.35)),
+            const SizedBox(height: 14),
+            FilledButton(onPressed: () => Navigator.of(sheetContext).pop(),
+              child: const Text('Close preview')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const milestones = <(String, IconData)>[
+      ('Visits', Icons.event_available_rounded),
+      ('Training', Icons.fitness_center_rounded),
+      ('Renewal', Icons.workspace_premium_rounded),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Container(
+          height: compact ? 56 : 68,
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: MemberTheme.forestInk,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: MemberTheme.emerald),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.card_giftcard_rounded, color: MemberTheme.gold, size: 30),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Member rewards', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text('Earn on visits, training and renewals', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: Color(0xFFDCEDE4), fontSize: 8)),
+                    Text('DEMO · Rewards not linked', style: TextStyle(color: MemberTheme.gold, fontSize: 7, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: MemberTheme.gold, size: 18),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: compact ? 16 : 20,
+          child: const Align(alignment: Alignment.centerLeft,
+            child: Text('Reward milestones', style: TextStyle(color: MemberTheme.ink, fontSize: 11, fontWeight: FontWeight.w700))),
+        ),
+        SizedBox(
+          height: compact ? 55 : 66,
+          child: Row(
+            children: [
+              for (var i = 0; i < milestones.length; i++) ...[
+                if (i > 0) const SizedBox(width: 4),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: MemberTheme.raised,
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: MemberTheme.glassEdge),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(milestones[i].$2, color: palette.accent, size: 17),
+                        const SizedBox(height: 2),
+                        Text(milestones[i].$1, maxLines: 1,
+                          style: const TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w700)),
+                        const Text('Not linked', maxLines: 1,
+                          style: TextStyle(color: MemberTheme.muted, fontSize: 7)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        Container(
+          height: compact ? 31 : 38,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: MemberTheme.mint,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: MemberTheme.glassEdge),
+          ),
+          child: Row(
+            children: [
+              const Expanded(child: Text('Points and cashback are not connected',
+                maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w500))),
+              TextButton(
+                key: const ValueKey('member-rewards-preview'),
+                onPressed: () => _showPreview(context),
+                style: TextButton.styleFrom(
+                  foregroundColor: MemberTheme.emeraldDeep,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StoreCategory {
+  const _StoreCategory(this.label, this.icon);
+  final String label;
+  final IconData icon;
+}
