@@ -436,6 +436,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-event-card')));
     await tester.pumpAndSettle();
     expect(find.text('Activity Center'), findsOneWidget);
+    await tester.tap(find.text('Member Journey'));
+    await tester.pumpAndSettle();
     await scrollActivityTabTo(tester, find.text('Visit history'));
     expect(find.text('Visit history'), findsOneWidget);
     await scrollActivityTabTo(tester, find.text('Exit time is unknown'));
@@ -446,6 +448,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
     await tester.pumpAndSettle();
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
+    await scrollActivityTabTo(tester, find.text('Ankit Sharma'));
     expect(find.text('Ankit Sharma'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
