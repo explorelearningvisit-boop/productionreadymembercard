@@ -24,20 +24,27 @@ void addViewportReset(WidgetTester tester) {
 
 Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
-  final scrollables = find
-      .descendant(
-        of: find.byType(TabBarView),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Scrollable &&
-              widget.axisDirection == AxisDirection.down,
-        ),
-      )
-      .hitTestable();
-  expect(scrollables, findsWidgets);
-  final state = tester.state<ScrollableState>(scrollables.first);
-
-  for (var attempt = 0; attempt < 32; attempt++) {
+  const listKeys = [
+    'activity-member-journey-list',
+    'activity-gym-timeline-list',
+    'activity-incidents-list',
+    'activity-admin-list',
+  ];
+  Finder? activeList;
+  for (final key in listKeys) {
+    final candidate = find.byKey(ValueKey(key)).hitTestable();
+    if (candidate.evaluate().isNotEmpty) {
+      activeList = candidate;
+      break;
+    }
+  }
+  expect(activeList, isNotNull);
+  final scrollable = find.descendant(
+    of: activeList!,
+    matching: find.byType(Scrollable),
+  );
+  final state = tester.state<ScrollableState>(scrollable.first);
+  for (var attempt = 0; attempt < 40; attempt++) {
     if (target.hitTestable().evaluate().isNotEmpty) return;
     final position = state.position;
     if (!position.hasContentDimensions ||
