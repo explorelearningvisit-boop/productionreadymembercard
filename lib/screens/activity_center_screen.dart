@@ -186,6 +186,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
 
     if (visits.isEmpty) {
       return ListView(
+        key: const ValueKey('activity-member-journey-list'),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
           _memberHeader(),
@@ -204,6 +205,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
     }
 
     return ListView(
+      key: const ValueKey('activity-member-journey-list'),
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
       children: [
         _memberHeader(),
@@ -692,6 +694,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                   'Change the filter to view other activity.',
                 )
               : ListView.separated(
+                  key: const ValueKey('activity-gym-timeline-list'),
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
                   itemCount: events.length,
                   separatorBuilder: (_, __) =>
@@ -784,6 +787,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _incidentPanel() => ListView(
+        key: const ValueKey('activity-incidents-list'),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
           SizedBox(
@@ -1104,6 +1108,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _adminPanel() => ListView(
+        key: const ValueKey('activity-admin-list'),
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
           _softNotice(
@@ -1594,6 +1599,9 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      actionsOverflowDirection: VerticalDirection.down,
+      actionsOverflowButtonSpacing: 8,
       title: const Text('Report an incident'),
       content: SingleChildScrollView(
         child: Column(
@@ -1601,6 +1609,7 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
           children: [
             DropdownButtonFormField<String>(
               value: _selectedType,
+              isExpanded: true,
               decoration: const InputDecoration(labelText: 'Incident type'),
               items: const [
                 'Machine fault',
@@ -1612,7 +1621,11 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
                   .map(
                     (value) => DropdownMenuItem(
                       value: value,
-                      child: Text(value),
+                      child: Text(
+                        value,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   )
                   .toList(),
