@@ -1582,7 +1582,7 @@ class _IncidentReportDraft {
 }
 
 class _IncidentReportDialog extends StatefulWidget {
-  const _IncidentReportDialog({super.key});
+  const _IncidentReportDialog();
 
   @override
   State<_IncidentReportDialog> createState() => _IncidentReportDialogState();
