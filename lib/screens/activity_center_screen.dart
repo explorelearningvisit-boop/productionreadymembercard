@@ -752,6 +752,14 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
                     fontSize: 10,
                   ),
                 ),
+                if (event.actor != null)
+                  Text(
+                    'By ${event.actor}',
+                    style: const TextStyle(
+                      color: MemberTheme.mutedSoft,
+                      fontSize: 9,
+                    ),
+                  ),
                 if (event.location != null || event.source != null)
                   Text(
                     [

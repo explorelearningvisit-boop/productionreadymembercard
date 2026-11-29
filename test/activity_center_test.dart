@@ -34,10 +34,16 @@ Future<void> pumpActivityCenter(
 
 
 Future<void> scrollTabTo(WidgetTester tester, Finder target) async {
+  // TabBarView also owns a horizontal PageView Scrollable. Select the
+  // active tab's vertical ListView so test scrolling never detaches the page.
   final scrollable = find
       .descendant(
         of: find.byType(TabBarView),
-        matching: find.byType(Scrollable),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
       )
       .first;
   await tester.scrollUntilVisible(target, 180, scrollable: scrollable);

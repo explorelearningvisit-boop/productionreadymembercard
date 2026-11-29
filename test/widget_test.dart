@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bad_gym_member_intelligence/data/dashboard_navigation.dart';
 import 'package:bad_gym_member_intelligence/data/dashboard_campaigns.dart';
 import 'package:bad_gym_member_intelligence/data/sample_member.dart';
+import 'package:bad_gym_member_intelligence/data/gym_activity_store.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
@@ -398,6 +399,7 @@ void main() {
   testWidgets('intelligence cards open member and gym activity timelines', (tester) async {
     setPhoneViewport(tester, const Size(360, 700));
     addViewportReset(tester);
+    GymActivityStore.instance.resetDemoState();
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
