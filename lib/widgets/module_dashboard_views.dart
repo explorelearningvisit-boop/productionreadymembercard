@@ -6,6 +6,7 @@ import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'member_charts.dart';
+import 'gym_store_discovery.dart';
 
 /// Reference-led content for the 24 member intelligence destinations.
 /// Illustrative data is marked as preview; verified history requires a service.
@@ -392,16 +393,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 'No card credentials or UPI handles are stored in this app preview',
                 Icons.security_rounded),
           ]),
-        5 => _page([
-            _assetFeature('Member reward preview', 'Payment and rewards artwork',
-                'Campaign creative only · no live offer',
-                '29_sbi_payment_card_graphic.webp', MemberTheme.lavender),
-            _pairStats('Reward points', 'Not linked', 'Cashback', 'Not linked',
-                MemberTheme.amber, MemberTheme.green),
-            _note('Rewards not connected',
-                'Reward balances and eligibility need a configured campaign service',
-                Icons.card_giftcard_rounded),
-          ]),
+        5 => MemberRewardsPreview(compact: compact, palette: palette),
         _ => const SizedBox.shrink(),
       };
 
@@ -447,16 +439,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 'Add a dated assessment to compare current values with a baseline',
                 Icons.monitor_weight_rounded),
           ]),
-        4 => _page([
-            _assetFeature('Nutrition offer preview', 'Nutrition and meal artwork',
-                'PulseVault transparent product graphics · Demo',
-                '28_protinex_tub.webp', MemberTheme.mint),
-            _pairStats('Calories today', 'Not logged', 'Macros', 'Not logged',
-                MemberTheme.green, palette.accent),
-            _note('Nutrition data unavailable',
-                'Protein, carbs, fats, calories and meal history need a nutrition log',
-                Icons.restaurant_menu_rounded),
-          ]),
+        4 => GymStoreDiscovery(compact: compact, palette: palette),
         5 => _page([
             _goal('Weight target', 'Set a personal target first', 0, palette.accent),
             _goal('Body composition', 'Add a baseline assessment', 0, MemberTheme.green),
