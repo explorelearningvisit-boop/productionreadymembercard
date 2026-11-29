@@ -450,7 +450,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
     await scrollActivityTabTo(tester, find.text('By Ankit Sharma'));
-    expect(find.text('Ankit Sharma'), findsOneWidget);
+    expect(find.text('By Ankit Sharma'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
