@@ -36,8 +36,8 @@ Future<void> pumpActivityCenter(
 Future<void> scrollTabTo(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 
-  // Resolve the selected tab by a stable ListView key. TabBarView retains
-  // adjacent pages, so the first vertical Scrollable can be offstage.
+  // Drag only the selected page's keyed ListView. This avoids finding an
+  // offstage TabBarView page or accidentally scrolling the horizontal chips.
   const listKeys = [
     'activity-member-journey-list',
     'activity-gym-timeline-list',
@@ -55,17 +55,11 @@ Future<void> scrollTabTo(WidgetTester tester, Finder target) async {
   expect(activeList, isNotNull,
       reason: 'Selected Activity Center tab must expose its keyed ListView.');
 
-  final scrollable = find.descendant(
-    of: activeList!,
-    matching: find.byType(Scrollable),
-  ).first;
-  await tester.scrollUntilVisible(
-    target,
-    180,
-    scrollable: scrollable,
-    maxScrolls: 40,
-  );
-  await tester.pumpAndSettle();
+  for (var attempt = 0; attempt < 40; attempt++) {
+    if (target.hitTestable().evaluate().isNotEmpty) return;
+    await tester.drag(activeList!, const Offset(0, -220));
+    await tester.pumpAndSettle();
+  }
   expect(target.hitTestable(), findsOneWidget);
 }
 
