@@ -42,20 +42,14 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
   final scrollable = find.descendant(
     of: activeList!,
     matching: find.byType(Scrollable),
+  ).first;
+  await tester.scrollUntilVisible(
+    target,
+    180,
+    scrollable: scrollable,
+    maxScrolls: 40,
   );
-  final state = tester.state<ScrollableState>(scrollable.first);
-  for (var attempt = 0; attempt < 40; attempt++) {
-    if (target.hitTestable().evaluate().isNotEmpty) return;
-    final position = state.position;
-    if (!position.hasContentDimensions ||
-        position.pixels >= position.maxScrollExtent - 0.5) {
-      break;
-    }
-    position.jumpTo(
-      (position.pixels + 220).clamp(0.0, position.maxScrollExtent).toDouble(),
-    );
-    await tester.pumpAndSettle();
-  }
+  await tester.pumpAndSettle();
   expect(target.hitTestable(), findsOneWidget);
 }
 
@@ -455,7 +449,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
     await tester.pumpAndSettle();
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
-    await scrollActivityTabTo(tester, find.text('Ankit Sharma'));
+    await scrollActivityTabTo(tester, find.text('By Ankit Sharma'));
     expect(find.text('Ankit Sharma'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
