@@ -273,14 +273,14 @@ void main() {
               'Membership balance',
               'Outstanding membership amount',
               'Payment method preview',
-              'Member reward preview',
+              'Member rewards',
             ],
           DashboardModule.body => const [
               'Current weight',
               'Body insights not connected',
               'Latest recorded weight',
               'Body weight',
-              'Nutrition offer preview',
+              'Current picks',
               'Set a body goal',
             ],
         };
@@ -291,6 +291,42 @@ void main() {
         );
       }
     }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('gym store discovery and member rewards previews are interactive', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-body-nutrition')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('gym-store-featured-campaign')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-store-product-carousel')), findsOneWidget);
+    expect(find.text('Current picks'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('gym-store-category-strength')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('gym-store-product-creatine-workout-15')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-store-product-whey-top-25')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('gym-store-product-creatine-workout-15')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sponsored offer preview'), findsOneWidget);
+    await tester.tap(find.text('Close preview'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-payment-rewards')));
+    await tester.pumpAndSettle();
+    expect(find.text('Member rewards'), findsOneWidget);
+    expect(find.byKey(const ValueKey('member-rewards-preview')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('member-rewards-preview')));
+    await tester.pumpAndSettle();
+    expect(find.text('Member rewards preview'), findsOneWidget);
+    expect(find.textContaining('Rewards are not connected'), findsOneWidget);
+    await tester.tap(find.text('Close preview'));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
