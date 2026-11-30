@@ -208,9 +208,13 @@ begin
      p_process_loss_kg is null or p_process_loss_kg < 0 then
     raise exception 'Production quantities are invalid';
   end if;
-  if p_oil_output_kg + p_khali_output_kg + p_process_loss_kg >
-     p_seed_input_kg + 0.005 then
-    raise exception 'Oil, khali and process loss exceed seed input mass';
+  if abs(
+    p_seed_input_kg -
+    p_oil_output_kg -
+    p_khali_output_kg -
+    p_process_loss_kg
+  ) > 0.005 then
+    raise exception 'Seed input must reconcile to oil weight + khali weight + recorded process loss';
   end if;
   if p_seed_sku = p_oil_sku or p_seed_sku = p_khali_sku or p_oil_sku = p_khali_sku then
     raise exception 'Seed, oil and khali SKUs must be different';
