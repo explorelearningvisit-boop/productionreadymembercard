@@ -197,6 +197,107 @@ class PlantSyncService {
         .gte('created_at', since);
   }
 
+  static Future<Map<String, dynamic>> postProductionBatch({
+    required String batchNumber,
+    required double seedInputKg,
+    required double oilOutputKg,
+    required double oilOutputLitres,
+    required double khaliOutputKg,
+    double processLossKg = 0,
+    String notes = '',
+  }) async {
+    final response = await client.rpc(
+      'post_production_batch',
+      params: {
+        'p_batch_number': batchNumber,
+        'p_seed_sku': 'mustard-seed-raw',
+        'p_oil_sku': 'bulk-oil-litre',
+        'p_khali_sku': 'mustard-khali-kg',
+        'p_seed_input_kg': seedInputKg,
+        'p_oil_output_kg': oilOutputKg,
+        'p_oil_output_litres': oilOutputLitres,
+        'p_khali_output_kg': khaliOutputKg,
+        'p_process_loss_kg': processLossKg,
+        'p_notes': notes,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from post_production_batch.');
+  }
+
+  static Future<Map<String, dynamic>> recordExpense({
+    required String category,
+    required String description,
+    required int amountPaise,
+    required int paidPaise,
+    required String incurredOn,
+    required String idempotencyKey,
+  }) async {
+    final response = await client.rpc(
+      'record_expense',
+      params: {
+        'p_category': category,
+        'p_description': description,
+        'p_amount_paise': amountPaise,
+        'p_paid_paise': paidPaise,
+        'p_incurred_on': incurredOn,
+        'p_idempotency_key': idempotencyKey,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from record_expense.');
+  }
+
+  static Future<List<Map<String, dynamic>>> loadOutstandingSales(
+    String organizationId,
+  ) async {
+    final rows = await client
+        .from('sales')
+        .select(
+          'id, invoice_number, customer_name, total_paise, '
+          'received_paise, outstanding_paise, created_at',
+        )
+        .eq('organization_id', organizationId)
+        .gt('outstanding_paise', 0)
+        .order('created_at', ascending: false);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  static Future<Map<String, dynamic>> recordSalePayment({
+    required String saleId,
+    required int amountPaise,
+    required String paymentMode,
+    required String referenceNote,
+    required String idempotencyKey,
+  }) async {
+    final response = await client.rpc(
+      'record_sale_payment',
+      params: {
+        'p_sale_id': saleId,
+        'p_amount_paise': amountPaise,
+        'p_payment_mode': paymentMode,
+        'p_reference_note': referenceNote,
+        'p_idempotency_key': idempotencyKey,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from record_sale_payment.');
+  }
+
+  static Stream<List<Map<String, dynamic>>> watchRecentStockMovements(
+    String organizationId,
+  ) {
+    final since = DateTime.now()
+        .subtract(const Duration(hours: 24))
+        .toUtc()
+        .toIso8601String();
+    return client
+        .from('stock_movements')
+        .stream(primaryKey: ['id'])
+        .eq('organization_id', organizationId)
+        .gte('created_at', since);
+  }
+
   static Future<Map<String, dynamic>> postSale({
     required String customerName,
     required int receivedPaise,
