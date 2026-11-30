@@ -80,16 +80,16 @@ class AttendancePanel extends StatelessWidget {
         member: member,
       );
     }
-    final headerHeight = compact ? 24.0 : 36.0;
-    final chartHeight = compact ? 52.0 : 82.0;
-    final ringSize = compact ? 48.0 : 74.0;
-    final recoveryHeight = compact ? 16.0 : 30.0;
-    final calendarTitleHeight = compact ? 18.0 : 27.0;
-    final cellHeight = compact ? 20.0 : 34.0;
-    final summaryHeight = compact ? 10.0 : 18.0;
+    final headerHeight = compact ? 20.0 : 36.0;
+    final chartHeight = compact ? 64.0 : 82.0;
+    final ringSize = compact ? 56.0 : 74.0;
+    final recoveryHeight = compact ? 18.0 : 30.0;
+    final calendarTitleHeight = compact ? 16.0 : 27.0;
+    final cellHeight = compact ? 18.0 : 34.0;
+    final summaryHeight = compact ? 9.0 : 18.0;
 
     return Container(
-      padding: EdgeInsets.fromLTRB(7, compact ? 4 : 6, 7, compact ? 4 : 6),
+      padding: EdgeInsets.fromLTRB(7, compact ? 3 : 6, 7, compact ? 3 : 6),
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(18),
@@ -113,7 +113,7 @@ class AttendancePanel extends StatelessWidget {
             height: headerHeight,
             palette: palette,
           ),
-          SizedBox(height: compact ? 2 : 3),
+          SizedBox(height: compact ? 1 : 3),
           SizedBox(
             height: chartHeight,
             child: Row(
@@ -133,8 +133,10 @@ class AttendancePanel extends StatelessWidget {
                               : const Duration(milliseconds: 360),
                           curve: Curves.easeOutCubic,
                           child: Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
                                   '81%',
@@ -153,7 +155,8 @@ class AttendancePanel extends StatelessWidget {
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           builder: (context, progress, child) => CustomPaint(
@@ -167,9 +170,12 @@ class AttendancePanel extends StatelessWidget {
                 ),
                 SizedBox(width: compact ? 2 : 4),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                       AttendanceLegend(
                         compact: compact,
                         color: const Color(0xFF0CCB60),
@@ -198,15 +204,16 @@ class AttendancePanel extends StatelessWidget {
                         count: '2',
                         percent: '6%',
                       ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: compact ? 1 : 2),
+          SizedBox(height: compact ? 0 : 2),
           const Divider(height: 1, color: MemberTheme.glassEdge),
-          SizedBox(height: compact ? 1 : 2),
+          SizedBox(height: compact ? 0 : 2),
           SizedBox(
             height: recoveryHeight,
             child: Row(
@@ -263,23 +270,12 @@ class AttendancePanel extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: MemberTheme.ink,
-                  fontSize: compact ? 10.5 : 11.5,
+                  fontSize: compact ? 9 : 11.5,
                   height: 1,
                   fontWeight: FontWeight.w900,
                 ),
               ),
             ),
-          ),
-          Row(
-            children: [
-              WeekdayLabel('Mon', compact: compact),
-              WeekdayLabel('Tue', compact: compact),
-              WeekdayLabel('Wed', compact: compact),
-              WeekdayLabel('Thu', compact: compact),
-              WeekdayLabel('Fri', compact: compact),
-              WeekdayLabel('Sat', compact: compact),
-              WeekdayLabel('Sun', compact: compact),
-            ],
           ),
           Row(
             children: [
@@ -341,7 +337,7 @@ class AttendancePanel extends StatelessWidget {
               AttendanceDayCell('', height: cellHeight, compact: compact),
             ],
           ),
-          SizedBox(height: compact ? 1 : 2),
+          SizedBox(height: compact ? 0 : 2),
           _shopCategoryStrip(context, compact, palette),
         ],
       ),
@@ -367,7 +363,7 @@ class AttendancePanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: compact ? 14 : 18,
+          height: compact ? 12 : 18,
           child: Row(
             children: [
               Expanded(
@@ -403,7 +399,7 @@ class AttendancePanel extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: compact ? 44 : 45,
+          height: compact ? 40 : 45,
           child: Row(
             children: [
               for (final category in categories)
