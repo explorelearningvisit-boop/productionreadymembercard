@@ -1,0 +1,180 @@
+/// Integer-safe plant ledger primitives. Monetary values are stored as paise.
+class Product {
+  const Product({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.unit,
+    required this.ratePaise,
+    required this.openingStock,
+    required this.stockUnit,
+    this.costPaise,
+    this.reorderAt = 0,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String unit;
+  final int ratePaise;
+  final int openingStock;
+  final String stockUnit;
+  final int? costPaise;
+  final int reorderAt;
+}
+
+class CartLine {
+  const CartLine({
+    required this.product,
+    required this.quantity,
+  });
+
+  final Product product;
+  final int quantity;
+
+  int get amountPaise => product.ratePaise * quantity;
+  int? get costTotalPaise {
+    final cost = product.costPaise;
+    return cost == null ? null : cost * quantity;
+  }
+}
+
+class SaleRecord {
+  const SaleRecord({
+    required this.id,
+    required this.createdAt,
+    required this.lines,
+    required this.customer,
+    required this.totalPaise,
+    required this.receivedPaise,
+    required this.source,
+  });
+
+  final String id;
+  final DateTime createdAt;
+  final List<CartLine> lines;
+  final String customer;
+  final int totalPaise;
+  final int receivedPaise;
+  final String source;
+
+  int get outstandingPaise => totalPaise - receivedPaise;
+  int get units => lines.fold(0, (sum, line) => sum + line.quantity);
+  int? get costPaise {
+    var total = 0;
+    for (final line in lines) {
+      final lineCost = line.costTotalPaise;
+      if (lineCost == null) return null;
+      total += lineCost;
+    }
+    return total;
+  }
+
+  int? get contributionPaise {
+    final cost = costPaise;
+    return cost == null ? null : totalPaise - cost;
+  }
+}
+
+class StockEquation {
+  const StockEquation({
+    required this.opening,
+    required this.inward,
+    required this.production,
+    required this.consumption,
+    required this.sales,
+    required this.adjustments,
+  });
+
+  final int opening;
+  final int inward;
+  final int production;
+  final int consumption;
+  final int sales;
+  final int adjustments;
+
+  int get closing =>
+      opening + inward + production - consumption - sales + adjustments;
+}
+
+class ProductionYield {
+  const ProductionYield({
+    required this.seedInputKg,
+    required this.oilOutputKg,
+    required this.oilOutputLitres,
+    required this.khaliOutputKg,
+  });
+
+  final double seedInputKg;
+  final double oilOutputKg;
+  final double oilOutputLitres;
+  final double khaliOutputKg;
+
+  double get recoveryPercent =>
+      seedInputKg <= 0 ? 0 : oilOutputKg / seedInputKg * 100;
+
+  double get materialLossKg =>
+      seedInputKg - oilOutputKg - khaliOutputKg;
+
+  double get materialLossPercent =>
+      seedInputKg <= 0 ? 0 : materialLossKg / seedInputKg * 100;
+}
+
+class PlantLedgerMath {
+  const PlantLedgerMath._();
+
+  static int invoiceTotal(List<CartLine> lines) =>
+      lines.fold(0, (sum, line) => sum + line.amountPaise);
+
+  static int outstanding(int invoicePaise, int receivedPaise) {
+    if (receivedPaise < 0 || receivedPaise > invoicePaise) {
+      throw ArgumentError('Received amount must be between zero and invoice total.');
+    }
+    return invoicePaise - receivedPaise;
+  }
+
+  static int? contribution(List<CartLine> lines) {
+    var cost = 0;
+    for (final line in lines) {
+      final lineCost = line.costTotalPaise;
+      if (lineCost == null) return null;
+      cost += lineCost;
+    }
+    return invoiceTotal(lines) - cost;
+  }
+
+  static double? marginPercent(List<CartLine> lines) {
+    final revenue = invoiceTotal(lines);
+    final result = contribution(lines);
+    if (result == null || revenue == 0) return null;
+    return result / revenue * 100;
+  }
+
+  static int stockClosing(StockEquation equation) => equation.closing;
+
+  static void validateSale({
+    required int invoicePaise,
+    required int receivedPaise,
+  }) {
+    if (invoicePaise <= 0) {
+      throw ArgumentError('Invoice total must be greater than zero.');
+    }
+    if (receivedPaise < 0 || receivedPaise > invoicePaise) {
+      throw ArgumentError('Payment must be between zero and invoice total.');
+    }
+  }
+
+  static void validateProduction(ProductionYield batch) {
+    if (batch.seedInputKg <= 0 ||
+        batch.oilOutputKg < 0 ||
+        batch.oilOutputLitres < 0 ||
+        batch.khaliOutputKg < 0) {
+      throw ArgumentError('Production quantities are invalid.');
+    }
+    if (batch.oilOutputKg + batch.khaliOutputKg > batch.seedInputKg) {
+      throw ArgumentError(
+        'Oil and khali output cannot exceed seed input without an adjustment.',
+      );
+    }
+  }
+}
