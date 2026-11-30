@@ -1,303 +1,2023 @@
 import 'package:flutter/material.dart';
 
-void main() => runApp(const BanarasPlantApp());
+import 'domain/plant_ledger.dart';
+import 'state/plant_store.dart';
 
-class BanarasPlantApp extends StatelessWidget {
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const BanarasPlantApp());
+}
+
+class BanarasPlantApp extends StatefulWidget {
   const BanarasPlantApp({super.key});
+
+  @override
+  State<BanarasPlantApp> createState() => _BanarasPlantAppState();
+}
+
+class _BanarasPlantAppState extends State<BanarasPlantApp> {
+  late final PlantStore store;
+
+  @override
+  void initState() {
+    super.initState();
+    store = PlantStore();
+  }
+
+  @override
+  void dispose() {
+    store.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'Banaras Pure Gold',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFFFFF9E9),
+          scaffoldBackgroundColor: C.canvas,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF70232D),
+            seedColor: C.maroon,
             brightness: Brightness.light,
-            surface: const Color(0xFFFFF9E9),
+            surface: C.surface,
           ),
+          fontFamily: 'Roboto',
         ),
-        home: const PlantShell(),
+        home: PlantShell(store: store),
       );
 }
 
 class PlantShell extends StatefulWidget {
-  const PlantShell({super.key});
+  const PlantShell({super.key, required this.store});
+  final PlantStore store;
+
   @override
   State<PlantShell> createState() => _PlantShellState();
 }
 
 class _PlantShellState extends State<PlantShell> {
   int selected = 0;
-  static const pages = [OverviewPage(), ProductionPage(), SalesPage(), ReportsPage(), MorePage()];
+
+  void open(String title) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ModulePage(title: title, store: widget.store),
+    ));
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: SafeArea(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
-            child: KeyedSubtree(key: ValueKey(selected), child: pages[selected]),
+  Widget build(BuildContext context) {
+    final pages = [
+      HomePage(store: widget.store, onOpen: open),
+      SalesPage(store: widget.store),
+      ProductionPage(store: widget.store),
+      InventoryPage(store: widget.store),
+      MorePage(store: widget.store, onOpen: open),
+    ];
+    return Scaffold(
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(70),
+        child: _BrandHeader(
+          store: widget.store,
+          onAlerts: () => open('Activity & alerts'),
+          onProfile: () => open('Users & settings'),
+        ),
+      ),
+      body: SafeArea(
+        top: false,
+        child: IndexedStack(index: selected, children: pages),
+      ),
+      bottomNavigationBar: NavigationBar(
+        height: 68,
+        selectedIndex: selected,
+        backgroundColor: C.surface,
+        indicatorColor: C.goldSoft,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        onDestinationSelected: (value) => setState(() => selected = value),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            selectedIcon: Icon(Icons.dashboard),
+            label: 'Home',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.point_of_sale_outlined),
+            selectedIcon: Icon(Icons.point_of_sale),
+            label: 'Sales',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.precision_manufacturing_outlined),
+            selectedIcon: Icon(Icons.precision_manufacturing),
+            label: 'Plant',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            selectedIcon: Icon(Icons.inventory_2),
+            label: 'Stock',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_rounded),
+            selectedIcon: Icon(Icons.grid_view),
+            label: 'More',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BrandHeader extends StatelessWidget {
+  const _BrandHeader({
+    required this.store,
+    required this.onAlerts,
+    required this.onProfile,
+  });
+  final PlantStore store;
+  final VoidCallback onAlerts;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: store,
+        builder: (context, _) => Container(
+          color: C.maroon,
+          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  color: C.gold,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.water_drop_rounded,
+                  color: C.maroon,
+                  size: 23,
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'BANARAS PURE GOLD',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: C.gold,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: .25,
+                      ),
+                    ),
+                    SizedBox(height: 2),
+                    Text(
+                      'Plant Intelligence',
+                      style: TextStyle(
+                        color: Color(0xFFF2E5D0),
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 7,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF5C4324),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE0C27D)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.circle,
+                      color: Color(0xFFA9D8B4),
+                      size: 7,
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'DEMO',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Activity and alerts',
+                onPressed: onAlerts,
+                icon: const Icon(
+                  Icons.notifications_none_rounded,
+                  color: Colors.white,
+                ),
+              ),
+              InkWell(
+                onTap: onProfile,
+                borderRadius: BorderRadius.circular(20),
+                child: const CircleAvatar(
+                  radius: 17,
+                  backgroundColor: C.gold,
+                  child: Text(
+                    'A',
+                    style: TextStyle(
+                      color: C.maroon,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        bottomNavigationBar: NavigationBar(
-          height: 68,
-          selectedIndex: selected,
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0xFFF6E8B8),
-          onDestinationSelected: (value) => setState(() => selected = value),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Home'),
-            NavigationDestination(icon: Icon(Icons.factory_outlined), selectedIcon: Icon(Icons.factory), label: 'Production'),
-            NavigationDestination(icon: Icon(Icons.point_of_sale_outlined), selectedIcon: Icon(Icons.point_of_sale), label: 'Sales'),
-            NavigationDestination(icon: Icon(Icons.query_stats_outlined), selectedIcon: Icon(Icons.query_stats), label: 'Reports'),
-            NavigationDestination(icon: Icon(Icons.grid_view_rounded), selectedIcon: Icon(Icons.grid_view), label: 'More'),
+      );
+}
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.store, required this.onOpen});
+  final PlantStore store;
+  final ValueChanged<String> onOpen;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  String period = '24H';
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: widget.store,
+        builder: (context, _) {
+          final store = widget.store;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              const Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Plant overview', style: T.pageTitle),
+                        SizedBox(height: 3),
+                        Text('30 November 2026 · Monday', style: T.muted),
+                      ],
+                    ),
+                  ),
+                  _DemoBadge(),
+                ],
+              ),
+              const SizedBox(height: 14),
+              _RevenueHero(store: store),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricCard(
+                      title: 'Cash received',
+                      value: money(store.todayReceivedPaise),
+                      foot: 'Payments recorded here',
+                      icon: Icons.account_balance_wallet_outlined,
+                      tone: C.green,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: _MetricCard(
+                      title: 'Customer dues',
+                      value: money(store.todayOutstandingPaise),
+                      foot: 'Uncollected invoices',
+                      icon: Icons.receipt_long_outlined,
+                      tone: C.red,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 9),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MetricCard(
+                      title: 'Oil output',
+                      value: store.oilStockLitres == 0
+                          ? 'Not entered'
+                          : store.oilStockLitres.toString() + ' L',
+                      foot: 'Production register',
+                      icon: Icons.water_drop_outlined,
+                      tone: C.goldInk,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: _MetricCard(
+                      title: 'Khali output',
+                      value: store.khaliStockKg == 0
+                          ? 'Not entered'
+                          : store.khaliStockKg.toString() + ' kg',
+                      foot: 'Separate stock ledger',
+                      icon: Icons.grass,
+                      tone: C.green,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _SectionTitle(
+                title: 'Sales movement',
+                trailing: 'Reports',
+                onTap: () => widget.onOpen('Reports & analytics'),
+              ),
+              const SizedBox(height: 8),
+              _Card(
+                padding: const EdgeInsets.fromLTRB(13, 13, 13, 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text('Sales by hour', style: T.cardTitle),
+                        ),
+                        SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          style: const ButtonStyle(
+                            visualDensity: VisualDensity.compact,
+                            padding: WidgetStatePropertyAll(
+                              EdgeInsets.symmetric(horizontal: 7),
+                            ),
+                            textStyle: WidgetStatePropertyAll(
+                              TextStyle(fontSize: 10),
+                            ),
+                          ),
+                          segments: const [
+                            ButtonSegment(value: '24H', label: Text('24H')),
+                            ButtonSegment(value: '7D', label: Text('7D')),
+                            ButtonSegment(value: '30D', label: Text('30D')),
+                          ],
+                          selected: {period},
+                          onSelectionChanged: (value) {
+                            setState(() => period = value.first);
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      period == '24H'
+                          ? 'Hourly totals · updates on each recorded sale'
+                          : 'Historical period · demo values until connected',
+                      style: T.muted,
+                    ),
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 140,
+                      child: CustomPaint(
+                        painter: SalesChartPainter(
+                          values: store.hourlySales,
+                          color: C.maroon,
+                          fillColor: C.gold.withValues(alpha: .14),
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('00:00', style: T.chartLabel),
+                        Text('06:00', style: T.chartLabel),
+                        Text('12:00', style: T.chartLabel),
+                        Text('18:00', style: T.chartLabel),
+                        Text('23:00', style: T.chartLabel),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _Card(
+                color: C.goldSoft.withValues(alpha: .4),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.account_balance_outlined,
+                      color: C.maroon,
+                      size: 22,
+                    ),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Profit is protected from guesswork',
+                            style: T.cardTitle,
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Unit cost, seed valuation, packaging, power and labour rates are not verified yet. Contribution and net profit stay provisional until costing is configured.',
+                            style: T.body,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              _SectionTitle(
+                title: 'Quick actions',
+                trailing: 'All modules',
+                onTap: () => widget.onOpen('All plant modules'),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.add_shopping_cart,
+                      label: 'New sale',
+                      onTap: () => widget.onOpen('Create sale'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.factory_outlined,
+                      label: 'Production',
+                      onTap: () => widget.onOpen('Production batch'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.receipt_long_outlined,
+                      label: 'Expense',
+                      onTap: () => widget.onOpen('Expenses & payments'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _SectionTitle(
+                title: 'Plant watch',
+                trailing: 'Activity log',
+                onTap: () => widget.onOpen('Activity & alerts'),
+              ),
+              const SizedBox(height: 8),
+              const _Card(
+                child: Column(
+                  children: [
+                    _AlertLine(
+                      icon: Icons.price_change_outlined,
+                      title: 'Cost rates need approval',
+                      detail:
+                          'Profit cannot be calculated until purchase and conversion costs are entered',
+                      tone: C.amber,
+                    ),
+                    Divider(height: 20, color: C.border),
+                    _AlertLine(
+                      icon: Icons.inventory_2_outlined,
+                      title: 'Opening stock is demo data',
+                      detail:
+                          'Verify physical quantities before relying on reorder warnings',
+                      tone: C.red,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              _SectionTitle(
+                title: 'Recent activity',
+                trailing: 'Full history',
+                onTap: () => widget.onOpen('Activity & alerts'),
+              ),
+              const SizedBox(height: 8),
+              _Card(
+                child: Column(
+                  children: store.activity.take(4).map((item) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.bolt_outlined,
+                            size: 17,
+                            color: C.goldInk,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text(item, style: T.body)),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+}
+
+class _RevenueHero extends StatelessWidget {
+  const _RevenueHero({required this.store});
+  final PlantStore store;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: C.maroon,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: C.maroon.withValues(alpha: .14),
+              blurRadius: 16,
+              offset: const Offset(0, 7),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'TODAY’S SALES',
+                    style: TextStyle(
+                      color: C.gold,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                ),
+                _DemoBadge(inverse: true),
+              ],
+            ),
+            const SizedBox(height: 8),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: Text(
+                money(store.todaySalesPaise),
+                key: ValueKey(store.todaySalesPaise),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 31,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -.5,
+                ),
+              ),
+            ),
+            const Text(
+              'Sales value · sample history + this-device entries',
+              style: TextStyle(color: Color(0xFFEBD8D0), fontSize: 10),
+            ),
+            const SizedBox(height: 17),
+            Row(
+              children: [
+                _HeroMetric(
+                  label: 'New bills',
+                  value: store.sales.length.toString(),
+                ),
+                _HeroMetric(
+                  label: 'Units sold',
+                  value: store.sales
+                      .fold<int>(0, (sum, sale) => sum + sale.units)
+                      .toString(),
+                ),
+                const _HeroMetric(label: 'P&L', value: 'Pending'),
+              ],
+            ),
           ],
         ),
       );
 }
 
-class OverviewPage extends StatelessWidget {
-  const OverviewPage({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          Row(children: [
-            Container(width: 42, height: 42, decoration: BoxDecoration(color: maroon, borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.water_drop, color: gold)),
-            const SizedBox(width: 10),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('BANARAS PURE GOLD', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: maroon, letterSpacing: .35)),
-              Text('Plant Intelligence • Varanasi', style: smallText),
-            ])),
-            IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
-          ]),
-          const SizedBox(height: 18),
-          Row(children: [
-            const Expanded(child: Text('Plant Overview', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink))),
-            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: border)), child: const Row(children: [Icon(Icons.calendar_today, size: 13), SizedBox(width: 6), Text('Today', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600))])),
-          ]),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: const LinearGradient(colors: [maroon, Color(0xFF8E3D37)], begin: Alignment.topLeft, end: Alignment.bottomRight), boxShadow: const [BoxShadow(color: Color(0x2270232D), blurRadius: 18, offset: Offset(0, 8))]),
-            child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Text("TODAY'S BUSINESS", style: TextStyle(color: Color(0xFFFFE7A2), fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1)), Spacer(), DemoPill()]),
-              SizedBox(height: 8),
-              Text('₹ 1,24,850', style: TextStyle(color: Colors.white, fontSize: 29, fontWeight: FontWeight.w700)),
-              Text('Sales value • Sample data only', style: TextStyle(color: Color(0xFFF2DCD2), fontSize: 11)),
-              SizedBox(height: 16),
-              Row(children: [
-                Expanded(child: SummaryMetric(label: 'Oil Produced', value: '1,420 L')),
-                Expanded(child: SummaryMetric(label: 'Khali Produced', value: '860 kg')),
-                Expanded(child: SummaryMetric(label: 'Expenses', value: '₹18,400')),
-              ]),
-            ]),
-          ),
-          const SizedBox(height: 14),
-          const Row(children: [
-            Expanded(child: MetricTile(title: 'Collections', value: '₹98,500', note: 'Cash + bank', icon: Icons.account_balance_wallet_outlined)),
-            SizedBox(width: 10),
-            Expanded(child: MetricTile(title: 'Khali Rate', value: '₹30/kg', note: 'Demo market rate', icon: Icons.grass)),
-          ]),
-          const SizedBox(height: 10),
-          const Row(children: [
-            Expanded(child: MetricTile(title: 'Seed Used', value: '4,260 kg', note: 'Production input', icon: Icons.grain)),
-            SizedBox(width: 10),
-            Expanded(child: MetricTile(title: 'Net Result', value: 'Provisional', note: 'Stock not reconciled', icon: Icons.insights)),
-          ]),
-          const SizedBox(height: 18),
-          const SectionHeading(title: 'Production & Sales Trend', trailing: 'Last 7 days'),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
-            decoration: cardDecoration,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Row(children: [LegendDot(color: maroon, label: 'Sales'), SizedBox(width: 14), LegendDot(color: gold, label: 'Production')]),
-              const SizedBox(height: 10),
-              SizedBox(height: 126, child: CustomPaint(painter: TrendPainter(), child: const SizedBox.expand())),
-              const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text('24 Nov', style: smallText), Text('26 Nov', style: smallText), Text('28 Nov', style: smallText), Text('30 Nov', style: smallText)]),
-            ]),
-          ),
-          const SizedBox(height: 18),
-          const SectionHeading(title: 'Quick Entries', trailing: 'Add records'),
-          const SizedBox(height: 9),
-          const Row(children: [
-            Expanded(child: QuickAction(icon: Icons.add_shopping_cart, label: 'Record Sale')),
-            SizedBox(width: 8),
-            Expanded(child: QuickAction(icon: Icons.precision_manufacturing_outlined, label: 'Production')),
-            SizedBox(width: 8),
-            Expanded(child: QuickAction(icon: Icons.receipt_long_outlined, label: 'Add Expense')),
-          ]),
-          const SizedBox(height: 18),
-          const SectionHeading(title: 'Plant Watch', trailing: 'Demo alerts'),
-          const SizedBox(height: 8),
-          const AlertRow(icon: Icons.inventory_2_outlined, title: 'Packaging stock needs review', detail: 'Enter actual opening and closing stock'),
-          const AlertRow(icon: Icons.price_change_outlined, title: 'Khali rate in sample data', detail: '₹30/kg • not a live market feed'),
-        ],
-      );
-}
+class _HeroMetric extends StatelessWidget {
+  const _HeroMetric({required this.label, required this.value});
+  final String label;
+  final String value;
 
-class ProductionPage extends StatelessWidget {
-  const ProductionPage({super.key});
   @override
-  Widget build(BuildContext context) => const ModulePage(title: 'Production', subtitle: 'Batch, shift and yield records', icon: Icons.factory_outlined, metrics: [('Seed Input', '4,260 kg'), ('Oil Output', '1,420 L'), ('Khali Output', '860 kg')], actions: ['New production batch', 'Shift register', 'Yield configuration', 'Production history']);
-}
-
-class SalesPage extends StatelessWidget {
-  const SalesPage({super.key});
-  @override
-  Widget build(BuildContext context) => const ModulePage(title: 'Sales & Dispatch', subtitle: 'Invoices, collections and outstanding', icon: Icons.point_of_sale_outlined, metrics: [('Sales Today', '₹1,24,850'), ('Collected', '₹98,500'), ('Outstanding', '₹26,350')], actions: ['Create invoice', '500 ml bottle', '1 L pouch', '5 L jar', 'Carton (10 × 1 L)', 'Loose oil', 'Sales register']);
-}
-
-class ReportsPage extends StatelessWidget {
-  const ReportsPage({super.key});
-  @override
-  Widget build(BuildContext context) => const ModulePage(title: 'Reports & Analytics', subtitle: 'Hourly to yearly business trends', icon: Icons.query_stats_outlined, metrics: [('Period', 'Last 30 days'), ('Sales Trend', '+8.4%'), ('Yield Trend', 'Demo')], actions: ['Hourly analysis', 'Daily report', 'Monthly comparison', 'Six-month analysis', 'Yearly summary', 'Profit & Loss', 'Export CSV']);
-}
-
-class MorePage extends StatelessWidget {
-  const MorePage({super.key});
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('Plant Modules', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: ink)),
-        const SizedBox(height: 4),
-        const Text('Manage every part of plant operations', style: smallText),
-        const SizedBox(height: 14),
-        const ModuleGrid(),
-      ]);
-}
-
-class ModulePage extends StatelessWidget {
-  const ModulePage({super.key, required this.title, required this.subtitle, required this.icon, required this.metrics, required this.actions});
-  final String title, subtitle;
-  final IconData icon;
-  final List<(String, String)> metrics;
-  final List<String> actions;
-  @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(16), children: [
-        Row(children: [Icon(icon, color: maroon), const SizedBox(width: 9), Expanded(child: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w700, color: ink)))]),
-        const SizedBox(height: 4),
-        Text(subtitle, style: smallText),
-        const SizedBox(height: 16),
-        Row(children: [for (final metric in metrics) Expanded(child: Padding(padding: const EdgeInsets.only(right: 7), child: Container(padding: const EdgeInsets.all(10), decoration: cardDecoration, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(metric.$1, style: smallText), const SizedBox(height: 7), FittedBox(fit: BoxFit.scaleDown, child: Text(metric.$2, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: maroon)))]))))]),
-        const SizedBox(height: 18),
-        const DemoPill(),
-        const SizedBox(height: 10),
-        for (final action in actions)
-          Card(
-            elevation: 0,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: const BorderSide(color: border)),
-            child: ListTile(dense: true, leading: const Icon(Icons.article_outlined, color: Color(0xFF8E3D37)), title: Text(action, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)), trailing: const Icon(Icons.chevron_right, size: 18), onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$action workflow is in the next implementation stage.')))),
-          ),
-        const SizedBox(height: 8),
-        const Text('Demo figures only. Connect verified plant records before business use.', style: smallText),
-      ]);
-}
-
-class ModuleGrid extends StatelessWidget {
-  const ModuleGrid({super.key});
-  static const items = [
-    ('Khali Management', Icons.grass), ('Market Rates', Icons.currency_rupee),
-    ('Expenses', Icons.receipt_long), ('Profit & Loss', Icons.account_balance),
-    ('Inventory', Icons.inventory_2), ('Staff & Payroll', Icons.groups_2),
-    ('Reports', Icons.bar_chart), ('Settings', Icons.settings_outlined),
-  ];
-  @override
-  Widget build(BuildContext context) => GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: items.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.42),
-        itemBuilder: (context, index) => InkWell(
-          borderRadius: BorderRadius.circular(17),
-          onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${items[index].$1} is planned for the next module pass.'))),
-          child: Container(padding: const EdgeInsets.all(13), decoration: cardDecoration, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Icon(items[index].$2, color: const Color(0xFF8E3D37), size: 22), Text(items[index].$1, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: ink)), const Icon(Icons.arrow_outward, size: 14, color: muted)])),
+  Widget build(BuildContext context) => Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Color(0xFFEBD8D0),
+                fontSize: 10,
+              ),
+            ),
+          ],
         ),
       );
 }
 
-class SummaryMetric extends StatelessWidget {
-  const SummaryMetric({super.key, required this.label, required this.value});
-  final String label, value;
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(value, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700)), const SizedBox(height: 3), Text(label, style: const TextStyle(color: Color(0xFFF2DCD2), fontSize: 9))]);
-}
-
-class MetricTile extends StatelessWidget {
-  const MetricTile({super.key, required this.title, required this.value, required this.note, required this.icon});
-  final String title, value, note;
+class _MetricCard extends StatelessWidget {
+  const _MetricCard({
+    required this.title,
+    required this.value,
+    required this.foot,
+    required this.icon,
+    required this.tone,
+  });
+  final String title, value, foot;
   final IconData icon;
+  final Color tone;
+
   @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(12), decoration: cardDecoration, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [Expanded(child: Text(title, style: smallText)), Icon(icon, size: 17, color: const Color(0xFF8E3D37))]),
-        const SizedBox(height: 8),
-        FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: ink))),
-        const SizedBox(height: 3),
-        Text(note, style: const TextStyle(fontSize: 9, color: muted)),
-      ]));
+  Widget build(BuildContext context) => _Card(
+        padding: const EdgeInsets.all(13),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(title, style: T.muted)),
+                Icon(icon, color: tone, size: 18),
+              ],
+            ),
+            const SizedBox(height: 9),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: T.metric),
+            ),
+            const SizedBox(height: 4),
+            Text(foot, style: T.caption),
+          ],
+        ),
+      );
 }
 
-class SectionHeading extends StatelessWidget {
-  const SectionHeading({super.key, required this.title, required this.trailing});
-  final String title, trailing;
-  @override
-  Widget build(BuildContext context) => Row(children: [Expanded(child: Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ink))), Text(trailing, style: const TextStyle(fontSize: 10, color: maroon, fontWeight: FontWeight.w600))]);
-}
+class SalesChartPainter extends CustomPainter {
+  SalesChartPainter({
+    required this.values,
+    required this.color,
+    required this.fillColor,
+  });
+  final List<int> values;
+  final Color color, fillColor;
 
-class QuickAction extends StatelessWidget {
-  const QuickAction({super.key, required this.icon, required this.label});
-  final IconData icon;
-  final String label;
-  @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 5), decoration: cardDecoration, child: Column(children: [Icon(icon, color: maroon, size: 20), const SizedBox(height: 6), Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600))]));
-}
-
-class AlertRow extends StatelessWidget {
-  const AlertRow({super.key, required this.icon, required this.title, required this.detail});
-  final IconData icon;
-  final String title, detail;
-  @override
-  Widget build(BuildContext context) => Container(margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(12), decoration: cardDecoration, child: Row(children: [Icon(icon, color: const Color(0xFFB97921), size: 20), const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)), const SizedBox(height: 3), Text(detail, style: smallText)]))]));
-}
-
-class DemoPill extends StatelessWidget {
-  const DemoPill({super.key});
-  @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFFFE7A2), borderRadius: BorderRadius.circular(20)), child: const Text('DEMO DATA', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w800, color: maroon, letterSpacing: .7)));
-}
-
-class LegendDot extends StatelessWidget {
-  const LegendDot({super.key, required this.color, required this.label});
-  final Color color;
-  final String label;
-  @override
-  Widget build(BuildContext context) => Row(children: [Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)), const SizedBox(width: 5), Text(label, style: smallText)]);
-}
-
-class TrendPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = const Color(0xFFEFE7D8)..strokeWidth = 1;
-    for (var i = 0; i < 4; i++) { final y = size.height * i / 3; canvas.drawLine(Offset(0, y), Offset(size.width, y), grid); }
-    void draw(List<double> values, Color color) {
-      final path = Path();
-      for (var i = 0; i < values.length; i++) {
-        final point = Offset(size.width * i / (values.length - 1), size.height * (1 - values[i]));
-        if (i == 0) { path.moveTo(point.dx, point.dy); } else { path.lineTo(point.dx, point.dy); }
-      }
-      canvas.drawPath(path, Paint()..color = color..style = PaintingStyle.stroke..strokeWidth = 2.7..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round);
+    if (values.isEmpty || size.isEmpty) return;
+    final maxValue =
+        values.fold<int>(1, (max, value) => value > max ? value : max);
+    final grid = Paint()
+      ..color = C.border
+      ..strokeWidth = 1;
+    for (var i = 0; i < 4; i++) {
+      final y = size.height * i / 3;
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
-    draw([.38, .48, .43, .68, .58, .78, .84], maroon);
-    draw([.28, .35, .51, .42, .62, .57, .73], gold);
+    final points = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final x = size.width * i / (values.length - 1);
+      final y = size.height - values[i] / maxValue * (size.height - 10) - 5;
+      points.add(Offset(x, y));
+    }
+    final line = Path()..moveTo(points.first.dx, points.first.dy);
+    for (var i = 1; i < points.length; i++) {
+      line.lineTo(points[i].dx, points[i].dy);
+    }
+    final area = Path.from(line)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(area, Paint()..color = fillColor);
+    canvas.drawPath(
+      line,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.8
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+    canvas.drawCircle(points.last, 5, Paint()..color = color);
+    canvas.drawCircle(points.last, 2, Paint()..color = Colors.white);
   }
+
   @override
-  bool shouldRepaint(covariant TrendPainter oldDelegate) => false;
+  bool shouldRepaint(covariant SalesChartPainter oldDelegate) =>
+      oldDelegate.values != values ||
+      oldDelegate.color != color ||
+      oldDelegate.fillColor != fillColor;
 }
 
-const maroon = Color(0xFF70232D);
-const gold = Color(0xFFE6B52F);
-const ink = Color(0xFF302820);
-const muted = Color(0xFF81766A);
-const border = Color(0xFFE9DFC7);
-const smallText = TextStyle(fontSize: 10, color: muted);
-const cardDecoration = BoxDecoration(color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(17)), border: Border.fromBorderSide(BorderSide(color: border)));
+class SalesPage extends StatefulWidget {
+  const SalesPage({super.key, required this.store});
+  final PlantStore store;
+
+  @override
+  State<SalesPage> createState() => _SalesPageState();
+}
+
+class _SalesPageState extends State<SalesPage> {
+  String category = 'All';
+  static const categories = [
+    'All',
+    'Retail',
+    'Bulk',
+    'Wholesale',
+    'Loose oil',
+    'Khali',
+  ];
+
+  Future<void> checkout() async {
+    final store = widget.store;
+    if (store.cartTotalPaise <= 0) return;
+    final customer = TextEditingController();
+    final amount = TextEditingController(
+      text: (store.cartTotalPaise / 100).toStringAsFixed(2),
+    );
+    String paymentMode = 'Cash';
+    final result = await showDialog<(String, int)>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Confirm sale'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Invoice total  ' + money(store.cartTotalPaise),
+                style: T.cardTitle,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: customer,
+                decoration: const InputDecoration(
+                  labelText: 'Customer name (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'Cash', label: Text('Cash')),
+                  ButtonSegment(value: 'Part', label: Text('Part')),
+                  ButtonSegment(value: 'Credit', label: Text('Credit')),
+                ],
+                selected: {paymentMode},
+                onSelectionChanged: (value) => setDialogState(() {
+                  paymentMode = value.first;
+                  amount.text = paymentMode == 'Cash'
+                      ? (store.cartTotalPaise / 100).toStringAsFixed(2)
+                      : '0';
+                }),
+              ),
+              if (paymentMode == 'Part') ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amount,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Amount received (₹)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              const Text(
+                'Local demo sale only. Live multi-device posting is not active until a shared business workspace is connected.',
+                style: T.caption,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final received = paymentMode == 'Cash'
+                    ? store.cartTotalPaise
+                    : paymentMode == 'Credit'
+                        ? 0
+                        : ((double.tryParse(amount.text) ?? -1) * 100)
+                            .round();
+                if (received < 0 || received > store.cartTotalPaise) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Enter a valid payment amount'),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.pop(context, (customer.text, received));
+              },
+              child: const Text('Save bill'),
+            ),
+          ],
+        ),
+      ),
+    );
+    customer.dispose();
+    amount.dispose();
+    if (result == null || !mounted) return;
+    try {
+      final sale = store.completeSale(
+        customer: result.$1,
+        receivedPaise: result.$2,
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Bill saved · ' + sale.id + ' · ' + money(sale.totalPaise),
+          ),
+        ),
+      );
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: widget.store,
+        builder: (context, _) {
+          final products = category == 'All'
+              ? widget.store.products
+              : widget.store.products
+                  .where((item) => item.category == category)
+                  .toList();
+          return Column(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Counter sale', style: T.pageTitle),
+                          SizedBox(height: 3),
+                          Text(
+                            'Choose products and build a bill',
+                            style: T.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                    _DemoBadge(),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 42,
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: categories.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 7),
+                  itemBuilder: (context, index) {
+                    final item = categories[index];
+                    final active = category == item;
+                    return ChoiceChip(
+                      label: Text(item),
+                      selected: active,
+                      onSelected: (_) => setState(() => category = item),
+                      selectedColor: C.maroon,
+                      labelStyle: TextStyle(
+                        color: active ? Colors.white : C.ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      side: const BorderSide(color: C.border),
+                      backgroundColor: C.surface,
+                      showCheckmark: false,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 7),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
+                  itemCount: products.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 9),
+                  itemBuilder: (context, index) {
+                    final product = products[index];
+                    final quantity =
+                        widget.store.cart[product.id] ?? 0;
+                    return _ProductTile(
+                      product: product,
+                      quantity: quantity,
+                      onAdd: () => widget.store.addToCart(product),
+                      onRemove: () => widget.store.removeFromCart(product),
+                    );
+                  },
+                ),
+              ),
+              _CartBar(
+                store: widget.store,
+                onCheckout: checkout,
+                onClear: widget.store.clearCart,
+              ),
+            ],
+          );
+        },
+      );
+}
+
+class _ProductTile extends StatelessWidget {
+  const _ProductTile({
+    required this.product,
+    required this.quantity,
+    required this.onAdd,
+    required this.onRemove,
+  });
+  final Product product;
+  final int quantity;
+  final VoidCallback onAdd, onRemove;
+
+  IconData get icon {
+    if (product.category == 'Khali') return Icons.grass;
+    if (product.category == 'Loose oil') return Icons.water_drop_rounded;
+    if (product.category == 'Wholesale') return Icons.inventory_2_rounded;
+    if (product.category == 'Bulk') return Icons.inventory_2_outlined;
+    return Icons.shopping_bag_outlined;
+  }
+
+  @override
+  Widget build(BuildContext context) => _Card(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: C.goldSoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: C.maroon, size: 25),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(product.name, style: T.cardTitle),
+                  const SizedBox(height: 4),
+                  Text(
+                    product.unit + ' · ' + money(product.ratePaise),
+                    style: T.muted,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Demo rate · ' +
+                        product.openingStock.toString() +
+                        ' ' +
+                        product.stockUnit +
+                        ' opening',
+                    style: T.caption,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _QtyButton(
+                      icon: Icons.remove,
+                      onTap: quantity == 0 ? null : onRemove,
+                    ),
+                    SizedBox(
+                      width: 27,
+                      child: Text(
+                        quantity.toString(),
+                        textAlign: TextAlign.center,
+                        style: T.cardTitle,
+                      ),
+                    ),
+                    _QtyButton(icon: Icons.add, onTap: onAdd),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  money(product.ratePaise * quantity),
+                  style: T.bodyStrong,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: 30,
+        height: 30,
+        child: IconButton.filledTonal(
+          onPressed: onTap,
+          style: IconButton.styleFrom(
+            padding: EdgeInsets.zero,
+            backgroundColor: C.goldSoft,
+            foregroundColor: C.maroon,
+            disabledBackgroundColor: C.panel,
+            disabledForegroundColor: C.muted,
+          ),
+          icon: Icon(icon, size: 17),
+        ),
+      );
+}
+
+class _CartBar extends StatelessWidget {
+  const _CartBar({
+    required this.store,
+    required this.onCheckout,
+    required this.onClear,
+  });
+  final PlantStore store;
+  final VoidCallback onCheckout, onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = store.cartUnits > 0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      decoration: const BoxDecoration(
+        color: C.surface,
+        border: Border(top: BorderSide(color: C.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(store.cartUnits.toString() + ' items', style: T.muted),
+                const SizedBox(height: 2),
+                Text(money(store.cartTotalPaise), style: T.metric),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: enabled ? onClear : null,
+            child: const Text('Clear'),
+          ),
+          const SizedBox(width: 5),
+          FilledButton.icon(
+            onPressed: enabled ? onCheckout : null,
+            icon: const Icon(Icons.receipt_long_outlined, size: 17),
+            label: const Text('Create bill'),
+            style: FilledButton.styleFrom(
+              backgroundColor: C.maroon,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProductionPage extends StatefulWidget {
+  const ProductionPage({super.key, required this.store});
+  final PlantStore store;
+
+  @override
+  State<ProductionPage> createState() => _ProductionPageState();
+}
+
+class _ProductionPageState extends State<ProductionPage> {
+  final seed = TextEditingController();
+  final oilKg = TextEditingController();
+  final oilLitres = TextEditingController();
+  final khali = TextEditingController();
+
+  double number(TextEditingController controller) =>
+      double.tryParse(controller.text.trim()) ?? 0;
+
+  @override
+  void dispose() {
+    seed.dispose();
+    oilKg.dispose();
+    oilLitres.dispose();
+    khali.dispose();
+    super.dispose();
+  }
+
+  void saveBatch() {
+    try {
+      widget.store.recordProduction(
+        seedKg: number(seed),
+        oilKg: number(oilKg),
+        oilLitres: number(oilLitres),
+        khaliKg: number(khali),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Batch saved on this device')),
+      );
+      seed.clear();
+      oilKg.clear();
+      oilLitres.clear();
+      khali.clear();
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Production register', style: T.pageTitle),
+          const SizedBox(height: 4),
+          const Text('Record one batch or shift at a time', style: T.muted),
+          const SizedBox(height: 14),
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('New production batch', style: T.cardTitle),
+                const SizedBox(height: 12),
+                _NumberField(controller: seed, label: 'Mustard seed input (kg)'),
+                const SizedBox(height: 10),
+                _NumberField(controller: oilKg, label: 'Oil output weight (kg)'),
+                const SizedBox(height: 10),
+                _NumberField(controller: oilLitres, label: 'Oil output volume (L)'),
+                const SizedBox(height: 10),
+                _NumberField(controller: khali, label: 'Khali output (kg)'),
+                const SizedBox(height: 12),
+                const _InfoNote(
+                  text:
+                      'Weight and volume are stored separately. Conversion requires a recorded density rule. Oil and khali remain independent outputs.',
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: saveBatch,
+                    icon: const Icon(Icons.save_outlined),
+                    label: const Text('Save batch'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          AnimatedBuilder(
+            animation: widget.store,
+            builder: (context, _) => _Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Recorded production outputs', style: T.cardTitle),
+                  const SizedBox(height: 10),
+                  _KeyValue(
+                    label: 'Oil volume added',
+                    value: widget.store.oilStockLitres.toString() + ' L',
+                  ),
+                  _KeyValue(
+                    label: 'Khali weight added',
+                    value: widget.store.khaliStockKg.toString() + ' kg',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
+class InventoryPage extends StatefulWidget {
+  const InventoryPage({super.key, required this.store});
+  final PlantStore store;
+
+  @override
+  State<InventoryPage> createState() => _InventoryPageState();
+}
+
+class _InventoryPageState extends State<InventoryPage> {
+  String filter = 'All';
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: widget.store,
+        builder: (context, _) {
+          final products = widget.store.products.where((product) {
+            if (filter == 'All') return true;
+            if (filter == 'Oil') return product.category != 'Khali';
+            return product.category == 'Khali';
+          }).toList();
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            children: [
+              const Text('Inventory control', style: T.pageTitle),
+              const SizedBox(height: 4),
+              const Text(
+                'Packaging, finished oil and khali',
+                style: T.muted,
+              ),
+              const SizedBox(height: 12),
+              const _InfoNote(
+                text:
+                    'Stock formula: opening + inward + production − consumption − sales ± adjustments = closing',
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 'All', label: Text('All')),
+                  ButtonSegment(value: 'Oil', label: Text('Oil')),
+                  ButtonSegment(value: 'Khali', label: Text('Khali')),
+                ],
+                selected: {filter},
+                onSelectionChanged: (value) =>
+                    setState(() => filter = value.first),
+              ),
+              const SizedBox(height: 12),
+              ...products.map((product) {
+                final current = widget.store.stockOf(product);
+                final low = current <= product.reorderAt;
+                final capacity =
+                    product.openingStock == 0 ? 1 : product.openingStock;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 9),
+                  child: _Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(product.name, style: T.cardTitle),
+                            ),
+                            Text(
+                              current.toString() + ' ' + product.stockUnit,
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: low ? C.red : C.green,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: LinearProgressIndicator(
+                            minHeight: 7,
+                            value: (current / capacity).clamp(0, 1).toDouble(),
+                            backgroundColor: C.panel,
+                            color: low ? C.red : C.green,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Row(
+                          children: [
+                            Text(
+                              low ? 'Reorder review' : 'Available',
+                              style: TextStyle(
+                                color: low ? C.red : C.green,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              'Reorder at ' +
+                                  product.reorderAt.toString() +
+                                  ' ' +
+                                  product.stockUnit,
+                              style: T.caption,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              const _InfoNote(
+                text:
+                    'Opening quantities above are demo placeholders. Verify physical stock before business use.',
+              ),
+            ],
+          );
+        },
+      );
+}
+
+class MorePage extends StatelessWidget {
+  const MorePage({super.key, required this.store, required this.onOpen});
+  final PlantStore store;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    const groups = <(String, List<(String, IconData, String)>)>[
+      (
+        'Business operations',
+        [
+          ('Purchases & suppliers', Icons.shopping_bag_outlined, 'Purchases'),
+          ('Khali sales & buyers', Icons.grass, 'Khali management'),
+          ('Customers & credit', Icons.groups_outlined, 'Customers & receivables'),
+          ('Expenses & payroll', Icons.payments_outlined, 'Expenses & payments'),
+          ('Rates & costing', Icons.price_change_outlined, 'Rates & costing'),
+        ],
+      ),
+      (
+        'Business intelligence',
+        [
+          ('Profit & loss', Icons.account_balance_outlined, 'Profit & loss'),
+          ('Reports & analytics', Icons.query_stats_outlined, 'Reports & analytics'),
+          ('Sales & collections', Icons.receipt_long_outlined, 'Sales register'),
+          ('Daily tasks', Icons.task_alt_outlined, 'Tasks & reminders'),
+          ('Rewards & QR', Icons.qr_code_2_outlined, 'Rewards & QR'),
+        ],
+      ),
+      (
+        'Administration',
+        [
+          ('Users & roles', Icons.manage_accounts_outlined, 'Users & settings'),
+          ('Devices & live sync', Icons.devices_outlined, 'Devices & sync'),
+          ('Backup & data import', Icons.backup_outlined, 'Backup & data import'),
+          ('Audit & changes', Icons.history, 'Audit history'),
+          ('Business profile', Icons.storefront_outlined, 'Business profile'),
+        ],
+      ),
+    ];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        const Text('Business workspace', style: T.pageTitle),
+        const SizedBox(height: 4),
+        const Text('Every plant function in one place', style: T.muted),
+        const SizedBox(height: 12),
+        _Card(
+          color: C.maroon,
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'BANARAS PURE GOLD',
+                style: TextStyle(
+                  color: C.gold,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              SizedBox(height: 5),
+              Text(
+                'परम्परा का स्वाद',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Owner workspace · Demo mode',
+                style: TextStyle(
+                  color: Color(0xFFEBD8D0),
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (final group in groups) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
+            child: Text(group.$1, style: T.sectionTitle),
+          ),
+          _Card(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 3),
+            child: Column(
+              children: [
+                for (var i = 0; i < group.$2.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, color: C.border),
+                  _MenuRow(
+                    icon: group.$2[i].$2,
+                    title: group.$2[i].$1,
+                    onTap: () => onOpen(group.$2[i].$3),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        AnimatedBuilder(
+          animation: store,
+          builder: (context, _) => _InfoNote(text: store.syncStatus),
+        ),
+      ],
+    );
+  }
+}
+
+class ModulePage extends StatelessWidget {
+  const ModulePage({super.key, required this.title, required this.store});
+  final String title;
+  final PlantStore store;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget content;
+    if (title == 'Profit & loss') {
+      content = const _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Profit & loss integrity', style: T.cardTitle),
+            SizedBox(height: 8),
+            Text(
+              'Cash received is not profit. Final P&L requires consumed-seed valuation, packaging, conversion, labour, power, overheads and closing inventory valuation.',
+              style: T.body,
+            ),
+            SizedBox(height: 12),
+            _StatusPill(
+              label: 'Provisional · costing not configured',
+              tone: C.amber,
+            ),
+          ],
+        ),
+      );
+    } else if (title == 'Expenses & payments') {
+      content = _ExpenseForm(store: store);
+    } else if (title == 'Devices & sync') {
+      content = const _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Connected devices', style: T.cardTitle),
+            SizedBox(height: 8),
+            _StatusPill(
+              label: 'Demo · local device only',
+              tone: C.amber,
+            ),
+            SizedBox(height: 10),
+            Text(
+              'Instant cross-device alerts require a shared Supabase business workspace and Firebase Cloud Messaging. Live status will appear only after those services authenticate and connect.',
+              style: T.body,
+            ),
+            SizedBox(height: 10),
+            _KeyValue(label: 'Realtime event', value: 'sale.created'),
+            _KeyValue(label: 'Foreground sync', value: 'Supabase Realtime'),
+            _KeyValue(label: 'Background push', value: 'Firebase Cloud Messaging'),
+          ],
+        ),
+      );
+    } else if (title == 'Activity & alerts' || title == 'Audit history') {
+      content = AnimatedBuilder(
+        animation: store,
+        builder: (context, _) => _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Latest activity', style: T.cardTitle),
+              const SizedBox(height: 8),
+              ...store.activity.map(
+                (item) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Text(item, style: T.body),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (title == 'Reports & analytics' || title == 'Sales register') {
+      content = AnimatedBuilder(
+        animation: store,
+        builder: (context, _) => _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Business metrics', style: T.cardTitle),
+              const SizedBox(height: 10),
+              _KeyValue(
+                label: 'Sales value',
+                value: money(store.todaySalesPaise),
+              ),
+              _KeyValue(
+                label: 'Received on this device',
+                value: money(store.todayReceivedPaise),
+              ),
+              _KeyValue(
+                label: 'Outstanding on this device',
+                value: money(store.todayOutstandingPaise),
+              ),
+              const _KeyValue(
+                label: 'Time views',
+                value: 'Hourly · daily · weekly · monthly · 6 months · yearly',
+              ),
+            ],
+          ),
+        ),
+      );
+    } else if (title == 'Rates & costing') {
+      content = const _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Cost master', style: T.cardTitle),
+            SizedBox(height: 8),
+            Text(
+              'Add effective-dated purchase and conversion costs before calculating profit. POS selling prices shown are sample values and require owner approval.',
+              style: T.body,
+            ),
+            SizedBox(height: 10),
+            _StatusPill(
+              label: 'Cost rates not verified',
+              tone: C.amber,
+            ),
+          ],
+        ),
+      );
+    } else if (title == 'Khali management') {
+      content = AnimatedBuilder(
+        animation: store,
+        builder: (context, _) => _Card(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Khali ledger', style: T.cardTitle),
+              const SizedBox(height: 8),
+              const Text(
+                'Khali is maintained as a separate output, stock balance and revenue stream. Never combine kilograms of khali with litres of oil.',
+                style: T.body,
+              ),
+              const SizedBox(height: 12),
+              _KeyValue(
+                label: 'Recorded khali output',
+                value: store.khaliStockKg.toString() + ' kg',
+              ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      content = _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: T.cardTitle),
+            const SizedBox(height: 8),
+            const Text(
+              'This module will use the same audited transaction and stock-ledger rules as sales and production.',
+              style: T.body,
+            ),
+            const SizedBox(height: 10),
+            const _StatusPill(
+              label: 'Workflow foundation',
+              tone: C.green,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(title, style: const TextStyle(fontSize: 17)),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          content,
+          const SizedBox(height: 12),
+          const _InfoNote(
+            text:
+                'Current workspace is a local demo. Do not enter operational records until authentication, database policies and backup are configured.',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExpenseForm extends StatefulWidget {
+  const _ExpenseForm({required this.store});
+  final PlantStore store;
+
+  @override
+  State<_ExpenseForm> createState() => _ExpenseFormState();
+}
+
+class _ExpenseFormState extends State<_ExpenseForm> {
+  final amount = TextEditingController();
+  final description = TextEditingController();
+
+  @override
+  void dispose() {
+    amount.dispose();
+    description.dispose();
+    super.dispose();
+  }
+
+  void save() {
+    final rupees = double.tryParse(amount.text.trim());
+    if (rupees == null || rupees <= 0 || description.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Enter a valid amount and description'),
+        ),
+      );
+      return;
+    }
+    widget.store.recordExpense(
+      (rupees * 100).round(),
+      description.text,
+    );
+    amount.clear();
+    description.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Expense recorded on this device')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Record expense', style: T.cardTitle),
+            const SizedBox(height: 12),
+            _NumberField(controller: amount, label: 'Amount (₹)'),
+            const SizedBox(height: 10),
+            TextField(
+              controller: description,
+              decoration: const InputDecoration(
+                labelText: 'Expense description',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: save,
+                child: const Text('Save expense'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            AnimatedBuilder(
+              animation: widget.store,
+              builder: (context, _) => _KeyValue(
+                label: 'Expenses recorded here',
+                value: money(widget.store.expensesPaise),
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({required this.controller, required this.label});
+  final TextEditingController controller;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+      );
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({
+    required this.title,
+    required this.trailing,
+    this.onTap,
+  });
+  final String title, trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(child: Text(title, style: T.sectionTitle)),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              trailing,
+              style: const TextStyle(
+                color: C.maroon,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      );
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: _Card(
+          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 13),
+          child: Column(
+            children: [
+              Icon(icon, color: C.maroon, size: 21),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: T.bodyStrong,
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _AlertLine extends StatelessWidget {
+  const _AlertLine({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.tone,
+  });
+  final IconData icon;
+  final String title, detail;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: tone),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: T.bodyStrong),
+                const SizedBox(height: 3),
+                Text(detail, style: T.muted),
+              ],
+            ),
+          ),
+        ],
+      );
+}
+
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        leading: Icon(icon, color: C.maroon, size: 20),
+        title: Text(title, style: T.bodyStrong),
+        trailing: const Icon(Icons.chevron_right, color: C.muted),
+        onTap: onTap,
+      );
+}
+
+class _KeyValue extends StatelessWidget {
+  const _KeyValue({required this.label, required this.value});
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: T.muted)),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: T.bodyStrong,
+              ),
+            ),
+          ],
+        ),
+      );
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.tone});
+  final String label;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+          color: tone.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: tone,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+}
+
+class _InfoNote extends StatelessWidget {
+  const _InfoNote({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: C.goldSoft.withValues(alpha: .38),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: C.border),
+        ),
+        child: Text(text, style: T.body),
+      );
+}
+
+class _Card extends StatelessWidget {
+  const _Card({
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.color = C.surface,
+  });
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: C.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A302820),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: child,
+      );
+}
+
+class _DemoBadge extends StatelessWidget {
+  const _DemoBadge({this.inverse = false});
+  final bool inverse;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: inverse ? const Color(0xFF85434A) : C.goldSoft,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          'DEMO DATA',
+          style: TextStyle(
+            color: inverse ? Colors.white : C.maroon,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      );
+}
+
+String money(int paise) {
+  final rupees = (paise / 100).round();
+  final digits = rupees.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  return '₹' + buffer.toString();
+}
+
+abstract final class C {
+  static const maroon = Color(0xFF70232D);
+  static const gold = Color(0xFFE6B52F);
+  static const goldInk = Color(0xFF8A6511);
+  static const goldSoft = Color(0xFFF6E8BC);
+  static const canvas = Color(0xFFFFF9EE);
+  static const surface = Color(0xFFFFFEFB);
+  static const panel = Color(0xFFF4EBDD);
+  static const border = Color(0xFFE8DDC5);
+  static const ink = Color(0xFF302820);
+  static const muted = Color(0xFF81766A);
+  static const green = Color(0xFF367653);
+  static const red = Color(0xFFB34D4C);
+  static const amber = Color(0xFF9A6A20);
+}
+
+abstract final class T {
+  static const pageTitle = TextStyle(
+    color: C.ink,
+    fontSize: 21,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.3,
+  );
+  static const sectionTitle = TextStyle(
+    color: C.maroon,
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+  static const cardTitle = TextStyle(
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static const metric = TextStyle(
+    color: C.ink,
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+  );
+  static const body = TextStyle(
+    color: C.ink,
+    fontSize: 11,
+    height: 1.45,
+  );
+  static const bodyStrong = TextStyle(
+    color: C.ink,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+  static const muted = TextStyle(color: C.muted, fontSize: 10);
+  static const caption = TextStyle(color: C.muted, fontSize: 9);
+  static const chartLabel = TextStyle(color: C.muted, fontSize: 9);
+}
