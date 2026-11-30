@@ -128,7 +128,7 @@ void main() {
       final items = DashboardNavigation.itemsFor(module);
       expect(items, hasLength(6));
       expect(items.first.label, switch (module) {
-        DashboardModule.attendance => 'Attend',
+        DashboardModule.attendance => 'Home',
         DashboardModule.workout => 'Workout',
         DashboardModule.payment => 'Payment',
         DashboardModule.body => 'Body',
