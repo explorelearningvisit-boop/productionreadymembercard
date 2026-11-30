@@ -460,7 +460,9 @@ begin
     raise exception 'Invoice total must be greater than zero';
   end if;
 
-  if p_received_amount_paise < 0 or p_received_amount_paise > v_total_paise then
+  if p_received_amount_paise is null or
+     p_received_amount_paise < 0 or
+     p_received_amount_paise > v_total_paise then
     raise exception 'Received payment must be between zero and invoice total';
   end if;
 
