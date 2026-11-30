@@ -680,10 +680,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
-        final event = store.featuredEventForMember(
-          widget.member.memberId,
-          rotationIndex: _activityRotationIndex,
-        );
+        final priorityEvent = store.activePriorityIncident == null
+            ? null
+            : store.featuredEventForMember(
+                widget.member.memberId,
+                rotationIndex: _activityRotationIndex,
+              );
+        final activeVisit = store.currentVisitFor(widget.member.memberId);
+        final visitCheckIn = activeVisit != null && activeVisit.events.isNotEmpty
+            ? activeVisit.events.first
+            : null;
+        final event = priorityEvent ??
+            visitCheckIn ??
+            store.featuredEventForMember(
+              widget.member.memberId,
+              rotationIndex: _activityRotationIndex,
+            );
         final priority = event?.priority ?? ActivityPriority.normal;
         final urgent = priority == ActivityPriority.critical ||
             priority == ActivityPriority.high;

@@ -16,7 +16,7 @@ This screenshot is a visual reference only; never bundle it as a runtime backgro
 
 ## Section order and member data
 1. Compact brand header: menu, BAD GYM / Member Intelligence, notifications preview and member profile.
-2. Gym Intelligence Strip: event/action on the left; the right card shows the Freeze plan preview in routine state and switches to smart context for P0/P1 priority alerts. Do not duplicate member identity.
+2. Gym Intelligence Strip: an open visit shows its Check-in event on the left; otherwise show the latest event/action. The right card shows the Freeze plan preview in routine state and switches to smart context for P0/P1 alerts. Do not duplicate member identity.
 3. Member identity: Ashwani Kumar Singh, BG215, 28 yrs, Male, Gold Plan, Active.
 4. Payment + campaign: ₹500 due on the left; Protein Milkshake creative preview on the right.
 5. Membership progress: 22/30 days, 8 days left, 73%.

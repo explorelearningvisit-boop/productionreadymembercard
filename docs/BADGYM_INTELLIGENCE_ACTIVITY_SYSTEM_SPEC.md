@@ -16,7 +16,7 @@ BAD GYM has one shared Activity/Event domain and two operational views:
 The two contexts must not become two independent event stores. Both are projections of the same gym-scoped event stream, subject to authorization.
 
 The existing compact dashboard remains the visual shell. The two top panels become a **Gym Intelligence Strip**:
-- Left: the event/action — what happened, when, and its priority.
+- Left: the active visit's Check-in event while a visit is open; otherwise the latest event/action. A P0/P1 alert always takes priority.
 - Right: Freeze plan preview during routine activity; switch to useful context — source, actor, status, location, responder, transaction reference or next action — when a P0/P1 alert takes priority.
 - Freeze opens a local preview only; it does not submit a request or change membership dates. The full workflow remains unconnected until a verified service exists.
 - The member's name, avatar, ID, plan and membership state stay in the Member Intelligence Card below. They must not be repeated above when the active member is already visible.

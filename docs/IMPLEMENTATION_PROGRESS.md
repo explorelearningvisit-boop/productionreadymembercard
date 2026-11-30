@@ -249,3 +249,5 @@ Owner-approved decisions consolidated:
 
 - Follow-up: reconstructed the uploaded Check-in + Freeze reference as native Flutter UI rather than embedding its violet, pre-rendered header. The Freeze card opens the existing honest preview sheet; urgent incident context remains higher priority.
 - Corrected a bracket mismatch in the whey row detected by Build #839 at Dart formatting. Build #839 did not reach analyzer/tests/ARM64 build; a fresh run is required for the repaired head.
+
+- Follow-up: the left strip now pins the active visit's real Check-in event while a visit remains open, falls back to the latest event when no visit is open, and still lets P0/P1 incidents override normal activity. This avoids showing a payment/workout event in place of the current entry state.

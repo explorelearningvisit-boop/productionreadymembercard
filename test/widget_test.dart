@@ -58,7 +58,8 @@ void main() {
     expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
-    expect(find.text('Payment received · ₹2,000'), findsOneWidget);
+    expect(find.text('Check-in'), findsOneWidget);
+    expect(find.text('Payment received · ₹2,000'), findsNothing);
     expect(find.text('Freeze'), findsOneWidget);
     expect(find.text('Pause plan · Stay flexible'), findsOneWidget);
     expect(find.text('UPI PAYMENT'), findsNothing);
