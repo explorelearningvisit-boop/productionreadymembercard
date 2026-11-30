@@ -1239,8 +1239,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           child: DashboardPanel(
             key: const ValueKey('whey-offer-preview'),
             perspective: true,
-            color: MemberTheme.burgundy,
-            borderColor: MemberTheme.gold,
+            color: MemberTheme.surface,
+            borderColor: MemberTheme.glassEdge,
             radius: 17,
             onTap: () => CampaignPreviewSheet.show(
               context,
@@ -1251,19 +1251,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               horizontal: 5,
               vertical: compact ? 2 : 5,
             ),
-            child: Stack(
+            child: Row(
               children: [
-                const Positioned.fill(
-                  child: CustomPaint(painter: _WheyLiquidPainter()),
-                ),
-                Row(
-                  children: [
                 ArtworkEntrance(
                   motion: 1,
                   child: Image.asset(
                     DashboardCampaigns.wheyTop.asset,
-                    width: compact ? 32 : 48,
-                    height: compact ? 34 : 50,
+                    width: compact ? 38 : 58,
+                    height: compact ? 34 : 54,
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -1286,7 +1281,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: MemberTheme.gold,
+                                  color: MemberTheme.emeraldDeep,
                                   fontSize: compact ? 10 : 11,
                                   height: 1,
                                   fontWeight: FontWeight.w900,
@@ -1296,7 +1291,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               Text(
                                 DashboardCampaigns.wheyTop.headline,                                maxLines: 1,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: MemberTheme.ink,
                                   fontSize: compact ? 14.5 : 19,
                                   height: 1,
                                   fontWeight: FontWeight.w900,
@@ -1768,38 +1763,4 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       ),
     );
   }
-}
-
-/// A restrained liquid-glass highlight behind the existing whey product cut-out.
-class _WheyLiquidPainter extends CustomPainter {
-  const _WheyLiquidPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final wash = Paint()..color = const Color(0x1FFFFFFF);
-    final edge = Paint()
-      ..color = const Color(0x3358C995)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    final wave = Path()
-      ..moveTo(0, size.height * 0.18)
-      ..cubicTo(
-        size.width * 0.22, size.height * 0.02,
-        size.width * 0.24, size.height * 0.82,
-        size.width * 0.52, size.height * 0.58,
-      )
-      ..cubicTo(
-        size.width * 0.72, size.height * 0.42,
-        size.width * 0.78, size.height * 0.08,
-        size.width, size.height * 0.24,
-      )
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(wave, wash);
-    canvas.drawPath(wave, edge);
-  }
-
-  @override
-  bool shouldRepaint(covariant _WheyLiquidPainter oldDelegate) => false;
 }

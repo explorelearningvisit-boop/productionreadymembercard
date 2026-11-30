@@ -401,9 +401,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0 => _page([
             _pairStats('Current weight', member.bodyWeight, 'Target weight',
                 'Not set', MemberTheme.green, palette.accent),
-            _assetFeature('Fat Loss', 'Body progress offer preview',
+            _assetFeature('Fat Loss', 'Body progress product preview',
                 'PRODUCT PREVIEW · DEMO',
-                'fat_loss_support_tub.png', MemberTheme.mint),
+                'fat_loss_support_tub.png', MemberTheme.mint, hero: true),
+            _pairStats('BMI', 'Not recorded', 'Measurements', 'Not recorded',
+                MemberTheme.muted, MemberTheme.muted),
             _note('Body Intelligence',
                 'Composition and circumference values need dated assessment records',
                 Icons.monitor_weight_rounded),
@@ -690,13 +692,13 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       );
 
   Widget _assetFeature(String title, String subtitle, String caption,
-          String file, Color tint) {
+          String file, Color tint, {bool hero = false}) {
     final assetFile = file;
     return Container(
         key: ValueKey('campaign-feature-$assetFile'),
         width: double.infinity,
-        height: compact ? 48 : 60,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        height: hero ? (compact ? 82 : 112) : (compact ? 48 : 60),
+        padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.45)]),
           borderRadius: BorderRadius.circular(12),
@@ -707,8 +709,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             ArtworkEntrance(
               motion: 2,
               child: Image.asset('assets/material_pack/inbox/PulseVault/$assetFile',
-                  width: compact ? 48 : 62, height: compact ? 42 : 54,
-                  fit: BoxFit.contain),
+                  width: hero ? (compact ? 84 : 112) : (compact ? 48 : 62),
+                  height: hero ? (compact ? 72 : 102) : (compact ? 42 : 54),
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high),
             ),
             const SizedBox(width: 7),
             Expanded(
@@ -717,8 +721,9 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.ink,
-                          fontSize: 10, fontWeight: FontWeight.w900)),
+                      style: TextStyle(color: MemberTheme.ink,
+                          fontSize: hero ? (compact ? 11 : 13) : 10,
+                          fontWeight: FontWeight.w800)),
                   Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: MemberTheme.muted,
                           fontSize: 8, fontWeight: FontWeight.w600)),

@@ -269,7 +269,7 @@ class GymActivityStore extends ChangeNotifier {
       category: ActivityCategory.member,
       priority: ActivityPriority.normal,
       icon: Icons.login_rounded,
-      contextTitle: 'GATE ENTRY',
+      contextTitle: 'ENTRY SOURCE',
       contextDetail: 'Member app · Check-in recorded',
       memberId: memberId,
       visitId: visitId,

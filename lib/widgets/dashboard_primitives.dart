@@ -180,19 +180,26 @@ class DashboardMetricTile extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 1),
-                    child: ArtworkEntrance(
-                      key: ValueKey('artwork-$label'),
-                      motion: label == 'Attendance'
-                          ? 0
-                          : label == 'Workout'
-                              ? 1
-                              : label == 'Payment'
-                                  ? 2
-                                  : 3,
-                      child: Image.asset(
-                        asset,
-                        fit: BoxFit.contain,
-                        filterQuality: FilterQuality.high,
+                    child: AnimatedScale(
+                      scale: selected ? 1.045 : 1,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: ArtworkEntrance(
+                        key: ValueKey('artwork-$label'),
+                        motion: label == 'Attendance'
+                            ? 0
+                            : label == 'Workout'
+                                ? 1
+                                : label == 'Payment'
+                                    ? 2
+                                    : 3,
+                        child: Image.asset(
+                          asset,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.high,
+                        ),
                       ),
                     ),
                   ),

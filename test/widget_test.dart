@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/data/dashboard_navigation.dart';
 import 'package:bad_gym_member_intelligence/data/dashboard_campaigns.dart';
+import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
 import 'package:bad_gym_member_intelligence/data/sample_member.dart';
 import 'package:bad_gym_member_intelligence/data/gym_activity_store.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
@@ -191,6 +192,9 @@ void main() {
 
   test('campaign preview surfaces use the Wine and Pearl campaign palette', () {
     expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
+    expect(DashboardCampaigns.wheyTop.surface, MemberTheme.surface);
+    expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');
+    expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
     expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
     expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.holiday);
     expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
@@ -689,6 +693,12 @@ void main() {
     expect(find.byKey(const ValueKey('member-detail-body-0')), findsOneWidget);
     expect(find.byKey(const ValueKey('campaign-banner-blinkit-attendance-30')), findsNothing);
     expect(find.byKey(const ValueKey('campaign-banner-legend-membership-preview')), findsNothing);
+    final bodyCreative = find.byKey(
+      const ValueKey('campaign-feature-fat_loss_support_tub.png'),
+    );
+    expect(bodyCreative, findsOneWidget);
+    expect(tester.getSize(bodyCreative).height, greaterThan(70));
+    expect(find.text('Not recorded'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 

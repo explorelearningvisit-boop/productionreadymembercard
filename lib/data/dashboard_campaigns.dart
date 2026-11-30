@@ -45,9 +45,9 @@ abstract final class DashboardCampaigns {
     offer: 'CREATIVE PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/52cb1dac8969e636c0f01aae7fbc8aae.png',
-    surface: MemberTheme.burgundy,
-    accent: MemberTheme.gold,
-    accentText: Colors.white,
+    surface: MemberTheme.surface,
+    accent: MemberTheme.emerald,
+    accentText: MemberTheme.ink,
   );
 
   static const protinexAttendance = DashboardCampaign(
