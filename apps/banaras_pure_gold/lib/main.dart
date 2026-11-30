@@ -1886,9 +1886,15 @@ class MorePage extends StatelessWidget {
 }
 
 class ModulePage extends StatelessWidget {
-  const ModulePage({super.key, required this.title, required this.store});
+  const ModulePage({
+    super.key,
+    required this.title,
+    required this.store,
+    this.organizationId,
+  });
   final String title;
   final PlantStore store;
+  final String? organizationId;
 
   @override
   Widget build(BuildContext context) {
@@ -1913,7 +1919,7 @@ class ModulePage extends StatelessWidget {
         ),
       );
     } else if (title == 'Expenses & payments') {
-      content = _ExpenseForm(store: store);
+      content = _ExpenseForm(store: store, organizationId: organizationId);
     } else if (title == 'Devices & sync') {
       content = const _Card(
         child: Column(
@@ -2067,8 +2073,9 @@ class ModulePage extends StatelessWidget {
 }
 
 class _ExpenseForm extends StatefulWidget {
-  const _ExpenseForm({required this.store});
+  const _ExpenseForm({required this.store, this.organizationId});
   final PlantStore store;
+  final String? organizationId;
 
   @override
   State<_ExpenseForm> createState() => _ExpenseFormState();
@@ -2085,9 +2092,13 @@ class _ExpenseFormState extends State<_ExpenseForm> {
     super.dispose();
   }
 
-  void save() {
+  Future<void> save() async {
     final rupees = double.tryParse(amount.text.trim());
-    if (rupees == null || rupees <= 0 || description.text.trim().isEmpty) {
+    final note = description.text.trim();
+    if (rupees == null ||
+        !rupees.isFinite ||
+        rupees <= 0 ||
+        note.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Enter a valid amount and description'),
@@ -2095,15 +2106,39 @@ class _ExpenseFormState extends State<_ExpenseForm> {
       );
       return;
     }
-    widget.store.recordExpense(
-      (rupees * 100).round(),
-      description.text,
-    );
-    amount.clear();
-    description.clear();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Expense recorded on this device')),
-    );
+    final paise = (rupees * 100).round();
+    try {
+      final live = widget.store.syncStatus.startsWith('Live');
+      if (live) {
+        await PlantSyncService.recordExpense(
+          category: 'general',
+          description: note,
+          amountPaise: paise,
+          paidPaise: paise,
+          incurredOn: DateTime.now().toIso8601String().substring(0, 10),
+          idempotencyKey:
+              'expense-' + DateTime.now().microsecondsSinceEpoch.toString(),
+        );
+      }
+      widget.store.recordExpense(paise, note);
+      amount.clear();
+      description.clear();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            live
+                ? 'Expense posted to plant workspace'
+                : 'Expense recorded on this device · demo',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Expense was not saved: ' + error.toString())),
+      );
+    }
   }
 
   @override
