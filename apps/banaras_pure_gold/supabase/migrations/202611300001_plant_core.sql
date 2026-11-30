@@ -404,6 +404,7 @@ begin
       quantity numeric,
       unit_price_paise bigint
     )
+    order by x.product_sku
   loop
     if v_line.product_sku is null or
        v_line.quantity is null or v_line.quantity <= 0 or
