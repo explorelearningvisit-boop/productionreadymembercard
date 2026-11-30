@@ -323,6 +323,7 @@ class _PlantShellState extends State<PlantShell> {
   int selected = 0;
   StreamSubscription<List<Map<String, dynamic>>>? saleSubscription;
   StreamSubscription<List<Map<String, dynamic>>>? stockSubscription;
+  StreamSubscription<List<Map<String, dynamic>>>? paymentSubscription;
 
   @override
   void initState() {
@@ -370,6 +371,18 @@ class _PlantShellState extends State<PlantShell> {
           debugPrint('Stock event stream failed: ' + error.toString());
         },
       );
+      paymentSubscription = PlantSyncService
+          .watchRecentPaymentEvents(organizationId)
+          .listen(
+        (events) {
+          for (final event in events) {
+            widget.store.applyRemotePaymentEvent(event);
+          }
+        },
+        onError: (Object error) {
+          debugPrint('Payment event stream failed: ' + error.toString());
+        },
+      );
       await PlantSyncService.registerCurrentDevice(organizationId);
     } catch (error) {
       widget.store.setSyncStatus('Setup required');
@@ -381,6 +394,7 @@ class _PlantShellState extends State<PlantShell> {
   void dispose() {
     saleSubscription?.cancel();
     stockSubscription?.cancel();
+    paymentSubscription?.cancel();
     super.dispose();
   }
   void open(String title) {
