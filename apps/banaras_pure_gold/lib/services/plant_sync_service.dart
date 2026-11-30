@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/plant_ledger.dart';
+
 @pragma('vm:entry-point')
 Future<void> plantFirebaseBackgroundHandler(RemoteMessage message) async {
   // The operating system presents notification payloads while the app is
@@ -140,7 +142,7 @@ class PlantSyncService {
     final productRows = await client
         .from('products')
         .select(
-          'sku, name, category, selling_rate_paise, cost_basis_paise, '
+          'id, sku, name, category, selling_rate_paise, cost_basis_paise, '
           'sale_unit, stock_unit, reorder_threshold',
         )
         .eq('organization_id', organizationId)
