@@ -633,9 +633,9 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 9),
                   Expanded(
                     child: _MetricCard(
-                      title: 'Customer dues',
+                      title: 'Credit opened today',
                       value: money(store.todayOutstandingPaise),
-                      foot: 'Uncollected invoices',
+                      foot: 'Unpaid at billing time',
                       icon: Icons.receipt_long_outlined,
                       tone: C.red,
                     ),
