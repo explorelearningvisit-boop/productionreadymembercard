@@ -34,6 +34,7 @@ create table if not exists public.products (
   stock_unit text not null,
   reorder_threshold numeric(18,3) not null default 0 check (reorder_threshold >= 0),
   is_active boolean not null default true,
+  is_saleable boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (organization_id, sku),
@@ -427,6 +428,7 @@ begin
     where p.organization_id = v_organization_id
       and p.sku = v_line.product_sku
       and p.is_active = true
+      and p.is_saleable = true
     for update of b;
 
     if v_product_id is null then
