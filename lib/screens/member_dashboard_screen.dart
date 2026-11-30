@@ -407,7 +407,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final labelSize = tightRail
             ? (itemHeight * 0.29).clamp(9.0, 11.0)
             : (itemHeight * 0.19).clamp(12.0, 13.5);
-        final iconLabelGap = tightRail ? 2.0 : 3.0;
+        final iconLabelGap = tightRail ? 1.0 : 2.0;
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           decoration: BoxDecoration(
@@ -535,18 +535,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // jumps from the compact stack to the full stack at one breakpoint.
     // Reserve a real lower workspace on 560–800dp phones while keeping
     // every member value legible. The reference is a compact 360dp composition.
-    final topHeight = 30.0 + 20.0 * compactProgress;
-    final identityHeight = 70.0 + 30.0 * compactProgress;
-    final offerHeight = 32.0 + 22.0 * compactProgress;
-    final progressHeight = 30.0 + 18.0 * compactProgress;
-    final metricsHeight = 70.0 + 34.0 * compactProgress;
-    final sectionGap = 2.5 * compactProgress;
+    final topHeight = 30.0 + 14.0 * compactProgress;
+    final identityHeight = 76.0 + 24.0 * compactProgress;
+    final offerHeight = 32.0 + 16.0 * compactProgress;
+    final progressHeight = 30.0 + 12.0 * compactProgress;
+    final metricsHeight = 70.0 + 55.0 * compactProgress;
+    final sectionGap = 1.5 * compactProgress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: compact ? 30 : 36,
+          height: compact ? 30 : 32,
           child: _brandHeader(compact: compact),
         ),
         SizedBox(height: sectionGap),

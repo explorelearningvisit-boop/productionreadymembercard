@@ -380,7 +380,6 @@ class MemberRewardsBanner extends StatelessWidget {
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          key: key ?? const ValueKey('member-rewards-banner'),
           onTap: () => showMemberRewardsPreview(context),
           child: Ink(
             decoration: BoxDecoration(
@@ -528,85 +527,176 @@ class MemberRewardsPreview extends StatelessWidget {
       ('Training', Icons.fitness_center_rounded),
       ('Renewal', Icons.workspace_premium_rounded),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Row(
-          children: [
-            Icon(Icons.card_giftcard_rounded, color: MemberTheme.burgundyBright, size: 15),
-            SizedBox(width: 5),
-            Text('Member rewards', style: TextStyle(color: MemberTheme.ink, fontSize: 11, fontWeight: FontWeight.w800)),
-          ],
-        ),
-        MemberRewardsBanner(
-          compact: compact,
-          key: const ValueKey('member-rewards-banner'),
-        ),
-        SizedBox(
-          height: compact ? 16 : 20,
-          child: const Align(alignment: Alignment.centerLeft,
-            child: Text('Reward milestones', style: TextStyle(color: MemberTheme.ink, fontSize: 11, fontWeight: FontWeight.w700))),
-        ),
-        SizedBox(
-          height: compact ? 55 : 66,
-          child: Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // On very short detail panels, keep a one-line interactive summary.
+        // The full banner remains in the main dashboard above the analytics.
+        if (constraints.maxHeight < 120) {
+          return Row(
             children: [
-              for (var i = 0; i < milestones.length; i++) ...[
-                if (i > 0) const SizedBox(width: 4),
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: MemberTheme.raised,
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: MemberTheme.glassEdge),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+              Expanded(
+                child: InkWell(
+                  key: const ValueKey('member-rewards-banner'),
+                  onTap: () => _showPreview(context),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Row(
                       children: [
-                        Icon(milestones[i].$2, color: palette.accent, size: 17),
-                        const SizedBox(height: 2),
-                        Text(milestones[i].$1, maxLines: 1,
-                          style: const TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w700)),
-                        const Text('Not linked', maxLines: 1,
-                          style: TextStyle(color: MemberTheme.muted, fontSize: 7)),
+                        const Icon(Icons.card_giftcard_rounded,
+                            color: MemberTheme.burgundyBright, size: 14),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: const [
+                              Text('Member rewards',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      color: MemberTheme.ink,
+                                      fontSize: 10,
+                                      height: 1,
+                                      fontWeight: FontWeight.w800)),
+                              SizedBox(height: 2),
+                              Text('Train · Earn · Redeem',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                      color: MemberTheme.muted,
+                                      fontSize: 7.5,
+                                      height: 1,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ),
-              ],
-            ],
-          ),
-        ),
-        Container(
-          height: compact ? 31 : 38,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: MemberTheme.mint,
-            borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: MemberTheme.glassEdge),
-          ),
-          child: Row(
-            children: [
-              const Expanded(child: Text('Points and cashback are not connected',
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: MemberTheme.ink, fontSize: 8, fontWeight: FontWeight.w500))),
+              ),
               TextButton(
                 key: const ValueKey('member-rewards-preview'),
                 onPressed: () => _showPreview(context),
                 style: TextButton.styleFrom(
                   foregroundColor: MemberTheme.emeraldDeep,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
+                child: const Text('Preview',
+                    style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700)),
               ),
             ],
-          ),
-        ),
-      ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.card_giftcard_rounded,
+                    color: MemberTheme.burgundyBright, size: 15),
+                SizedBox(width: 5),
+                Text('Member rewards',
+                    style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800)),
+              ],
+            ),
+            MemberRewardsBanner(
+              compact: compact,
+              key: const ValueKey('member-rewards-banner'),
+            ),
+            SizedBox(
+              height: compact ? 16 : 20,
+              child: const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Reward milestones',
+                    style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700)),
+              ),
+            ),
+            SizedBox(
+              height: compact ? 55 : 66,
+              child: Row(
+                children: [
+                  for (var i = 0; i < milestones.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 3, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: MemberTheme.raised,
+                          borderRadius: BorderRadius.circular(9),
+                          border: Border.all(color: MemberTheme.glassEdge),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(milestones[i].$2,
+                                color: palette.accent, size: 17),
+                            const SizedBox(height: 2),
+                            Text(milestones[i].$1,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                    color: MemberTheme.ink,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w700)),
+                            const Text('Not linked',
+                                maxLines: 1,
+                                style: TextStyle(
+                                    color: MemberTheme.muted, fontSize: 7)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Container(
+              height: compact ? 31 : 38,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: MemberTheme.mint,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: MemberTheme.glassEdge),
+              ),
+              child: Row(
+                children: [
+                  const Expanded(
+                      child: Text('Points and cashback are not connected',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w500))),
+                  TextButton(
+                    key: const ValueKey('member-rewards-preview'),
+                    onPressed: () => _showPreview(context),
+                    style: TextButton.styleFrom(
+                      foregroundColor: MemberTheme.emeraldDeep,
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text('Preview',
+                        style: TextStyle(
+                            fontSize: 9, fontWeight: FontWeight.w700)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
