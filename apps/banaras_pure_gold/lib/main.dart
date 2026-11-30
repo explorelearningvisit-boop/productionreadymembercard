@@ -2763,14 +2763,21 @@ String quantityText(double value) {
 }
 
 String money(int paise) {
-  final rupees = (paise / 100).round();
+  final negative = paise < 0;
+  final absolute = paise.abs();
+  final rupees = absolute ~/ 100;
+  final remainder = absolute % 100;
   final digits = rupees.toString();
   final buffer = StringBuffer();
   for (var i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
     buffer.write(digits[i]);
   }
-  return '₹' + buffer.toString();
+  final sign = negative ? '-' : '';
+  final fraction = remainder == 0
+      ? ''
+      : '.' + remainder.toString().padLeft(2, '0');
+  return '₹' + sign + buffer.toString() + fraction;
 }
 
 abstract final class C {
