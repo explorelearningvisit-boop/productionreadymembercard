@@ -17,10 +17,10 @@ class Product {
   final String category;
   final String unit;
   final int ratePaise;
-  final int openingStock;
+  final double openingStock;
   final String stockUnit;
   final int? costPaise;
-  final int reorderAt;
+  final double reorderAt;
 }
 
 class CartLine {
@@ -30,12 +30,12 @@ class CartLine {
   });
 
   final Product product;
-  final int quantity;
+  final double quantity;
 
-  int get amountPaise => product.ratePaise * quantity;
+  int get amountPaise => (product.ratePaise * quantity).round();
   int? get costTotalPaise {
     final cost = product.costPaise;
-    return cost == null ? null : cost * quantity;
+    return cost == null ? null : (cost * quantity).round();
   }
 }
 
@@ -59,7 +59,7 @@ class SaleRecord {
   final String source;
 
   int get outstandingPaise => totalPaise - receivedPaise;
-  int get units => lines.fold(0, (sum, line) => sum + line.quantity);
+  double get units => lines.fold(0.0, (sum, line) => sum + line.quantity);
   int? get costPaise {
     var total = 0;
     for (final line in lines) {
