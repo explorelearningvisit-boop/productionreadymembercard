@@ -1,3 +1,9 @@
+# OWNER OVERRIDE — FINAL VISUAL AUTHORITY (2026-11-30)
+
+The second of the three screenshots uploaded on 2026-11-30 (1000323408.png, 921×1536px) is the final BAD GYM dashboard reference. The first (1000323411.png) is inspiration only; the third (1000323588.jpg) is the rejected current implementation. This Pink + Pearl direction supersedes all earlier Wine + Pearl and Emerald + Pearl directions in this document wherever they conflict. Rebuild with native Flutter widgets; never use the full screenshot as a runtime background.
+
+The final composition includes a full-width Member Rewards banner directly after the four KPI cards and before Attendance Intelligence. Use the exact extracted campaign artwork, retain its 881:163 aspect ratio, and keep the baked “250 Points” explicitly illustrative in the preview.
+
 # BAD GYM — Current product design direction
 
 **Owner visual reference.** The latest owner-uploaded dashboard screenshot (2026-11-30, 864×1536px) is the composition and styling reference. It is visual guidance only and must never be shipped as a flattened screen or runtime background.

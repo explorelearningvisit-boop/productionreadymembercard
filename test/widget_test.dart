@@ -49,7 +49,7 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
 }
 
 void main() {
-  testWidgets('reference structure, campaign art and warm pearl surfaces render', (tester) async {
+  testWidgets('final Pink Pearl reference structure, campaign art and rewards banner render', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
@@ -88,7 +88,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('all plans share the Wine Pearl shell and retain tier badges', () {
+  test('all plans share the Pink Pearl shell and retain tier badges', () {
     final gold = MemberPlanPalette.forPlan('Gold Plan');
     final spark = MemberPlanPalette.forPlan('Spark Plan');
     final silver = MemberPlanPalette.forPlan('Silver Plan');
@@ -98,10 +98,10 @@ void main() {
     expect(gold.frameGradient, diamond.frameGradient);
     expect(gold.canvasGradient, spark.canvasGradient);
     expect(gold.railGradient, diamond.railGradient);
-    expect(gold.frameGradient.first, MemberTheme.forestInk);
+    expect(gold.frameGradient.first, const Color(0xFFF2D5E0));
     expect(gold.canvasGradient.last, MemberTheme.surface);
-    expect(gold.railSelected, MemberTheme.gold);
-    expect(gold.accent, MemberTheme.emerald);
+    expect(gold.railSelected, const Color(0xFFFFF4F7));
+    expect(gold.accent, MemberTheme.burgundyBright);
     expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
     expect(gold.planBadgeGradient, isNot(silver.planBadgeGradient));
     expect(gold.planBadgeGradient, isNot(diamond.planBadgeGradient));
@@ -192,7 +192,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('campaign preview surfaces use the Wine and Pearl campaign palette', () {
+  test('campaign preview surfaces use the Pink and Pearl campaign palette', () {
     expect(DashboardCampaigns.wheyTop.cta, 'PREVIEW');
     expect(DashboardCampaigns.wheyTop.surface, MemberTheme.surface);
     expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');

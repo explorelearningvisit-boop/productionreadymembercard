@@ -47,3 +47,7 @@ GitHub docs are durable project memory. New chat reads DESIGN.md, Wine + Pearl v
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.
 - Read .agents/skills/flutter-ui-performance-engineering/SKILL.md for UI/raster frame-pipeline profiling, low-end constraints and release performance gates.
 - Existing Animmaster, Skiper, Vengeance and Unslop skill documents remain reference sources. They are not app dependencies. Translate interaction concepts to Flutter; do not install React/Three.js/web runtime or paid component source.
+
+
+## Owner override — 2026-11-30
+The second screenshot in the latest three-image upload (1000323408.png) is the final Pink + Pearl dashboard authority. The first is inspiration only and the third is rejected output. Follow the owner override at the top of DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md; do not revert to Wine + Pearl.

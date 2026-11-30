@@ -251,3 +251,11 @@ Owner-approved decisions consolidated:
 - Corrected a bracket mismatch in the whey row detected by Build #839 at Dart formatting. Build #839 did not reach analyzer/tests/ARM64 build; a fresh run is required for the repaired head.
 
 - Follow-up: the left strip now pins the active visit's real Check-in event while a visit remains open, falls back to the latest event when no visit is open, and still lets P0/P1 incidents override normal activity. This avoids showing a payment/workout event in place of the current entry state.
+
+## Owner correction — final Pink + Pearl dashboard — 2026-11-30
+- The second uploaded screenshot (1000323408.png, 921×1536) is the final visual authority. First is inspiration only; third is rejected current output. Pink + Pearl supersedes earlier Wine + Pearl.
+- Updated semantic tokens and all-plan frame/canvas/rail/check-in/progress palette, brand header, event strip and Freeze surface.
+- Added reusable Member Rewards banner slot after the four KPI cards. The preview states that the baked 250 Points is sample artwork only; no points balance or redemption service is connected.
+- Exact banner crop: x=20..901, y=726..889, 881×163px. Source screenshot SHA-256 5422dab59912b8dcad21fa21782f457da6f5c1409ee9eb921d6a46502612cc95; crop SHA-256 3b9e22fc0cc3e0350d6788f2841136a894eb9ed5bf18ac792531d0bef57f81c8; WebP runtime candidate SHA-256 d5281ed3edf906cd1f27c00c8c6b9b6371de836049f105e22ac2e1d982e9691b.
+- Screenshot source does not contain recoverable 8K detail. Native 881px crop is high-density for 360dp; no fake 8K claim.
+- Binary asset upload into Git tree is still pending; widget has a native fallback. Do not mark production-ready until actual binary is committed, pubspec updated and CI passes.
