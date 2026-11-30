@@ -1263,19 +1263,25 @@ class _SalesPageState extends State<SalesPage> {
                     final product = products[index];
                     final quantity =
                         widget.store.cart[product.id] ?? 0.0;
+                    void addQuantity(double amount) {
+                      if (!widget.store.addToCart(product, quantity: amount)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Available stock limit reached'),
+                          ),
+                        );
+                      }
+                    }
                     return _ProductTile(
                       product: product,
                       quantity: quantity,
-                      onAdd: () {
-                        if (!widget.store.addToCart(product)) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Available stock limit reached'),
-                            ),
-                          );
-                        }
-                      },
-                      onRemove: () => widget.store.removeFromCart(product),
+                      onAdd: () => addQuantity(1),
+                      onAddQuarter: () => addQuantity(.25),
+                      onAddHalf: () => addQuantity(.5),
+                      onRemove: () => widget.store.removeFromCart(
+                        product,
+                        quantity: product.category == 'Loose oil' ? .25 : 1,
+                      ),
                     );
                   },
                 ),
@@ -2318,71 +2324,17 @@ class _DemoBadge extends StatelessWidget {
 }
 
 String quantityText(double value) {
-  final fixed = value.toStringAsFixed(3);
-  return fixed.replaceFirst(RegExp(r'\\.?0+
-  final rupees = (paise / 100).round();
-  final digits = rupees.toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-    buffer.write(digits[i]);
+  if (value == value.roundToDouble()) {
+    return value.toStringAsFixed(0);
   }
-  return '₹' + buffer.toString();
-}
-
-abstract final class C {
-  static const maroon = Color(0xFF70232D);
-  static const gold = Color(0xFFE6B52F);
-  static const goldInk = Color(0xFF8A6511);
-  static const goldSoft = Color(0xFFF6E8BC);
-  static const canvas = Color(0xFFFFF9EE);
-  static const surface = Color(0xFFFFFEFB);
-  static const panel = Color(0xFFF4EBDD);
-  static const border = Color(0xFFE8DDC5);
-  static const ink = Color(0xFF302820);
-  static const muted = Color(0xFF81766A);
-  static const green = Color(0xFF367653);
-  static const red = Color(0xFFB34D4C);
-  static const amber = Color(0xFF9A6A20);
-}
-
-abstract final class T {
-  static const pageTitle = TextStyle(
-    color: C.ink,
-    fontSize: 21,
-    fontWeight: FontWeight.w700,
-    letterSpacing: -.3,
-  );
-  static const sectionTitle = TextStyle(
-    color: C.maroon,
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-  );
-  static const cardTitle = TextStyle(
-    color: C.ink,
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
-  );
-  static const metric = TextStyle(
-    color: C.ink,
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
-  );
-  static const body = TextStyle(
-    color: C.ink,
-    fontSize: 11,
-    height: 1.45,
-  );
-  static const bodyStrong = TextStyle(
-    color: C.ink,
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-  );
-  static const muted = TextStyle(color: C.muted, fontSize: 10);
-  static const caption = TextStyle(color: C.muted, fontSize: 9);
-  static const chartLabel = TextStyle(color: C.muted, fontSize: 9);
-}
-), '');
+  var result = value.toStringAsFixed(3);
+  while (result.endsWith('0')) {
+    result = result.substring(0, result.length - 1);
+  }
+  if (result.endsWith('.')) {
+    result = result.substring(0, result.length - 1);
+  }
+  return result;
 }
 
 String money(int paise) {
