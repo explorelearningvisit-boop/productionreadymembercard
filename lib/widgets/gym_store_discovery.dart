@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
 import '../theme/member_theme.dart';
+import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
 
 /// Native Flutter adaptation of the supplied commerce references for the

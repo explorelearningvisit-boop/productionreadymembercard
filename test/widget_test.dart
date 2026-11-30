@@ -74,7 +74,7 @@ void main() {
       matching: find.byWidgetPredicate((widget) =>
           widget is Image &&
           widget.image is AssetImage &&
-          (widget.image as AssetImage).asset.endsWith('member_rewards_foreground_art.png')),
+          (widget.image as AssetImage).assetName.endsWith('member_rewards_foreground_art.png')),
     );
     expect(rewardsArtwork, findsOneWidget);
     expect(find.text('October attendance'), findsOneWidget);
