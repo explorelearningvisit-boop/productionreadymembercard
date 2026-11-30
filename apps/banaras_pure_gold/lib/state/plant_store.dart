@@ -263,6 +263,22 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void validateProductionEntry({
+    required double seedKg,
+    required double oilKg,
+    required double oilLitres,
+    required double khaliKg,
+  }) {
+    PlantLedgerMath.validateProduction(
+      ProductionYield(
+        seedInputKg: seedKg,
+        oilOutputKg: oilKg,
+        oilOutputLitres: oilLitres,
+        khaliOutputKg: khaliKg,
+      ),
+    );
+  }
+
   void recordProduction({
     required double seedKg,
     required double oilKg,
