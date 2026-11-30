@@ -354,7 +354,7 @@ void showMemberRewardsPreview(BuildContext context) {
           ]),
           const SizedBox(height: 10),
           const Text(
-            'The 250 Points figure is part of the supplied sample banner artwork. No points balance, eligibility or redemption service is connected.',
+            'Rewards are not connected. The 250 Points figure is baked into the supplied sample artwork; no points balance, eligibility or redemption service is active.',
             style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.35)),
           const SizedBox(height: 14),
           FilledButton(onPressed: () => Navigator.of(sheetContext).pop(),
@@ -370,51 +370,147 @@ class MemberRewardsBanner extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 881 / 163,
-        child: Material(
-          color: MemberTheme.surface,
-          borderRadius: BorderRadius.circular(compact ? 11 : 13),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: key ?? const ValueKey('member-rewards-banner'),
-            onTap: () => showMemberRewardsPreview(context),
-            child: Ink(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(compact ? 11 : 13),
-                border: Border.all(color: MemberTheme.glassEdge, width: 0.8),
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(compact ? 11 : 13);
+    return AspectRatio(
+      aspectRatio: 881 / 163,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: key ?? const ValueKey('member-rewards-banner'),
+          onTap: () => showMemberRewardsPreview(context),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF9FB), Color(0xFFF9E1EA), Color(0xFFFFF7FA)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Image.asset(
-                'assets/material_pack/inbox/PulseVault/member_rewards_banner.webp',
-                width: double.infinity,
-                height: double.infinity,
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-                semanticLabel: 'Member Rewards: Train, Earn, Redeem. Sample artwork showing 250 Points.',
-                errorBuilder: (context, error, stackTrace) => Container(
-                  color: const Color(0xFFF9E1EA),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Row(
+              borderRadius: radius,
+              border: Border.all(color: const Color(0xFFEAC6D5), width: 0.9),
+              boxShadow: const [
+                BoxShadow(color: Color(0x160E0906), blurRadius: 5, offset: Offset(0, 2)),
+                BoxShadow(color: Color(0xBFFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+              ],
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                const Positioned.fill(child: CustomPaint(painter: _MemberRewardsWavePainter())),
+                Positioned.fill(
+                  child: ArtworkEntrance(
+                    motion: 1,
+                    child: Image.asset(
+                      'assets/material_pack/inbox/PulseVault/member_rewards_foreground_art.png',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                      semanticLabel: 'Transparent member rewards artwork with BAD GYM athlete and gift box',
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 64 : 72, vertical: 2),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Image.asset(
-                        'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
-                        width: compact ? 40 : 52,
-                        fit: BoxFit.contain,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Member Rewards',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: const Color(0xFF9C174F),
+                            fontSize: compact ? 15 : 18,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: -0.55,
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Text('Member Rewards\nTrain · Earn · Redeem',
-                          style: TextStyle(color: Color(0xFF8E174B), fontSize: 12, fontWeight: FontWeight.w700)),
+                      SizedBox(height: compact ? 1 : 2),
+                      Text(
+                        'Train · Earn · Redeem',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: const Color(0xFF381B2B),
+                          fontSize: compact ? 8 : 9.5,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                      const Icon(Icons.card_giftcard_rounded, color: Color(0xFFD23F7E), size: 28),
+                      SizedBox(height: compact ? 2 : 3),
+                      Container(
+                        height: compact ? 17 : 19,
+                        padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFE87A), Color(0xFFF5C83D)],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE5B62F)),
+                          boxShadow: const [
+                            BoxShadow(color: Color(0x24A56A10), blurRadius: 3, offset: Offset(0, 1)),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.workspace_premium_rounded,
+                                color: const Color(0xFF8E4A12), size: compact ? 11 : 13),
+                            const SizedBox(width: 4),
+                            Text(
+                              '250 Points',
+                              style: TextStyle(
+                                color: const Color(0xFF8E4A12),
+                                fontSize: compact ? 9 : 10,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
+}
+
+class _MemberRewardsWavePainter extends CustomPainter {
+  const _MemberRewardsWavePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0x33D23F7E)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.15;
+    final first = Path()
+      ..moveTo(0, size.height * 0.72)
+      ..cubicTo(size.width * 0.24, size.height * 0.16,
+          size.width * 0.55, size.height * 1.12, size.width, size.height * 0.34);
+    final second = Path()
+      ..moveTo(0, size.height * 0.88)
+      ..cubicTo(size.width * 0.28, size.height * 0.35,
+          size.width * 0.62, size.height * 0.92, size.width, size.height * 0.52);
+    canvas.drawPath(first, paint);
+    canvas.drawPath(second, paint..color = const Color(0x1FD23F7E));
+  }
+
+  @override
+  bool shouldRepaint(covariant _MemberRewardsWavePainter oldDelegate) => false;
 }
 
 class MemberRewardsPreview extends StatelessWidget {
@@ -435,6 +531,13 @@ class MemberRewardsPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
+        const Row(
+          children: [
+            Icon(Icons.card_giftcard_rounded, color: MemberTheme.burgundyBright, size: 15),
+            SizedBox(width: 5),
+            Text('Member rewards', style: TextStyle(color: MemberTheme.ink, fontSize: 11, fontWeight: FontWeight.w800)),
+          ],
+        ),
         MemberRewardsBanner(
           compact: compact,
           key: const ValueKey('member-rewards-banner'),

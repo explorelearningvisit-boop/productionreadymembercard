@@ -36,7 +36,7 @@ ROLE_HINTS = {
     "27_dumbbell_promo_graphic.webp": "recovery/workout campaign art",
     "28_protinex_tub.webp": "attendance KPI product cut-out",
     "29_sbi_payment_card_graphic.webp": "payment KPI illustration",
-    "fat_loss_support_tub.png": "body KPI product cut-out",
+    "04_fat_loss_support_tub_cutout.png": "body KPI product cut-out",
 }
 
 TARGET_SLOTS = {
@@ -49,7 +49,7 @@ TARGET_SLOTS = {
     "27_dumbbell_promo_graphic.webp": (66, 42),
     "28_protinex_tub.webp": (60, 54),
     "29_sbi_payment_card_graphic.webp": (64, 48),
-    "fat_loss_support_tub.png": (60, 54),
+    "04_fat_loss_support_tub_cutout.png": (60, 54),
 }
 
 

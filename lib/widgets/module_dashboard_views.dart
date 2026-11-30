@@ -40,7 +40,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   bool get compact => widget.compact;
   MemberPlanPalette get palette => widget.palette;
   MemberSample get member => widget.member;
-  double get gap => compact ? 2 : 6;
+  double get gap => compact ? 1 : 4;
 
   @override
   Widget build(BuildContext context) => switch (widget.module) {
@@ -403,7 +403,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 'Not set', MemberTheme.green, palette.accent),
             _assetFeature('Fat Loss', 'Body progress product preview',
                 'PRODUCT PREVIEW · DEMO',
-                'fat_loss_support_tub.png', MemberTheme.mint, hero: true),
+                '04_fat_loss_support_tub_cutout.png', MemberTheme.mint, hero: true),
             _pairStats('BMI', 'Not recorded', 'Measurements', 'Not recorded',
                 MemberTheme.muted, MemberTheme.muted),
             _note('Body Intelligence',
@@ -659,7 +659,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _goal(String label, String subtitle, double value, Color tint) =>
       Padding(
-        padding: EdgeInsets.symmetric(vertical: compact ? 2 : 4),
+        padding: EdgeInsets.symmetric(vertical: compact ? 1 : 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -697,7 +697,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     return Container(
         key: ValueKey('campaign-feature-$assetFile'),
         width: double.infinity,
-        height: hero ? (compact ? 82 : 112) : (compact ? 48 : 60),
+        height: hero ? (compact ? 82 : 112) : (compact ? 46 : 60),
         padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.45)]),
@@ -710,16 +710,20 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               motion: 2,
               child: Image.asset('assets/material_pack/inbox/PulseVault/$assetFile',
                   width: hero ? (compact ? 84 : 112) : (compact ? 48 : 62),
-                  height: hero ? (compact ? 72 : 102) : (compact ? 42 : 54),
+                  height: hero ? (compact ? 72 : 102) : (compact ? 38 : 50),
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high),
             ),
             const SizedBox(width: 7),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: MemberTheme.ink,
                           fontSize: hero ? (compact ? 11 : 13) : 10,
@@ -730,7 +734,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                   Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: MemberTheme.muted,
                           fontSize: 7.5, fontWeight: FontWeight.w700)),
-                ],
+                  ],
+                ),
               ),
             ),
             const Text('DEMO',
@@ -742,7 +747,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _note(String title, String description, IconData icon) => Container(
         width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 3 : 7),
+        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 2 : 7),
         decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFFEAF5EF), Colors.white]),
           borderRadius: BorderRadius.circular(10),

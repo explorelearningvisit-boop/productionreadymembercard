@@ -29,7 +29,7 @@ Platform: native Flutter/Dart; primary logical target 360dp wide; verify 320/360
 9. October 2026 attendance calendar and contextual shop/category/recovery placements.
 
 ## Asset provenance
-The Member Rewards banner is a technical crop from the owner-provided final reference at (20,726)–(901,889), 881×163px. Source screenshot SHA-256: 5422dab59912b8dcad21fa21782f457da6f5c1409ee9eb921d6a46502612cc95. It is not newly generated artwork. Do not claim 8K: the source screenshot contains no recoverable 8K detail. Do not stretch or overlay copy on it.
+The Member Rewards foreground artwork is the owner-uploaded transparent PNG at 881×163px, SHA-256 `3ad868f033af174e568a6c6a6c10002aa465619b1a95e140a12ee4a99946b479`. It contains the athlete and gift at the edges with a transparent center. Preserve the original binary and aspect ratio. Compose the pink/pearl backdrop and native Flutter text in the transparent center; the 250 Points pill is illustrative, not a live balance. Do not claim 8K or upscale this owner-supplied asset.
 
 ## Acceptance
 - 320/360/390dp responsive layouts; no clipped text or overflow.
@@ -37,3 +37,9 @@ The Member Rewards banner is a technical crop from the owner-provided final refe
 - Preserve member facts and Activity/Event behavior; do not invent a live rewards balance or real offers.
 - Full Flutter format/analyze/test and ARM64 release/signature checks.
 - Physical Xiaomi 11i screenshot overlay/diff is required before claiming pixel-perfect.
+
+
+## Asset naming and responsive acceptance
+- Active PulseVault assets use semantic names; campaign artwork is named by its visible subject. See `assets/material_pack/inbox/PulseVault/ASSET_CATALOG.md`.
+- Use a 420dp maximum dashboard shell width on wide viewports; do not stretch the phone composition to tablet width.
+- Keep the Rewards artwork at its native 881:163 aspect ratio with `BoxFit.contain`; keep text native and accessible.

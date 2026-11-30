@@ -2,7 +2,7 @@
 
 The second of the three screenshots uploaded on 2026-11-30 (1000323408.png, 921×1536px) is the final BAD GYM dashboard reference. The first (1000323411.png) is inspiration only; the third (1000323588.jpg) is the rejected current implementation. This Pink + Pearl direction supersedes all earlier Wine + Pearl and Emerald + Pearl directions in this document wherever they conflict. Rebuild with native Flutter widgets; never use the full screenshot as a runtime background.
 
-The final composition includes a full-width Member Rewards banner directly after the four KPI cards and before Attendance Intelligence. Use the exact extracted campaign artwork, retain its 881:163 aspect ratio, and keep the baked “250 Points” explicitly illustrative in the preview.
+The final composition includes a full-width Member Rewards banner directly after the four KPI cards and before Attendance Intelligence. Use the exact 881:163 transparent foreground artwork unchanged; compose the Pink + Pearl background, native headline, subtitle and illustrative 250 Points pill in Flutter. The points figure is not a live balance.
 
 # BAD GYM — Current product design direction
 
@@ -10,13 +10,13 @@ The final composition includes a full-width Member Rewards banner directly after
 
 **Product.** A phone-first Gym Intelligence platform for member journeys, visits, workouts, payments, staff activity, incidents and owner operations.  
 **Character.** Athletic, assured, high-contrast and precise.  
-**World.** Deep wine-burgundy structural frame and navigation rail around a warm pearl/cream workspace.  
-**Moments.** Emerald check-in and progress, champagne Gold Plan and selected navigation, pale ice Freeze, four compact KPI cards and attendance intelligence.  
-**Signature.** Compact Member Intelligence with a wine rail, pearl analytics panel, native Flutter text/data and user-owned campaign art.
+**World.** Blush pearl surfaces, satin pink structural accents and a magenta navigation rail.  
+**Moments.** Magenta Workout Completed, champagne Gold Plan, emerald attendance intelligence, four compact KPI cards and the Member Rewards artwork.  
+**Signature.** The 881:163 transparent Member Rewards foreground art, paired with native Flutter headline, subtitle and illustrative points pill.
 
 ## Visual authority
 
-- Current: `docs/BADGYM_WINE_PEARL_VISUAL_SPEC_2026-11-30.md`
+- Current: `docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md`
 - Activity behavior: `docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md`
 - Theme tokens: `assets/design_system/emerald_pearl_theme.json` (current Wine + Pearl token set; legacy filename retained)
 - Progress: `docs/IMPLEMENTATION_PROGRESS.md`
@@ -26,13 +26,13 @@ The final composition includes a full-width Member Rewards banner directly after
 
 ## Color and material rules
 
-- Wine shell: `#5C021F`; raised wine: `#84032F`; campaign burgundy: `#9C0337`.
-- Warm pearl canvas: `#FCF3EC`; surface: `#FFFAF4`; raised cream: `#FCEADA`.
-- Champagne-yellow: `#FDE34F` for Gold Plan and selected navigation only.
+- Blush canvas: `#FBE8EE`; pearl card: `#FFF8FA`; raised surface: `#F8DDE7`; edge: `#EAC6D5`.
+- Satin magenta: `#D23F7E`; deep rose ink: `#8E174B`; rail gradient: `#D74784` to `#9C1D56`.
+- Champagne-yellow: `#FDE34F` for Gold Plan only.
 - Emerald: `#0F8457` for check-in, active state and progress.
-- Mint: `#D9EFE3` for attendance/body success; lavender for workout; ice-grey for Freeze/payment.
-- Rose `#C43E45` for payment due/absence; amber for late; muted violet for holiday; neutral grey for OFF.
-- Pearl cards use fine edges and restrained contact shadows. Burgundy is structural chrome, not a blanket glow.
+- Mint for attendance/body success; lavender for Workout; ice-grey for Freeze/Payment.
+- Rose for payment due/absence; amber for late; muted violet for holiday; neutral grey for OFF.
+- Pearl cards use fine edges and restrained neutral contact shadows. Magenta is structural brand chrome, not a blanket glow.
 - No rainbow gradients, gradient text, full-screen glow, particle field, heavy blur or continuous shimmer.
 
 ## Typography and geometry
@@ -46,10 +46,10 @@ The final composition includes a full-width Member Rewards banner directly after
 
 The following four campaign images are approved runtime artwork from PulseVault, not screenshots of UI:
 
-- Berry Ice Pop: `911f33165553cef3f9023193cebed6f8.png`
-- Protein Milkshake: `52cb1dac8969e636c0f01aae7fbc8aae.png`
-- Ice Cream: `4b2a51b2e5e9e1743556f01f96041a2e (1).png`
-- Legend Membership: `IMG-20260606-WA0006(1).png`
+- Berry Ice Pop: `berry_ice_pop_campaign.png`
+- Protein Milkshake: `protein_milkshake_campaign.png`
+- Ice Cream: `ice_cream_treat_campaign.png`
+- Legend Membership: `legend_membership_campaign.png`
 
 Use the original files unchanged with `BoxFit.contain`. Their embedded prices, QR patterns and member IDs are illustrative artwork, not live offers or access credentials. All campaign actions remain PREVIEW until a verified advertiser and landing route exist. Keep each image paired with its own campaign label.
 

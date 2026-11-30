@@ -67,6 +67,16 @@ void main() {
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
     expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Member Rewards'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard-member-rewards-banner')), findsOneWidget);
+    final rewardsArtwork = find.descendant(
+      of: find.byKey(const ValueKey('dashboard-member-rewards-banner')),
+      matching: find.byWidgetPredicate((widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).asset.endsWith('member_rewards_foreground_art.png')),
+    );
+    expect(rewardsArtwork, findsOneWidget);
     expect(find.text('October attendance'), findsOneWidget);
     expect(find.text('Present'), findsOneWidget);
     expect(find.text('Absent'), findsOneWidget);
@@ -160,7 +170,7 @@ void main() {
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName.endsWith(
-            '52cb1dac8969e636c0f01aae7fbc8aae.png',
+            'protein_milkshake_campaign.png',
           ),
     );
     expect(wheyArt, findsOneWidget);
@@ -200,10 +210,10 @@ void main() {
     expect(DashboardCampaigns.creatineWorkout.surface, MemberTheme.lavender);
     expect(DashboardCampaigns.creatineWorkout.accent, MemberTheme.holiday);
     expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
-    expect(DashboardCampaigns.berryCampaign.asset, contains('911f33165553cef3f9023193cebed6f8.png'));
-    expect(DashboardCampaigns.iceCreamTreat.asset, contains('4b2a51b2e5e9e1743556f01f96041a2e (1).png'));
-    expect(DashboardCampaigns.legendMembership.asset, contains('IMG-20260606-WA0006(1).png'));
-    expect(DashboardCampaigns.wheyTop.asset, contains('52cb1dac8969e636c0f01aae7fbc8aae.png'));
+    expect(DashboardCampaigns.berryCampaign.asset, contains('berry_ice_pop_campaign.png'));
+    expect(DashboardCampaigns.iceCreamTreat.asset, contains('ice_cream_treat_campaign.png'));
+    expect(DashboardCampaigns.legendMembership.asset, contains('legend_membership_campaign.png'));
+    expect(DashboardCampaigns.wheyTop.asset, contains('protein_milkshake_campaign.png'));
   });
 
   testWidgets('Spark member receives the shared Pink Pearl shell and Spark badge', (tester) async {
@@ -621,6 +631,14 @@ void main() {
 
 
 
+  test('PulseVault campaign filenames describe their artwork', () {
+    expect(DashboardCampaigns.wheyTop.asset, endsWith('protein_milkshake_campaign.png'));
+    expect(DashboardCampaigns.berryCampaign.asset, endsWith('berry_ice_pop_campaign.png'));
+    expect(DashboardCampaigns.iceCreamTreat.asset, endsWith('ice_cream_treat_campaign.png'));
+    expect(DashboardCampaigns.legendMembership.asset, endsWith('legend_membership_campaign.png'));
+    expect(DashboardCampaigns.fatLossBody.asset, endsWith('04_fat_loss_support_tub_cutout.png'));
+  });
+
   test('campaign preview inventory uses distinct ids and advertisers', () {
     expect(DashboardCampaigns.placements, hasLength(8));
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
@@ -706,7 +724,7 @@ void main() {
     expect(find.byKey(const ValueKey('campaign-banner-blinkit-attendance-30')), findsNothing);
     expect(find.byKey(const ValueKey('campaign-banner-legend-membership-preview')), findsNothing);
     final bodyCreative = find.byKey(
-      const ValueKey('campaign-feature-fat_loss_support_tub.png'),
+      const ValueKey('campaign-feature-04_fat_loss_support_tub_cutout.png'),
     );
     expect(bodyCreative, findsOneWidget);
     expect(tester.getSize(bodyCreative).height, greaterThan(70));

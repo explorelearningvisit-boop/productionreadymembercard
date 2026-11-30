@@ -8,100 +8,279 @@
       "name": "01_member_bodybuilder.webp",
       "blob_sha": "75f704ea89f3e5787aacab9479f03c2966e39bff",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Member Bodybuilder Portrait",
+      "category": "member-identity",
+      "description": "Transparent athletic portrait used in the member identity card"
+    },
+    {
+      "name": "01_whey_protein_tub_cutout.png",
+      "blob_sha": "aaaf2ceaeb551127aa5fac9f50ad49e9505212b5",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1202767,
+      "display_name": "Whey Protein Tub Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent whey protein product cutout"
+    },
+    {
+      "name": "02_whey_protein_bundle_cutout.png",
+      "blob_sha": "31ae4f13021279f47d24121904187cabfc5fbe6e",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2259154,
+      "display_name": "Whey Protein Bundle Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent whey protein bundle cutout"
+    },
+    {
+      "name": "03_purple_protein_product_bundle_cutout.png",
+      "blob_sha": "39944e00bd29e9aa3a079a18d6d1268e42290fa8",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2384424,
+      "display_name": "Purple Protein Product Bundle Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent purple protein product bundle cutout"
     },
     {
       "name": "03_whey_protein_tub.webp",
       "blob_sha": "94f16ce3ca85345c53fbd25b61a72c3ee2b72500",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Whey Protein Tub",
+      "category": "product-preview",
+      "description": "Whey protein product illustration for preview placements"
+    },
+    {
+      "name": "04_fat_loss_support_tub_cutout.png",
+      "blob_sha": "4748e3088d20af936ce99bb34ade26b6a3248809",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2077063,
+      "display_name": "Fat Loss Support Tub Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent fat-loss support product cutout"
     },
     {
       "name": "04_purple_shaker.webp",
       "blob_sha": "d3368a25f00acd1d0dfb0dcc621dd8fca4d6e0b6",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Purple Shaker Bottle",
+      "category": "product-preview",
+      "description": "Purple shaker bottle product artwork"
     },
     {
       "name": "05_blinkit_grocery_bag.webp",
       "blob_sha": "72fc0c62fe1b733dd7b0ff3a6938ec4dc865fb76",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Grocery Delivery Bag",
+      "category": "campaign-preview",
+      "description": "Grocery delivery campaign artwork"
+    },
+    {
+      "name": "05_purple_gold_cta_background.png",
+      "blob_sha": "d058b0cd1c92c2ae663c46033b911424fa24b794",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2051232,
+      "display_name": "Purple Gold CTA Background",
+      "category": "campaign-background",
+      "description": "Owner-supplied purple and gold campaign background"
     },
     {
       "name": "06_creatine_tub.webp",
       "blob_sha": "54c396f2c35c0240bcbc8b83fef59892f52d59fb",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Creatine Tub",
+      "category": "product-preview",
+      "description": "Creatine product artwork for Workout preview"
+    },
+    {
+      "name": "06_whey_recovery_tub_cutout.png",
+      "blob_sha": "27d69cde32baad922ac09f844396b052dfebfe59",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2148137,
+      "display_name": "Whey Recovery Tub Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent whey recovery product cutout"
+    },
+    {
+      "name": "07_creatine_monohydrate_tub_cutout.png",
+      "blob_sha": "f072ff04e610e068e81c89a1573ecc6bde4653b7",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2071954,
+      "display_name": "Creatine Monohydrate Tub Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent creatine product cutout"
     },
     {
       "name": "08_gold_profile_badge_panel.webp",
       "blob_sha": "f57cf4badc45d7ef9a8791a05b4e0974a20467a9",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Gold Profile Badge Panel",
+      "category": "membership",
+      "description": "Gold profile badge surface artwork"
+    },
+    {
+      "name": "08_purple_shaker_bottle_cutout.png",
+      "blob_sha": "306e6263c2644efe934388d4a63ed132acf49011",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1985343,
+      "display_name": "Purple Shaker Bottle Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent purple shaker bottle cutout"
+    },
+    {
+      "name": "09_member_dashboard_reference.png",
+      "blob_sha": "041ca610a5078c9bc441bafd12e8c7709cee6ff7",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1974859,
+      "display_name": "Member Dashboard Reference",
+      "category": "design-reference",
+      "description": "Reference image only; never use as a flattened runtime screen"
     },
     {
       "name": "10_gold_photo_backplate.webp",
       "blob_sha": "f3ae6b41fc63550744d0423ea592827ded397b44",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Gold Member Photo Backplate",
+      "category": "member-identity",
+      "description": "Gold member portrait backplate"
+    },
+    {
+      "name": "10_member_bodybuilder_cutout.png",
+      "blob_sha": "b335750bea5e32ba4a64b7d2bc67bb381831ef4a",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1485382,
+      "display_name": "Member Bodybuilder Cutout",
+      "category": "member-identity",
+      "description": "Original transparent bodybuilder cutout"
+    },
+    {
+      "name": "11_sbi_payment_card_cutout.png",
+      "blob_sha": "7d982fc79bc964f0725d9679655d57d301d93dc0",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1919647,
+      "display_name": "SBI Payment Card Cutout",
+      "category": "payment-preview",
+      "description": "Original transparent SBI payment card illustration"
+    },
+    {
+      "name": "12_purple_neon_cta_background.png",
+      "blob_sha": "faa9b6638f52b4b8e70503adedb3d3115ca407ee",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1775970,
+      "display_name": "Purple Neon CTA Background",
+      "category": "campaign-background",
+      "description": "Owner-supplied purple CTA background"
+    },
+    {
+      "name": "13_blinkit_grocery_bag_cutout.png",
+      "blob_sha": "1ce17c9a0ebcabda970e42d79288d22711f8ac3b",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2245380,
+      "display_name": "Grocery Delivery Bag Cutout",
+      "category": "product-cutout",
+      "description": "Original transparent grocery delivery bag illustration"
+    },
+    {
+      "name": "14_lavender_glass_cta_background.png",
+      "blob_sha": "75d3e58f72a3ab3ba1227aa8a5a678a9876f7258",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1758849,
+      "display_name": "Lavender Glass CTA Background",
+      "category": "campaign-background",
+      "description": "Owner-supplied lavender glass CTA background"
     },
     {
       "name": "15_purple_progress_bar.webp",
       "blob_sha": "30851d776de6f999e6487ab20ebdebde3a76ece7",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Purple Progress Bar",
+      "category": "ui-component-source",
+      "description": "Legacy progress artwork; native Flutter progress is preferred"
     },
     {
       "name": "21_gold_plan_badge_background.webp",
       "blob_sha": "df84bb11e3939e4f4cfaefcca0d3ae4730fec2d5",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Gold Plan Badge Background",
+      "category": "membership",
+      "description": "Gold plan badge background"
     },
     {
       "name": "22_green_active_badge_background.webp",
       "blob_sha": "d9179752fe6e1d024fda4f34cd514014cca54ba8",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Green Active Badge Background",
+      "category": "membership",
+      "description": "Active status badge background"
     },
     {
       "name": "23_freeze_snowflake_graphic.webp",
       "blob_sha": "97d40279340c49f69e33aae5333430212a7544a3",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Freeze Snowflake Graphic",
+      "category": "membership-action",
+      "description": "Freeze plan action artwork"
     },
     {
       "name": "25_calendar_graphic.webp",
       "blob_sha": "f037c393e6860970b6587c2323fad210331eb46c",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Calendar Graphic",
+      "category": "attendance",
+      "description": "Attendance calendar illustration"
     },
     {
       "name": "27_dumbbell_promo_graphic.webp",
       "blob_sha": "fb49ede3adb8559cf40693fd2c7a311a5ea08514",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Dumbbell Promotion Graphic",
+      "category": "campaign-preview",
+      "description": "Workout promotion artwork"
     },
     {
       "name": "28_protinex_tub.webp",
       "blob_sha": "22d848712d5377d28d829cf1e2475c6f7b470ac3",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "Protinex Nutrition Tub",
+      "category": "product-preview",
+      "description": "Nutrition product artwork for Attendance preview"
     },
     {
       "name": "29_sbi_payment_card_graphic.webp",
       "blob_sha": "d5d4291234dfb383a035ed8872317a6eee894e0a",
       "format": "webp",
-      "source": "existing repository asset"
+      "source": "existing repository asset",
+      "display_name": "SBI Payment Card Graphic",
+      "category": "payment-preview",
+      "description": "Payment method illustration for demo preview"
     },
     {
-      "name": "fat_loss_support_tub.png",
-      "blob_sha": "4748e3088d20af936ce99bb34ade26b6a3248809",
-      "format": "png",
-      "source": "existing repository asset"
-    },
-    {
-      "name": "911f33165553cef3f9023193cebed6f8.png",
+      "name": "berry_ice_pop_campaign.png",
       "blob_sha": "7e95ec7964b36ee4d86f9e6a4bb4a8722ca7a5e6",
       "format": "png",
       "source": "owner-uploaded campaign creative",
@@ -119,52 +298,13 @@
           736,
           1224
         ]
-      }
-    },
-    {
-      "name": "IMG-20260606-WA0006(1).png",
-      "blob_sha": "ee9831e00c29c1fcb2cd419710c8b6989bcdb4d2",
-      "format": "png",
-      "source": "owner-uploaded campaign creative",
-      "sha256": "696583b7545f686ecafef395709960c2be770bf3410c884c59a7965969121d81",
-      "dimensions_px": {
-        "width": 1600,
-        "height": 800
       },
-      "alpha": {
-        "min": 0,
-        "max": 255,
-        "bbox": [
-          13,
-          62,
-          1600,
-          737
-        ]
-      }
+      "display_name": "Berry Ice Pop Campaign",
+      "category": "campaign-preview",
+      "description": "Owner-supplied berry ice pop promotional creative; demo preview only"
     },
     {
-      "name": "52cb1dac8969e636c0f01aae7fbc8aae.png",
-      "blob_sha": "03d66c49a62bd9e39bc6ad0a5a65dd33174b5668",
-      "format": "png",
-      "source": "owner-uploaded campaign creative",
-      "sha256": "fb68172697c0ce1f3e1f2b8fe217dbb1d2961c17a0a9a94a1f37b1ad1f4300d1",
-      "dimensions_px": {
-        "width": 736,
-        "height": 1104
-      },
-      "alpha": {
-        "min": 0,
-        "max": 255,
-        "bbox": [
-          30,
-          57,
-          715,
-          1082
-        ]
-      }
-    },
-    {
-      "name": "4b2a51b2e5e9e1743556f01f96041a2e (1).png",
+      "name": "ice_cream_treat_campaign.png",
       "blob_sha": "2213cfdf7cfe007d4d2d962fb13bdf87c9abd0f2",
       "format": "png",
       "source": "owner-uploaded campaign creative",
@@ -182,109 +322,102 @@
           723,
           552
         ]
+      },
+      "display_name": "Ice Cream Treat Campaign",
+      "category": "campaign-preview",
+      "description": "Owner-supplied ice cream promotional creative; demo preview only"
+    },
+    {
+      "name": "legend_membership_campaign.png",
+      "blob_sha": "ee9831e00c29c1fcb2cd419710c8b6989bcdb4d2",
+      "format": "png",
+      "source": "owner-uploaded campaign creative",
+      "sha256": "696583b7545f686ecafef395709960c2be770bf3410c884c59a7965969121d81",
+      "dimensions_px": {
+        "width": 1600,
+        "height": 800
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          13,
+          62,
+          1600,
+          737
+        ]
+      },
+      "display_name": "Legend Membership Campaign",
+      "category": "campaign-preview",
+      "description": "Owner-supplied Legend Membership promotional creative; demo preview only"
+    },
+    {
+      "name": "member_rewards_foreground_art.png",
+      "blob_sha": "2c3950d0e7b039b9fc6d69be0bdb30c8969cc762",
+      "format": "png",
+      "source": "owner-uploaded transparent Member Rewards foreground artwork; original binary reused unchanged",
+      "size_bytes": 116144,
+      "category": "rewards-banner",
+      "display_name": "Member Rewards Foreground Artwork",
+      "description": "Transparent athlete and gift artwork used with native Flutter text on a Pink + Pearl banner",
+      "dimensions_px": {
+        "width": 881,
+        "height": 163
+      },
+      "sha256": "3ad868f033af174e568a6c6a6c10002aa465619b1a95e140a12ee4a99946b479",
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          62,
+          0,
+          869,
+          160
+        ],
+        "transparent_pixels": 100274,
+        "translucent_pixels": 7846,
+        "opaque_pixels": 35483
       }
     },
     {
-      "name": "01_whey_protein_tub_cutout.png",
-      "blob_sha": "aaaf2ceaeb551127aa5fac9f50ad49e9505212b5",
+      "name": "protein_milkshake_campaign.png",
+      "blob_sha": "03d66c49a62bd9e39bc6ad0a5a65dd33174b5668",
       "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1202767
+      "source": "owner-uploaded campaign creative",
+      "sha256": "fb68172697c0ce1f3e1f2b8fe217dbb1d2961c17a0a9a94a1f37b1ad1f4300d1",
+      "dimensions_px": {
+        "width": 736,
+        "height": 1104
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          30,
+          57,
+          715,
+          1082
+        ]
+      },
+      "display_name": "Protein Milkshake Campaign",
+      "category": "campaign-preview",
+      "description": "Owner-supplied protein milkshake promotional creative; demo preview only"
     },
     {
-      "name": "02_whey_protein_bundle_cutout.png",
-      "blob_sha": "31ae4f13021279f47d24121904187cabfc5fbe6e",
+      "name": "usb_c_fast_charging_cable_campaign.png",
+      "blob_sha": "22ac54a404c304a8205d79a280ba2326c9587a51",
       "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2259154
-    },
-    {
-      "name": "03_purple_protein_product_bundle_cutout.png",
-      "blob_sha": "39944e00bd29e9aa3a079a18d6d1268e42290fa8",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2384424
-    },
-    {
-      "name": "04_fat_loss_support_tub_cutout.png",
-      "blob_sha": "4748e3088d20af936ce99bb34ade26b6a3248809",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2077063
-    },
-    {
-      "name": "05_purple_gold_cta_background.png",
-      "blob_sha": "d058b0cd1c92c2ae663c46033b911424fa24b794",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2051232
-    },
-    {
-      "name": "06_whey_recovery_tub_cutout.png",
-      "blob_sha": "27d69cde32baad922ac09f844396b052dfebfe59",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2148137
-    },
-    {
-      "name": "07_creatine_monohydrate_tub_cutout.png",
-      "blob_sha": "f072ff04e610e068e81c89a1573ecc6bde4653b7",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2071954
-    },
-    {
-      "name": "08_purple_shaker_bottle_cutout.png",
-      "blob_sha": "306e6263c2644efe934388d4a63ed132acf49011",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1985343
-    },
-    {
-      "name": "09_member_dashboard_reference.png",
-      "blob_sha": "041ca610a5078c9bc441bafd12e8c7709cee6ff7",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1974859
-    },
-    {
-      "name": "10_member_bodybuilder_cutout.png",
-      "blob_sha": "b335750bea5e32ba4a64b7d2bc67bb381831ef4a",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1485382
-    },
-    {
-      "name": "11_sbi_payment_card_cutout.png",
-      "blob_sha": "7d982fc79bc964f0725d9679655d57d301d93dc0",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1919647
-    },
-    {
-      "name": "12_purple_neon_cta_background.png",
-      "blob_sha": "faa9b6638f52b4b8e70503adedb3d3115ca407ee",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1775970
-    },
-    {
-      "name": "13_blinkit_grocery_bag_cutout.png",
-      "blob_sha": "1ce17c9a0ebcabda970e42d79288d22711f8ac3b",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 2245380
-    },
-    {
-      "name": "14_lavender_glass_cta_background.png",
-      "blob_sha": "75d3e58f72a3ab3ba1227aa8a5a678a9876f7258",
-      "format": "png",
-      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
-      "size_bytes": 1758849
+      "source": "owner-uploaded USB-C cable promotional artwork; source-only, not a gym offer",
+      "size_bytes": 557226,
+      "category": "source-only-campaign",
+      "display_name": "USB-C Fast-Charging Cable Campaign",
+      "description": "Owner-supplied USB-C cable artwork; retained as source art, not a gym offer"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",
-  "ownerDirection": "The owner-uploaded 2026-11-30 dashboard screenshot is visual guidance only and is never a runtime background. Four owner-supplied campaign creatives are approved runtime art and must remain paired with explicit PREVIEW copy. Preserve original files; no re-encoding or derivative generation.",
+  "ownerDirection": "Use the owner-approved Pink + Pearl dashboard reference. The Member Rewards banner is composed natively in Flutter: the 881x163 transparent foreground art remains unchanged; headline, subtitle and illustrative 250 Points pill are native UI. The 250 Points figure is not a live balance.",
   "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate.",
-  "recoveryNote": "14 original PulseVault source graphics recovered from reference_library/recovered_from_history and restored to this runtime inbox without re-encoding. Original blobs and hashes preserved."
+  "recoveryNote": "14 original PulseVault source graphics recovered from reference_library/recovered_from_history and restored to this runtime inbox without re-encoding. Original blobs and hashes preserved.",
+  "namingConvention": "NN_descriptive_role.ext for ordered source packs; descriptive_slug.ext for campaign and feature artwork. No opaque hashes, device export names or timestamps in active PulseVault filenames.",
+  "assetNamingUpdated": "2026-11-30: opaque hash/WhatsApp export names replaced by semantic names. Original Git blobs reused unchanged. The duplicate fat_loss_support_tub.png path was removed; its identical original blob is retained as 04_fat_loss_support_tub_cutout.png."
 }

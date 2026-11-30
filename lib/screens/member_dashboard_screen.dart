@@ -213,7 +213,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ? 54.0
                       : 56.0;
 
-              return Container(
+              return Align(
+                alignment: Alignment.topCenter,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Container(
                 margin: const EdgeInsets.all(2),
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
@@ -259,6 +263,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ],
                       ],
                     ),
+                  ),
+                ),
                   ),
                 ),
               );
@@ -527,22 +533,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // text. The short-phone baseline is 560 dp; larger screens expand gently.
     // Interpolate row budgets across usable height so the layout never
     // jumps from the compact stack to the full stack at one breakpoint.
-    final topHeight = 34.0 + 24.0 * compactProgress;
-    // Keep the three-line member identity stack inside its card while the
-    // portrait and text scale interpolate on 560–760dp phones. The extra
-    // breathing room tapers out at the full 800dp reference height.
-    final identityHeight =
-        64.0 + 36.0 * compactProgress + (compactProgress < 1 ? 8.0 : 0.0);
-    final offerHeight = 35.0 + 27.0 * compactProgress;
-    final progressHeight = 30.0 + 22.0 * compactProgress;
-    final metricsHeight = 82.0 + 47.0 * compactProgress;
-    final sectionGap = 3.5 * compactProgress;
+    // Reserve a real lower workspace on 560–800dp phones while keeping
+    // every member value legible. The reference is a compact 360dp composition.
+    final topHeight = 30.0 + 20.0 * compactProgress;
+    final identityHeight = 70.0 + 30.0 * compactProgress;
+    final offerHeight = 32.0 + 22.0 * compactProgress;
+    final progressHeight = 30.0 + 18.0 * compactProgress;
+    final metricsHeight = 70.0 + 34.0 * compactProgress;
+    final sectionGap = 2.5 * compactProgress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: compact ? 32 : 38,
+          height: compact ? 30 : 36,
           child: _brandHeader(compact: compact),
         ),
         SizedBox(height: sectionGap),
@@ -1571,7 +1575,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             trendColor: MemberTheme.green,
             note: 'Fat Loss',
             color: MemberTheme.mint,
-            asset: 'assets/material_pack/inbox/PulseVault/fat_loss_support_tub.png',
+            asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
             campaign: DashboardCampaigns.fatLossBody,
             selectionColor: palette.accent,
             selected: _activeModule == DashboardModule.body,
