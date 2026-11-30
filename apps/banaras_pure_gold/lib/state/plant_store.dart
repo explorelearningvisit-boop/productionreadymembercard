@@ -45,19 +45,19 @@ class PlantStore extends ChangeNotifier {
   int _sequence = 1;
   int expensesPaise = 0;
   int seedStockKg = 0;
-  int oilStockLitres = 0;
-  int khaliStockKg = 0;
+  double oilStockLitres = 0;
+  double khaliStockKg = 0;
   String syncStatus = 'Demo · this device only';
 
-  Map<String, int> get cart => Map.unmodifiable(_cart);
+  Map<String, double> get cart => Map.unmodifiable(_cart);
   List<SaleRecord> get sales => List.unmodifiable(_sales);
   List<String> get activity => List.unmodifiable(_activity);
   List<int> get hourlySales => List.unmodifiable(_hourlySales);
 
   double get cartUnits => _cart.values.fold(0.0, (sum, value) => sum + value);
-  int get cartTotalPaise => _cart.entries.fold(0, (sum, entry) {
+  int get cartTotalPaise => _cart.entries.fold<int>(0, (sum, entry) {
         final product = productById(entry.key);
-        return sum + product.ratePaise * entry.value;
+        return sum + (product.ratePaise * entry.value).round();
       });
 
   int get todaySalesPaise =>
@@ -254,8 +254,8 @@ class PlantStore extends ChangeNotifier {
       0,
       'Production batch · ' + seedKg.toStringAsFixed(0) + ' kg seed',
     );
-    oilStockLitres += oilLitres.round();
-    khaliStockKg += khaliKg.round();
+    oilStockLitres += oilLitres;
+    khaliStockKg += khaliKg;
     notifyListeners();
   }
 }
