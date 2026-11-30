@@ -8,6 +8,7 @@ import '../data/dashboard_campaigns.dart';
 import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
+import 'gym_store_discovery.dart';
 import 'sponsored_campaign.dart';
 
 class AttendancePanel extends StatelessWidget {
@@ -350,11 +351,175 @@ class AttendancePanel extends StatelessWidget {
               fontWeight: FontWeight.w600,
             ),
           ),
+          SizedBox(height: compact ? 1 : 2),
+          _shopCategoryStrip(context, compact, palette),
         ],
       ),
     );
   }
 
+
+
+  Widget _shopCategoryStrip(
+    BuildContext context,
+    bool compact,
+    MemberPlanPalette palette,
+  ) {
+    const categories = <_ShopCategory>[
+      _ShopCategory('Protein', 'protein', '03_whey_protein_tub.webp'),
+      _ShopCategory('Creatine', 'creatine', '06_creatine_tub.webp'),
+      _ShopCategory('Pre-Workout', 'pre-workout', '28_protinex_tub.webp'),
+      _ShopCategory('Accessories', 'accessories', '04_purple_shaker.webp'),
+      _ShopCategory('Training Gear', 'training-gear', '27_dumbbell_promo_graphic.webp'),
+      _ShopCategory('Recovery', 'recovery', '04_fat_loss_support_tub_cutout.png'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: compact ? 14 : 18,
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Shop by category',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: compact ? 9 : 11,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              InkWell(
+                key: const ValueKey('dashboard-shop-view-all'),
+                borderRadius: BorderRadius.circular(6),
+                onTap: () => _openShop(context, 'All', palette),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                  child: Text(
+                    'View all',
+                    style: TextStyle(
+                      color: palette.accent,
+                      fontSize: compact ? 7 : 8,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: palette.accent, size: compact ? 11 : 13),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: compact ? 35 : 45,
+          child: Row(
+            children: [
+              for (final category in categories)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    label: 'Open ${category.label} shop category preview',
+                    child: InkWell(
+                      key: ValueKey('dashboard-shop-category-${category.id}'),
+                      borderRadius: BorderRadius.circular(8),
+                      onTap: () => _openShop(context, category.label, palette),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 1),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            SizedBox(
+                              width: compact ? 22 : 28,
+                              height: compact ? 19 : 25,
+                              child: Image.asset(
+                                'assets/material_pack/inbox/PulseVault/${category.asset}',
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.medium,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                category.label,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: MemberTheme.ink,
+                                  fontSize: compact ? 7 : 8,
+                                  height: 1,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openShop(BuildContext context, String category, MemberPlanPalette palette) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 0.82,
+        child: Container(
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            border: Border.all(color: palette.panelEdge),
+          ),
+          padding: const EdgeInsets.fromLTRB(10, 6, 10, 12),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 30,
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Gym store preview',
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      key: const ValueKey('dashboard-shop-close'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: GymStoreDiscovery(
+                  compact: false,
+                  palette: palette,
+                  initialCategory: category,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _alternatePanel({
     required BuildContext context,
@@ -519,7 +684,7 @@ class AttendancePanel extends StatelessWidget {
           const SizedBox(width: 5),
           Expanded(
             child: Text(
-              'Attendance Analytics',
+              'Attendance Intelligence',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -531,12 +696,25 @@ class AttendancePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 3),
-          SponsoredCampaignBanner(
-            campaign: DashboardCampaigns.berryCampaign,
-            width: compact ? 105 : 128,
-            height: height - 2,
-            imageWidth: compact ? 23 : 28,
-            compact: true,
+          Container(
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 6 : 8,
+              vertical: compact ? 3 : 4,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE4F5E9),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFA9DDBB)),
+            ),
+            child: Text(
+              'DEMO',
+              style: TextStyle(
+                color: MemberTheme.emeraldDeep,
+                fontSize: compact ? 8 : 9,
+                height: 1,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         ],
       ),
@@ -569,7 +747,7 @@ class AttendancePanel extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           SponsoredCampaignBanner(
-            campaign: DashboardCampaigns.legendMembership,
+            campaign: DashboardCampaigns.trainingGear,
             width: compact ? 100 : 120,
             height: height - 2,
             imageWidth: compact ? 18 : 22,
@@ -705,4 +883,13 @@ class _AttendanceRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AttendanceRingPainter oldDelegate) =>
       oldDelegate.progress != progress;
+}
+
+
+class _ShopCategory {
+  const _ShopCategory(this.label, this.id, this.asset);
+
+  final String label;
+  final String id;
+  final String asset;
 }

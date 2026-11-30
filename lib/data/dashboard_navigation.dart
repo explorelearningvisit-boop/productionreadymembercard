@@ -33,7 +33,7 @@ abstract final class DashboardNavigation {
 
   static const Map<DashboardModule, List<DashboardMenuItem>> menus = {
     DashboardModule.attendance: [
-      DashboardMenuItem(id: 'attend', label: 'Attend', title: 'Attendance Analytics', icon: Icons.event_available_rounded),
+      DashboardMenuItem(id: 'attend', label: 'Home', title: 'Attendance Intelligence', icon: Icons.event_available_rounded),
       DashboardMenuItem(id: 'insights', label: 'Insights', title: 'Attendance Insights', icon: Icons.insights_rounded),
       DashboardMenuItem(id: 'calendar', label: 'Cal', title: 'Attendance Calendar', icon: Icons.calendar_month_rounded),
       DashboardMenuItem(id: 'history', label: 'History', title: 'Attendance History', icon: Icons.history_rounded),

@@ -8,9 +8,10 @@ import 'sponsored_campaign.dart';
 /// Native Flutter adaptation of the supplied commerce references for the
 /// member-facing gym store. All catalogue values remain local Demo previews.
 class GymStoreDiscovery extends StatefulWidget {
-  const GymStoreDiscovery({required this.compact, required this.palette, super.key});
+  const GymStoreDiscovery({required this.compact, required this.palette, this.initialCategory = 'All', super.key});
   final bool compact;
   final MemberPlanPalette palette;
+  final String initialCategory;
   @override
   State<GymStoreDiscovery> createState() => _GymStoreDiscoveryState();
 }
@@ -21,11 +22,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   String _category = 'All';
 
   static const _categories = <_StoreCategory>[
-    _StoreCategory('All', Icons.grid_view_rounded),
-    _StoreCategory('Protein', Icons.local_drink_outlined),
-    _StoreCategory('Strength', Icons.fitness_center_rounded),
-    _StoreCategory('Nutrition', Icons.restaurant_outlined),
-    _StoreCategory('Wellness', Icons.spa_outlined),
+    _StoreCategory('all', 'All', Icons.grid_view_rounded),
+    _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
+    _StoreCategory('creatine', 'Creatine', Icons.fitness_center_rounded),
+    _StoreCategory('pre-workout', 'Pre-Workout', Icons.bolt_rounded),
+    _StoreCategory('accessories', 'Accessories', Icons.sports_gymnastics_rounded),
+    _StoreCategory('training-gear', 'Training Gear', Icons.sports_martial_arts_rounded),
+    _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
   ];
 
   static const _campaigns = <DashboardCampaign>[
@@ -33,7 +36,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.creatineWorkout,
     DashboardCampaigns.protinexAttendance,
     DashboardCampaigns.fatLossBody,
+    DashboardCampaigns.shakerAccessories,
+    DashboardCampaigns.trainingGear,
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _category = widget.initialCategory;
+  }
 
   @override
   void dispose() {
@@ -48,11 +59,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         result = result.where((item) =>
             item.id == DashboardCampaigns.wheyTop.id ||
             item.id == DashboardCampaigns.protinexAttendance.id);
-      case 'Strength':
+      case 'Creatine':
         result = result.where((item) => item.id == DashboardCampaigns.creatineWorkout.id);
-      case 'Nutrition':
-        result = result.where((item) => item.id == DashboardCampaigns.protinexAttendance.id);
-      case 'Wellness':
+      case 'Pre-Workout':
+        result = result.where((item) => item.id == 'no-verified-pre-workout-campaign');
+      case 'Accessories':
+        result = result.where((item) => item.id == DashboardCampaigns.shakerAccessories.id);
+      case 'Training Gear':
+        result = result.where((item) => item.id == DashboardCampaigns.trainingGear.id);
+      case 'Recovery':
         result = result.where((item) => item.id == DashboardCampaigns.fatLossBody.id);
       case 'All':
         break;
@@ -222,7 +237,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     return Semantics(
       button: true, selected: selected, label: '${category.label} category',
       child: InkWell(
-        key: ValueKey('gym-store-category-${category.label.toLowerCase()}'),
+        key: ValueKey('gym-store-category-${category.id}'),
         borderRadius: BorderRadius.circular(9),
         onTap: () => setState(() => _category = selected ? 'All' : category.label),
         child: Padding(
@@ -702,7 +717,8 @@ class MemberRewardsPreview extends StatelessWidget {
 }
 
 class _StoreCategory {
-  const _StoreCategory(this.label, this.icon);
+  const _StoreCategory(this.id, this.label, this.icon);
+  final String id;
   final String label;
   final IconData icon;
 }

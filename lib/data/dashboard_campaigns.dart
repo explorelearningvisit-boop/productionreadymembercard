@@ -148,6 +148,37 @@ abstract final class DashboardCampaigns {
     accentText: Colors.white,
   );
 
+
+  static const shakerAccessories = DashboardCampaign(
+    id: 'shaker-accessories',
+    advertiserId: 'owner-shaker-source',
+    placementId: 'shop-accessories',
+    brand: 'Accessories',
+    headline: 'Shaker bottle',
+    offer: 'PRODUCT PREVIEW',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+    surface: MemberTheme.lavender,
+    accent: Color(0xFF8A35D5),
+    accentText: Colors.white,
+    fallbackIcon: Icons.local_drink_outlined,
+  );
+
+  static const trainingGear = DashboardCampaign(
+    id: 'training-gear',
+    advertiserId: 'owner-training-gear',
+    placementId: 'shop-training-gear',
+    brand: 'Train More',
+    headline: 'Training gear',
+    offer: 'PRODUCT PREVIEW',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp',
+    surface: MemberTheme.surface,
+    accent: MemberTheme.burgundyBright,
+    accentText: MemberTheme.ink,
+    fallbackIcon: Icons.fitness_center_rounded,
+  );
+
   static const placements = <DashboardCampaign>[
     wheyTop,
     protinexAttendance,
@@ -157,6 +188,8 @@ abstract final class DashboardCampaigns {
     berryCampaign,
     iceCreamTreat,
     legendMembership,
+    shakerAccessories,
+    trainingGear,
   ];
 
   static bool get hasUniqueCampaignIds =>

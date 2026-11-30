@@ -652,7 +652,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ),
                 Text(
-                  'Member Intelligence',
+                  'Gym Intelligence',
                   maxLines: 1,
                   style: TextStyle(
                     color: MemberTheme.muted,

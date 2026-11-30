@@ -56,6 +56,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
+    expect(find.text('Gym Intelligence'), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard-shop-category-protein')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
     expect(find.text('Check-in'), findsOneWidget);
@@ -66,7 +68,7 @@ void main() {
     expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
-    expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Attendance Intelligence'), findsOneWidget);
     expect(find.text('Member Rewards'), findsOneWidget);
     expect(find.byKey(const ValueKey('dashboard-member-rewards-banner')), findsOneWidget);
     final rewardsArtwork = find.descendant(
@@ -284,7 +286,7 @@ void main() {
             reason: '${module.name} / ${items[i].id}');
         final expectedContent = switch (module) {
           DashboardModule.attendance => const [
-              'Attendance Analytics',
+              'Attendance Intelligence',
               'WEEKLY ACTIVITY',
               'October 2026',
               'Gym check-in',
@@ -326,6 +328,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('attendance home category strip opens the matching store preview', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('dashboard-shop-category-creatine')));
+    await tester.pumpAndSettle();
+    expect(find.text('Gym store preview'), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-store-category-creatine')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-store-product-creatine-workout-15')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dashboard-shop-close')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dashboard-shop-close')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('gym store discovery and member rewards previews are interactive', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
@@ -351,7 +370,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('gym-store-clear-search')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('gym-store-category-strength')));
+    await tester.tap(find.byKey(const ValueKey('gym-store-category-creatine')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('gym-store-product-creatine-workout-15')), findsOneWidget);
     expect(find.byKey(const ValueKey('gym-store-product-whey-top-25')), findsNothing);
@@ -702,7 +721,7 @@ void main() {
 
     await tester.tap(footer);
     await tester.pumpAndSettle();
-    expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Attendance Intelligence'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('campaign-banner-berry-ice-pop-preview')),
       findsOneWidget,
@@ -757,7 +776,7 @@ void main() {
     final shell = find.byKey(const ValueKey('dashboard-shell'));
     expect(shell, findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-    expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Attendance Intelligence'), findsOneWidget);
     final expandedHeight = tester.getSize(shell).height;
 
     await tester.tap(find.byKey(const ValueKey('details-toggle')));
@@ -766,7 +785,7 @@ void main() {
     expect(find.byKey(const ValueKey('navigation-rail')), findsNothing);
     expect(find.byKey(const ValueKey('quick-summary-view')), findsNothing);
     expect(find.text('Quick view'), findsNothing);
-    expect(find.text('Attendance Analytics'), findsNothing);
+    expect(find.text('Attendance Intelligence'), findsNothing);
     expect(find.byKey(const ValueKey('details-toggle')), findsOneWidget);
     final collapsedHeight = tester.getSize(shell).height;
     expect(collapsedHeight, lessThan(expandedHeight - 160));
@@ -777,7 +796,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(shell).height, greaterThan(collapsedHeight + 160));
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-    expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Attendance Intelligence'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -795,7 +814,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(seconds: 6));
-    expect(find.text('Attendance Analytics'), findsOneWidget);
+    expect(find.text('Attendance Intelligence'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
