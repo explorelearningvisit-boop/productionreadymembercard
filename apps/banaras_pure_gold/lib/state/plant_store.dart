@@ -33,6 +33,7 @@ class PlantStore extends ChangeNotifier {
   final List<SaleRecord> _sales = [];
   final Set<String> _seenRemoteEventIds = {};
   final Set<String> _seenStockMovementIds = {};
+  final Set<String> _seenPaymentEventIds = {};
   final Set<String> _remoteCountedSaleIds = {};
   int _remoteSalesPaise = 0;
   int _remoteReceivedPaise = 0;
@@ -238,6 +239,30 @@ class PlantStore extends ChangeNotifier {
     _activity.insert(
       0,
       'Another device · ' + customer + ' · ₹' + (total / 100).toStringAsFixed(2),
+    );
+    notifyListeners();
+  }
+
+  void applyRemotePaymentEvent(Map<String, dynamic> event) {
+    final eventId = event['id']?.toString();
+    if (eventId == null || !_seenPaymentEventIds.add(eventId)) return;
+    final amount = (event['amount_paise'] as num?)?.toInt() ?? 0;
+    final outstanding = (event['outstanding_paise'] as num?)?.toInt() ?? 0;
+    final createdAt = DateTime.tryParse(event['created_at']?.toString() ?? '');
+    if (createdAt != null) {
+      final local = createdAt.toLocal();
+      final now = DateTime.now();
+      if (local.year == now.year &&
+          local.month == now.month &&
+          local.day == now.day) {
+        _remoteReceivedPaise += amount;
+        _remoteOutstandingPaise = max(0, _remoteOutstandingPaise - amount);
+      }
+    }
+    _activity.insert(
+      0,
+      'Customer collection · ₹' + (amount / 100).toStringAsFixed(2) +
+          ' · due ₹' + (outstanding / 100).toStringAsFixed(2),
     );
     notifyListeners();
   }
