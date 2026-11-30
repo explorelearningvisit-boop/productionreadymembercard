@@ -339,13 +339,28 @@ class _PlantShellState extends State<PlantShell> {
     try {
       final products = await PlantSyncService.loadProducts(organizationId);
       widget.store.replaceRemoteProducts(products);
+      var initialSaleSnapshot = true;
       saleSubscription = PlantSyncService
           .watchRecentSaleEvents(organizationId)
           .listen(
         (events) {
           for (final event in events) {
-            widget.store.applyRemoteSaleEvent(event);
+            final isNew = widget.store.applyRemoteSaleEvent(event);
+            if (!initialSaleSnapshot && isNew && mounted) {
+              final total = (event['total_paise'] as num?)?.toInt() ?? 0;
+              final customer =
+                  event['customer_name']?.toString() ?? 'Customer';
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  duration: const Duration(seconds: 3),
+                  content: Text(
+                    'New sale · ' + customer + ' · ' + money(total),
+                  ),
+                ),
+              );
+            }
           }
+          initialSaleSnapshot = false;
           PlantSyncService.loadProducts(organizationId).then(
             widget.store.replaceRemoteProducts,
           );
