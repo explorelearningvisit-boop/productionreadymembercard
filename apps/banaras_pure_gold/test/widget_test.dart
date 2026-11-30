@@ -92,6 +92,19 @@ void main() {
       expect(PlantLedgerMath.stockClosing(equation), 1295);
     });
 
+    test('production requires oil, khali and process loss to balance seed input', () {
+      const batch = ProductionYield(
+        seedInputKg: 100,
+        oilOutputKg: 32.5,
+        oilOutputLitres: 35,
+        khaliOutputKg: 65,
+        processLossKg: 2.5,
+      );
+      PlantLedgerMath.validateProduction(batch);
+      expect(batch.materialLossKg, 2.5);
+      expect(batch.materialLossPercent, closeTo(2.5, .0001));
+    });
+
     test('production rejects output mass greater than input mass', () {
       expect(
         () => PlantLedgerMath.validateProduction(
