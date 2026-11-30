@@ -29,7 +29,7 @@ class PlantStore extends ChangeNotifier {
     Product(id: 'pkhali', name: 'Mustard Khali', category: 'Khali', unit: 'kg', ratePaise: 3000, openingStock: 420, stockUnit: 'kg', reorderAt: 60),
   ];
 
-  final Map<String, int> _cart = {};
+  final Map<String, double> _cart = {};
   final List<SaleRecord> _sales = [];
   final Set<String> _seenRemoteEventIds = {};
   int _remoteSalesPaise = 0;
@@ -54,7 +54,7 @@ class PlantStore extends ChangeNotifier {
   List<String> get activity => List.unmodifiable(_activity);
   List<int> get hourlySales => List.unmodifiable(_hourlySales);
 
-  int get cartUnits => _cart.values.fold(0, (sum, value) => sum + value);
+  double get cartUnits => _cart.values.fold(0.0, (sum, value) => sum + value);
   int get cartTotalPaise => _cart.entries.fold(0, (sum, entry) {
         final product = productById(entry.key);
         return sum + product.ratePaise * entry.value;
@@ -99,30 +99,31 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int stockOf(Product product) {
-    final sold = _sales.fold(0, (sum, sale) {
+  double stockOf(Product product) {
+    final sold = _sales.fold(0.0, (sum, sale) {
       return sum +
           sale.lines
               .where((line) => line.product.id == product.id && sale.source != 'Cloud workspace')
-              .fold(0, (lineSum, line) => lineSum + line.quantity);
+              .fold(0.0, (lineSum, line) => lineSum + line.quantity);
     });
-    return max(0, product.openingStock - sold);
+    return max(0.0, product.openingStock - sold);
   }
 
-  bool addToCart(Product product) {
-    final selected = _cart[product.id] ?? 0;
-    if (selected >= stockOf(product)) return false;
-    _cart[product.id] = selected + 1;
+  bool addToCart(Product product, {double quantity = 1}) {
+    if (!quantity.isFinite || quantity <= 0) return false;
+    final selected = _cart[product.id] ?? 0.0;
+    if (selected + quantity > stockOf(product) + 0.000001) return false;
+    _cart[product.id] = double.parse((selected + quantity).toStringAsFixed(3));
     notifyListeners();
     return true;
   }
 
-  void removeFromCart(Product product) {
-    final current = _cart[product.id] ?? 0;
-    if (current <= 1) {
+  void removeFromCart(Product product, {double quantity = 1}) {
+    final current = _cart[product.id] ?? 0.0;
+    if (current <= quantity + 0.000001) {
       _cart.remove(product.id);
     } else {
-      _cart[product.id] = current - 1;
+      _cart[product.id] = double.parse((current - quantity).toStringAsFixed(3));
     }
     notifyListeners();
   }
@@ -165,7 +166,7 @@ class PlantStore extends ChangeNotifier {
       products = products.map((product) {
         final sold = lines
             .where((line) => line.product.id == product.id)
-            .fold<int>(0, (sum, line) => sum + line.quantity);
+            .fold<double>(0, (sum, line) => sum + line.quantity);
         if (sold == 0) return product;
         return Product(
           id: product.id,
@@ -173,7 +174,7 @@ class PlantStore extends ChangeNotifier {
           category: product.category,
           unit: product.unit,
           ratePaise: product.ratePaise,
-          openingStock: max(0, product.openingStock - sold),
+          openingStock: max(0.0, product.openingStock - sold),
           stockUnit: product.stockUnit,
           costPaise: product.costPaise,
           reorderAt: product.reorderAt,
