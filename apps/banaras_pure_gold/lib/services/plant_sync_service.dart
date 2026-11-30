@@ -147,6 +147,7 @@ class PlantSyncService {
         )
         .eq('organization_id', organizationId)
         .eq('is_active', true)
+        .eq('is_saleable', true)
         .order('name');
     final balanceRows = await client
         .from('inventory_balances')
