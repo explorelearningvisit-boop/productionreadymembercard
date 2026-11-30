@@ -32,6 +32,7 @@ class PlantStore extends ChangeNotifier {
   final Map<String, double> _cart = {};
   final List<SaleRecord> _sales = [];
   final Set<String> _seenRemoteEventIds = {};
+  final Set<String> _seenStockMovementIds = {};
   final Set<String> _remoteCountedSaleIds = {};
   int _remoteSalesPaise = 0;
   int _remoteReceivedPaise = 0;
@@ -238,6 +239,18 @@ class PlantStore extends ChangeNotifier {
       0,
       'Another device · ' + customer + ' · ₹' + (total / 100).toStringAsFixed(2),
     );
+    notifyListeners();
+  }
+
+  void applyRemoteStockMovement(Map<String, dynamic> movement) {
+    final movementId = movement['id']?.toString();
+    if (movementId == null || !_seenStockMovementIds.add(movementId)) return;
+    final type = movement['movement_type']?.toString() ?? 'stock';
+    if (type == 'sale_out') return;
+    final note = movement['note']?.toString() ?? 'Stock updated';
+    final quantity = movement['quantity_delta']?.toString() ?? '';
+    final unit = movement['unit']?.toString() ?? '';
+    _activity.insert(0, 'Stock movement · ' + note + ' · ' + quantity + ' ' + unit);
     notifyListeners();
   }
 
