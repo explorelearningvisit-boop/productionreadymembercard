@@ -31,6 +31,10 @@ class PlantStore extends ChangeNotifier {
 
   final Map<String, int> _cart = {};
   final List<SaleRecord> _sales = [];
+  final Set<String> _seenRemoteEventIds = {};
+  int _remoteSalesPaise = 0;
+  int _remoteReceivedPaise = 0;
+  int _remoteOutstandingPaise = 0;
   final List<String> _activity = [
     'Plant workspace opened in demo mode',
     'Opening inventory awaiting physical verification',
@@ -56,13 +60,13 @@ class PlantStore extends ChangeNotifier {
         return sum + product.ratePaise * entry.value;
       });
 
-  int get todaySalesPaise =>
-      _sampleSalesPaise + _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
+  int get todaySalesPaise => _sampleSalesPaise + _remoteSalesPaise +
+      _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
 
-  int get todayReceivedPaise =>
+  int get todayReceivedPaise => _remoteReceivedPaise +
       _sales.fold(0, (sum, sale) => sum + sale.receivedPaise);
 
-  int get todayOutstandingPaise =>
+  int get todayOutstandingPaise => _remoteOutstandingPaise +
       _sales.fold(0, (sum, sale) => sum + sale.outstandingPaise);
 
   int? get todayContributionPaise {
@@ -88,9 +92,12 @@ class PlantStore extends ChangeNotifier {
     return max(0, product.openingStock - sold);
   }
 
-  void addToCart(Product product) {
-    _cart.update(product.id, (value) => value + 1, ifAbsent: () => 1);
+  bool addToCart(Product product) {
+    final selected = _cart[product.id] ?? 0;
+    if (selected >= stockOf(product)) return false;
+    _cart[product.id] = selected + 1;
     notifyListeners();
+    return true;
   }
 
   void removeFromCart(Product product) {
@@ -111,6 +118,8 @@ class PlantStore extends ChangeNotifier {
   SaleRecord completeSale({
     required String customer,
     required int receivedPaise,
+    String? idOverride,
+    String source = 'This device',
   }) {
     final lines = _cart.entries
         .map((entry) => CartLine(
@@ -125,13 +134,13 @@ class PlantStore extends ChangeNotifier {
     );
     final now = DateTime.now();
     final sale = SaleRecord(
-      id: 'BPG-' + now.microsecondsSinceEpoch.toString() + '-' + _sequence.toString(),
+      id: idOverride ?? ('BPG-' + now.microsecondsSinceEpoch.toString() + '-' + _sequence.toString()),
       createdAt: now,
       lines: lines,
       customer: customer.trim().isEmpty ? 'Walk-in customer' : customer.trim(),
       totalPaise: total,
       receivedPaise: receivedPaise,
-      source: 'This device',
+      source: source,
     );
     _sequence++;
     _sales.insert(0, sale);
@@ -143,6 +152,43 @@ class PlantStore extends ChangeNotifier {
     );
     notifyListeners();
     return sale;
+  }
+
+  void setSyncStatus(String value) {
+    syncStatus = value;
+    notifyListeners();
+  }
+
+  void applyRemoteSaleEvent(Map<String, dynamic> event) {
+    final eventId = event['id']?.toString();
+    final saleId = event['sale_id']?.toString();
+    if (eventId == null || saleId == null || _seenRemoteEventIds.contains(eventId)) {
+      return;
+    }
+    _seenRemoteEventIds.add(eventId);
+    if (_sales.any((sale) => sale.id == saleId)) return;
+
+    final total = (event['total_paise'] as num?)?.toInt() ?? 0;
+    final received = (event['received_paise'] as num?)?.toInt() ?? 0;
+    final createdAt = DateTime.tryParse(event['created_at']?.toString() ?? '');
+    if (createdAt != null) {
+      final localTime = createdAt.toLocal();
+      final now = DateTime.now();
+      if (localTime.year == now.year &&
+          localTime.month == now.month &&
+          localTime.day == now.day) {
+        _remoteSalesPaise += total;
+        _remoteReceivedPaise += received;
+        _remoteOutstandingPaise += total - received;
+        _hourlySales[localTime.hour] += total;
+      }
+    }
+    final customer = event['customer_name']?.toString() ?? 'Customer';
+    _activity.insert(
+      0,
+      'Another device · ' + customer + ' · ₹' + (total / 100).toStringAsFixed(2),
+    );
+    notifyListeners();
   }
 
   void recordExpense(int amountPaise, String description) {
