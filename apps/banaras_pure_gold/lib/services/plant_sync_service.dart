@@ -147,7 +147,6 @@ class PlantSyncService {
         )
         .eq('organization_id', organizationId)
         .eq('is_active', true)
-        .eq('is_saleable', true)
         .order('name');
     final balanceRows = await client
         .from('inventory_balances')
@@ -173,6 +172,7 @@ class PlantSyncService {
           ratePaise: (row['selling_rate_paise'] as num).toInt(),
           openingStock: available.toDouble(),
           stockUnit: (balance['unit'] ?? row['stock_unit']).toString(),
+          isSaleable: row['is_saleable'] as bool? ?? true,
           costPaise: cost == null ? null : (cost as num).toInt(),
           reorderAt: (num.tryParse(row['reorder_threshold'].toString()) ?? 0).toDouble(),
         ),
