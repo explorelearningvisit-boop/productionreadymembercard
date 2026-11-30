@@ -38,6 +38,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.fatLossBody,
     DashboardCampaigns.shakerAccessories,
     DashboardCampaigns.trainingGear,
+    DashboardCampaigns.wheyRecovery,
   ];
 
   @override
@@ -68,7 +69,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       case 'Training Gear':
         result = result.where((item) => item.id == DashboardCampaigns.trainingGear.id);
       case 'Recovery':
-        result = result.where((item) => item.id == DashboardCampaigns.fatLossBody.id);
+        result = result.where((item) => item.id == DashboardCampaigns.wheyRecovery.id);
       case 'All':
         break;
     }

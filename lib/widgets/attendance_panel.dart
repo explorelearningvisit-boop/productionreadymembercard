@@ -353,7 +353,7 @@ class AttendancePanel extends StatelessWidget {
       _ShopCategory('Pre-Workout', 'pre-workout', '', icon: Icons.bolt_rounded),
       _ShopCategory('Accessories', 'accessories', '04_purple_shaker.webp'),
       _ShopCategory('Training Gear', 'training-gear', '27_dumbbell_promo_graphic.webp'),
-      _ShopCategory('Recovery', 'recovery', '04_fat_loss_support_tub_cutout.png'),
+      _ShopCategory('Recovery', 'recovery', '06_whey_recovery_tub_cutout.png'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -179,6 +179,20 @@ abstract final class DashboardCampaigns {
     fallbackIcon: Icons.fitness_center_rounded,
   );
 
+  static const wheyRecovery = DashboardCampaign(
+    id: 'whey-recovery-preview',
+    advertiserId: 'owner-whey-recovery-source',
+    placementId: 'shop-recovery',
+    brand: 'Whey Recovery',
+    headline: 'Recovery',
+    offer: 'PRODUCT PREVIEW',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/06_whey_recovery_tub_cutout.png',
+    surface: MemberTheme.lavender,
+    accent: MemberTheme.purple,
+    accentText: Colors.white,
+  );
+
   static const placements = <DashboardCampaign>[
     wheyTop,
     protinexAttendance,
@@ -190,6 +204,7 @@ abstract final class DashboardCampaigns {
     legendMembership,
     shakerAccessories,
     trainingGear,
+    wheyRecovery,
   ];
 
   static bool get hasUniqueCampaignIds =>
