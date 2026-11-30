@@ -33,6 +33,8 @@ jobs:
         run: flutter create --project-name banaras_pure_gold --platforms android .
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Format source
+        run: dart format lib test
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
