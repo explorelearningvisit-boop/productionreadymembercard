@@ -143,7 +143,7 @@ class PlantSyncService {
         .from('products')
         .select(
           'id, sku, name, category, selling_rate_paise, cost_basis_paise, '
-          'sale_unit, stock_unit, reorder_threshold',
+          'sale_unit, stock_unit, reorder_threshold, is_saleable',
         )
         .eq('organization_id', organizationId)
         .eq('is_active', true)
