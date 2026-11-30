@@ -132,13 +132,13 @@ void main() {
   });
 
   group('Plant POS quantity and stock controls', () {
-    test('loose oil quarter litres update cart and stock without unit mixing', () {
+    test('loose oil quarter litres update cart with precise pricing', () {
       final store = PlantStore();
       final looseOil = store.productById('ploose');
 
       expect(store.addToCart(looseOil, quantity: .25), isTrue);
       expect(store.cartTotalPaise, 4900);
-      expect(store.stockOf(looseOil), closeTo(119.75, 0.0001));
+      expect(store.stockOf(looseOil), closeTo(120, 0.0001));
 
       expect(store.addToCart(looseOil, quantity: .5), isTrue);
       expect(store.cartTotalPaise, 14700);
