@@ -1214,9 +1214,12 @@ class _SalesPageState extends State<SalesPage> {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: widget.store,
         builder: (context, _) {
+          final saleableProducts = widget.store.products
+              .where((product) => product.isSaleable)
+              .toList();
           final products = category == 'All'
-              ? widget.store.products
-              : widget.store.products
+              ? saleableProducts
+              : saleableProducts
                   .where((item) => item.category == category)
                   .toList();
           return Column(
