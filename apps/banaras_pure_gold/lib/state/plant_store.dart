@@ -1,0 +1,178 @@
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+
+import '../domain/plant_ledger.dart';
+
+class PlantStore extends ChangeNotifier {
+  PlantStore() {
+    _hourlySales = List<int>.filled(24, 0);
+    final now = DateTime.now();
+    final demo = <(int, int)>[
+      (now.hour > 3 ? now.hour - 3 : 0, 425000),
+      (now.hour > 1 ? now.hour - 1 : 1, 218000),
+      (now.hour, 365000),
+    ];
+    for (final item in demo) {
+      _hourlySales[item.$1] = item.$2;
+    }
+    _sampleSalesPaise = demo.fold(0, (sum, row) => sum + row.$2);
+  }
+
+  final List<Product> products = const [
+    Product(id: 'p500', name: '500 ml Bottle', category: 'Retail', unit: 'bottle', ratePaise: 11000, openingStock: 48, stockUnit: 'bottle', reorderAt: 12),
+    Product(id: 'p1l', name: '1 Litre Pouch', category: 'Retail', unit: 'pouch', ratePaise: 20000, openingStock: 72, stockUnit: 'pouch', reorderAt: 20),
+    Product(id: 'p5l', name: '5 Litre Jar', category: 'Bulk', unit: 'jar', ratePaise: 102000, openingStock: 18, stockUnit: 'jar', reorderAt: 6),
+    Product(id: 'ptin', name: '15 Litre Tin', category: 'Bulk', unit: 'tin', ratePaise: 290000, openingStock: 9, stockUnit: 'tin', reorderAt: 3),
+    Product(id: 'pcarton', name: 'Carton · 10 × 1 L', category: 'Wholesale', unit: 'carton', ratePaise: 200000, openingStock: 8, stockUnit: 'carton', reorderAt: 2),
+    Product(id: 'ploose', name: 'Loose Mustard Oil', category: 'Loose oil', unit: 'litre', ratePaise: 19600, openingStock: 120, stockUnit: 'litre', reorderAt: 25),
+    Product(id: 'pkhali', name: 'Mustard Khali', category: 'Khali', unit: 'kg', ratePaise: 3000, openingStock: 420, stockUnit: 'kg', reorderAt: 60),
+  ];
+
+  final Map<String, int> _cart = {};
+  final List<SaleRecord> _sales = [];
+  final List<String> _activity = [
+    'Plant workspace opened in demo mode',
+    'Opening inventory awaiting physical verification',
+    'Cost master requires owner review',
+  ];
+  late final List<int> _hourlySales;
+  late final int _sampleSalesPaise;
+  int _sequence = 1;
+  int expensesPaise = 0;
+  int seedStockKg = 0;
+  int oilStockLitres = 0;
+  int khaliStockKg = 0;
+  String syncStatus = 'Demo · this device only';
+
+  Map<String, int> get cart => Map.unmodifiable(_cart);
+  List<SaleRecord> get sales => List.unmodifiable(_sales);
+  List<String> get activity => List.unmodifiable(_activity);
+  List<int> get hourlySales => List.unmodifiable(_hourlySales);
+
+  int get cartUnits => _cart.values.fold(0, (sum, value) => sum + value);
+  int get cartTotalPaise => _cart.entries.fold(0, (sum, entry) {
+        final product = productById(entry.key);
+        return sum + product.ratePaise * entry.value;
+      });
+
+  int get todaySalesPaise =>
+      _sampleSalesPaise + _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
+
+  int get todayReceivedPaise =>
+      _sales.fold(0, (sum, sale) => sum + sale.receivedPaise);
+
+  int get todayOutstandingPaise =>
+      _sales.fold(0, (sum, sale) => sum + sale.outstandingPaise);
+
+  int? get todayContributionPaise {
+    if (_sales.isEmpty) return null;
+    var total = 0;
+    for (final sale in _sales) {
+      final contribution = sale.contributionPaise;
+      if (contribution == null) return null;
+      total += contribution;
+    }
+    return total;
+  }
+
+  Product productById(String id) => products.firstWhere((item) => item.id == id);
+
+  int stockOf(Product product) {
+    final sold = _sales.fold(0, (sum, sale) {
+      return sum +
+          sale.lines
+              .where((line) => line.product.id == product.id)
+              .fold(0, (lineSum, line) => lineSum + line.quantity);
+    });
+    return max(0, product.openingStock - sold);
+  }
+
+  void addToCart(Product product) {
+    _cart.update(product.id, (value) => value + 1, ifAbsent: () => 1);
+    notifyListeners();
+  }
+
+  void removeFromCart(Product product) {
+    final current = _cart[product.id] ?? 0;
+    if (current <= 1) {
+      _cart.remove(product.id);
+    } else {
+      _cart[product.id] = current - 1;
+    }
+    notifyListeners();
+  }
+
+  void clearCart() {
+    _cart.clear();
+    notifyListeners();
+  }
+
+  SaleRecord completeSale({
+    required String customer,
+    required int receivedPaise,
+  }) {
+    final lines = _cart.entries
+        .map((entry) => CartLine(
+              product: productById(entry.key),
+              quantity: entry.value,
+            ))
+        .toList(growable: false);
+    final total = PlantLedgerMath.invoiceTotal(lines);
+    PlantLedgerMath.validateSale(
+      invoicePaise: total,
+      receivedPaise: receivedPaise,
+    );
+    final now = DateTime.now();
+    final sale = SaleRecord(
+      id: 'BPG-\${now.microsecondsSinceEpoch}-\$_sequence',
+      createdAt: now,
+      lines: lines,
+      customer: customer.trim().isEmpty ? 'Walk-in customer' : customer.trim(),
+      totalPaise: total,
+      receivedPaise: receivedPaise,
+      source: 'This device',
+    );
+    _sequence++;
+    _sales.insert(0, sale);
+    _hourlySales[now.hour] += total;
+    _cart.clear();
+    _activity.insert(
+      0,
+      'Sale \${sale.id} · ₹\${(total / 100).toStringAsFixed(2)}',
+    );
+    notifyListeners();
+    return sale;
+  }
+
+  void recordExpense(int amountPaise, String description) {
+    if (amountPaise <= 0) {
+      throw ArgumentError('Expense must be greater than zero.');
+    }
+    expensesPaise += amountPaise;
+    _activity.insert(0, 'Expense recorded · $description');
+    notifyListeners();
+  }
+
+  void recordProduction({
+    required double seedKg,
+    required double oilKg,
+    required double oilLitres,
+    required double khaliKg,
+  }) {
+    final batch = ProductionYield(
+      seedInputKg: seedKg,
+      oilOutputKg: oilKg,
+      oilOutputLitres: oilLitres,
+      khaliOutputKg: khaliKg,
+    );
+    PlantLedgerMath.validateProduction(batch);
+    _activity.insert(
+      0,
+      'Production batch · \${seedKg.toStringAsFixed(0)} kg seed',
+    );
+    oilStockLitres += oilLitres.round();
+    khaliStockKg += khaliKg.round();
+    notifyListeners();
+  }
+}
