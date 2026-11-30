@@ -684,25 +684,12 @@ class AttendancePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 3),
-          Container(
-            padding: EdgeInsets.symmetric(
-              horizontal: compact ? 6 : 8,
-              vertical: compact ? 3 : 4,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFE4F5E9),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFA9DDBB)),
-            ),
-            child: Text(
-              'DEMO',
-              style: TextStyle(
-                color: MemberTheme.emeraldDeep,
-                fontSize: compact ? 8 : 9,
-                height: 1,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          SponsoredCampaignBanner(
+            campaign: DashboardCampaigns.berryCampaign,
+            width: compact ? 105 : 128,
+            height: height - 2,
+            imageWidth: compact ? 23 : 28,
+            compact: true,
           ),
         ],
       ),

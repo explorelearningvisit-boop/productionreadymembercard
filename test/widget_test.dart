@@ -659,7 +659,7 @@ void main() {
   });
 
   test('campaign preview inventory uses distinct ids and advertisers', () {
-    expect(DashboardCampaigns.placements, hasLength(8));
+    expect(DashboardCampaigns.placements, hasLength(10));
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
     expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
