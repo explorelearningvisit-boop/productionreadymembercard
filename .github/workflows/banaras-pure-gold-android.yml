@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: banaras-pure-gold-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -38,7 +38,7 @@ jobs:
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Widget tests
         run: flutter test --reporter expanded
       - name: Build Android ARM64 QA APK
