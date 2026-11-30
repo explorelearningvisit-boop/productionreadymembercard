@@ -548,10 +548,10 @@ class _BrandHeader extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(6),
                 color: const Color(0xFF5C4324),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.circle,
                       color: Color(0xFFA9D8B4),
                       size: 7,
