@@ -146,6 +146,22 @@ void main() {
       store.dispose();
     });
 
+    test('remote sale event is counted only once', () {
+      final store = PlantStore();
+      final event = <String, dynamic>{
+        'id': 'event-1',
+        'sale_id': 'sale-1',
+        'customer_name': 'Walk-in',
+        'total_paise': 10050,
+        'received_paise': 10050,
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+      };
+      expect(store.applyRemoteSaleEvent(event), isTrue);
+      expect(store.applyRemoteSaleEvent(event), isFalse);
+      expect(store.todaySalesPaise, greaterThanOrEqualTo(10050));
+      store.dispose();
+    });
+
     test('cart cannot exceed available stock', () {
       final store = PlantStore();
       final pouch = store.productById('p1l');
