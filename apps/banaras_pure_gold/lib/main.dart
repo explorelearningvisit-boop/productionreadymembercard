@@ -328,14 +328,18 @@ class _PlantShellState extends State<PlantShell> {
     super.initState();
     final organizationId = widget.organizationId;
     if (organizationId != null && PlantSyncService.isConfigured) {
-      widget.store.activateLiveMode();
-      PlantSyncService.loadProducts(organizationId).then((products) {
-        widget.store.replaceRemoteProducts(products);
-      }).catchError((Object error) {
-        widget.store.setSyncStatus('Catalog unavailable · retrying');
-        debugPrint('Live catalog load failed: ' + error.toString());
-      });
-      saleSubscription = PlantSyncService.watchRecentSaleEvents(organizationId).listen(
+      connectWorkspace(organizationId);
+    }
+  }
+
+  Future<void> connectWorkspace(String organizationId) async {
+    widget.store.activateLiveMode();
+    try {
+      final products = await PlantSyncService.loadProducts(organizationId);
+      widget.store.replaceRemoteProducts(products);
+      saleSubscription = PlantSyncService
+          .watchRecentSaleEvents(organizationId)
+          .listen(
         (events) {
           for (final event in events) {
             widget.store.applyRemoteSaleEvent(event);
@@ -347,11 +351,13 @@ class _PlantShellState extends State<PlantShell> {
         },
         onError: (Object error) {
           widget.store.setSyncStatus('Offline · retrying');
+          debugPrint('Realtime stream failed: ' + error.toString());
         },
       );
-      PlantSyncService.registerCurrentDevice(organizationId).catchError((Object error) {
-        debugPrint('Push registration pending: ' + error.toString());
-      });
+      await PlantSyncService.registerCurrentDevice(organizationId);
+    } catch (error) {
+      widget.store.setSyncStatus('Setup required');
+      debugPrint('Plant workspace connection failed: ' + error.toString());
     }
   }
 
@@ -360,7 +366,6 @@ class _PlantShellState extends State<PlantShell> {
     saleSubscription?.cancel();
     super.dispose();
   }
-
   void open(String title) {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ModulePage(title: title, store: widget.store),
