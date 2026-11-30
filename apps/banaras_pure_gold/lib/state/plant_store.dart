@@ -189,6 +189,7 @@ class PlantStore extends ChangeNotifier {
           ratePaise: product.ratePaise,
           openingStock: max(0.0, product.openingStock - sold).toDouble(),
           stockUnit: product.stockUnit,
+          isSaleable: product.isSaleable,
           costPaise: product.costPaise,
           reorderAt: product.reorderAt,
         );
