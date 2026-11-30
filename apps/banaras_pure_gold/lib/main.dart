@@ -532,11 +532,7 @@ class _BrandHeader extends StatelessWidget {
               ),
               Container(
                 padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF5C4324),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFE0C27D)),
-                ),
+                color: const Color(0xFF5C4324),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
