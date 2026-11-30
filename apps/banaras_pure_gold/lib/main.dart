@@ -2769,9 +2769,19 @@ String money(int paise) {
   final remainder = absolute % 100;
   final digits = rupees.toString();
   final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
-    buffer.write(digits[i]);
+  if (digits.length <= 3) {
+    buffer.write(digits);
+  } else {
+    final firstGroupLength = (digits.length - 3).isEven ? 2 : 1;
+    buffer.write(digits.substring(0, firstGroupLength));
+    var index = firstGroupLength;
+    while (digits.length - index > 3) {
+      buffer.write(',');
+      buffer.write(digits.substring(index, index + 2));
+      index += 2;
+    }
+    buffer.write(',');
+    buffer.write(digits.substring(index));
   }
   final sign = negative ? '-' : '';
   final fraction = remainder == 0
