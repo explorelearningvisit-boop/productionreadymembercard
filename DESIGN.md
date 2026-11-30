@@ -6,7 +6,7 @@ The final composition includes a full-width Member Rewards banner directly after
 
 # BAD GYM — Current product design direction
 
-**Owner visual reference.** The latest owner-uploaded dashboard screenshot (2026-11-30, 864×1536px) is the composition and styling reference. It is visual guidance only and must never be shipped as a flattened screen or runtime background.
+**Owner visual reference.** The latest owner-uploaded dashboard screenshot (2026-11-30, 921×1536px) is the composition and styling reference. It is visual guidance only and must never be shipped as a flattened screen or runtime background.
 
 **Product.** A phone-first Gym Intelligence platform for member journeys, visits, workouts, payments, staff activity, incidents and owner operations.  
 **Character.** Athletic, assured, high-contrast and precise.  
@@ -18,7 +18,7 @@ The final composition includes a full-width Member Rewards banner directly after
 
 - Current: `docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md`
 - Activity behavior: `docs/BADGYM_INTELLIGENCE_ACTIVITY_SYSTEM_SPEC.md`
-- Theme tokens: `assets/design_system/emerald_pearl_theme.json` (current Wine + Pearl token set; legacy filename retained)
+- Theme tokens: `assets/design_system/emerald_pearl_theme.json` (current Pink + Pearl token set; legacy filename retained)
 - Progress: `docs/IMPLEMENTATION_PROGRESS.md`
 - Runtime art: `assets/material_pack/inbox/PulseVault/`
 - Theme: `lib/theme/member_theme.dart`

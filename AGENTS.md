@@ -3,7 +3,7 @@
 ## Product scope
 - Flutter Android Member Intelligence dashboard.
 - Active implementation branch: grok/purple-neon-member-dashboard.
-- DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md are current visual authority; Wine + Pearl and Emerald + Pearl specs are historical where they conflict.
+- DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md are current visual authority; Pink + Pearl and Emerald + Pearl specs are historical where they conflict.
 - Primary width 360dp. Verify 320/360/390dp and 560–800dp usable heights.
 - Preserve app ID, signing setup and app identity.
 - Follow .agents/skills/unslop/SKILL.md on UI design tasks.
@@ -11,7 +11,7 @@
 ## Unslop workflow
 - Nine passes: spacing, colour, icons, copy, type, layout, details, visuals, motion.
 - Inspect rendered UI where available and audit Unslop signs.
-- Five direction lines live in DESIGN.md. Wine + Pearl has owner approval from the latest owner-uploaded dashboard reference; do not ask again.
+- Five direction lines live in DESIGN.md. Pink + Pearl has owner approval from the latest owner-uploaded dashboard reference; do not ask again.
 - Preserve feature/order; do not invent data or replace art arbitrarily.
 - Navigation/actions must work.
 - Translate web guidance to Flutter. No React/Next/Tailwind/shadcn/Vite/Framer/GSAP/npm runtime.
@@ -41,7 +41,7 @@ Diagnose from logs, make smallest fix + test. Never weaken tests. Never change a
 Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengeance-ui. Native Flutter port only, no web runtime. Check upstream license/free/premium and preserve attribution when source is copied. No paid Animmaster source without license.
 
 ## Cross-chat continuity
-GitHub docs are durable project memory. New chat reads DESIGN.md, Wine + Pearl visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
+GitHub docs are durable project memory. New chat reads DESIGN.md, Pink + Pearl final visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
 
 ## Native motion and performance skills
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.
@@ -50,4 +50,4 @@ GitHub docs are durable project memory. New chat reads DESIGN.md, Wine + Pearl v
 
 
 ## Owner override — 2026-11-30
-The second screenshot in the latest three-image upload (1000323408.png) is the final Pink + Pearl dashboard authority. The first is inspiration only and the third is rejected output. Follow the owner override at the top of DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md; do not revert to Wine + Pearl.
+The second screenshot in the latest three-image upload (1000323408.png) is the final Pink + Pearl dashboard authority. The first is inspiration only and the third is rejected output. Follow the owner override at the top of DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md; do not revert to Pink + Pearl.

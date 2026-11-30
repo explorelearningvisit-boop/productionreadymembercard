@@ -123,7 +123,7 @@ def inspect_image(path: Path, root: Path) -> dict[str, Any]:
     if alpha_state == "fully-transparent":
         warnings.append("No visible subject pixels.")
     if path.name.startswith("04_purple") or "purple_progress" in path.name:
-        warnings.append("Palette conflict candidate under Emerald/Pearl visual master.")
+        warnings.append("Palette conflict candidate under Pink/Pearl visual master.")
     return {
         "file": relative,
         "format": fmt,
@@ -224,7 +224,7 @@ def main() -> int:
         "- A transparent image is not automatically a good crop; inspect subject bounds and silhouette.",
         "- Opaque images may be valid full-panel backgrounds/backplates, but should not be placed in isolated cut-out slots.",
         "- Compare the suggested export size with the actual measured Flutter slot before generating or resizing.",
-        "- Purple assets are palette-conflict candidates; do not delete until an Emerald/Pearl replacement is validated.",
+        "- Purple assets are palette-conflict candidates; do not delete until an Pink/Pearl replacement is validated.",
     ]
     args.markdown_out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Audited {len(results)} files; {len(missing)} missing. Reports: {args.json_out}, {args.markdown_out}")
