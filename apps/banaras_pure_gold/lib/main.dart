@@ -1,10 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'domain/plant_ledger.dart';
+import 'services/plant_sync_service.dart';
 import 'state/plant_store.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await PlantSyncService.initialize();
+  } catch (error) {
+    debugPrint('Plant services not connected: ' + error.toString());
+  }
   runApp(const BanarasPlantApp());
 }
 
@@ -44,13 +52,268 @@ class _BanarasPlantAppState extends State<BanarasPlantApp> {
           ),
           fontFamily: 'Roboto',
         ),
-        home: PlantShell(store: store),
+        home: AuthGate(store: store),
+      );
+}
+
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key, required this.store});
+  final PlantStore store;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  Future<Map<String, dynamic>?>? profileFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    if (PlantSyncService.isConfigured &&
+        PlantSyncService.currentUser != null) {
+      profileFuture = PlantSyncService.loadCurrentProfile();
+    }
+  }
+
+  void refreshAfterLogin() {
+    setState(() {
+      profileFuture = PlantSyncService.loadCurrentProfile();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!PlantSyncService.isConfigured) {
+      return PlantShell(store: widget.store);
+    }
+    if (PlantSyncService.currentUser == null) {
+      return PhoneLoginPage(onAuthenticated: refreshAfterLogin);
+    }
+    profileFuture ??= PlantSyncService.loadCurrentProfile();
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: profileFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        final profile = snapshot.data;
+        final organizationId = profile?['organization_id']?.toString();
+        if (snapshot.hasError || organizationId == null) {
+          return const WorkspaceSetupPage();
+        }
+        return PlantShell(
+          store: widget.store,
+          organizationId: organizationId,
+        );
+      },
+    );
+  }
+}
+
+class PhoneLoginPage extends StatefulWidget {
+  const PhoneLoginPage({super.key, required this.onAuthenticated});
+  final VoidCallback onAuthenticated;
+
+  @override
+  State<PhoneLoginPage> createState() => _PhoneLoginPageState();
+}
+
+class _PhoneLoginPageState extends State<PhoneLoginPage> {
+  final phone = TextEditingController();
+  final otp = TextEditingController();
+  bool waitingForOtp = false;
+  bool busy = false;
+  String? error;
+
+  @override
+  void dispose() {
+    phone.dispose();
+    otp.dispose();
+    super.dispose();
+  }
+
+  Future<void> sendOtp() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await PlantSyncService.requestPhoneOtp(phone.text.trim());
+      if (mounted) setState(() => waitingForOtp = true);
+    } catch (exception) {
+      if (mounted) setState(() => error = exception.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> verifyOtp() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await PlantSyncService.verifyPhoneOtp(
+        phone: phone.text.trim(),
+        token: otp.text.trim(),
+      );
+      widget.onAuthenticated();
+    } catch (exception) {
+      if (mounted) setState(() => error = exception.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: C.canvas,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(22),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: _Card(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: const BoxDecoration(
+                        color: C.maroon,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.water_drop_rounded,
+                        color: C.gold,
+                        size: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'BANARAS PURE GOLD',
+                      style: TextStyle(
+                        color: C.maroon,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Sign in to your plant workspace',
+                      style: T.muted,
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: phone,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Mobile number with country code',
+                        hintText: '+91 9XXXXXXXXX',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    if (waitingForOtp) ...[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: otp,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'SMS verification code',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ],
+                    if (error != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        error!,
+                        style: const TextStyle(color: C.red, fontSize: 11),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : waitingForOtp
+                              ? verifyOtp
+                              : sendOtp,
+                      child: busy
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              waitingForOtp ? 'Verify and sign in' : 'Send OTP',
+                            ),
+                    ),
+                    const SizedBox(height: 12),
+                    const _InfoNote(
+                      text:
+                          'Access is granted only to users already assigned to a Banaras Pure Gold organization by an owner or administrator.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class WorkspaceSetupPage extends StatelessWidget {
+  const WorkspaceSetupPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: C.canvas,
+        appBar: AppBar(title: const Text('Workspace access')),
+        body: Padding(
+          padding: const EdgeInsets.all(18),
+          child: _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Organization profile not assigned',
+                  style: T.cardTitle,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your mobile number is authenticated, but an owner must assign your user to the plant organization and set your role in Supabase before operational access is enabled.',
+                  style: T.body,
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: PlantSyncService.signOut,
+                  child: const Text('Sign out'),
+                ),
+              ],
+            ),
+          ),
+        ),
       );
 }
 
 class PlantShell extends StatefulWidget {
-  const PlantShell({super.key, required this.store});
+  const PlantShell({super.key, required this.store, this.organizationId});
   final PlantStore store;
+  final String? organizationId;
 
   @override
   State<PlantShell> createState() => _PlantShellState();
@@ -58,6 +321,36 @@ class PlantShell extends StatefulWidget {
 
 class _PlantShellState extends State<PlantShell> {
   int selected = 0;
+  StreamSubscription<List<Map<String, dynamic>>>? saleSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    final organizationId = widget.organizationId;
+    if (organizationId != null && PlantSyncService.isConfigured) {
+      widget.store.setSyncStatus('Connecting…');
+      saleSubscription = PlantSyncService.watchRecentSaleEvents(organizationId).listen(
+        (events) {
+          for (final event in events) {
+            widget.store.applyRemoteSaleEvent(event);
+          }
+          widget.store.setSyncStatus('Live · synced');
+        },
+        onError: (Object error) {
+          widget.store.setSyncStatus('Offline · retrying');
+        },
+      );
+      PlantSyncService.registerCurrentDevice(organizationId).catchError((Object error) {
+        debugPrint('Push registration pending: ' + error.toString());
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    saleSubscription?.cancel();
+    super.dispose();
+  }
 
   void open(String title) {
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -849,9 +1142,34 @@ class _SalesPageState extends State<SalesPage> {
     amount.dispose();
     if (result == null || !mounted) return;
     try {
+      String? remoteSaleId;
+      if (PlantSyncService.isConfigured &&
+          PlantSyncService.currentUser != null &&
+          widget.store.syncStatus.startsWith('Live')) {
+        final lines = store.cart.entries.map((entry) {
+          final product = store.productById(entry.key);
+          return {
+            'product_sku': product.id,
+            'quantity': entry.value,
+            'unit_price_paise': product.ratePaise,
+          };
+        }).toList();
+        final response = await PlantSyncService.postSale(
+          customerName: result.$1,
+          receivedPaise: result.$2,
+          lines: lines,
+          idempotencyKey: 'mobile-' + DateTime.now().microsecondsSinceEpoch.toString(),
+        );
+        remoteSaleId = response['sale_id']?.toString();
+        if (remoteSaleId == null) {
+          throw StateError('The server did not return a sale ID.');
+        }
+      }
       final sale = store.completeSale(
         customer: result.$1,
         receivedPaise: result.$2,
+        idOverride: remoteSaleId,
+        source: remoteSaleId == null ? 'This device · demo' : 'Cloud workspace',
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
