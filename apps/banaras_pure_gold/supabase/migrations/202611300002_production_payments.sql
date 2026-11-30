@@ -6,6 +6,13 @@ create unique index if not exists stock_movements_org_idempotency_idx
   on public.stock_movements(organization_id, idempotency_key)
   where idempotency_key is not null;
 
+alter table public.expenses
+  add column if not exists idempotency_key text;
+
+create unique index if not exists expenses_org_idempotency_idx
+  on public.expenses(organization_id, idempotency_key)
+  where idempotency_key is not null;
+
 create table if not exists public.sale_payments (
   id uuid primary key default gen_random_uuid(),
   organization_id uuid not null references public.organizations(id),
@@ -353,26 +360,23 @@ begin
 
   select id into v_expense_id
   from public.expenses
-  where organization_id = v_org and id = (
-    select e.id from public.expenses e
-    where e.organization_id = v_org
-      and e.description = p_description
-      and e.created_at > now() - interval '2 days'
-    order by e.created_at desc limit 1
-  );
+  where organization_id = v_org
+    and idempotency_key = p_idempotency_key;
 
   if v_expense_id is not null then
-    -- A repeated request key should be tracked exactly; use the idempotency
-    -- marker row added below instead of guessing by description in production.
-    v_expense_id := null;
+    return jsonb_build_object(
+      'expense_id', v_expense_id,
+      'duplicate', true
+    );
   end if;
 
   insert into public.expenses (
     organization_id, category, description, amount_paise,
-    incurred_on, paid_paise, created_by
+    incurred_on, paid_paise, created_by, idempotency_key
   ) values (
     v_org, p_category, p_description, p_amount_paise,
-    coalesce(p_incurred_on, current_date), p_paid_paise, v_user
+    coalesce(p_incurred_on, current_date), p_paid_paise, v_user,
+    p_idempotency_key
   ) returning id into v_expense_id;
 
   return jsonb_build_object('expense_id', v_expense_id, 'duplicate', false);
