@@ -119,17 +119,6 @@ class MemberPlanPalette {
             : isDiamond
                 ? const Color(0xFF174B62)
                 : const Color(0xFF543B0A);
-    final tierAccent = isSilver
-        ? const Color(0xFF557684)
-        : isDiamond
-            ? const Color(0xFF277D98)
-            : MemberTheme.emerald;
-    final tierAccentSoft = isSilver
-        ? const Color(0xFFEAF0F2)
-        : isDiamond
-            ? const Color(0xFFE2F3F8)
-            : const Color(0xFFD9EFE3);
-
     // All plans share the owner-approved Pink + Pearl shell; tier identity stays in the badge.
     return MemberPlanPalette(
       planName: isSpark ? 'Spark' : isSilver ? 'Silver' : isDiamond ? 'Diamond' : 'Gold',

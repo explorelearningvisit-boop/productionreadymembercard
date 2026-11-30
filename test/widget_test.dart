@@ -206,7 +206,7 @@ void main() {
     expect(DashboardCampaigns.wheyTop.asset, contains('52cb1dac8969e636c0f01aae7fbc8aae.png'));
   });
 
-  testWidgets('Spark member receives the shared Wine Pearl shell and Spark badge', (tester) async {
+  testWidgets('Spark member receives the shared Pink Pearl shell and Spark badge', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     const sparkMember = MemberSample(
