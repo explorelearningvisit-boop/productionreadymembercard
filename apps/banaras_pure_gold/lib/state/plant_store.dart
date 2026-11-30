@@ -210,14 +210,14 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  void applyRemoteSaleEvent(Map<String, dynamic> event) {
+  bool applyRemoteSaleEvent(Map<String, dynamic> event) {
     final eventId = event['id']?.toString();
     final saleId = event['sale_id']?.toString();
     if (eventId == null || saleId == null || _seenRemoteEventIds.contains(eventId)) {
-      return;
+      return false;
     }
     _seenRemoteEventIds.add(eventId);
-    if (_sales.any((sale) => sale.id == saleId)) return;
+    if (_sales.any((sale) => sale.id == saleId)) return false;
 
     final total = (event['total_paise'] as num?)?.toInt() ?? 0;
     final received = (event['received_paise'] as num?)?.toInt() ?? 0;
@@ -242,6 +242,7 @@ class PlantStore extends ChangeNotifier {
       'Another device · ' + customer + ' · ₹' + (total / 100).toStringAsFixed(2),
     );
     notifyListeners();
+    return true;
   }
 
   void applyRemotePaymentEvent(Map<String, dynamic> event) {
