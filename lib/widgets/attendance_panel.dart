@@ -170,12 +170,9 @@ class AttendancePanel extends StatelessWidget {
                 ),
                 SizedBox(width: compact ? 2 : 4),
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
                       AttendanceLegend(
                         compact: compact,
                         color: const Color(0xFF0CCB60),
@@ -204,8 +201,7 @@ class AttendancePanel extends StatelessWidget {
                         count: '2',
                         percent: '6%',
                       ),
-                      ],
-                    ),
+                    ],
                   ),
                 ),
               ],
