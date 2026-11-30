@@ -803,14 +803,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 key: const ValueKey('intelligence-context-card'),
                 borderRadius: BorderRadius.circular(16),
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ActivityCenterScreen(
-                        member: widget.member,
-                        initialTabIndex: urgent ? 2 : 1,
+                  if (urgent) {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ActivityCenterScreen(
+                          member: widget.member,
+                          initialTabIndex: 2,
+                        ),
                       ),
-                    ),
-                  );
+                    );
+                  } else {
+                    _showFreezeDetails(context);
+                  }
                 },
                 child: PerspectiveTilt(
                   maxTiltRadians: 0.025,
@@ -844,8 +848,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     child: Row(
                       children: [
                         Icon(
-                          urgent ? Icons.assignment_late_outlined : Icons.tune_rounded,
-                          color: urgent ? leftColor : MemberTheme.emeraldDeep,
+                          urgent ? Icons.assignment_late_outlined : Icons.ac_unit_rounded,
+                          color: urgent ? leftColor : MemberTheme.iceInk,
                           size: compact ? 19 : 22,
                         ),
                         const SizedBox(width: 6),
@@ -855,7 +859,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                contextTitle,
+                                urgent ? contextTitle : 'Freeze',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -867,7 +871,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                contextDetail,
+                                urgent ? contextDetail : 'Pause plan · Stay flexible',
                                 maxLines: compact ? 1 : 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -1325,8 +1329,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       );
                     },
                   ),
-                ),
-                  ],
                 ),
               ],
             ),

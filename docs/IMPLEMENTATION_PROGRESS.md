@@ -241,8 +241,11 @@ Owner-approved decisions consolidated:
 - Reviewed the two newly uploaded full dashboard screenshots as composition references. Wine + Pearl remains the current runtime direction; the alternate gold shell is not silently mixed into the approved frame.
 - Reviewed the new 981×343 RGBA BAD GYM / Check-in / Freeze / notification strip and two close-up crops. The full strip is a separate violet-themed, pre-rendered UI header with baked-in labels/actions; using it behind live widgets would duplicate actions and conflict with the Wine + Pearl native Flutter header. The two cropped fragments are not runtime assets. Neither was copied into the app.
 - Reworked the top whey creative placement from a generated burgundy/liquid-painted backing to the warm Pearl surface. Text now uses ink/emerald for contrast; the owner-supplied protein image remains a contain-fit foreground cut-out.
-- Renamed the smart-context label from “GATE ENTRY” to “ENTRY SOURCE” in both seeded and newly recorded check-ins so the left event and right source are not two competing action labels.
+- Renamed the check-in source label to “ENTRY SOURCE” in seeded and newly recorded event data. The routine right-hand strip now follows the new owner reference with a native Freeze preview; P0/P1 events still override it with smart context.
 - Selected KPI artwork now receives a restrained 220 ms scale emphasis while the selected state changes; its existing finite artwork entrance and reduced-motion behavior remain intact.
 - Body Overview now gives the owner-supplied Fat Loss art a larger hero slot and shows BMI/measurement values as “Not recorded” rather than leaving an unexplained blank region or inventing body data.
 - Added focused widget assertions for the entry-source label, pearl campaign surface and larger Body Overview asset slot.
 - Validation pending for this source batch: Dart formatting, analyzer, widget tests, ARM64 release QA APK and signature verification. Physical Xiaomi 11i screenshot overlay/diff and frame-pacing remain separate checks.
+
+- Follow-up: reconstructed the uploaded Check-in + Freeze reference as native Flutter UI rather than embedding its violet, pre-rendered header. The Freeze card opens the existing honest preview sheet; urgent incident context remains higher priority.
+- Corrected a bracket mismatch in the whey row detected by Build #839 at Dart formatting. Build #839 did not reach analyzer/tests/ARM64 build; a fresh run is required for the repaired head.

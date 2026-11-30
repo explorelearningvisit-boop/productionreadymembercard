@@ -19,6 +19,7 @@
 - Quiet chrome: wine-burgundy frame/rail, warm pearl surfaces; emerald is reserved for success/progress and champagne for Gold Plan/selection. Avoid purple shell, rainbow gradients, blanket glow and gradient text.
 - No scrolling at reference size; do not shrink key data to hide overflow.
 - Sponsor art/copy/offer remain paired and Demo until verified.
+- The routine right-hand strip action is Freeze preview; active P0/P1 alerts retain the smart-context override. Freeze never changes membership dates in the local preview.
 
 ## Asset originality and quality — mandatory
 - Read docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md before any visual asset task.

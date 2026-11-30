@@ -56,5 +56,5 @@ Use the existing Flutter-native perspective tilt, press-depth and finite Artwork
 - Preserve Ashwani Kumar Singh / BG215 / 28 yrs / Male / Gold Plan / Active.
 - Preserve 22/30 membership days, 8 days left, 73%, ₹500 due, 81% attendance, 58 min workout and 69.5 kg.
 - Preserve the attendance breakdown and Demo/source labels. Do not invent live records, rewards, partner validation, prices or discounts.
-- The top row remains the event/action + smart-context strip; never duplicate member identity there.
+- The top row remains an event/action + plan-context strip; routine state offers the native Freeze preview, while P0/P1 alerts retain the smart-context override. Never duplicate member identity there.
 - Visit and workout lifecycles remain separate. See the Activity System spec.

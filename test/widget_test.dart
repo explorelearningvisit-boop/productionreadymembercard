@@ -59,8 +59,9 @@ void main() {
     expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
     expect(find.text('Payment received · ₹2,000'), findsOneWidget);
-    expect(find.text('UPI PAYMENT'), findsOneWidget);
-    expect(find.text('Freeze'), findsNothing);
+    expect(find.text('Freeze'), findsOneWidget);
+    expect(find.text('Pause plan · Stay flexible'), findsOneWidget);
+    expect(find.text('UPI PAYMENT'), findsNothing);
     expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
@@ -373,6 +374,18 @@ void main() {
   testWidgets('Freeze and whey campaign actions open honest preview sheets', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));    addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
+    await tester.pumpAndSettle();
+    expect(find.text('Freeze request preview'), findsOneWidget);
+    expect(
+      find.text(
+        'Demo preview only. No freeze request has been submitted and no membership dates have changed.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('member-profile-button')));
