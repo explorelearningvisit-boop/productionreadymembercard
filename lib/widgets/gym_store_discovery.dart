@@ -422,38 +422,7 @@ class MemberRewardsPreview extends StatelessWidget {
   final bool compact;
   final MemberPlanPalette palette;
 
-  void _showPreview(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context, useSafeArea: true, showDragHandle: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-        decoration: const BoxDecoration(
-          color: MemberTheme.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Row(children: [
-              Icon(Icons.card_giftcard_rounded, color: MemberTheme.emerald, size: 20),
-              SizedBox(width: 7),
-              Expanded(child: Text('Member rewards preview',
-                style: TextStyle(color: MemberTheme.ink, fontSize: 15, fontWeight: FontWeight.w700))),
-            ]),
-            const SizedBox(height: 10),
-            const Text(
-              'Rewards are not connected. Points, eligibility and redemption will appear only after a verified rewards service is configured.',
-              style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.35)),
-            const SizedBox(height: 14),
-            FilledButton(onPressed: () => Navigator.of(sheetContext).pop(),
-              child: const Text('Close preview')),
-          ],
-        ),
-      ),
-    );
-  }
+  void _showPreview(BuildContext context) => showMemberRewardsPreview(context);
 
   @override
   Widget build(BuildContext context) {
@@ -466,38 +435,9 @@ class MemberRewardsPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        InkWell(
+        MemberRewardsBanner(
+          compact: compact,
           key: const ValueKey('member-rewards-banner'),
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => _showPreview(context),
-          child: Container(
-            height: compact ? 56 : 68,
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-            decoration: BoxDecoration(
-              color: MemberTheme.forestInk,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: MemberTheme.emerald),
-            ),
-            child: Row(
-            children: [
-              const Icon(Icons.card_giftcard_rounded, color: MemberTheme.gold, size: 30),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Member rewards', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                    Text('Earn on visits, training and renewals', maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Color(0xFFDCEDE4), fontSize: 8)),
-                    Text('DEMO · Rewards not linked', style: TextStyle(color: MemberTheme.gold, fontSize: 7, fontWeight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: MemberTheme.gold, size: 18),
-            ],
-          ),
-          ),
         ),
         SizedBox(
           height: compact ? 16 : 20,
