@@ -125,7 +125,7 @@ class PlantStore extends ChangeNotifier {
     );
     final now = DateTime.now();
     final sale = SaleRecord(
-      id: 'BPG-\${now.microsecondsSinceEpoch}-\$_sequence',
+      id: 'BPG-' + now.microsecondsSinceEpoch.toString() + '-' + _sequence.toString(),
       createdAt: now,
       lines: lines,
       customer: customer.trim().isEmpty ? 'Walk-in customer' : customer.trim(),
@@ -139,7 +139,7 @@ class PlantStore extends ChangeNotifier {
     _cart.clear();
     _activity.insert(
       0,
-      'Sale \${sale.id} · ₹\${(total / 100).toStringAsFixed(2)}',
+      'Sale ' + sale.id + ' · ₹' + (total / 100).toStringAsFixed(2),
     );
     notifyListeners();
     return sale;
@@ -169,7 +169,7 @@ class PlantStore extends ChangeNotifier {
     PlantLedgerMath.validateProduction(batch);
     _activity.insert(
       0,
-      'Production batch · \${seedKg.toStringAsFixed(0)} kg seed',
+      'Production batch · ' + seedKg.toStringAsFixed(0) + ' kg seed',
     );
     oilStockLitres += oilLitres.round();
     khaliStockKg += khaliKg.round();
