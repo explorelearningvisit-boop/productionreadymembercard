@@ -48,6 +48,29 @@ void main() {
       );
     });
 
+    test('quarter-litre and half-litre oil quantities stay precise', () {
+      const looseOil = Product(
+        id: 'loose-oil',
+        name: 'Loose mustard oil',
+        category: 'Loose oil',
+        unit: 'litre',
+        ratePaise: 19600,
+        openingStock: 10,
+        stockUnit: 'litre',
+        costPaise: 17000,
+      );
+      const quarterLitre = CartLine(product: looseOil, quantity: .25);
+      const halfLitre = CartLine(product: looseOil, quantity: .5);
+
+      expect(quarterLitre.amountPaise, 4900);
+      expect(halfLitre.amountPaise, 9800);
+      expect(PlantLedgerMath.invoiceTotal([quarterLitre, halfLitre]), 14700);
+      expect(
+        PlantLedgerMath.contribution([quarterLitre, halfLitre]),
+        1950,
+      );
+    });
+
     test('partial payment leaves the correct receivable', () {
       expect(PlantLedgerMath.outstanding(20000, 7500), 12500);
       expect(
