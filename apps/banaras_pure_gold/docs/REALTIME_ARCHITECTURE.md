@@ -57,9 +57,20 @@ The migration does not create a pretend company, user or opening stock balance. 
 5. Create each product in products with a stable SKU, selling price in paise, sale unit, stock unit and optional verified cost basis.
 6. Insert the matching inventory_balances row with the physically counted opening quantity and unit. Record the corresponding opening stock_movements row.
 7. Add every staff member through Supabase Auth, then assign their organization and least-privilege role in profiles.
-8. Verify rates, stock and role access on two physical devices before live sales.
+8. For production, provision non-saleable inventory SKUs exactly as the RPC expects: mustard-seed-raw (kg), bulk-oil-litre (litre, not POS saleable), and mustard-khali-kg (kg; separate khali category). Create their inventory_balances rows with verified physical quantities. The customer POS catalogue loads only products marked is_saleable=true.
+9. Verify rates, stock and role access on two physical devices before live sales.
 
 The dashboard intentionally refuses to invent organization membership or stock. Initial balances and selling rates are owner-approved configuration, not imported from screenshot examples.
+
+
+## Transactional operations now routed through RPCs
+
+- Sales: `post_sale` — invoice, line rows, stock decrement, stock movement and sale event in one transaction.
+- Production: `post_production_batch` — consumes mustard seed in kg and produces bulk oil in litres plus khali in kg, while separately retaining oil-output weight in the batch record. Quantity mass balance is validated; kg-to-litre conversion is not assumed.
+- Collections: `record_sale_payment` — appends a receipt and payment event, then updates the invoice's received/outstanding balance under a row lock.
+- Expenses: `record_expense` — idempotent finance transaction.
+
+Direct client writes to high-impact ledger tables are revoked in migration 003. The app uses RPCs for those mutations.
 
 ## FCM background notifications
 
