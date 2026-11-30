@@ -134,6 +134,50 @@ class PlantSyncService {
     });
   }
 
+  static Future<List<Product>> loadProducts(
+    String organizationId,
+  ) async {
+    final productRows = await client
+        .from('products')
+        .select(
+          'sku, name, category, selling_rate_paise, cost_basis_paise, '
+          'sale_unit, stock_unit, reorder_threshold',
+        )
+        .eq('organization_id', organizationId)
+        .eq('is_active', true)
+        .order('name');
+    final balanceRows = await client
+        .from('inventory_balances')
+        .select('product_id, available_qty, unit')
+        .eq('organization_id', organizationId);
+    final balances = <String, Map<String, dynamic>>{};
+    for (final row in balanceRows) {
+      balances[row['product_id'].toString()] = row;
+    }
+
+    final result = <Product>[];
+    for (final row in productRows) {
+      final sku = row['sku'].toString();
+      final balance = balances[row['id']?.toString()] ?? const <String, dynamic>{};
+      final available = num.tryParse(balance['available_qty']?.toString() ?? '0') ?? 0;
+      final cost = row['cost_basis_paise'];
+      result.add(
+        Product(
+          id: sku,
+          name: row['name'].toString(),
+          category: row['category'].toString(),
+          unit: row['sale_unit'].toString(),
+          ratePaise: (row['selling_rate_paise'] as num).toInt(),
+          openingStock: available.floor(),
+          stockUnit: (balance['unit'] ?? row['stock_unit']).toString(),
+          costPaise: cost == null ? null : (cost as num).toInt(),
+          reorderAt: (num.tryParse(row['reorder_threshold'].toString()) ?? 0).ceil(),
+        ),
+      );
+    }
+    return result;
+  }
+
   static Stream<List<Map<String, dynamic>>> watchRecentSaleEvents(
     String organizationId,
   ) {
