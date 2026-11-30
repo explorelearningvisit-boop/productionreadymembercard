@@ -4,6 +4,15 @@ import 'package:banaras_pure_gold/state/plant_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  group('Currency formatting', () {
+    test('paise are never rounded away in display', () {
+      expect(money(1005), '₹10.05');
+      expect(money(1000001), '₹10,000.01');
+      expect(money(20000), '₹200');
+      expect(money(-505), '₹-5.05');
+    });
+  });
+
   group('Plant ledger calculations', () {
     const pouch = Product(
       id: 'p1',
