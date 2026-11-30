@@ -293,6 +293,7 @@ class PlantStore extends ChangeNotifier {
     required double oilKg,
     required double oilLitres,
     required double khaliKg,
+    double processLossKg = 0,
   }) {
     PlantLedgerMath.validateProduction(
       ProductionYield(
@@ -300,6 +301,7 @@ class PlantStore extends ChangeNotifier {
         oilOutputKg: oilKg,
         oilOutputLitres: oilLitres,
         khaliOutputKg: khaliKg,
+        processLossKg: processLossKg,
       ),
     );
   }
@@ -309,17 +311,20 @@ class PlantStore extends ChangeNotifier {
     required double oilKg,
     required double oilLitres,
     required double khaliKg,
+    double processLossKg = 0,
   }) {
     final batch = ProductionYield(
       seedInputKg: seedKg,
       oilOutputKg: oilKg,
       oilOutputLitres: oilLitres,
       khaliOutputKg: khaliKg,
+      processLossKg: processLossKg,
     );
     PlantLedgerMath.validateProduction(batch);
     _activity.insert(
       0,
-      'Production batch · ' + seedKg.toStringAsFixed(0) + ' kg seed',
+      'Production batch · ' + seedKg.toStringAsFixed(0) +
+          ' kg seed · loss ' + processLossKg.toStringAsFixed(2) + ' kg',
     );
     oilStockLitres += oilLitres;
     khaliStockKg += khaliKg;
