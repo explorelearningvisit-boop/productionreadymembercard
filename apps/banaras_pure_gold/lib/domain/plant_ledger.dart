@@ -8,6 +8,7 @@ class Product {
     required this.ratePaise,
     required this.openingStock,
     required this.stockUnit,
+    this.isSaleable = true,
     this.costPaise,
     this.reorderAt = 0,
   });
@@ -19,6 +20,7 @@ class Product {
   final int ratePaise;
   final double openingStock;
   final String stockUnit;
+  final bool isSaleable;
   final int? costPaise;
   final double reorderAt;
 }
