@@ -328,12 +328,21 @@ class _PlantShellState extends State<PlantShell> {
     super.initState();
     final organizationId = widget.organizationId;
     if (organizationId != null && PlantSyncService.isConfigured) {
-      widget.store.setSyncStatus('Connecting…');
+      widget.store.activateLiveMode();
+      PlantSyncService.loadProducts(organizationId).then((products) {
+        widget.store.replaceRemoteProducts(products);
+      }).catchError((Object error) {
+        widget.store.setSyncStatus('Catalog unavailable · retrying');
+        debugPrint('Live catalog load failed: ' + error.toString());
+      });
       saleSubscription = PlantSyncService.watchRecentSaleEvents(organizationId).listen(
         (events) {
           for (final event in events) {
             widget.store.applyRemoteSaleEvent(event);
           }
+          PlantSyncService.loadProducts(organizationId).then(
+            widget.store.replaceRemoteProducts,
+          );
           widget.store.setSyncStatus('Live · synced');
         },
         onError: (Object error) {
@@ -498,8 +507,8 @@ class _BrandHeader extends StatelessWidget {
                     ),
                     SizedBox(width: 4),
                     Text(
-                      'DEMO',
-                      style: TextStyle(
+                      store.syncStatus.startsWith('Live') ? 'LIVE' : 'DEMO',
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
@@ -1178,9 +1187,9 @@ class _SalesPageState extends State<SalesPage> {
           ),
         ),
       );
-    } on ArgumentError catch (error) {
+    } catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString())),
+        SnackBar(content: Text('Sale could not be saved: ' + error.toString())),
       );
     }
   }
@@ -1257,7 +1266,15 @@ class _SalesPageState extends State<SalesPage> {
                     return _ProductTile(
                       product: product,
                       quantity: quantity,
-                      onAdd: () => widget.store.addToCart(product),
+                      onAdd: () {
+                        if (!widget.store.addToCart(product)) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Available stock limit reached'),
+                            ),
+                          );
+                        }
+                      },
                       onRemove: () => widget.store.removeFromCart(product),
                     );
                   },
