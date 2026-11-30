@@ -511,7 +511,7 @@ void main() {
     addViewportReset(tester);
   });
 
-  testWidgets('intelligence cards open member and gym activity timelines', (tester) async {
+  testWidgets('intelligence event opens member and gym activity timelines', (tester) async {
     setPhoneViewport(tester, const Size(360, 700));
     addViewportReset(tester);
     GymActivityStore.instance.resetDemoState();
@@ -527,10 +527,8 @@ void main() {
     expect(find.text('Visit history'), findsOneWidget);
     await scrollActivityTabTo(tester, find.text('Exit time is unknown'));
     expect(find.text('Exit time is unknown'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
+    await tester.tap(find.text('Gym Timeline'));
     await tester.pumpAndSettle();
     expect(find.text('Gym-wide activity · 29 Nov 2026'), findsOneWidget);
     await scrollActivityTabTo(tester, find.text('By Ankit Sharma'));
