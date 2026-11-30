@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: bad-gym-android-${{ github.ref }}
@@ -164,3 +164,24 @@ jobs:
             build/app/outputs/flutter-apk/app-release.apk.sha256
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish direct-download APK on GitHub Releases
+        if: ${{ success() && github.ref == 'refs/heads/grok/purple-neon-member-dashboard' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG=latest-qa
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          SHA=build/app/outputs/flutter-apk/app-release.apk.sha256
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "BAD GYM Latest QA APK" \
+              --notes "Latest successful ARM64 QA APK for the purple-neon-member-dashboard branch. This is a QA build, not a production-store release." \
+              --prerelease
+          fi
+          gh release upload "$TAG" "$APK#bad-gym-member-card-arm64-release.apk" "$SHA#bad-gym-member-card-arm64-release.apk.sha256" --clobber
+          gh release edit "$TAG" \
+            --title "BAD GYM Latest QA APK - Build ${GITHUB_RUN_NUMBER}" \
+            --notes "Latest successful ARM64 QA APK. Commit: ${GITHUB_SHA}. Build: ${GITHUB_RUN_NUMBER}. QA build only; not a production-store release."
