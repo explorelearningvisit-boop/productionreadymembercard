@@ -1521,6 +1521,7 @@ class _ProductionPageState extends State<ProductionPage> {
   final oilKg = TextEditingController();
   final oilLitres = TextEditingController();
   final khali = TextEditingController();
+  final processLoss = TextEditingController();
 
   double number(TextEditingController controller) =>
       double.tryParse(controller.text.trim()) ?? 0;
@@ -1531,6 +1532,7 @@ class _ProductionPageState extends State<ProductionPage> {
     oilKg.dispose();
     oilLitres.dispose();
     khali.dispose();
+    processLoss.dispose();
     super.dispose();
   }
 
@@ -1539,6 +1541,7 @@ class _ProductionPageState extends State<ProductionPage> {
     final oilWeightKg = number(oilKg);
     final oilVolumeLitres = number(oilLitres);
     final khaliKg = number(khali);
+    final lossKg = number(processLoss);
     try {
       // Validate locally before requesting a server transaction.
       widget.store.validateProductionEntry(
@@ -1546,6 +1549,7 @@ class _ProductionPageState extends State<ProductionPage> {
         oilKg: oilWeightKg,
         oilLitres: oilVolumeLitres,
         khaliKg: khaliKg,
+        processLossKg: lossKg,
       );
       final live = widget.store.syncStatus.startsWith('Live');
       if (live) {
@@ -1557,6 +1561,7 @@ class _ProductionPageState extends State<ProductionPage> {
           oilOutputKg: oilWeightKg,
           oilOutputLitres: oilVolumeLitres,
           khaliOutputKg: khaliKg,
+          processLossKg: lossKg,
         );
       }
       widget.store.recordProduction(
@@ -1564,6 +1569,7 @@ class _ProductionPageState extends State<ProductionPage> {
         oilKg: oilWeightKg,
         oilLitres: oilVolumeLitres,
         khaliKg: khaliKg,
+        processLossKg: lossKg,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1579,6 +1585,7 @@ class _ProductionPageState extends State<ProductionPage> {
       oilKg.clear();
       oilLitres.clear();
       khali.clear();
+      processLoss.clear();
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1608,10 +1615,15 @@ class _ProductionPageState extends State<ProductionPage> {
                 _NumberField(controller: oilLitres, label: 'Oil output volume (L)'),
                 const SizedBox(height: 10),
                 _NumberField(controller: khali, label: 'Khali output (kg)'),
+                const SizedBox(height: 10),
+                _NumberField(
+                  controller: processLoss,
+                  label: 'Process loss / residue (kg)',
+                ),
                 const SizedBox(height: 12),
                 const _InfoNote(
                   text:
-                      'Weight and volume are stored separately. Conversion requires a recorded density rule. Oil and khali remain independent outputs.',
+                      'Mass balance must reconcile: seed input = oil weight + khali weight + recorded process loss. Oil litres remain a separate measured volume; no kg-to-litre assumption is applied.',
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
