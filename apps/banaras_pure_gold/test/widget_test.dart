@@ -8,6 +8,8 @@ void main() {
     test('paise are never rounded away in display', () {
       expect(money(1005), '₹10.05');
       expect(money(1000001), '₹10,000.01');
+      expect(money(15070800), '₹1,50,708');
+      expect(money(123456789), '₹12,34,567.89');
       expect(money(20000), '₹200');
       expect(money(-505), '₹-5.05');
     });
