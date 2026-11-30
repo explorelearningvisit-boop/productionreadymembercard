@@ -332,6 +332,91 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   }
 }
 
+void showMemberRewardsPreview(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context, useSafeArea: true, showDragHandle: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => Container(
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+      decoration: const BoxDecoration(
+        color: MemberTheme.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(children: [
+            Icon(Icons.card_giftcard_rounded, color: MemberTheme.burgundyBright, size: 20),
+            SizedBox(width: 7),
+            Expanded(child: Text('Member rewards preview',
+              style: TextStyle(color: MemberTheme.ink, fontSize: 15, fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 10),
+          const Text(
+            'The 250 Points figure is part of the supplied sample banner artwork. No points balance, eligibility or redemption service is connected.',
+            style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.35)),
+          const SizedBox(height: 14),
+          FilledButton(onPressed: () => Navigator.of(sheetContext).pop(),
+            child: const Text('Close preview')),
+        ],
+      ),
+    ),
+  );
+}
+
+class MemberRewardsBanner extends StatelessWidget {
+  const MemberRewardsBanner({required this.compact, super.key});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 881 / 163,
+        child: Material(
+          color: MemberTheme.surface,
+          borderRadius: BorderRadius.circular(compact ? 11 : 13),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: key ?? const ValueKey('member-rewards-banner'),
+            onTap: () => showMemberRewardsPreview(context),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(compact ? 11 : 13),
+                border: Border.all(color: MemberTheme.glassEdge, width: 0.8),
+              ),
+              child: Image.asset(
+                'assets/material_pack/inbox/PulseVault/member_rewards_banner.webp',
+                width: double.infinity,
+                height: double.infinity,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+                semanticLabel: 'Member Rewards: Train, Earn, Redeem. Sample artwork showing 250 Points.',
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color: const Color(0xFFF9E1EA),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Row(
+                    children: [
+                      Image.asset(
+                        'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                        width: compact ? 40 : 52,
+                        fit: BoxFit.contain,
+                      ),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text('Member Rewards\nTrain · Earn · Redeem',
+                          style: TextStyle(color: Color(0xFF8E174B), fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                      const Icon(Icons.card_giftcard_rounded, color: Color(0xFFD23F7E), size: 28),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
 class MemberRewardsPreview extends StatelessWidget {
   const MemberRewardsPreview({required this.compact, required this.palette, super.key});
   final bool compact;

@@ -13,6 +13,7 @@ import '../theme/member_theme.dart';
 import '../widgets/ad_motion.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
+import '../widgets/gym_store_discovery.dart';
 import '../widgets/sponsored_campaign.dart';
 import '../widgets/perspective_tilt.dart';
 
@@ -582,8 +583,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         SizedBox(height: sectionGap),
         SizedBox(
           height: metricsHeight,
-          child: Padding(            padding: const EdgeInsets.symmetric(horizontal: 1),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: _metrics(compact: compact),
+          ),
+        ),
+        SizedBox(height: sectionGap),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: MemberRewardsBanner(
+            compact: compact,
+            key: const ValueKey('dashboard-member-rewards-banner'),
           ),
         ),
       ],
@@ -596,16 +606,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       key: const ValueKey('brand-header'),
       padding: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
-        color: MemberTheme.burgundy,
+        color: MemberTheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MemberTheme.gold.withOpacity(0.82), width: 0.8),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x22000000),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: MemberTheme.glassEdge, width: 0.8),
       ),
       child: Row(
         children: [
@@ -615,9 +618,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 25, height: 25),
             onPressed: _toggleDetails,
-            icon: Icon(Icons.menu_rounded, color: Colors.white, size: iconSize),
+            icon: Icon(Icons.menu_rounded, color: MemberTheme.burgundy, size: iconSize),
           ),
-          Icon(Icons.fitness_center_rounded, color: MemberTheme.gold, size: iconSize + 2),
+          Icon(Icons.fitness_center_rounded, color: MemberTheme.burgundyBright, size: iconSize + 2),
           const SizedBox(width: 4),
           Expanded(
             child: Column(
@@ -627,8 +630,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 Text.rich(
                   TextSpan(
                     children: [
-                      const TextSpan(text: 'BAD ', style: TextStyle(color: Colors.white)),
-                      TextSpan(text: 'GYM', style: TextStyle(color: MemberTheme.gold)),
+                      const TextSpan(text: 'BAD ', style: TextStyle(color: MemberTheme.burgundy)),
+                      TextSpan(text: 'GYM', style: TextStyle(color: MemberTheme.burgundyBright)),
                     ],
                   ),
                   maxLines: 1,
@@ -643,7 +646,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   'Member Intelligence',
                   maxLines: 1,
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.92),
+                    color: MemberTheme.muted,
                     fontSize: compact ? 7.5 : 8.5,
                     height: 1.05,
                     fontWeight: FontWeight.w500,
@@ -660,15 +663,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('Notifications are a demo preview.')),
             ),
-            icon: Icon(Icons.notifications_none_rounded, color: Colors.white, size: iconSize),
+            icon: Icon(Icons.notifications_none_rounded, color: MemberTheme.burgundy, size: iconSize),
           ),
           IconButton(
             tooltip: 'Open member profile preview',
             visualDensity: VisualDensity.compact,
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints.tightFor(width: 25, height: 25),
-            onPressed: () => _showMemberProfile(context),
-            icon: Icon(Icons.account_circle_outlined, color: Colors.white, size: iconSize + 1),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('QR scanner is a demo preview.')),
+            ),
+            icon: Icon(Icons.qr_code_scanner_rounded, color: MemberTheme.burgundy, size: iconSize + 1),
           ),
         ],
       ),
@@ -699,7 +704,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final priority = event?.priority ?? ActivityPriority.normal;
         final urgent = priority == ActivityPriority.critical ||
             priority == ActivityPriority.high;
-        final leftColor = urgent ? priorityColor(priority) : MemberTheme.emeraldDeep;
+        final leftColor = urgent ? priorityColor(priority) : MemberTheme.burgundyBright;
         final eventTitle = event?.title ?? 'No new activity';
         final eventDetail = event == null
             ? 'Sample activity feed'
@@ -731,7 +736,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                     decoration: BoxDecoration(
-                      color: leftColor,
+                      gradient: urgent
+                          ? null
+                          : const LinearGradient(
+                              colors: [Color(0xFFE64B8D), Color(0xFFB91F62)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                      color: urgent ? leftColor : null,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: MemberTheme.glassEdge, width: 1.1),
                       boxShadow: const [
@@ -837,9 +849,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         colors: [
-                          Color(0xFFFFFFFF),
-                          Color(0xFFEAF7FC),
-                          Color(0xFFF8FCFE),
+                          Color(0xFFFFF9FB),
+                          Color(0xFFFBE8EF),
+                          Color(0xFFFFF7FA),
                         ],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
