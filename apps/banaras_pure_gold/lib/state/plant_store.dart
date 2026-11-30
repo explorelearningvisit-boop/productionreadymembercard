@@ -247,7 +247,6 @@ class PlantStore extends ChangeNotifier {
     final eventId = event['id']?.toString();
     if (eventId == null || !_seenPaymentEventIds.add(eventId)) return;
     final amount = (event['amount_paise'] as num?)?.toInt() ?? 0;
-    final outstanding = (event['outstanding_paise'] as num?)?.toInt() ?? 0;
     final createdAt = DateTime.tryParse(event['created_at']?.toString() ?? '');
     if (createdAt != null) {
       final local = createdAt.toLocal();
@@ -256,13 +255,11 @@ class PlantStore extends ChangeNotifier {
           local.month == now.month &&
           local.day == now.day) {
         _remoteReceivedPaise += amount;
-        _remoteOutstandingPaise = max(0, _remoteOutstandingPaise - amount).toInt();
       }
     }
     _activity.insert(
       0,
-      'Customer collection · ₹' + (amount / 100).toStringAsFixed(2) +
-          ' · due ₹' + (outstanding / 100).toStringAsFixed(2),
+      'Customer collection · ₹' + (amount / 100).toStringAsFixed(2),
     );
     notifyListeners();
   }
