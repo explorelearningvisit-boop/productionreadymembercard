@@ -285,6 +285,20 @@ class PlantSyncService {
     throw StateError('Unexpected response from record_sale_payment.');
   }
 
+  static Stream<List<Map<String, dynamic>>> watchRecentPaymentEvents(
+    String organizationId,
+  ) {
+    final since = DateTime.now()
+        .subtract(const Duration(hours: 24))
+        .toUtc()
+        .toIso8601String();
+    return client
+        .from('payment_events')
+        .stream(primaryKey: ['id'])
+        .eq('organization_id', organizationId)
+        .gte('created_at', since);
+  }
+
   static Stream<List<Map<String, dynamic>>> watchRecentStockMovements(
     String organizationId,
   ) {
