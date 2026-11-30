@@ -599,7 +599,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  String period = '24H';
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
@@ -695,34 +694,15 @@ class _HomePageState extends State<HomePage> {
                         const Expanded(
                           child: Text('Sales by hour', style: T.cardTitle),
                         ),
-                        SegmentedButton<String>(
-                          showSelectedIcon: false,
-                          style: const ButtonStyle(
-                            visualDensity: VisualDensity.compact,
-                            padding: WidgetStatePropertyAll(
-                              EdgeInsets.symmetric(horizontal: 7),
-                            ),
-                            textStyle: WidgetStatePropertyAll(
-                              TextStyle(fontSize: 10),
-                            ),
-                          ),
-                          segments: const [
-                            ButtonSegment(value: '24H', label: Text('24H')),
-                            ButtonSegment(value: '7D', label: Text('7D')),
-                            ButtonSegment(value: '30D', label: Text('30D')),
-                          ],
-                          selected: {period},
-                          onSelectionChanged: (value) {
-                            setState(() => period = value.first);
-                          },
+                        const _StatusPill(
+                          label: 'LAST 24H',
+                          tone: C.goldInk,
                         ),
                       ],
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      period == '24H'
-                          ? 'Hourly totals · updates on each recorded sale'
-                          : 'Historical period · demo values until connected',
+                      'Hourly totals · updates on every committed sale event',
                       style: T.muted,
                     ),
                     const SizedBox(height: 14),
