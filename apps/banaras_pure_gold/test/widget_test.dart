@@ -1,18 +1,111 @@
+import 'package:banaras_pure_gold/domain/plant_ledger.dart';
 import 'package:banaras_pure_gold/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('renders branded overview and demo marker', (tester) async {
-    await tester.pumpWidget(const BanarasPlantApp());
-    expect(find.text('BANARAS PURE GOLD'), findsOneWidget);
-    expect(find.text('Plant Overview'), findsOneWidget);
-    expect(find.text('DEMO DATA'), findsOneWidget);
+  group('Plant ledger calculations', () {
+    const pouch = Product(
+      id: 'p1',
+      name: '1 Litre Pouch',
+      category: 'Retail',
+      unit: 'pouch',
+      ratePaise: 20000,
+      openingStock: 100,
+      stockUnit: 'pouch',
+      costPaise: 17400,
+    );
+
+    test('invoice totals use integer paise', () {
+      const lines = [
+        CartLine(product: pouch, quantity: 3),
+      ];
+      expect(PlantLedgerMath.invoiceTotal(lines), 60000);
+      expect(PlantLedgerMath.contribution(lines), 7800);
+      expect(PlantLedgerMath.marginPercent(lines), closeTo(13, 0.001));
+    });
+
+    test('profit is unknown when product cost has not been configured', () {
+      const unknownCost = Product(
+        id: 'unknown',
+        name: 'Loose oil',
+        category: 'Loose oil',
+        unit: 'litre',
+        ratePaise: 19600,
+        openingStock: 10,
+        stockUnit: 'litre',
+      );
+      expect(
+        PlantLedgerMath.contribution([
+          const CartLine(product: unknownCost, quantity: 1),
+        ]),
+        isNull,
+      );
+      expect(
+        PlantLedgerMath.marginPercent([
+          const CartLine(product: unknownCost, quantity: 1),
+        ]),
+        isNull,
+      );
+    });
+
+    test('partial payment leaves the correct receivable', () {
+      expect(PlantLedgerMath.outstanding(20000, 7500), 12500);
+      expect(
+        () => PlantLedgerMath.outstanding(20000, 25000),
+        throwsArgumentError,
+      );
+    });
+
+    test('stock reconciliation includes every movement class', () {
+      const equation = StockEquation(
+        opening: 1200,
+        inward: 500,
+        production: 0,
+        consumption: 60,
+        sales: 340,
+        adjustments: -5,
+      );
+      expect(PlantLedgerMath.stockClosing(equation), 1295);
+    });
+
+    test('production rejects output mass greater than input mass', () {
+      expect(
+        () => PlantLedgerMath.validateProduction(
+          const ProductionYield(
+            seedInputKg: 100,
+            oilOutputKg: 40,
+            oilOutputLitres: 43,
+            khaliOutputKg: 65,
+          ),
+        ),
+        throwsArgumentError,
+      );
+    });
   });
 
-  testWidgets('bottom navigation opens sales module', (tester) async {
-    await tester.pumpWidget(const BanarasPlantApp());
-    await tester.tap(find.text('Sales').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Sales & Dispatch'), findsOneWidget);
+  group('Plant app navigation', () {
+    testWidgets('shows the new owner overview and honest demo state', (tester) async {
+      await tester.pumpWidget(const BanarasPlantApp());
+      expect(find.text('BANARAS PURE GOLD'), findsOneWidget);
+      expect(find.text('Plant overview'), findsOneWidget);
+      expect(find.text('DEMO DATA'), findsWidgets);
+    });
+
+    testWidgets('bottom navigation opens POS, production and inventory', (tester) async {
+      await tester.pumpWidget(const BanarasPlantApp());
+
+      await tester.tap(find.text('Sales').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Counter sale'), findsOneWidget);
+      expect(find.text('Create bill'), findsOneWidget);
+
+      await tester.tap(find.text('Plant').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Production register'), findsOneWidget);
+
+      await tester.tap(find.text('Stock').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Inventory control'), findsOneWidget);
+    });
   });
 }
