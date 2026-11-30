@@ -49,3 +49,8 @@ New detailed artwork must be unique against the whole repository. Target an 8K-q
 - This is a technical crop of owner-supplied promotional artwork, not newly generated artwork. The baked “250 Points” is sample banner copy; the preview explicitly says no points balance or redemption service is connected.
 - The source screenshot does not contain recoverable 8K detail. Do not label this crop/upscale as 8K. The extracted 881px width is already approximately 2.45× a 360dp mobile content width; preserve native crop resolution.
 - Keep the banner at its 881:163 aspect ratio; do not overlay UI text on the baked composition.
+
+
+## Recovered original PulseVault source pack
+
+The 14 numbered original PNG cutouts/reference assets have been restored from `reference_library/recovered_from_history/assets/material_pack/inbox/PulseVault/` into this folder. They reuse the original Git blobs without re-encoding or recompression. The recovered `09_member_dashboard_reference.png` is a design reference only, not a runtime background. Keep source artwork unchanged and consult `manifest.json` for blob hashes and file sizes.

@@ -183,9 +183,108 @@
           552
         ]
       }
+    },
+    {
+      "name": "01_whey_protein_tub_cutout.png",
+      "blob_sha": "aaaf2ceaeb551127aa5fac9f50ad49e9505212b5",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1202767
+    },
+    {
+      "name": "02_whey_protein_bundle_cutout.png",
+      "blob_sha": "31ae4f13021279f47d24121904187cabfc5fbe6e",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2259154
+    },
+    {
+      "name": "03_purple_protein_product_bundle_cutout.png",
+      "blob_sha": "39944e00bd29e9aa3a079a18d6d1268e42290fa8",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2384424
+    },
+    {
+      "name": "04_fat_loss_support_tub_cutout.png",
+      "blob_sha": "4748e3088d20af936ce99bb34ade26b6a3248809",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2077063
+    },
+    {
+      "name": "05_purple_gold_cta_background.png",
+      "blob_sha": "d058b0cd1c92c2ae663c46033b911424fa24b794",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2051232
+    },
+    {
+      "name": "06_whey_recovery_tub_cutout.png",
+      "blob_sha": "27d69cde32baad922ac09f844396b052dfebfe59",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2148137
+    },
+    {
+      "name": "07_creatine_monohydrate_tub_cutout.png",
+      "blob_sha": "f072ff04e610e068e81c89a1573ecc6bde4653b7",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2071954
+    },
+    {
+      "name": "08_purple_shaker_bottle_cutout.png",
+      "blob_sha": "306e6263c2644efe934388d4a63ed132acf49011",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1985343
+    },
+    {
+      "name": "09_member_dashboard_reference.png",
+      "blob_sha": "041ca610a5078c9bc441bafd12e8c7709cee6ff7",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1974859
+    },
+    {
+      "name": "10_member_bodybuilder_cutout.png",
+      "blob_sha": "b335750bea5e32ba4a64b7d2bc67bb381831ef4a",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1485382
+    },
+    {
+      "name": "11_sbi_payment_card_cutout.png",
+      "blob_sha": "7d982fc79bc964f0725d9679655d57d301d93dc0",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1919647
+    },
+    {
+      "name": "12_purple_neon_cta_background.png",
+      "blob_sha": "faa9b6638f52b4b8e70503adedb3d3115ca407ee",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1775970
+    },
+    {
+      "name": "13_blinkit_grocery_bag_cutout.png",
+      "blob_sha": "1ce17c9a0ebcabda970e42d79288d22711f8ac3b",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 2245380
+    },
+    {
+      "name": "14_lavender_glass_cta_background.png",
+      "blob_sha": "75d3e58f72a3ab3ba1227aa8a5a678a9876f7258",
+      "format": "png",
+      "source": "recovered original asset from reference_library/recovered_from_history; original Git blob reused",
+      "size_bytes": 1758849
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",
   "ownerDirection": "The owner-uploaded 2026-11-30 dashboard screenshot is visual guidance only and is never a runtime background. Four owner-supplied campaign creatives are approved runtime art and must remain paired with explicit PREVIEW copy. Preserve original files; no re-encoding or derivative generation.",
-  "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate."
+  "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate.",
+  "recoveryNote": "14 original PulseVault source graphics recovered from reference_library/recovered_from_history and restored to this runtime inbox without re-encoding. Original blobs and hashes preserved."
 }
