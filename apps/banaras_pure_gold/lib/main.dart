@@ -322,6 +322,7 @@ class PlantShell extends StatefulWidget {
 class _PlantShellState extends State<PlantShell> {
   int selected = 0;
   StreamSubscription<List<Map<String, dynamic>>>? saleSubscription;
+  StreamSubscription<List<Map<String, dynamic>>>? stockSubscription;
 
   @override
   void initState() {
@@ -354,6 +355,21 @@ class _PlantShellState extends State<PlantShell> {
           debugPrint('Realtime stream failed: ' + error.toString());
         },
       );
+      stockSubscription = PlantSyncService
+          .watchRecentStockMovements(organizationId)
+          .listen(
+        (movements) {
+          for (final movement in movements) {
+            widget.store.applyRemoteStockMovement(movement);
+          }
+          PlantSyncService.loadProducts(organizationId).then(
+            widget.store.replaceRemoteProducts,
+          );
+        },
+        onError: (Object error) {
+          debugPrint('Stock event stream failed: ' + error.toString());
+        },
+      );
       await PlantSyncService.registerCurrentDevice(organizationId);
     } catch (error) {
       widget.store.setSyncStatus('Setup required');
@@ -364,11 +380,16 @@ class _PlantShellState extends State<PlantShell> {
   @override
   void dispose() {
     saleSubscription?.cancel();
+    stockSubscription?.cancel();
     super.dispose();
   }
   void open(String title) {
     Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => ModulePage(title: title, store: widget.store),
+      builder: (_) => ModulePage(
+        title: title,
+        store: widget.store,
+        organizationId: widget.organizationId,
+      ),
     ));
   }
 
@@ -377,7 +398,10 @@ class _PlantShellState extends State<PlantShell> {
     final pages = [
       HomePage(store: widget.store, onOpen: open),
       SalesPage(store: widget.store),
-      ProductionPage(store: widget.store),
+      ProductionPage(
+        store: widget.store,
+        organizationId: widget.organizationId,
+      ),
       InventoryPage(store: widget.store),
       MorePage(store: widget.store, onOpen: open),
     ];
