@@ -5,7 +5,7 @@
 This repository vendors selected design and utility workflows from `google-labs-code/stitch-skills` under the upstream Apache-2.0 license:
 
 - `stitch-design`: generate/edit mobile screens from screenshots, manage design systems, and upload image/Markdown references.
-- `stitch-utilities`: synthesize project DESIGN.md and enhance Stitch prompts.
+- `stitch-utilities`: synthesize DESIGN.md/SITE.md, enhance prompts, and provide Stitch multi-page build-loop and design-taste workflows.
 
 The React/React Native `stitch-build` plugin is intentionally not included. BAD GYM is a native Flutter app; Stitch output is a design reference to be translated into the existing Dart widgets, not a replacement web runtime.
 
@@ -37,3 +37,14 @@ In Antigravity or another supported agent:
 ## Mobbin integration status
 
 Mobbin MCP search was attempted but refused access because the connected Mobbin plan does not include MCP access. No Mobbin results were fabricated or substituted. MCP access requires an eligible plan: https://mobbin.com/pricing
+
+
+## Restored Stitch utility skills and BAD GYM scope
+
+The utility plugin now contains the upstream `site-md`, `taste-design`, and complete `stitch-loop` skill folders, including the loop README, baton schema, site template, and example baton/site files. These files are vendored from `google-labs-code/stitch-skills` under Apache-2.0; the repository's upstream license copy is retained.
+
+**Important project boundary:** `stitch-loop` is a multi-page **website** workflow. It writes `.stitch/next-prompt.md`, generates HTML, and expects a `site/public/` tree. BAD GYM is a native Flutter Android app. Do not run that website loop for the member dashboard, do not create a website runtime, and do not import generated React/HTML into Flutter. The skill folder is restored for completeness, not selected for this task.
+
+For the current member dashboard, use `.stitch/DESIGN.md` and `.stitch/prompts/member-dashboard-pink-pearl.md` with Stitch screen/design-system workflows, then translate accepted visual changes into native Dart widgets and tests. The owner-approved Pink + Pearl design remains authoritative; generic `taste-design` guidance must not override it.
+
+The Stitch MCP server is still not connected in this ChatGPT session, so no Stitch project listing, reference upload, or screen generation has been run. The local marketplace manifest exposes the project plugins as available for installation in a compatible workspace; activating them and authenticating Stitch MCP must be completed there.

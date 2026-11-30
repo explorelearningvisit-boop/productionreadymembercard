@@ -3,7 +3,18 @@
 Updated: 2026-11-30  
 Branch: `grok/purple-neon-member-dashboard`
 
-## Verified dashboard build — Build #853
+## Latest verified branch state — Build #864
+
+- Verified branch HEAD: `0b99b7ce93caa6d667f67198c6e0b7096a5d4a94` (`Map Recovery category to the original whey recovery artwork`).
+- GitHub Actions run #864 completed successfully on 2026-11-30; an ARM64 QA APK artifact was uploaded (artifact ID `15359299814`).
+- PulseVault audit: **35 image files audited, 0 missing**. Source-image archive artifact: `15359034740`; audit report artifact: `15359434280`.
+- Dart formatting, Flutter static analysis, all widget tests, ARM64 release APK build, and APK v2 signature verification passed.
+- Recovery shop category and its campaign now use the original `06_whey_recovery_tub_cutout.png` asset and distinct `wheyRecovery` campaign entry; campaign placement inventory is 11.
+- Firebase Test Lab and Firebase App Distribution were skipped because Google Cloud/Firebase credentials were unavailable to the workflow.
+- **Pixel-perfect is not yet certified:** this run produced no physical Xiaomi 11i capture/overlay. The physical-device screenshot comparison remains a release gate.
+- Mobbin MCP access is unavailable under the connected plan recorded in `docs/GOOGLE_STITCH_INTEGRATION.md`; no Mobbin reference screen is claimed.
+
+## Historical verified dashboard build — Build #853
 
 - Verified code commit: `8adf141f89a2fc0d6cc3a99738bd470628c44385`.
 - Owner-approved Pink + Pearl reference retained; native Flutter/Dart implementation preserved.

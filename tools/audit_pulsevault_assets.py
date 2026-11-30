@@ -183,7 +183,7 @@ def main() -> int:
         "manifest_file_count": len(names),
         "audited_file_count": len(results),
         "missing_files": missing,
-        "visual_master": "Emerald Pearl",
+        "visual_master": "Pink + Pearl",
         "files": results,
     }
     args.json_out.parent.mkdir(parents=True, exist_ok=True)
@@ -224,7 +224,7 @@ def main() -> int:
         "- A transparent image is not automatically a good crop; inspect subject bounds and silhouette.",
         "- Opaque images may be valid full-panel backgrounds/backplates, but should not be placed in isolated cut-out slots.",
         "- Compare the suggested export size with the actual measured Flutter slot before generating or resizing.",
-        "- Purple assets are palette-conflict candidates; do not delete until an Pink/Pearl replacement is validated.",
+        "- Purple assets are palette-conflict candidates; do not delete until a Pink/Pearl replacement is validated.",
     ]
     args.markdown_out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Audited {len(results)} files; {len(missing)} missing. Reports: {args.json_out}, {args.markdown_out}")

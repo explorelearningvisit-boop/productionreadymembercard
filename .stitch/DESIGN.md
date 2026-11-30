@@ -53,3 +53,8 @@ Use short ease-out transitions for state changes (approximately 180–360ms), no
 ## 7. Reference data contract
 
 Use the approved visual reference values: Ashwani Kumar Singh, BG215, 28 yrs, Male, Gold Plan, Active; membership 22/30 days, 8 days left, 73%; payment due ₹500; attendance 81%; workout 58 min; body 69.5 kg. Treat these as sample/reference data until a member API is connected. Do not convert them into live data or invent new benefits, prices or discounts.
+
+
+## Native Flutter tool boundary
+
+This project is a native Flutter Android application, not a Stitch-generated website. Use Stitch for screen/design-system reference work only, then implement approved changes in the existing Dart widgets. Do not run the `stitch-loop` website baton workflow for this dashboard, create `.stitch/next-prompt.md` or `site/public/`, add a React/HTML runtime, or replace the approved Pink + Pearl source design with generic taste templates. Preserve the 360dp phone-first composition and the project rules in `AGENTS.md`.
