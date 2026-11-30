@@ -1,5 +1,6 @@
 import 'package:banaras_pure_gold/domain/plant_ledger.dart';
 import 'package:banaras_pure_gold/main.dart';
+import 'package:banaras_pure_gold/state/plant_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -103,6 +104,31 @@ void main() {
         ),
         throwsArgumentError,
       );
+    });
+  });
+
+  group('Plant POS quantity and stock controls', () {
+    test('loose oil quarter litres update cart and stock without unit mixing', () {
+      final store = PlantStore();
+      final looseOil = store.productById('ploose');
+
+      expect(store.addToCart(looseOil, quantity: .25), isTrue);
+      expect(store.cartTotalPaise, 4900);
+      expect(store.stockOf(looseOil), closeTo(119.75, 0.0001));
+
+      expect(store.addToCart(looseOil, quantity: .5), isTrue);
+      expect(store.cartTotalPaise, 14700);
+      expect(store.cart['ploose'], closeTo(.75, 0.0001));
+      store.dispose();
+    });
+
+    test('cart cannot exceed available stock', () {
+      final store = PlantStore();
+      final pouch = store.productById('p1l');
+      expect(store.addToCart(pouch, quantity: 72), isTrue);
+      expect(store.addToCart(pouch), isFalse);
+      expect(store.cart['p1l'], 72);
+      store.dispose();
     });
   });
 
