@@ -1513,8 +1513,13 @@ class _CartBar extends StatelessWidget {
 }
 
 class ProductionPage extends StatefulWidget {
-  const ProductionPage({super.key, required this.store});
+  const ProductionPage({
+    super.key,
+    required this.store,
+    this.organizationId,
+  });
   final PlantStore store;
+  final String? organizationId;
 
   @override
   State<ProductionPage> createState() => _ProductionPageState();
@@ -1538,24 +1543,55 @@ class _ProductionPageState extends State<ProductionPage> {
     super.dispose();
   }
 
-  void saveBatch() {
+  Future<void> saveBatch() async {
+    final seedKg = number(seed);
+    final oilWeightKg = number(oilKg);
+    final oilVolumeLitres = number(oilLitres);
+    final khaliKg = number(khali);
     try {
-      widget.store.recordProduction(
-        seedKg: number(seed),
-        oilKg: number(oilKg),
-        oilLitres: number(oilLitres),
-        khaliKg: number(khali),
+      // Validate locally before requesting a server transaction.
+      widget.store.validateProductionEntry(
+        seedKg: seedKg,
+        oilKg: oilWeightKg,
+        oilLitres: oilVolumeLitres,
+        khaliKg: khaliKg,
       );
+      final live = widget.store.syncStatus.startsWith('Live');
+      if (live) {
+        final batchNumber =
+            'BPG-PROD-' + DateTime.now().microsecondsSinceEpoch.toString();
+        await PlantSyncService.postProductionBatch(
+          batchNumber: batchNumber,
+          seedInputKg: seedKg,
+          oilOutputKg: oilWeightKg,
+          oilOutputLitres: oilVolumeLitres,
+          khaliOutputKg: khaliKg,
+        );
+      }
+      widget.store.recordProduction(
+        seedKg: seedKg,
+        oilKg: oilWeightKg,
+        oilLitres: oilVolumeLitres,
+        khaliKg: khaliKg,
+      );
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Batch saved on this device')),
+        SnackBar(
+          content: Text(
+            live
+                ? 'Production batch posted to plant workspace'
+                : 'Production batch saved on this device · demo',
+          ),
+        ),
       );
       seed.clear();
       oilKg.clear();
       oilLitres.clear();
       khali.clear();
-    } on ArgumentError catch (error) {
+    } catch (error) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message.toString())),
+        SnackBar(content: Text('Batch was not saved: ' + error.toString())),
       );
     }
   }
