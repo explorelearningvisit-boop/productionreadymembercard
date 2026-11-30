@@ -1918,6 +1918,11 @@ class ModulePage extends StatelessWidget {
           ],
         ),
       );
+    } else if (title == 'Customers & receivables') {
+      content = ReceivablesPanel(
+        store: store,
+        organizationId: organizationId,
+      );
     } else if (title == 'Expenses & payments') {
       content = _ExpenseForm(store: store, organizationId: organizationId);
     } else if (title == 'Devices & sync') {
@@ -2066,6 +2071,327 @@ class ModulePage extends StatelessWidget {
             text:
                 'Current workspace is a local demo. Do not enter operational records until authentication, database policies and backup are configured.',
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+class ReceivablesPanel extends StatefulWidget {
+  const ReceivablesPanel({
+    super.key,
+    required this.store,
+    this.organizationId,
+  });
+
+  final PlantStore store;
+  final String? organizationId;
+
+  @override
+  State<ReceivablesPanel> createState() => _ReceivablesPanelState();
+}
+
+class _ReceivablesPanelState extends State<ReceivablesPanel> {
+  bool loading = false;
+  String? error;
+  List<Map<String, dynamic>> invoices = [];
+
+  bool get live =>
+      widget.organizationId != null &&
+      PlantSyncService.isConfigured &&
+      widget.store.syncStatus.startsWith('Live');
+
+  @override
+  void initState() {
+    super.initState();
+    refresh();
+  }
+
+  Future<void> refresh() async {
+    if (!live) {
+      if (mounted) setState(() => invoices = []);
+      return;
+    }
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final rows = await PlantSyncService.loadOutstandingSales(
+        widget.organizationId!,
+      );
+      if (mounted) setState(() => invoices = rows);
+    } catch (exception) {
+      if (mounted) setState(() => error = exception.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> collect(Map<String, dynamic> invoice) async {
+    final outstanding =
+        (invoice['outstanding_paise'] as num?)?.toInt() ?? 0;
+    final amount = TextEditingController(
+      text: (outstanding / 100).toStringAsFixed(2),
+    );
+    final reference = TextEditingController();
+    String mode = 'cash';
+    final result = await showDialog<(int, String, String)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Record collection'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                invoice['customer_name']?.toString() ?? 'Customer',
+                style: T.cardTitle,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Outstanding  ' + money(outstanding),
+                style: T.muted,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: amount,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Amount received (₹)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: mode,
+                decoration: const InputDecoration(
+                  labelText: 'Payment mode',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'cash', child: Text('Cash')),
+                  DropdownMenuItem(value: 'upi', child: Text('UPI')),
+                  DropdownMenuItem(value: 'bank', child: Text('Bank')),
+                  DropdownMenuItem(value: 'cheque', child: Text('Cheque')),
+                  DropdownMenuItem(value: 'other', child: Text('Other')),
+                ],
+                onChanged: (value) {
+                  if (value != null) setDialogState(() => mode = value);
+                },
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: reference,
+                decoration: const InputDecoration(
+                  labelText: 'Reference / note (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                final rupees = double.tryParse(amount.text.trim());
+                if (rupees == null ||
+                    !rupees.isFinite ||
+                    rupees <= 0 ||
+                    (rupees * 100).round() > outstanding) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Enter a positive collection not above the balance',
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                Navigator.pop(
+                  dialogContext,
+                  ((rupees * 100).round(), mode, reference.text.trim()),
+                );
+              },
+              child: const Text('Save receipt'),
+            ),
+          ],
+        ),
+      ),
+    );
+    amount.dispose();
+    reference.dispose();
+    if (result == null || !mounted) return;
+    try {
+      await PlantSyncService.recordSalePayment(
+        saleId: invoice['id'].toString(),
+        amountPaise: result.$1,
+        paymentMode: result.$2,
+        referenceNote: result.$3,
+        idempotencyKey:
+            'receipt-' + DateTime.now().microsecondsSinceEpoch.toString(),
+      );
+      await refresh();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Collection receipt posted')),
+      );
+    } catch (exception) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Collection was not posted: ' + exception.toString()),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!live) {
+      final localDues = widget.store.sales
+          .where((sale) => sale.outstandingPaise > 0)
+          .toList();
+      return _Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Customer receivables', style: T.cardTitle),
+            const SizedBox(height: 8),
+            const _StatusPill(
+              label: 'DEMO · local invoices only',
+              tone: C.amber,
+            ),
+            const SizedBox(height: 8),
+            if (localDues.isEmpty)
+              const Text(
+                'No local demo credit invoices. Live customer balances appear after the organization workspace connects.',
+                style: T.body,
+              )
+            else
+              ...localDues.map(
+                (sale) => _KeyValue(
+                  label: sale.customer + ' · ' + sale.id,
+                  value: money(sale.outstandingPaise),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+    if (loading && invoices.isEmpty) {
+      return const _Card(
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Customer receivables', style: T.cardTitle),
+              ),
+              IconButton(
+                tooltip: 'Refresh receivables',
+                onPressed: refresh,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            invoices.isEmpty
+                ? 'No outstanding invoices'
+                : invoices.length.toString() + ' open invoices',
+            style: T.muted,
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 8),
+            Text(error!, style: const TextStyle(color: C.red, fontSize: 10)),
+          ],
+          if (invoices.isEmpty && error == null)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'All invoices are collected. New credit sales will appear here.',
+                style: T.body,
+              ),
+            ),
+          ...invoices.map((invoice) {
+            final outstanding =
+                (invoice['outstanding_paise'] as num?)?.toInt() ?? 0;
+            final total = (invoice['total_paise'] as num?)?.toInt() ?? 0;
+            final received =
+                (invoice['received_paise'] as num?)?.toInt() ?? 0;
+            return Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: C.canvas,
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: C.border),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      invoice['customer_name']?.toString() ?? 'Customer',
+                      style: T.cardTitle,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      invoice['invoice_number']?.toString() ?? '',
+                      style: T.caption,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _KeyValue(
+                            label: 'Invoice',
+                            value: money(total),
+                          ),
+                        ),
+                        Expanded(
+                          child: _KeyValue(
+                            label: 'Received',
+                            value: money(received),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Due  ' + money(outstanding),
+                            style: const TextStyle(
+                              color: C.red,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        FilledButton.tonal(
+                          onPressed: () => collect(invoice),
+                          child: const Text('Collect'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
         ],
       ),
     );
