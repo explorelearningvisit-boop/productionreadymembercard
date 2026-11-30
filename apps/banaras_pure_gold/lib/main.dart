@@ -2643,13 +2643,16 @@ class _MenuRow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-        contentPadding: EdgeInsets.zero,
-        dense: true,
-        leading: Icon(icon, color: C.maroon, size: 20),
-        title: Text(title, style: T.bodyStrong),
-        trailing: const Icon(Icons.chevron_right, color: C.muted),
-        onTap: onTap,
+  Widget build(BuildContext context) => Material(
+        color: Colors.transparent,
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          leading: Icon(icon, color: C.maroon, size: 20),
+          title: Text(title, style: T.bodyStrong),
+          trailing: const Icon(Icons.chevron_right, color: C.muted),
+          onTap: onTap,
+        ),
       );
 }
 
