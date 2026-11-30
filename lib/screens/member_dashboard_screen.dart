@@ -535,12 +535,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // jumps from the compact stack to the full stack at one breakpoint.
     // Reserve a real lower workspace on 560–800dp phones while keeping
     // every member value legible. The reference is a compact 360dp composition.
-    final topHeight = 30.0 + 14.0 * compactProgress;
-    final identityHeight = 76.0 + 24.0 * compactProgress;
-    final offerHeight = 32.0 + 16.0 * compactProgress;
-    final progressHeight = 30.0 + 12.0 * compactProgress;
+    final topHeight = (30.0 + 17.5 * compactProgress).clamp(30.0, 44.0).toDouble();
+    final identityHeight = (76.0 + 30.0 * compactProgress).clamp(76.0, 100.0).toDouble();
+    final offerHeight = (32.0 + 20.0 * compactProgress).clamp(32.0, 48.0).toDouble();
+    final progressHeight = (30.0 + 15.0 * compactProgress).clamp(30.0, 42.0).toDouble();
     final metricsHeight = 70.0 + 55.0 * compactProgress;
-    final sectionGap = 1.5 * compactProgress;
+    final sectionGap = 1.0 * compactProgress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -595,9 +595,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         SizedBox(height: sectionGap),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: MemberRewardsBanner(
-            compact: compact,
-            key: const ValueKey('dashboard-member-rewards-banner'),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: MemberRewardsBanner(
+                compact: compact,
+                key: const ValueKey('dashboard-member-rewards-banner'),
+              ),
+            ),
           ),
         ),
       ],
