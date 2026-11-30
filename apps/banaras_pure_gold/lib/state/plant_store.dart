@@ -109,7 +109,7 @@ class PlantStore extends ChangeNotifier {
               .where((line) => line.product.id == product.id && sale.source != 'Cloud workspace')
               .fold(0.0, (lineSum, line) => lineSum + line.quantity);
     });
-    return max(0.0, product.openingStock - sold);
+    return max(0.0, product.openingStock - sold).toDouble();
   }
 
   bool addToCart(Product product, {double quantity = 1}) {
@@ -167,13 +167,13 @@ class PlantStore extends ChangeNotifier {
     _sales.insert(0, sale);
     if (source == 'Cloud workspace' &&
         _remoteCountedSaleIds.remove(sale.id)) {
-      _remoteSalesPaise = max(0, _remoteSalesPaise - total);
-      _remoteReceivedPaise = max(0, _remoteReceivedPaise - receivedPaise);
+      _remoteSalesPaise = max(0, _remoteSalesPaise - total).toInt();
+      _remoteReceivedPaise = max(0, _remoteReceivedPaise - receivedPaise).toInt();
       _remoteOutstandingPaise = max(
         0,
         _remoteOutstandingPaise - sale.outstandingPaise,
       );
-      _hourlySales[now.hour] = max(0, _hourlySales[now.hour] - total);
+      _hourlySales[now.hour] = max(0, _hourlySales[now.hour] - total).toInt();
     }
     if (source == 'Cloud workspace') {
       products = products.map((product) {
@@ -187,7 +187,7 @@ class PlantStore extends ChangeNotifier {
           category: product.category,
           unit: product.unit,
           ratePaise: product.ratePaise,
-          openingStock: max(0.0, product.openingStock - sold),
+          openingStock: max(0.0, product.openingStock - sold).toDouble(),
           stockUnit: product.stockUnit,
           costPaise: product.costPaise,
           reorderAt: product.reorderAt,
@@ -256,7 +256,7 @@ class PlantStore extends ChangeNotifier {
           local.month == now.month &&
           local.day == now.day) {
         _remoteReceivedPaise += amount;
-        _remoteOutstandingPaise = max(0, _remoteOutstandingPaise - amount);
+        _remoteOutstandingPaise = max(0, _remoteOutstandingPaise - amount).toInt();
       }
     }
     _activity.insert(
