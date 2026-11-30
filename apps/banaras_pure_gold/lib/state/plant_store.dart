@@ -19,7 +19,7 @@ class PlantStore extends ChangeNotifier {
     _sampleSalesPaise = demo.fold(0, (sum, row) => sum + row.$2);
   }
 
-  final List<Product> products = const [
+  List<Product> products = const [
     Product(id: 'p500', name: '500 ml Bottle', category: 'Retail', unit: 'bottle', ratePaise: 11000, openingStock: 48, stockUnit: 'bottle', reorderAt: 12),
     Product(id: 'p1l', name: '1 Litre Pouch', category: 'Retail', unit: 'pouch', ratePaise: 20000, openingStock: 72, stockUnit: 'pouch', reorderAt: 20),
     Product(id: 'p5l', name: '5 Litre Jar', category: 'Bulk', unit: 'jar', ratePaise: 102000, openingStock: 18, stockUnit: 'jar', reorderAt: 6),
@@ -60,7 +60,9 @@ class PlantStore extends ChangeNotifier {
         return sum + product.ratePaise * entry.value;
       });
 
-  int get todaySalesPaise => _sampleSalesPaise + _remoteSalesPaise +
+  int get todaySalesPaise =>
+      (syncStatus.startsWith('Live') ? 0 : _sampleSalesPaise) +
+      _remoteSalesPaise +
       _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
 
   int get todayReceivedPaise => _remoteReceivedPaise +
@@ -82,11 +84,26 @@ class PlantStore extends ChangeNotifier {
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
 
+  void activateLiveMode() {
+    _remoteSalesPaise = 0;
+    _remoteReceivedPaise = 0;
+    _remoteOutstandingPaise = 0;
+    _hourlySales.fillRange(0, _hourlySales.length, 0);
+    syncStatus = 'Connecting…';
+    notifyListeners();
+  }
+
+  void replaceRemoteProducts(List<Product> nextProducts) {
+    if (nextProducts.isEmpty) return;
+    products = List.unmodifiable(nextProducts);
+    notifyListeners();
+  }
+
   int stockOf(Product product) {
     final sold = _sales.fold(0, (sum, sale) {
       return sum +
           sale.lines
-              .where((line) => line.product.id == product.id)
+              .where((line) => line.product.id == product.id && sale.source != 'Cloud workspace')
               .fold(0, (lineSum, line) => lineSum + line.quantity);
     });
     return max(0, product.openingStock - sold);
@@ -144,6 +161,25 @@ class PlantStore extends ChangeNotifier {
     );
     _sequence++;
     _sales.insert(0, sale);
+    if (source == 'Cloud workspace') {
+      products = products.map((product) {
+        final sold = lines
+            .where((line) => line.product.id == product.id)
+            .fold<int>(0, (sum, line) => sum + line.quantity);
+        if (sold == 0) return product;
+        return Product(
+          id: product.id,
+          name: product.name,
+          category: product.category,
+          unit: product.unit,
+          ratePaise: product.ratePaise,
+          openingStock: max(0, product.openingStock - sold),
+          stockUnit: product.stockUnit,
+          costPaise: product.costPaise,
+          reorderAt: product.reorderAt,
+        );
+      }).toList(growable: false);
+    }
     _hourlySales[now.hour] += total;
     _cart.clear();
     _activity.insert(
