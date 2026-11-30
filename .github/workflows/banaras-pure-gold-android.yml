@@ -1,0 +1,50 @@
+name: Banaras Pure Gold Android QA
+
+on:
+  push:
+    branches: ['feature/banaras-pure-gold-plant-intelligence']
+    paths:
+      - 'apps/banaras_pure_gold/**'
+      - '.github/workflows/banaras-pure-gold-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: banaras-pure-gold-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: apps/banaras_pure_gold
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - name: Generate Android platform wrapper
+        run: flutter create --project-name banaras_pure_gold --platforms android .
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+      - name: Analyze
+        run: flutter analyze
+      - name: Widget tests
+        run: flutter test --reporter expanded
+      - name: Build Android ARM64 QA APK
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Upload QA APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: banaras-pure-gold-arm64-qa
+          path: apps/banaras_pure_gold/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
