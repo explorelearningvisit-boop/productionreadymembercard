@@ -615,7 +615,7 @@ class _HomePageState extends State<HomePage> {
                       title: 'Oil output',
                       value: store.oilStockLitres == 0
                           ? 'Not entered'
-                          : store.oilStockLitres.toString() + ' L',
+                          : quantityText(store.oilStockLitres) + ' L',
                       foot: 'Production register',
                       icon: Icons.water_drop_outlined,
                       tone: C.goldInk,
@@ -627,7 +627,7 @@ class _HomePageState extends State<HomePage> {
                       title: 'Khali output',
                       value: store.khaliStockKg == 0
                           ? 'Not entered'
-                          : store.khaliStockKg.toString() + ' kg',
+                          : quantityText(store.khaliStockKg) + ' kg',
                       foot: 'Separate stock ledger',
                       icon: Icons.grass,
                       tone: C.green,
@@ -898,9 +898,9 @@ class _RevenueHero extends StatelessWidget {
                   value: store.sales.length.toString(),
                 ),
                 _HeroMetric(
-                  label: 'Units sold',
+                  label: 'Sale lines',
                   value: store.sales
-                      .fold<int>(0, (sum, sale) => sum + sale.units)
+                      .fold<int>(0, (sum, sale) => sum + sale.lines.length)
                       .toString(),
                 ),
                 const _HeroMetric(label: 'P&L', value: 'Pending'),
@@ -1262,7 +1262,7 @@ class _SalesPageState extends State<SalesPage> {
                   itemBuilder: (context, index) {
                     final product = products[index];
                     final quantity =
-                        widget.store.cart[product.id] ?? 0;
+                        widget.store.cart[product.id] ?? 0.0;
                     return _ProductTile(
                       product: product,
                       quantity: quantity,
@@ -1296,11 +1296,13 @@ class _ProductTile extends StatelessWidget {
     required this.product,
     required this.quantity,
     required this.onAdd,
+    required this.onAddQuarter,
+    required this.onAddHalf,
     required this.onRemove,
   });
   final Product product;
-  final int quantity;
-  final VoidCallback onAdd, onRemove;
+  final double quantity;
+  final VoidCallback onAdd, onAddQuarter, onAddHalf, onRemove;
 
   IconData get icon {
     if (product.category == 'Khali') return Icons.grass;
@@ -1338,12 +1340,34 @@ class _ProductTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     'Demo rate · ' +
-                        product.openingStock.toString() +
+                        quantityText(product.openingStock) +
                         ' ' +
                         product.stockUnit +
                         ' opening',
                     style: T.caption,
                   ),
+                  if (product.category == 'Loose oil') ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 4,
+                      children: [
+                        ActionChip(
+                          label: const Text('250 ml'),
+                          onPressed: onAddQuarter,
+                          visualDensity: VisualDensity.compact,
+                          labelStyle: const TextStyle(fontSize: 9),
+                          padding: EdgeInsets.zero,
+                        ),
+                        ActionChip(
+                          label: const Text('500 ml'),
+                          onPressed: onAddHalf,
+                          visualDensity: VisualDensity.compact,
+                          labelStyle: const TextStyle(fontSize: 9),
+                          padding: EdgeInsets.zero,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -1359,7 +1383,7 @@ class _ProductTile extends StatelessWidget {
                     SizedBox(
                       width: 27,
                       child: Text(
-                        quantity.toString(),
+                        quantityText(quantity) + (product.category == 'Loose oil' ? ' L' : ''),
                         textAlign: TextAlign.center,
                         style: T.cardTitle,
                       ),
@@ -1369,7 +1393,7 @@ class _ProductTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  money(product.ratePaise * quantity),
+                  money((product.ratePaise * quantity).round()),
                   style: T.bodyStrong,
                 ),
               ],
@@ -1413,7 +1437,7 @@ class _CartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = store.cartUnits > 0;
+    final enabled = store.cart.isNotEmpty;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
       decoration: const BoxDecoration(
@@ -1427,7 +1451,7 @@ class _CartBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(store.cartUnits.toString() + ' items', style: T.muted),
+                Text(store.cart.length.toString() + ' products', style: T.muted),
                 const SizedBox(height: 2),
                 Text(money(store.cartTotalPaise), style: T.metric),
               ],
@@ -1550,11 +1574,11 @@ class _ProductionPageState extends State<ProductionPage> {
                   const SizedBox(height: 10),
                   _KeyValue(
                     label: 'Oil volume added',
-                    value: widget.store.oilStockLitres.toString() + ' L',
+                    value: quantityText(widget.store.oilStockLitres) + ' L',
                   ),
                   _KeyValue(
                     label: 'Khali weight added',
-                    value: widget.store.khaliStockKg.toString() + ' kg',
+                    value: quantityText(widget.store.khaliStockKg) + ' kg',
                   ),
                 ],
               ),
@@ -2291,6 +2315,74 @@ class _DemoBadge extends StatelessWidget {
           ),
         ),
       );
+}
+
+String quantityText(double value) {
+  final fixed = value.toStringAsFixed(3);
+  return fixed.replaceFirst(RegExp(r'\\.?0+
+  final rupees = (paise / 100).round();
+  final digits = rupees.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  return '₹' + buffer.toString();
+}
+
+abstract final class C {
+  static const maroon = Color(0xFF70232D);
+  static const gold = Color(0xFFE6B52F);
+  static const goldInk = Color(0xFF8A6511);
+  static const goldSoft = Color(0xFFF6E8BC);
+  static const canvas = Color(0xFFFFF9EE);
+  static const surface = Color(0xFFFFFEFB);
+  static const panel = Color(0xFFF4EBDD);
+  static const border = Color(0xFFE8DDC5);
+  static const ink = Color(0xFF302820);
+  static const muted = Color(0xFF81766A);
+  static const green = Color(0xFF367653);
+  static const red = Color(0xFFB34D4C);
+  static const amber = Color(0xFF9A6A20);
+}
+
+abstract final class T {
+  static const pageTitle = TextStyle(
+    color: C.ink,
+    fontSize: 21,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.3,
+  );
+  static const sectionTitle = TextStyle(
+    color: C.maroon,
+    fontSize: 15,
+    fontWeight: FontWeight.w700,
+  );
+  static const cardTitle = TextStyle(
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: FontWeight.w600,
+  );
+  static const metric = TextStyle(
+    color: C.ink,
+    fontSize: 18,
+    fontWeight: FontWeight.w700,
+  );
+  static const body = TextStyle(
+    color: C.ink,
+    fontSize: 11,
+    height: 1.45,
+  );
+  static const bodyStrong = TextStyle(
+    color: C.ink,
+    fontSize: 11,
+    fontWeight: FontWeight.w600,
+  );
+  static const muted = TextStyle(color: C.muted, fontSize: 10);
+  static const caption = TextStyle(color: C.muted, fontSize: 9);
+  static const chartLabel = TextStyle(color: C.muted, fontSize: 9);
+}
+), '');
 }
 
 String money(int paise) {
