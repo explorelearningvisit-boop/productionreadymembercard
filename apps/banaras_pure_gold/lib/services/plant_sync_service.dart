@@ -170,12 +170,15 @@ class PlantSyncService {
           category: row['category'].toString(),
           unit: row['sale_unit'].toString(),
           ratePaise: (row['selling_rate_paise'] as num).toInt(),
-          openingStock: available.floor(),
+          openingStock: available.toDouble(),
           stockUnit: (balance['unit'] ?? row['stock_unit']).toString(),
           costPaise: cost == null ? null : (cost as num).toInt(),
-          reorderAt: (num.tryParse(row['reorder_threshold'].toString()) ?? 0).ceil(),
+          reorderAt: (num.tryParse(row['reorder_threshold'].toString()) ?? 0).toDouble(),
         ),
       );
+    }
+    if (result.isEmpty) {
+      throw StateError('No active product catalogue is configured for this organization.');
     }
     return result;
   }
