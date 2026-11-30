@@ -32,6 +32,7 @@ class PlantStore extends ChangeNotifier {
   final Map<String, double> _cart = {};
   final List<SaleRecord> _sales = [];
   final Set<String> _seenRemoteEventIds = {};
+  final Set<String> _remoteCountedSaleIds = {};
   int _remoteSalesPaise = 0;
   int _remoteReceivedPaise = 0;
   int _remoteOutstandingPaise = 0;
@@ -162,6 +163,16 @@ class PlantStore extends ChangeNotifier {
     );
     _sequence++;
     _sales.insert(0, sale);
+    if (source == 'Cloud workspace' &&
+        _remoteCountedSaleIds.remove(sale.id)) {
+      _remoteSalesPaise = max(0, _remoteSalesPaise - total);
+      _remoteReceivedPaise = max(0, _remoteReceivedPaise - receivedPaise);
+      _remoteOutstandingPaise = max(
+        0,
+        _remoteOutstandingPaise - sale.outstandingPaise,
+      );
+      _hourlySales[now.hour] = max(0, _hourlySales[now.hour] - total);
+    }
     if (source == 'Cloud workspace') {
       products = products.map((product) {
         final sold = lines
@@ -214,10 +225,12 @@ class PlantStore extends ChangeNotifier {
       if (localTime.year == now.year &&
           localTime.month == now.month &&
           localTime.day == now.day) {
-        _remoteSalesPaise += total;
-        _remoteReceivedPaise += received;
-        _remoteOutstandingPaise += total - received;
-        _hourlySales[localTime.hour] += total;
+        if (_remoteCountedSaleIds.add(saleId)) {
+          _remoteSalesPaise += total;
+          _remoteReceivedPaise += received;
+          _remoteOutstandingPaise += total - received;
+          _hourlySales[localTime.hour] += total;
+        }
       }
     }
     final customer = event['customer_name']?.toString() ?? 'Customer';
