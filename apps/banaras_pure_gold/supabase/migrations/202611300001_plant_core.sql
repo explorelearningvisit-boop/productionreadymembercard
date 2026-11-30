@@ -343,6 +343,8 @@ declare
   v_product_id uuid;
   v_product_name text;
   v_unit text;
+  v_stock_unit text;
+  v_balance_unit text;
   v_server_rate bigint;
   v_available numeric(18,3);
   v_line_total bigint;
@@ -420,8 +422,10 @@ begin
       raise exception 'Duplicate product SKU in one invoice: %', v_line.product_sku;
     end if;
 
-    select p.id, p.name, p.sale_unit, p.selling_rate_paise, b.available_qty
-      into v_product_id, v_product_name, v_unit, v_server_rate, v_available
+    select p.id, p.name, p.sale_unit, p.stock_unit,
+           p.selling_rate_paise, b.available_qty, b.unit
+      into v_product_id, v_product_name, v_unit, v_stock_unit,
+           v_server_rate, v_available, v_balance_unit
     from public.products p
     join public.inventory_balances b
       on b.organization_id = p.organization_id
@@ -434,6 +438,10 @@ begin
 
     if v_product_id is null then
       raise exception 'Product or stock balance was not found: %', v_line.product_sku;
+    end if;
+
+    if v_unit <> v_stock_unit or v_balance_unit <> v_stock_unit then
+      raise exception 'Sale unit and stock unit must match. Use a separate assembly SKU for packs/cartons: %', v_line.product_sku;
     end if;
 
     if v_line.unit_price_paise <> v_server_rate then
