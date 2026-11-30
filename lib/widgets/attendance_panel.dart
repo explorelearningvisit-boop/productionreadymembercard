@@ -80,13 +80,13 @@ class AttendancePanel extends StatelessWidget {
         member: member,
       );
     }
-    final headerHeight = compact ? 26.0 : 36.0;
-    final chartHeight = compact ? 64.0 : 82.0;
-    final ringSize = compact ? 60.0 : 74.0;
-    final recoveryHeight = compact ? 20.0 : 30.0;
-    final calendarTitleHeight = compact ? 20.0 : 27.0;
-    final cellHeight = compact ? 26.0 : 34.0;
-    final summaryHeight = compact ? 13.0 : 18.0;
+    final headerHeight = compact ? 24.0 : 36.0;
+    final chartHeight = compact ? 52.0 : 82.0;
+    final ringSize = compact ? 48.0 : 74.0;
+    final recoveryHeight = compact ? 16.0 : 30.0;
+    final calendarTitleHeight = compact ? 18.0 : 27.0;
+    final cellHeight = compact ? 20.0 : 34.0;
+    final summaryHeight = compact ? 10.0 : 18.0;
 
     return Container(
       padding: EdgeInsets.fromLTRB(7, compact ? 4 : 6, 7, compact ? 4 : 6),
@@ -341,16 +341,6 @@ class AttendancePanel extends StatelessWidget {
               AttendanceDayCell('', height: cellHeight, compact: compact),
             ],
           ),
-          Text(
-            'Sample data • API connection required for live records',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: MemberTheme.muted,
-              fontSize: compact ? 8.5 : 9.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
           SizedBox(height: compact ? 1 : 2),
           _shopCategoryStrip(context, compact, palette),
         ],
@@ -368,7 +358,7 @@ class AttendancePanel extends StatelessWidget {
     const categories = <_ShopCategory>[
       _ShopCategory('Protein', 'protein', '03_whey_protein_tub.webp'),
       _ShopCategory('Creatine', 'creatine', '06_creatine_tub.webp'),
-      _ShopCategory('Pre-Workout', 'pre-workout', '28_protinex_tub.webp'),
+      _ShopCategory('Pre-Workout', 'pre-workout', '', icon: Icons.bolt_rounded),
       _ShopCategory('Accessories', 'accessories', '04_purple_shaker.webp'),
       _ShopCategory('Training Gear', 'training-gear', '27_dumbbell_promo_graphic.webp'),
       _ShopCategory('Recovery', 'recovery', '04_fat_loss_support_tub_cutout.png'),
@@ -413,7 +403,7 @@ class AttendancePanel extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: compact ? 35 : 45,
+          height: compact ? 44 : 45,
           child: Row(
             children: [
               for (final category in categories)
@@ -433,11 +423,17 @@ class AttendancePanel extends StatelessWidget {
                             SizedBox(
                               width: compact ? 22 : 28,
                               height: compact ? 19 : 25,
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/${category.asset}',
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.medium,
-                              ),
+                              child: category.asset.isEmpty
+                                  ? Icon(
+                                      category.icon,
+                                      color: palette.accent,
+                                      size: compact ? 17 : 21,
+                                    )
+                                  : Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/${category.asset}',
+                                      fit: BoxFit.contain,
+                                      filterQuality: FilterQuality.medium,
+                                    ),
                             ),
                             const SizedBox(height: 2),
                             FittedBox(
@@ -887,9 +883,15 @@ class _AttendanceRingPainter extends CustomPainter {
 
 
 class _ShopCategory {
-  const _ShopCategory(this.label, this.id, this.asset);
+  const _ShopCategory(
+    this.label,
+    this.id,
+    this.asset, {
+    this.icon = Icons.fitness_center_rounded,
+  });
 
   final String label;
   final String id;
   final String asset;
+  final IconData icon;
 }
