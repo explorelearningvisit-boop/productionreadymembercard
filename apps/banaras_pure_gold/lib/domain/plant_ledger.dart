@@ -103,18 +103,19 @@ class ProductionYield {
     required this.oilOutputKg,
     required this.oilOutputLitres,
     required this.khaliOutputKg,
+    this.processLossKg = 0,
   });
 
   final double seedInputKg;
   final double oilOutputKg;
   final double oilOutputLitres;
   final double khaliOutputKg;
+  final double processLossKg;
 
   double get recoveryPercent =>
       seedInputKg <= 0 ? 0 : oilOutputKg / seedInputKg * 100;
 
-  double get materialLossKg =>
-      seedInputKg - oilOutputKg - khaliOutputKg;
+  double get materialLossKg => processLossKg;
 
   double get materialLossPercent =>
       seedInputKg <= 0 ? 0 : materialLossKg / seedInputKg * 100;
@@ -168,12 +169,16 @@ class PlantLedgerMath {
     if (batch.seedInputKg <= 0 ||
         batch.oilOutputKg < 0 ||
         batch.oilOutputLitres < 0 ||
-        batch.khaliOutputKg < 0) {
+        batch.khaliOutputKg < 0 ||
+        batch.processLossKg < 0) {
       throw ArgumentError('Production quantities are invalid.');
     }
-    if (batch.oilOutputKg + batch.khaliOutputKg > batch.seedInputKg) {
+    final accountedMass = batch.oilOutputKg +
+        batch.khaliOutputKg +
+        batch.processLossKg;
+    if ((accountedMass - batch.seedInputKg).abs() > 0.005) {
       throw ArgumentError(
-        'Oil and khali output cannot exceed seed input without an adjustment.',
+        'Seed input must reconcile to oil weight + khali weight + recorded process loss.',
       );
     }
   }
