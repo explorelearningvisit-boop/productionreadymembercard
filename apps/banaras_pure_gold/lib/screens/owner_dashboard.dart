@@ -1262,22 +1262,26 @@ class _SalesTrendPanelState extends State<_SalesTrendPanel> {
           const SizedBox(height: 9),
           SizedBox(
             height: 156,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTapDown: (details) {
-                final index = (details.localPosition.dx /
-                        math.max(1, context.size?.width ?? 1) *
-                        widget.days.length)
-                    .floor()
-                    .clamp(0, widget.days.length - 1).toInt();
-                widget.onDaySelected(index);
-              },
-              child: CustomPaint(
-                painter: _SalesBarsPainter(
-                  days: widget.days,
-                  selectedIndex: widget.selectedIndex,
+            child: LayoutBuilder(
+              builder: (context, constraints) => GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapDown: (details) {
+                  final width = math.max(1.0, constraints.maxWidth);
+                  final index = (details.localPosition.dx /
+                          width *
+                          widget.days.length)
+                      .floor()
+                      .clamp(0, widget.days.length - 1)
+                      .toInt();
+                  widget.onDaySelected(index);
+                },
+                child: CustomPaint(
+                  painter: _SalesBarsPainter(
+                    days: widget.days,
+                    selectedIndex: widget.selectedIndex,
+                  ),
+                  child: const SizedBox.expand(),
                 ),
-                child: const SizedBox.expand(),
               ),
             ),
           ),
