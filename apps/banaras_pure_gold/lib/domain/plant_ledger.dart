@@ -93,6 +93,24 @@ class SaleRecord {
   }
 }
 
+class MarketRateRecord {
+  const MarketRateRecord({
+    required this.material,
+    required this.ratePaise,
+    required this.unit,
+    required this.effectiveAt,
+    required this.source,
+    required this.isVerified,
+  });
+
+  final String material;
+  final int ratePaise;
+  final String unit;
+  final DateTime effectiveAt;
+  final String source;
+  final bool isVerified;
+}
+
 class StockEquation {
   const StockEquation({
     required this.opening,
