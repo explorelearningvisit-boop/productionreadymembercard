@@ -227,6 +227,41 @@ void main() {
     });
   });
 
+  group('Supplier and purchase ledger', () {
+    test('purchase adds inventory and leaves a payable that can be paid later', () {
+      final store = PlantStore();
+      final supplier = store.addLocalSupplier(name: 'सरसों बीज सप्लायर');
+      final purchase = store.addLocalPurchase(
+        supplierId: supplier['id'].toString(),
+        supplierName: supplier['name'].toString(),
+        supplierInvoiceNo: 'SUP-001',
+        purchaseDate: DateTime(2026, 12, 1),
+        discountPaise: 0,
+        paidPaise: 5000,
+        lines: const [
+          {
+            'product_sku': 'p1l',
+            'quantity': 10.0,
+            'unit_cost_paise': 15000,
+            'unit': 'pouch',
+          },
+        ],
+      );
+      expect(purchase['total_paise'], 150000);
+      expect(purchase['outstanding_paise'], 145000);
+      expect(store.stockOf(store.productById('p1l')), 82);
+      store.recordLocalSupplierPayment(
+        purchaseId: purchase['id'].toString(),
+        amountPaise: 50000,
+        mode: 'upi',
+        reference: 'UPI-REF',
+      );
+      expect(store.localPurchases.single['outstanding_paise'], 95000);
+      expect(store.localPurchases.single['paid_paise'], 55000);
+      store.dispose();
+    });
+  });
+
   group('Plant app navigation', () {
     testWidgets('shows the new owner overview and honest demo state', (tester) async {
       await tester.pumpWidget(const BanarasPlantApp());
@@ -250,6 +285,20 @@ void main() {
       await tester.tap(find.text('स्टॉक').last);
       await tester.pumpAndSettle();
       expect(find.text('स्टॉक प्रबंधन'), findsOneWidget);
+
+      await tester.tap(find.text('मेनू').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('खरीद और सप्लायर').last);
+      await tester.pumpAndSettle();
+      expect(find.text('सप्लायर और खरीद'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('मेनू').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('बाजार भाव / लागत').last);
+      await tester.pumpAndSettle();
+      expect(find.text('बाजार भाव रजिस्टर'), findsOneWidget);
     });
   });
 }
