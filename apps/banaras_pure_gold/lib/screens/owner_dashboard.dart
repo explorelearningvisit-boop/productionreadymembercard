@@ -64,20 +64,32 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
 
   List<_DayMetric> _dailyMetrics(PlantStore store) {
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day)
-        .subtract(Duration(days: selectedRange - 1));
+    final today = DateTime(now.year, now.month, now.day);
+    final start = today.subtract(Duration(days: selectedRange - 1));
+    final bucketDays = selectedRange <= 30
+        ? 1
+        : selectedRange <= 90
+            ? 3
+            : selectedRange <= 180
+                ? 7
+                : 30;
+    final bucketCount = (selectedRange / bucketDays).ceil();
     final days = List<_DayMetric>.generate(
-      selectedRange,
+      bucketCount,
       (index) => _DayMetric(
-        date: start.add(Duration(days: index)),
+        date: start.add(Duration(days: index * bucketDays)),
       ),
     );
-    final byDate = <String, _DayMetric>{
-      for (final day in days) _dateKey(day.date): day,
-    };
     for (final sale in store.analyticsSales) {
-      final day = byDate[_dateKey(sale.createdAt)];
-      if (day == null) continue;
+      final saleDate = DateTime(
+        sale.createdAt.year,
+        sale.createdAt.month,
+        sale.createdAt.day,
+      );
+      final offset = saleDate.difference(start).inDays;
+      if (offset < 0 || offset >= selectedRange) continue;
+      final bucket = offset ~/ bucketDays;
+      final day = days[bucket];
       day.salesPaise += sale.totalPaise;
       day.receivedPaise += sale.receivedPaise;
       day.outstandingPaise += sale.outstandingPaise;
@@ -1377,10 +1389,12 @@ class _SalesBarsPainter extends CustomPainter {
             ..strokeWidth = 2,
         );
       }
-      final dayLabel = days.length <= 7
-          ? day.date.day.toString()
-          : (i == 0 || i == days.length - 1 || i % math.max(1, days.length ~/ 5) == 0)
+      final dayLabel = days.length <= 30
+          ? (i == 0 || i == days.length - 1 || i % math.max(1, days.length ~/ 6) == 0)
               ? day.date.day.toString()
+              : ''
+          : (i == 0 || i == days.length - 1 || i % math.max(1, days.length ~/ 6) == 0)
+              ? _monthShort(day.date.month)
               : '';
       textPainter.text = TextSpan(
         text: dayLabel,
@@ -2346,6 +2360,11 @@ String _dateLabel(DateTime date) {
   final weekday = weekdays[(date.weekday + 6) % 7];
   return date.day.toString() + ' ' + months[date.month - 1] + ' ' +
       date.year.toString() + ' · ' + weekday;
+}
+
+String _monthShort(int month) {
+  const months = ['जन', 'फर', 'मार्च', 'अप्रै', 'मई', 'जून', 'जुल', 'अग', 'सित', 'अक्टू', 'नव', 'दिस'];
+  return months[month - 1];
 }
 
 String _rangeLabel(int days) {
