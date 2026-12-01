@@ -56,6 +56,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('gym-intelligence-top-shell')), findsOneWidget);
+    final topShellSize = tester.getSize(find.byKey(const ValueKey('gym-intelligence-top-shell')));
+    expect(topShellSize.width / topShellSize.height, closeTo(2133 / 645, 0.015));
+    final membershipProgress = find.byKey(const ValueKey('membership-progress'));
+    expect(membershipProgress, findsOneWidget);
+    expect(tester.getSize(membershipProgress).width, greaterThan(330));
+    expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
     final topShellArt = find.descendant(
       of: find.byKey(const ValueKey('gym-intelligence-top-shell')),
       matching: find.byWidgetPredicate((widget) =>
