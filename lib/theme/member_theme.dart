@@ -25,8 +25,8 @@ abstract final class MemberTheme {
   static const mutedSoft = Color(0xFF9B8290);
 
   static const surface = Color(0xFFFFF8FA);
-  static const glass = Color(0xFFFBE8EE);
-  static const raised = Color(0xFFF8DDE7);
+  static const glass = Color(0xFFF5DDE5);
+  static const raised = Color(0xFFF2D2DE);
   static const glassEdge = Color(0xFFEAC6D5);
 
   static const sky = Color(0xFFEEF0F4);
