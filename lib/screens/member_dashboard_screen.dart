@@ -1225,7 +1225,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                     ],
                   ),
-                  SizedBox(height: compact ? 0 : 6),
+                  SizedBox(height: compact ? 0 : 4),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1524,7 +1524,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         radius: 15,
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 10 : 13,
-          vertical: compact ? 3 : 5,
+          vertical: compact ? 0 : 1,
         ),
         child: LayoutBuilder(
           builder: (context, constraints) => SizedBox(
@@ -1601,11 +1601,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ],
                 ),
-                SizedBox(height: compact ? 3 : 5),
+                SizedBox(height: compact ? 1 : 3),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: SizedBox(
-                    height: compact ? 7 : 10,
+                    height: compact ? 5 : 8,
                     width: double.infinity,
                     child: Stack(
                       fit: StackFit.expand,
