@@ -6,6 +6,8 @@ import 'domain/plant_ledger.dart';
 import 'services/plant_sync_service.dart';
 import 'state/plant_store.dart';
 import 'screens/owner_dashboard.dart';
+import 'screens/inventory_management_page.dart';
+import 'screens/market_rates_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -453,6 +455,7 @@ class _PlantShellState extends State<PlantShell> {
         title: title,
         store: widget.store,
         organizationId: widget.organizationId,
+        role: widget.role,
       ),
     ));
   }
@@ -466,7 +469,7 @@ class _PlantShellState extends State<PlantShell> {
         store: widget.store,
         organizationId: widget.organizationId,
       ),
-      InventoryPage(store: widget.store),
+      InventoryManagementPage(store: widget.store, organizationId: widget.organizationId),
       MorePage(store: widget.store, onOpen: open),
     ];
     return Scaffold(
@@ -1678,11 +1681,12 @@ class MorePage extends StatelessWidget {
       (
         'Business operations',
         [
-          ('Purchases & suppliers', Icons.shopping_bag_outlined, 'Purchases'),
+          ('खरीद और सप्लायर', Icons.shopping_bag_outlined, 'Purchases'),
+          ('स्टॉक मास्टर और पैकिंग', Icons.inventory_2_outlined, 'Product master & packaging inventory'),
           ('Khali sales & buyers', Icons.grass, 'Khali management'),
           ('Customers & credit', Icons.groups_outlined, 'Customers & receivables'),
           ('Expenses & payroll', Icons.payments_outlined, 'Expenses & payments'),
-          ('Rates & costing', Icons.price_change_outlined, 'Rates & costing'),
+          ('बाजार भाव / लागत', Icons.price_change_outlined, 'Rates & costing'),
         ],
       ),
       (
@@ -1780,10 +1784,12 @@ class ModulePage extends StatelessWidget {
     required this.title,
     required this.store,
     this.organizationId,
+    this.role = 'owner',
   });
   final String title;
   final PlantStore store;
   final String? organizationId;
+  final String role;
 
   @override
   Widget build(BuildContext context) {
@@ -1886,6 +1892,14 @@ class ModulePage extends StatelessWidget {
         ),
       );
     } else if (title == 'Rates & costing') {
+      content = MarketRatesPage(
+        store: store,
+        organizationId: organizationId,
+        role: role,
+      );
+    } else if (title == 'Product master & packaging inventory' || title == 'Inventory control') {
+      content = InventoryManagementPage(store: store, organizationId: organizationId);
+    } else if (title == 'Cost master') {
       content = const _Card(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
