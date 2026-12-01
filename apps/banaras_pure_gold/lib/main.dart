@@ -2517,22 +2517,21 @@ class _Card extends StatelessWidget {
 }
 
 class _DemoBadge extends StatelessWidget {
-  const _DemoBadge({this.inverse = false});
-  final bool inverse;
+  const _DemoBadge();
 
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: inverse ? const Color(0xFF85434A) : C.goldSoft,
+          color: C.goldSoft,
           borderRadius: BorderRadius.circular(18),
         ),
-        child: Text(
-          'DEMO DATA',
+        child: const Text(
+          'डेमो डेटा',
           style: TextStyle(
-            color: inverse ? Colors.white : C.maroon,
-            fontSize: 9,
-            fontWeight: FontWeight.w700,
+            color: C.maroon,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
           ),
         ),
       );
