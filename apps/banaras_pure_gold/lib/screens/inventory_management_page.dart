@@ -416,9 +416,10 @@ class _MovementTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final id = movement['product_id']?.toString() ?? '';
-    final found = products.where((p) => p.id == id);
-    final name = found.isEmpty ? id : found.first.name;
+    final sku = movement['product_sku']?.toString() ?? '';
+    final found = products.where((p) => p.id == sku);
+    final name = movement['product_name']?.toString() ??
+        (found.isEmpty ? sku : found.first.name);
     final delta = (num.tryParse(movement['quantity_delta']?.toString() ?? '') ?? 0).toDouble();
     final when = DateTime.tryParse(movement['created_at']?.toString() ?? '')?.toLocal();
     return ListTile(
