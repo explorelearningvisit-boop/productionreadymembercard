@@ -274,7 +274,28 @@ class PlantSyncService {
         .eq('organization_id', organizationId)
         .order('created_at', ascending: false)
         .limit(limit);
-    return List<Map<String, dynamic>>.from(rows);
+    final result = List<Map<String, dynamic>>.from(rows);
+    final productIds = result
+        .map((row) => row['product_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (productIds.isEmpty) return result;
+    final products = await client
+        .from('products')
+        .select('id, sku, name')
+        .eq('organization_id', organizationId)
+        .inFilter('id', productIds);
+    final productLookup = <String, Map<String, dynamic>>{
+      for (final row in products)
+        row['id'].toString(): Map<String, dynamic>.from(row),
+    };
+    for (final movement in result) {
+      final product = productLookup[movement['product_id']?.toString()];
+      movement['product_sku'] = product?['sku']?.toString() ?? '';
+      movement['product_name'] = product?['name']?.toString() ?? 'Unknown item';
+    }
+    return result;
   }
 
   static Future<MarketRateRecord> createMarketRate({
