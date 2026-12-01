@@ -184,6 +184,74 @@ class PlantSyncService {
     return result;
   }
 
+  static Future<List<SaleRecord>> loadSalesWithLines(
+    String organizationId, {
+    int days = 365,
+  }) async {
+    final since = DateTime.now()
+        .subtract(Duration(days: days))
+        .toUtc()
+        .toIso8601String();
+    final rows = await client
+        .from('sales')
+        .select(
+          'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
+          'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise)',
+        )
+        .eq('organization_id', organizationId)
+        .gte('created_at', since)
+        .order('created_at', ascending: false)
+        .limit(5000);
+
+    final result = <SaleRecord>[];
+    for (final raw in rows) {
+      final row = Map<String, dynamic>.from(raw);
+      final rawLines = row['sale_lines'];
+      if (rawLines is! List || rawLines.isEmpty) continue;
+      final lines = <CartLine>[];
+      for (final rawLine in rawLines) {
+        final line = Map<String, dynamic>.from(rawLine as Map);
+        final sku = line['product_sku']?.toString() ?? '';
+        final name = line['product_name']?.toString() ?? sku;
+        final unit = line['unit']?.toString() ?? 'unit';
+        final rate = (line['unit_price_paise'] as num?)?.toInt() ?? 0;
+        final quantity =
+            (num.tryParse(line['quantity']?.toString() ?? '') ?? 0).toDouble();
+        if (sku.isEmpty || quantity <= 0) continue;
+        lines.add(
+          CartLine(
+            product: Product(
+              id: sku,
+              name: name,
+              category: 'Other',
+              unit: unit,
+              ratePaise: rate,
+              openingStock: 0,
+              stockUnit: unit,
+            ),
+            quantity: quantity,
+          ),
+        );
+      }
+      if (lines.isEmpty) continue;
+      final createdAt = DateTime.tryParse(row['created_at']?.toString() ?? '');
+      if (createdAt == null) continue;
+      result.add(
+        SaleRecord(
+          id: row['id'].toString(),
+          createdAt: createdAt.toLocal(),
+          lines: lines,
+          customer: row['customer_name']?.toString() ?? 'Walk-in customer',
+          totalPaise: (row['total_paise'] as num?)?.toInt() ?? 0,
+          receivedPaise: (row['received_paise'] as num?)?.toInt() ?? 0,
+          source: 'Cloud workspace',
+          discountPaise: (row['discount_paise'] as num?)?.toInt() ?? 0,
+        ),
+      );
+    }
+    return result;
+  }
+
   static Stream<List<Map<String, dynamic>>> watchRecentSaleEvents(
     String organizationId,
   ) {
