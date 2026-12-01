@@ -147,13 +147,7 @@ class PlantStore extends ChangeNotifier {
   }
 
   int? get todayContributionPaise {
-    // Remote invoices do not yet store immutable per-line cost snapshots.
-    if (_hasRemoteAnalytics) return null;
-    final now = DateTime.now();
-    final todaySales = _sales.where((sale) =>
-        sale.createdAt.year == now.year &&
-        sale.createdAt.month == now.month &&
-        sale.createdAt.day == now.day);
+    final todaySales = analyticsSales.where((sale) => _isToday(sale.createdAt));
     var total = 0;
     var found = false;
     for (final sale in todaySales) {
