@@ -1891,7 +1891,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     bool compact = false,
   }) {
     return Container(
-      height: compact ? 18 : 30,
+      height: compact ? 18 : 27,
       width: double.infinity,
       alignment: Alignment.center,
       padding: EdgeInsets.symmetric(horizontal: 3, vertical: compact ? 1 : 3),
