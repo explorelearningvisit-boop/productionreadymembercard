@@ -2346,9 +2346,6 @@ class _EmptyAnalytics extends StatelessWidget {
       );
 }
 
-String _dateKey(DateTime date) =>
-    date.year.toString() + '-' + date.month.toString() + '-' + date.day.toString();
-
 String _dateLabel(DateTime date) {
   const months = [
     'जनवरी', 'फरवरी', 'मार्च', 'अप्रैल', 'मई', 'जून',
