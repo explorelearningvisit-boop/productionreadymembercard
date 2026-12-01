@@ -82,7 +82,6 @@ class _MarketRatesPageState extends State<MarketRatesPage> {
       builder: (context, _) {
         final rates = [...widget.store.marketRates]
           ..sort((a, b) => b.effectiveAt.compareTo(a.effectiveAt));
-        final latest = rates.where((r) => r.material == material.text.trim()).toList();
         return ListView(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
           children: [
