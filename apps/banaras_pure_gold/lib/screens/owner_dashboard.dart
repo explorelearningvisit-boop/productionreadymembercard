@@ -186,7 +186,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               _ProductionSummary(
                 oilLitres: store.oilStockLitres,
                 khaliKg: store.khaliStockKg,
-                seedKg: store.seedStockKg,
+                seedKg: store.seedStockKg.toDouble(),
                 onTap: () => widget.onOpen('Production batch'),
               ),
               const SizedBox(height: 8),
