@@ -395,7 +395,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
   Widget _bottomSponsoredBanner({required bool compact}) {
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    final campaign = DashboardCampaigns.bottomGroceryPreview;
+    const campaign = DashboardCampaigns.bottomGroceryPreview;
     return Padding(
       padding: const EdgeInsets.fromLTRB(3, 0, 3, 2),
       child: SizedBox(
