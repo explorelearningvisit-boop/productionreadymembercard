@@ -130,7 +130,7 @@ class MemberPlanPalette {
       canvasGradient: const [
         Color(0xFFF5DDE5),
         Color(0xFFF1D3DE),
-        Color(0xFFFFF7FA),
+        Color(0xFFFFF8FA),
       ],
       railGradient: const [Color(0xFFC63272), Color(0xFF861842)],
       checkInGradient: const [
