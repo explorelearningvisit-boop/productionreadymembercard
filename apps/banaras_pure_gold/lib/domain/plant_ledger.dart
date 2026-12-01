@@ -50,6 +50,7 @@ class SaleRecord {
     required this.totalPaise,
     required this.receivedPaise,
     required this.source,
+    this.discountPaise = 0,
   });
 
   final String id;
@@ -59,6 +60,7 @@ class SaleRecord {
   final int totalPaise;
   final int receivedPaise;
   final String source;
+  final int discountPaise;
 
   int get outstandingPaise => totalPaise - receivedPaise;
   double get units => lines.fold(0.0, (sum, line) => sum + line.quantity);
