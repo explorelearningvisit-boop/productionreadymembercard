@@ -1537,7 +1537,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   children: [
                     Expanded(
                       child: Text(
-                        'Membership \${member.membershipDays} / \${member.membershipTotalDays} Days',
+                        'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1577,7 +1577,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            '\${member.daysRemaining} Days Left',
+                            '${member.daysRemaining} Days Left',
                             maxLines: 1,
                             style: TextStyle(
                               color: Colors.white,
@@ -1591,7 +1591,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                     SizedBox(width: compact ? 5 : 7),
                     Text(
-                      '\${(member.membershipProgress * 100).round()}%',
+                      '${(member.membershipProgress * 100).round()}%',
                       style: TextStyle(
                         color: palette.accent,
                         fontSize: compact ? 19 : 23,
