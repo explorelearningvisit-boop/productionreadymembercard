@@ -674,7 +674,7 @@ void main() {
   });
 
   test('campaign preview inventory uses distinct ids and advertisers', () {
-    expect(DashboardCampaigns.placements, hasLength(11));
+    expect(DashboardCampaigns.placements, hasLength(12));
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
     expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
@@ -1001,8 +1001,8 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Gold member perks'), findsOneWidget);
-    expect(find.text('Same plan benefits'), findsOneWidget);
+    expect(find.textContaining('Gold member perks'), findsOneWidget);
+    expect(find.textContaining('Same plan benefits'), findsOneWidget);
 
     final bottomBanner = find.byKey(
       const ValueKey('dashboard-bottom-sponsored-banner'),

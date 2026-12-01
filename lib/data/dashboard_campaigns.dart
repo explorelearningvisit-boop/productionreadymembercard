@@ -198,7 +198,7 @@ abstract final class DashboardCampaigns {
     advertiserId: 'blinkit-partner',
     placementId: 'dashboard-bottom-grocery',
     brand: 'Blinkit',
-    headline: 'Healthy Protein & Essentials',
+    headline: 'Protein & Essentials',
     offer: 'GROCERY PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',

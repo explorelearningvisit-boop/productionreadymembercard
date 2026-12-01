@@ -400,7 +400,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       padding: const EdgeInsets.fromLTRB(3, 0, 3, 2),
       child: SizedBox(
         key: const ValueKey('dashboard-bottom-sponsored-banner'),
-        height: compact ? 30 : 38,
+        height: compact ? 28 : 34,
         width: double.infinity,
         child: DashboardPanel(
           perspective: true,
@@ -661,7 +661,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         (28.0 + 14.0 * compactProgress).clamp(28.0, 42.0).toDouble();
     final progressHeight =
         (38.0 + 2.0 * compactProgress).clamp(38.0, 40.0).toDouble();
-    final metricsHeight = 64.0 + 44.0 * compactProgress;
+    final metricsHeight = 70.0 + 55.0 * compactProgress;
     final sectionGap = 2.0 * compactProgress;
 
     return Column(
@@ -1384,73 +1384,59 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.workspace_premium_outlined,
-                          size: compact ? 9 : 10,
-                          color: palette.accent,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${palette.planName} member perks',
-                          style: TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: compact ? 8 : 9,
-                            height: 1,
-                            fontWeight: FontWeight.w600,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.workspace_premium_outlined,
+                              size: compact ? 9 : 10,
+                              color: palette.accent,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '  ·  ',
-                          style: TextStyle(
-                            color: MemberTheme.muted,
-                            fontSize: compact ? 8 : 9,
-                            height: 1,
-                            fontWeight: FontWeight.w700,
+                          TextSpan(text: ' ${palette.planName} member perks'),
+                          const TextSpan(
+                            text: '  ·  ',
+                            style: TextStyle(
+                              color: MemberTheme.muted,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        Icon(
-                          Icons.card_giftcard_rounded,
-                          size: compact ? 9 : 10,
-                          color: palette.accent,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          'Member rewards',
-                          style: TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: compact ? 8 : 9,
-                            height: 1,
-                            fontWeight: FontWeight.w600,
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.card_giftcard_rounded,
+                              size: compact ? 9 : 10,
+                              color: palette.accent,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '  ·  ',
-                          style: TextStyle(
-                            color: MemberTheme.muted,
-                            fontSize: compact ? 8 : 9,
-                            height: 1,
-                            fontWeight: FontWeight.w700,
+                          const TextSpan(text: ' Member rewards'),
+                          const TextSpan(
+                            text: '  ·  ',
+                            style: TextStyle(
+                              color: MemberTheme.muted,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                        ),
-                        Icon(
-                          Icons.all_inclusive_rounded,
-                          size: compact ? 9 : 10,
-                          color: palette.accent,
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          'Same plan benefits',
-                          style: TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: compact ? 8 : 9,
-                            height: 1,
-                            fontWeight: FontWeight.w600,
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(
+                              Icons.all_inclusive_rounded,
+                              size: compact ? 9 : 10,
+                              color: palette.accent,
+                            ),
                           ),
-                        ),
-                      ],
+                          const TextSpan(text: ' Same plan benefits'),
+                        ],
+                      ),
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: compact ? 8 : 9,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

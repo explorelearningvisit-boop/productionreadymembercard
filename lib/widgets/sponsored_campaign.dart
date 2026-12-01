@@ -169,10 +169,11 @@ abstract final class CampaignPreviewSheet {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           border: Border.all(color: MemberTheme.glassEdge),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
             Row(
               children: [
                 Icon(Icons.campaign_outlined, color: accent, size: 20),
@@ -235,6 +236,7 @@ abstract final class CampaignPreviewSheet {
               ),
             ),
           ],
+          ),
         ),
         ),
       ),

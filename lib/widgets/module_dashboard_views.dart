@@ -601,7 +601,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     Color badgeColorA = MemberTheme.emerald,
   }) =>
       SizedBox(
-        height: compact ? 46 : 72,
+        height: compact ? 44 : 72,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -740,7 +740,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     return Container(
         key: ValueKey('campaign-feature-$assetFile'),
         width: double.infinity,
-        height: hero ? (compact ? 78 : 112) : (compact ? 46 : 60),
+        height: hero ? (compact ? 82 : 112) : (compact ? 46 : 60),
         padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.45)]),
