@@ -340,6 +340,11 @@ class _PlantShellState extends State<PlantShell> {
     try {
       final products = await PlantSyncService.loadProducts(organizationId);
       widget.store.replaceRemoteProducts(products);
+      final salesForAnalytics = await PlantSyncService.loadSalesWithLines(
+        organizationId,
+        days: 365,
+      );
+      widget.store.replaceRemoteAnalyticsSales(salesForAnalytics);
       var initialSaleSnapshot = true;
       saleSubscription = PlantSyncService
           .watchRecentSaleEvents(organizationId)
@@ -365,6 +370,7 @@ class _PlantShellState extends State<PlantShell> {
           PlantSyncService.loadProducts(organizationId).then(
             widget.store.replaceRemoteProducts,
           );
+          refreshSalesAnalytics(organizationId);
           widget.store.setSyncStatus('Live · synced');
         },
         onError: (Object error) {
@@ -401,8 +407,21 @@ class _PlantShellState extends State<PlantShell> {
       );
       await PlantSyncService.registerCurrentDevice(organizationId);
     } catch (error) {
+      widget.store.markRemoteAnalyticsUnavailable();
       widget.store.setSyncStatus('Setup required');
       debugPrint('Plant workspace connection failed: ' + error.toString());
+    }
+  }
+
+  Future<void> refreshSalesAnalytics(String organizationId) async {
+    try {
+      final records = await PlantSyncService.loadSalesWithLines(
+        organizationId,
+        days: 365,
+      );
+      if (mounted) widget.store.replaceRemoteAnalyticsSales(records);
+    } catch (error) {
+      debugPrint('Product sales analytics refresh failed: ' + error.toString());
     }
   }
 
