@@ -352,9 +352,14 @@ class _PlantShellState extends State<PlantShell> {
         days: 365,
       );
       widget.store.replaceRemoteAnalyticsSales(salesForAnalytics);
-      final marketRateHistory =
-          await PlantSyncService.loadMarketRateHistory(organizationId);
-      widget.store.replaceMarketRates(marketRateHistory);
+      try {
+        final marketRateHistory =
+            await PlantSyncService.loadMarketRateHistory(organizationId);
+        widget.store.replaceMarketRates(marketRateHistory);
+      } catch (error) {
+        debugPrint('Market rate history is not configured yet: ' + error.toString());
+        widget.store.replaceMarketRates(const []);
+      }
       var initialSaleSnapshot = true;
       saleSubscription = PlantSyncService
           .watchRecentSaleEvents(organizationId)
