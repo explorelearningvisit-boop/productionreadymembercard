@@ -532,12 +532,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // One owner-approved shell replaces the former separate brand and event
     // rows. Only the decorative base is raster; all copy and controls are native.
     final identityHeight =
-        (76.0 + 30.0 * compactProgress).clamp(76.0, 106.0).toDouble();
+        (72.0 + 26.0 * compactProgress).clamp(72.0, 98.0).toDouble();
     final offerHeight =
-        (32.0 + 20.0 * compactProgress).clamp(32.0, 52.0).toDouble();
+        (30.0 + 18.0 * compactProgress).clamp(30.0, 48.0).toDouble();
     final progressHeight =
-        (44.0 + 4.0 * compactProgress).clamp(44.0, 48.0).toDouble();
-    final metricsHeight = 70.0 + 55.0 * compactProgress;
+        (40.0 + 4.0 * compactProgress).clamp(40.0, 44.0).toDouble();
+    final metricsHeight = 68.0 + 44.0 * compactProgress;
     final sectionGap = 2.0 * compactProgress;
 
     return Column(
