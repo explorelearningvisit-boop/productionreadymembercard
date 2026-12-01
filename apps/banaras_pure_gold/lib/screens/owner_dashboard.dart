@@ -30,21 +30,30 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
       if (!product.isSaleable) continue;
       map[product.id] = _ProductMetric(product: product);
     }
-    for (final sale in store.sales) {
+    for (final sale in store.analyticsSales) {
       if (sale.createdAt.isBefore(DateTime(start.year, start.month, start.day))) {
         continue;
       }
       for (final line in sale.lines) {
         final metric = map[line.product.id];
         if (metric == null) continue;
-        final lineValue = line.amountPaise;
+        final invoiceGross = sale.lines.fold<int>(
+          0,
+          (sum, saleLine) => sum + saleLine.amountPaise,
+        );
+        final lineGross = line.amountPaise;
+        final lineDiscount = invoiceGross == 0
+            ? 0
+            : (sale.discountPaise * lineGross / invoiceGross).round();
+        final lineNet = math.max(0, lineGross - lineDiscount);
         final lineReceived = sale.totalPaise == 0
             ? 0
-            : (sale.receivedPaise * lineValue / sale.totalPaise).round();
+            : (sale.receivedPaise * lineNet / sale.totalPaise).round();
         metric.quantity += line.quantity;
-        metric.grossPaise += lineValue;
+        metric.discountPaise += lineDiscount;
+        metric.grossPaise += lineNet;
         metric.receivedPaise += lineReceived;
-        metric.outstandingPaise += lineValue - lineReceived;
+        metric.outstandingPaise += lineNet - lineReceived;
         metric.invoiceCount += 1;
       }
     }
@@ -66,7 +75,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
     final byDate = <String, _DayMetric>{
       for (final day in days) _dateKey(day.date): day,
     };
-    for (final sale in store.sales) {
+    for (final sale in store.analyticsSales) {
       final day = byDate[_dateKey(sale.createdAt)];
       if (day == null) continue;
       day.salesPaise += sale.totalPaise;
@@ -695,6 +704,7 @@ class _ProductMetric {
   final Product product;
   double quantity = 0;
   int grossPaise = 0;
+  int discountPaise = 0;
   int receivedPaise = 0;
   int outstandingPaise = 0;
   int invoiceCount = 0;
@@ -854,7 +864,7 @@ class _ProductSalesCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'कुल मूल्य: ' + _money(metric.grossPaise),
+                          'शुद्ध बिक्री: ' + _money(metric.grossPaise),
                           style: const TextStyle(
                             color: _Bpg.ink,
                             fontSize: 12,
@@ -885,6 +895,12 @@ class _ProductSalesCard extends StatelessWidget {
                           label: 'प्राप्त',
                           value: _money(metric.receivedPaise),
                           color: _Bpg.green,
+                        ),
+                        const SizedBox(height: 4),
+                        _AmountRow(
+                          label: 'छूट',
+                          value: _money(metric.discountPaise),
+                          color: _Bpg.red,
                         ),
                         const SizedBox(height: 4),
                         _AmountRow(
@@ -1079,7 +1095,8 @@ class _ProductDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _DetailMetric(label: 'कुल मात्रा बिकी', value: _quantity(metric.quantity) + ' ' + p.unit),
-            _DetailMetric(label: 'कुल बिक्री मूल्य', value: _money(metric.grossPaise)),
+            _DetailMetric(label: 'छूट (बिल-स्तर allocated)', value: _money(metric.discountPaise)),
+            _DetailMetric(label: 'शुद्ध बिक्री मूल्य', value: _money(metric.grossPaise)),
             _DetailMetric(label: 'प्राप्त भुगतान (allocated)', value: _money(metric.receivedPaise)),
             _DetailMetric(label: 'बकाया (allocated)', value: _money(metric.outstandingPaise)),
             _DetailMetric(label: 'बिल लाइन की संख्या', value: metric.invoiceCount.toString()),
