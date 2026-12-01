@@ -213,7 +213,7 @@ void main() {
 
     test('market rate history can retain dated entries', () {
       final store = PlantStore();
-      store.addMarketRate(const MarketRateRecord(
+      store.addMarketRate(MarketRateRecord(
         material: 'सरसों बीज',
         ratePaise: 700000,
         unit: 'क्विंटल',
