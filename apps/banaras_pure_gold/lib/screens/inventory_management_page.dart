@@ -5,8 +5,9 @@ import '../services/plant_sync_service.dart';
 import '../state/plant_store.dart';
 
 class InventoryManagementPage extends StatefulWidget {
-  const InventoryManagementPage({super.key, required this.store, this.organizationId});
+  const InventoryManagementPage({super.key, required this.store, this.role = 'owner', this.organizationId});
   final PlantStore store;
+  final String role;
   final String? organizationId;
 
   @override
@@ -21,6 +22,9 @@ class _InventoryManagementPageState extends State<InventoryManagementPage> {
 
   bool get live => widget.organizationId != null &&
       PlantSyncService.isConfigured && widget.store.syncStatus.startsWith('Live');
+  bool get canCreateItem => widget.role == 'owner' || widget.role == 'admin';
+  bool get canAdjust => widget.role == 'owner' || widget.role == 'admin' ||
+      widget.role == 'store_operator' || widget.role == 'production_supervisor';
 
   @override
   void initState() {
@@ -55,6 +59,7 @@ class _InventoryManagementPageState extends State<InventoryManagementPage> {
   }
 
   Future<void> addItem() async {
+    if (!canCreateItem) return;
     final sku = TextEditingController();
     final name = TextEditingController();
     final rate = TextEditingController(text: '0');
@@ -191,6 +196,12 @@ class _InventoryManagementPageState extends State<InventoryManagementPage> {
   }
 
   Future<void> adjust(Product product) async {
+    if (!canAdjust) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('स्टॉक बदलने की अनुमति आपके role में नहीं है।')),
+      );
+      return;
+    }
     final quantity = TextEditingController();
     final reason = TextEditingController();
     String direction = 'add';
@@ -310,7 +321,7 @@ class _InventoryManagementPageState extends State<InventoryManagementPage> {
           ),
           const SizedBox(height: 12),
           for (final p in items)
-            _ProductCard(product: p, quantity: widget.store.stockOf(p), onAdjust: () => adjust(p)),
+            _ProductCard(product: p, quantity: widget.store.stockOf(p), onAdjust: canAdjust ? () => adjust(p) : null),
           const SizedBox(height: 16),
           Row(children: [
             const Expanded(child: Text('हाल की स्टॉक गतिविधि', style: TextStyle(color: Color(0xFF073B28), fontSize: 16, fontWeight: FontWeight.w900))),
@@ -370,7 +381,7 @@ class _ProductCard extends StatelessWidget {
   const _ProductCard({required this.product, required this.quantity, required this.onAdjust});
   final Product product;
   final double quantity;
-  final VoidCallback onAdjust;
+  final VoidCallback? onAdjust;
 
   @override
   Widget build(BuildContext context) {
@@ -403,7 +414,8 @@ class _ProductCard extends StatelessWidget {
           Text(product.id + ' · ' + product.category, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF746E61), fontSize: 10)),
           Text(qty + ' ' + product.stockUnit, style: TextStyle(color: low ? const Color(0xFFB94E48) : const Color(0xFF0D5638), fontSize: 15, fontWeight: FontWeight.w900)),
         ])),
-        IconButton.filledTonal(onPressed: onAdjust, tooltip: 'स्टॉक बढ़ाएँ या घटाएँ', icon: const Icon(Icons.tune_rounded)),
+        if (onAdjust != null)
+          IconButton.filledTonal(onPressed: onAdjust, tooltip: 'स्टॉक बढ़ाएँ या घटाएँ', icon: const Icon(Icons.tune_rounded)),
       ]),
     );
   }
