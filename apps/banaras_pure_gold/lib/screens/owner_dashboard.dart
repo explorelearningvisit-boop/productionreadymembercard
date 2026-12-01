@@ -51,6 +51,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
             : (sale.receivedPaise * lineNet / sale.totalPaise).round();
         metric.quantity += line.quantity;
         metric.discountPaise += lineDiscount;
+        metric.rateOverridePaise += line.rateDifferencePaise;
         metric.grossPaise += lineNet;
         metric.receivedPaise += lineReceived;
         metric.outstandingPaise += lineNet - lineReceived;
@@ -623,10 +624,12 @@ class _FinanceStrip extends StatelessWidget {
     required this.sales,
     required this.received,
     required this.due,
+    required this.discount,
+    required this.discountedBills,
     required this.onTap,
   });
 
-  final int sales, received, due;
+  final int sales, received, due, discount, discountedBills;
   final VoidCallback onTap;
 
   @override
@@ -663,6 +666,20 @@ class _FinanceStrip extends StatelessWidget {
                   value: _money(due),
                   color: _Bpg.red,
                   icon: Icons.pending_actions_rounded,
+                ),
+                const Divider(height: 14, color: _Bpg.line),
+                _FinanceLine(
+                  label: 'दी गई छूट / negotiated rate',
+                  value: _money(discount) + ' · ' + discountedBills.toString() + ' बिल',
+                  color: _Bpg.amber,
+                  icon: Icons.local_offer_outlined,
+                ),
+                const Divider(height: 14, color: _Bpg.line),
+                const _FinanceLine(
+                  label: 'रिटर्न / वापसी',
+                  value: 'रजिस्टर बाकी',
+                  color: _Bpg.muted,
+                  icon: Icons.assignment_return_outlined,
                 ),
               ],
             ),
@@ -717,6 +734,7 @@ class _ProductMetric {
   double quantity = 0;
   int grossPaise = 0;
   int discountPaise = 0;
+  int rateOverridePaise = 0;
   int receivedPaise = 0;
   int outstandingPaise = 0;
   int invoiceCount = 0;
@@ -910,7 +928,13 @@ class _ProductSalesCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         _AmountRow(
-                          label: 'छूट',
+                          label: 'दर में कमी',
+                          value: _money(metric.rateOverridePaise),
+                          color: _Bpg.red,
+                        ),
+                        const SizedBox(height: 4),
+                        _AmountRow(
+                          label: 'बिल छूट',
                           value: _money(metric.discountPaise),
                           color: _Bpg.red,
                         ),
@@ -1107,7 +1131,8 @@ class _ProductDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             _DetailMetric(label: 'कुल मात्रा बिकी', value: _quantity(metric.quantity) + ' ' + p.unit),
-            _DetailMetric(label: 'छूट (बिल-स्तर allocated)', value: _money(metric.discountPaise)),
+            _DetailMetric(label: 'Negotiated rate difference', value: _money(metric.rateOverridePaise)),
+            _DetailMetric(label: 'Invoice discount allocated', value: _money(metric.discountPaise)),
             _DetailMetric(label: 'शुद्ध बिक्री मूल्य', value: _money(metric.grossPaise)),
             _DetailMetric(label: 'प्राप्त भुगतान (allocated)', value: _money(metric.receivedPaise)),
             _DetailMetric(label: 'बकाया (allocated)', value: _money(metric.outstandingPaise)),
