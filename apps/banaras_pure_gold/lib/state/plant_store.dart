@@ -110,6 +110,31 @@ class PlantStore extends ChangeNotifier {
   int get todayOutstandingPaise => _remoteOutstandingPaise +
       _sales.fold(0, (sum, sale) => sum + sale.outstandingPaise);
 
+  int get todayDiscountPaise {
+    final now = DateTime.now();
+    final todaysSales = analyticsSales.where((sale) =>
+        sale.createdAt.year == now.year &&
+        sale.createdAt.month == now.month &&
+        sale.createdAt.day == now.day);
+    return todaysSales.fold<int>(0, (sum, sale) {
+      final rateDifferences = sale.lines.fold<int>(
+        0,
+        (lineSum, line) => lineSum + line.rateDifferencePaise,
+      );
+      return sum + sale.discountPaise + rateDifferences;
+    });
+  }
+
+  int get todayDiscountedInvoiceCount {
+    final now = DateTime.now();
+    return analyticsSales.where((sale) =>
+        sale.createdAt.year == now.year &&
+        sale.createdAt.month == now.month &&
+        sale.createdAt.day == now.day &&
+        (sale.discountPaise > 0 ||
+            sale.lines.any((line) => line.rateDifferencePaise > 0))).length;
+  }
+
   int? get todayContributionPaise {
     // Remote invoices do not yet store immutable per-line cost snapshots.
     if (_hasRemoteAnalytics) return null;
