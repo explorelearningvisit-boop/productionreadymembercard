@@ -88,15 +88,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = widget.compact;
     final campaigns = _visibleCampaigns;
     final featured = campaigns.isEmpty ? null : campaigns.first;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tightLayout =
+            constraints.hasBoundedHeight && constraints.maxHeight < 230;
+        final compact = widget.compact || tightLayout;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
         SizedBox(
-          height: compact ? 27 : 31,
+          height: tightLayout ? 24.0 : compact ? 27.0 : 31.0,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: MemberTheme.raised,
@@ -135,14 +139,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           ),
         ),
         SizedBox(
-          height: compact ? 15 : 18,
+          height: tightLayout ? 13.0 : compact ? 15.0 : 18.0,
           child: const Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'Shop by category',
               style: TextStyle(
                 color: MemberTheme.ink,
-                fontSize: 11,
+                fontSize: tightLayout ? 10 : 11,
                 height: 1,
                 fontWeight: FontWeight.w700,
               ),
@@ -150,19 +154,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           ),
         ),
         SizedBox(
-          height: compact ? 40 : 46,
+          height: tightLayout ? 36.0 : compact ? 40.0 : 46.0,
           child: Row(
             children: [
               for (var i = 0; i < _categories.length; i++)
-                Expanded(child: _categoryTile(_categories[i], compact)),
+                Expanded(child: _categoryTile(_categories[i], compact, tight: tightLayout)),
             ],
           ),
         ),
         if (featured != null)
-          _featuredBanner(featured, compact)
+          _featuredBanner(featured, compact, tight: tightLayout)
         else
           Container(
-            height: compact ? 47 : 55,
+            height: tightLayout ? 43.0 : compact ? 47.0 : 55.0,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: MemberTheme.raised,
@@ -179,7 +183,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
           ),
         SizedBox(
-          height: compact ? 15 : 18,
+          height: tightLayout ? 13.0 : compact ? 15.0 : 18.0,
           child: Row(
             children: [
               const Expanded(child: Text('Current picks', style: TextStyle(
@@ -190,7 +194,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           ),
         ),
         SizedBox(
-          height: compact ? 52 : 60,
+          height: tightLayout ? 48.0 : compact ? 52.0 : 60.0,
           child: campaigns.isEmpty
               ? const Center(child: Text('No matching Demo products',
                   style: TextStyle(color: MemberTheme.muted, fontSize: 9)))
@@ -203,7 +207,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
         ),
         SizedBox(
-          height: compact ? 23 : 27,
+          height: tightLayout ? 20.0 : compact ? 23.0 : 27.0,
           child: DecoratedBox(
             decoration: BoxDecoration(color: MemberTheme.forestInk, borderRadius: BorderRadius.circular(8)),
             child: Row(
@@ -229,11 +233,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
           ),
         ),
-      ],
+          ],
+        );
+      },
     );
   }
 
-  Widget _categoryTile(_StoreCategory category, bool compact) {
+  Widget _categoryTile(_StoreCategory category, bool compact, {bool tight = false}) {
     final selected = _category == category.label;
     return Semantics(
       button: true, selected: selected, label: '${category.label} category',
@@ -247,19 +253,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: compact ? 25 : 29, height: compact ? 25 : 29,
+                width: tight ? 21 : compact ? 25 : 29, height: tight ? 21 : compact ? 25 : 29,
                 decoration: BoxDecoration(
                   color: selected ? MemberTheme.mint : MemberTheme.raised,
                   shape: BoxShape.circle,
                   border: Border.all(color: selected ? MemberTheme.emerald : MemberTheme.glassEdge),
                 ),
-                child: Icon(category.icon, size: compact ? 14 : 16, color: MemberTheme.emeraldDeep),
+                child: Icon(category.icon, size: tight ? 12 : compact ? 14 : 16, color: MemberTheme.emeraldDeep),
               ),
               const SizedBox(height: 2),
               Text(category.label, maxLines: 1, overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: selected ? MemberTheme.emeraldDeep : MemberTheme.muted,
-                  fontSize: compact ? 8 : 9, height: 1,
+                  fontSize: tight ? 7 : compact ? 8 : 9, height: 1,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
             ],
           ),
@@ -268,13 +274,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     );
   }
 
-  Widget _featuredBanner(DashboardCampaign campaign, bool compact) {
+  Widget _featuredBanner(DashboardCampaign campaign, bool compact, {bool tight = false}) {
     return InkWell(
       key: const ValueKey('gym-store-featured-campaign'),
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        height: compact ? 47 : 55,
+        height: tight ? 43 : compact ? 47 : 55,
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
           color: MemberTheme.emeraldDeep,
@@ -284,9 +290,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         child: Row(
           children: [
             if (campaign.asset.isNotEmpty)
-              Image.asset(campaign.asset, width: compact ? 39 : 47, height: compact ? 39 : 47, fit: BoxFit.contain)
+              Image.asset(campaign.asset, width: tight ? 32 : compact ? 39 : 47, height: tight ? 32 : compact ? 39 : 47, fit: BoxFit.contain)
             else
-              Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined, color: MemberTheme.gold, size: 28),
+              Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined, color: MemberTheme.gold, size: tight ? 24 : 28),
             const SizedBox(width: 6),
             Expanded(
               child: Column(

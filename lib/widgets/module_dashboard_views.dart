@@ -490,8 +490,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       };
 
   Widget _periodFilter() => Wrap(
-        spacing: 2,
-        runSpacing: 2,
+        spacing: compact ? 1 : 2,
+        runSpacing: compact ? 1 : 2,
         children: [
           for (final range in _PreviewRange.values)
             ChoiceChip(
@@ -501,8 +501,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               onSelected: (_) => setState(() => _range = range),
               visualDensity: VisualDensity.compact,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              labelPadding: const EdgeInsets.symmetric(horizontal: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
+              padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
               side: BorderSide(color: _range == range
                   ? palette.accent.withOpacity(0.35)
                   : MemberTheme.glassEdge),
@@ -510,7 +510,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               selectedColor: MemberTheme.lavender,
               labelStyle: TextStyle(
                 color: _range == range ? palette.accent : MemberTheme.muted,
-                fontSize: 8,
+                fontSize: compact ? 7 : 8,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -544,27 +544,30 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         child: Column(
           children: [
             Expanded(child: chart),
-            const SizedBox(height: 2),
-            Row(
-              children: [
-                for (final label in labels)
-                  Expanded(
-                    child: Center(
-                      child: Text(label, maxLines: 1,
-                          style: const TextStyle(color: MemberTheme.muted,
-                              fontSize: 7, fontWeight: FontWeight.w700)),
+            if (!compact) ...[
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  for (final label in labels)
+                    Expanded(
+                      child: Center(
+                        child: Text(label, maxLines: 1,
+                            style: const TextStyle(color: MemberTheme.muted,
+                                fontSize: 7, fontWeight: FontWeight.w700)),
+                      ),
                     ),
-                  ),
-              ],
-            ),
-            SizedBox(height: compact ? 2 : 4),
+                ],
+              ),
+            ],
+            SizedBox(height: compact ? 0 : 4),
             Row(
               children: [
                 Expanded(
                   child: Text('Illustrative preview · $unit',
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.muted,
-                          fontSize: 7.5, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: MemberTheme.muted,
+                          fontSize: compact ? 6.5 : 7.5, height: 1,
+                          fontWeight: FontWeight.w700)),
                 ),
                 _periodFilter(),
               ],
@@ -582,7 +585,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   Widget _pairStats(String labelA, String valueA, String labelB, String valueB,
           Color colorA, Color colorB) =>
       SizedBox(
-        height: compact ? 50 : 72,
+        height: compact ? 46 : 72,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -697,7 +700,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     return Container(
         key: ValueKey('campaign-feature-$assetFile'),
         width: double.infinity,
-        height: hero ? (compact ? 82 : 112) : (compact ? 46 : 60),
+        height: hero ? (compact ? 78 : 112) : (compact ? 46 : 60),
         padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
         decoration: BoxDecoration(
           gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.45)]),
@@ -710,7 +713,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               motion: 2,
               child: Image.asset('assets/material_pack/inbox/PulseVault/$assetFile',
                   width: hero ? (compact ? 84 : 112) : (compact ? 48 : 62),
-                  height: hero ? (compact ? 72 : 102) : (compact ? 38 : 50),
+                  height: hero ? (compact ? 68 : 102) : (compact ? 38 : 50),
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high),
             ),
@@ -789,7 +792,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       );
 
   Widget _legendValue(Color color, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: const EdgeInsets.symmetric(vertical: 1),
         child: Row(
           children: [
             Container(width: 7, height: 7,

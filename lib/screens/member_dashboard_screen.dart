@@ -250,8 +250,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           : MainAxisSize.min,
                       children: [
                         _dashboardTop(
-                          compact: compact,
-                          compactProgress: compactProgress,
+                          compact: compact || !_detailsExpanded,
+                          compactProgress: _detailsExpanded ? compactProgress : 0.0,
                         ),
                         const SizedBox(height: 2),
                         _detailsToggle(),
@@ -537,7 +537,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         (30.0 + 18.0 * compactProgress).clamp(30.0, 48.0).toDouble();
     final progressHeight =
         (40.0 + 4.0 * compactProgress).clamp(40.0, 44.0).toDouble();
-    final metricsHeight = 68.0 + 44.0 * compactProgress;
+    final metricsHeight = 70.0 + 55.0 * compactProgress;
     final sectionGap = 2.0 * compactProgress;
 
     return Column(
@@ -1156,7 +1156,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       letterSpacing: -0.35,
                     ),
                   ),
-                  SizedBox(height: compact ? 0 : 5),
+                  SizedBox(height: compact ? 0 : 3),
                   Row(
                     children: [
                       Icon(
@@ -1225,7 +1225,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                     ],
                   ),
-                  SizedBox(height: compact ? 0 : 4),
+                  SizedBox(height: compact ? 0 : 2),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
