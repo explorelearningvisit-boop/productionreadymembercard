@@ -1272,13 +1272,20 @@ class _ProductTile extends StatelessWidget {
   const _ProductTile({
     required this.product,
     required this.quantity,
+    required this.appliedRatePaise,
+    required this.canOverrideRate,
+    required this.onEditRate,
     required this.onAdd,
     required this.onAddQuarter,
     required this.onAddHalf,
     required this.onRemove,
   });
+
   final Product product;
   final double quantity;
+  final int appliedRatePaise;
+  final bool canOverrideRate;
+  final VoidCallback onEditRate;
   final VoidCallback onAdd, onAddQuarter, onAddHalf, onRemove;
 
   IconData get icon {
@@ -1289,95 +1296,168 @@ class _ProductTile extends StatelessWidget {
     return Icons.shopping_bag_outlined;
   }
 
+  String get artwork {
+    final id = product.id.toLowerCase();
+    final name = product.name.toLowerCase();
+    if (id.contains('5l') || name.contains('5 litre') || name.contains('5 liter')) {
+      return 'assets/images/product_5l_jar.png';
+    }
+    if (id.contains('1l') || name.contains('1 litre') || name.contains('1 liter')) {
+      return 'assets/images/product_1l_pouch.png';
+    }
+    if (id.contains('500') || name.contains('500')) {
+      return 'assets/images/product_500ml_bottle.png';
+    }
+    if (id.contains('khali') || name.contains('khali')) {
+      return 'assets/images/product_khali.png';
+    }
+    if (id.contains('loose') || name.contains('loose')) {
+      return 'assets/images/product_loose_oil.png';
+    }
+    return 'assets/images/product_mustard_seed_sack.png';
+  }
+
   @override
-  Widget build(BuildContext context) => _Card(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: C.goldSoft,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(icon, color: C.maroon, size: 25),
+  Widget build(BuildContext context) {
+    final overridden = appliedRatePaise != product.ratePaise;
+    return _Card(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 58,
+            height: 62,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: C.goldSoft,
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(product.name, style: T.cardTitle),
-                  const SizedBox(height: 4),
-                  Text(
-                    product.unit + ' · ' + money(product.ratePaise),
-                    style: T.muted,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Demo rate · ' +
-                        quantityText(product.openingStock) +
-                        ' ' +
-                        product.stockUnit +
-                        ' opening',
-                    style: T.caption,
-                  ),
-                  if (product.category == 'Loose oil') ...[
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 4,
-                      children: [
-                        ActionChip(
-                          label: const Text('250 ml'),
-                          onPressed: onAddQuarter,
-                          visualDensity: VisualDensity.compact,
-                          labelStyle: const TextStyle(fontSize: 9),
-                          padding: EdgeInsets.zero,
-                        ),
-                        ActionChip(
-                          label: const Text('500 ml'),
-                          onPressed: onAddHalf,
-                          visualDensity: VisualDensity.compact,
-                          labelStyle: const TextStyle(fontSize: 9),
-                          padding: EdgeInsets.zero,
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
+            child: Image.asset(
+              artwork,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Icon(
+                icon,
+                color: C.maroon,
+                size: 29,
               ),
             ),
-            Column(
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.cardTitle,
+                ),
+                const SizedBox(height: 3),
+                if (overridden) ...[
+                  Text(
+                    'मानक ' + money(product.ratePaise),
+                    style: const TextStyle(
+                      color: C.muted,
+                      fontSize: 10,
+                      decoration: TextDecoration.lineThrough,
+                    ),
+                  ),
+                  Text(
+                    'लागू ' + money(appliedRatePaise) + ' / ' + product.unit,
+                    style: const TextStyle(
+                      color: C.green,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ] else
+                  Text(
+                    'दर ' + money(product.ratePaise) + ' / ' + product.unit,
+                    style: T.bodyStrong,
+                  ),
+                const SizedBox(height: 3),
                 Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _QtyButton(
-                      icon: Icons.remove,
-                      onTap: quantity == 0 ? null : onRemove,
+                    Text(
+                      'स्टॉक ' + quantityText(product.openingStock) + ' ' + product.stockUnit,
+                      style: T.caption,
                     ),
-                    SizedBox(
-                      width: 27,
-                      child: Text(
-                        quantityText(quantity) + (product.category == 'Loose oil' ? ' L' : ''),
-                        textAlign: TextAlign.center,
-                        style: T.cardTitle,
+                    if (canOverrideRate)
+                      IconButton(
+                        tooltip: 'इस बिल की दर बदलें',
+                        visualDensity: VisualDensity.compact,
+                        constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                        padding: EdgeInsets.zero,
+                        onPressed: onEditRate,
+                        icon: const Icon(
+                          Icons.edit_outlined,
+                          color: C.goldInk,
+                          size: 16,
+                        ),
                       ),
-                    ),
-                    _QtyButton(icon: Icons.add, onTap: onAdd),
                   ],
                 ),
-                const SizedBox(height: 5),
-                Text(
-                  money((product.ratePaise * quantity).round()),
-                  style: T.bodyStrong,
-                ),
+                if (product.category == 'Loose oil') ...[
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 3,
+                    children: [
+                      ActionChip(
+                        label: const Text('250 ml'),
+                        onPressed: onAddQuarter,
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: const TextStyle(fontSize: 9),
+                        padding: EdgeInsets.zero,
+                      ),
+                      ActionChip(
+                        label: const Text('500 ml'),
+                        onPressed: onAddHalf,
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: const TextStyle(fontSize: 9),
+                        padding: EdgeInsets.zero,
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
-          ],
-        ),
-      );
+          ),
+          const SizedBox(width: 5),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _QtyButton(
+                    icon: Icons.remove,
+                    onTap: quantity == 0 ? null : onRemove,
+                  ),
+                  SizedBox(
+                    width: 29,
+                    child: Text(
+                      quantityText(quantity),
+                      textAlign: TextAlign.center,
+                      style: T.cardTitle,
+                    ),
+                  ),
+                  _QtyButton(icon: Icons.add, onTap: onAdd),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Text(
+                money((appliedRatePaise * quantity).round()),
+                style: T.bodyStrong,
+              ),
+              const Text('इस item का total', style: T.caption),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _QtyButton extends StatelessWidget {
