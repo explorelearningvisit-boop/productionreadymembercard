@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'domain/plant_ledger.dart';
 import 'services/plant_sync_service.dart';
 import 'state/plant_store.dart';
+import 'screens/owner_dashboard.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -458,27 +459,27 @@ class _PlantShellState extends State<PlantShell> {
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard),
-            label: 'Home',
+            label: 'होम',
           ),
           NavigationDestination(
             icon: Icon(Icons.point_of_sale_outlined),
             selectedIcon: Icon(Icons.point_of_sale),
-            label: 'Sales',
+            label: 'बिक्री',
           ),
           NavigationDestination(
             icon: Icon(Icons.precision_manufacturing_outlined),
             selectedIcon: Icon(Icons.precision_manufacturing),
-            label: 'Plant',
+            label: 'उत्पादन',
           ),
           NavigationDestination(
             icon: Icon(Icons.inventory_2_outlined),
             selectedIcon: Icon(Icons.inventory_2),
-            label: 'Stock',
+            label: 'स्टॉक',
           ),
           NavigationDestination(
             icon: Icon(Icons.grid_view_rounded),
             selectedIcon: Icon(Icons.grid_view),
-            label: 'More',
+            label: 'मेनू',
           ),
         ],
       ),
@@ -500,24 +501,30 @@ class _BrandHeader extends StatelessWidget {
   Widget build(BuildContext context) => AnimatedBuilder(
         animation: store,
         builder: (context, _) => Container(
-          color: C.maroon,
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF073B28), Color(0xFF0D5638), Color(0xFF276F43)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          padding: const EdgeInsets.fromLTRB(13, 7, 12, 7),
           child: Row(
             children: [
               Container(
-                width: 42,
-                height: 42,
+                width: 43,
+                height: 43,
                 decoration: const BoxDecoration(
-                  color: C.gold,
+                  color: Color(0xFFE1B83F),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.water_drop_rounded,
-                  color: C.maroon,
-                  size: 23,
+                  color: Color(0xFF073B28),
+                  size: 25,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               const Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -528,17 +535,28 @@ class _BrandHeader extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: C.gold,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: .25,
+                        color: Color(0xFFFFD65A),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: .15,
                       ),
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Plant Intelligence',
+                      'शशि अर्जुन गोल्ड ऑयल कंपनी',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Color(0xFFF2E5D0),
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 1),
+                    Text(
+                      'परम्परा का स्वाद',
+                      style: TextStyle(
+                        color: Color(0xFFFFE7A1),
                         fontSize: 10,
                       ),
                     ),
@@ -546,34 +564,41 @@ class _BrandHeader extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.all(6),
-                color: const Color(0xFF5C4324),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF174E32),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white24),
+                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.circle,
-                      color: Color(0xFFA9D8B4),
+                      color: store.syncStatus.startsWith('Live')
+                          ? const Color(0xFF91E6A8)
+                          : const Color(0xFFE1B83F),
                       size: 7,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      store.syncStatus.startsWith('Live') ? 'LIVE' : 'DEMO',
+                      store.syncStatus.startsWith('Live') ? 'लाइव' : 'डेमो',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
               ),
               IconButton(
-                tooltip: 'Activity and alerts',
+                tooltip: 'सूचनाएँ और अलर्ट',
                 onPressed: onAlerts,
                 icon: const Icon(
                   Icons.notifications_none_rounded,
                   color: Colors.white,
+                  size: 24,
                 ),
               ),
               InkWell(
@@ -581,12 +606,12 @@ class _BrandHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 child: const CircleAvatar(
                   radius: 17,
-                  backgroundColor: C.gold,
+                  backgroundColor: Color(0xFFFFD34E),
                   child: Text(
                     'A',
                     style: TextStyle(
-                      color: C.maroon,
-                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF073B28),
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
@@ -597,273 +622,14 @@ class _BrandHeader extends StatelessWidget {
       );
 }
 
-class HomePage extends StatefulWidget {
+class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.store, required this.onOpen});
   final PlantStore store;
   final ValueChanged<String> onOpen;
 
   @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: widget.store,
-        builder: (context, _) {
-          final store = widget.store;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-            children: [
-              const Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Plant overview', style: T.pageTitle),
-                        SizedBox(height: 3),
-                        Text('30 November 2026 · Monday', style: T.muted),
-                      ],
-                    ),
-                  ),
-                  _DemoBadge(),
-                ],
-              ),
-              const SizedBox(height: 14),
-              _RevenueHero(store: store),
-              const SizedBox(height: 11),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      title: 'Cash received',
-                      value: money(store.todayReceivedPaise),
-                      foot: 'Payments recorded here',
-                      icon: Icons.account_balance_wallet_outlined,
-                      tone: C.green,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: _MetricCard(
-                      title: 'Credit opened today',
-                      value: money(store.todayOutstandingPaise),
-                      foot: 'Unpaid at billing time',
-                      icon: Icons.receipt_long_outlined,
-                      tone: C.red,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 9),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricCard(
-                      title: 'Oil output',
-                      value: store.oilStockLitres == 0
-                          ? 'Not entered'
-                          : quantityText(store.oilStockLitres) + ' L',
-                      foot: 'Production register',
-                      icon: Icons.water_drop_outlined,
-                      tone: C.goldInk,
-                    ),
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: _MetricCard(
-                      title: 'Khali output',
-                      value: store.khaliStockKg == 0
-                          ? 'Not entered'
-                          : quantityText(store.khaliStockKg) + ' kg',
-                      foot: 'Separate stock ledger',
-                      icon: Icons.grass,
-                      tone: C.green,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _SectionTitle(
-                title: 'Sales movement',
-                trailing: 'Reports',
-                onTap: () => widget.onOpen('Reports & analytics'),
-              ),
-              const SizedBox(height: 8),
-              _Card(
-                padding: const EdgeInsets.fromLTRB(13, 13, 13, 11),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text('Sales by hour', style: T.cardTitle),
-                        ),
-                        const _StatusPill(
-                          label: 'LAST 24H',
-                          tone: C.goldInk,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Hourly totals · updates on every committed sale event',
-                      style: T.muted,
-                    ),
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      height: 140,
-                      child: CustomPaint(
-                        painter: SalesChartPainter(
-                          values: store.hourlySales,
-                          color: C.maroon,
-                          fillColor: C.gold.withValues(alpha: .14),
-                        ),
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('00:00', style: T.chartLabel),
-                        Text('06:00', style: T.chartLabel),
-                        Text('12:00', style: T.chartLabel),
-                        Text('18:00', style: T.chartLabel),
-                        Text('23:00', style: T.chartLabel),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              _Card(
-                color: C.goldSoft.withValues(alpha: .4),
-                child: const Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.account_balance_outlined,
-                      color: C.maroon,
-                      size: 22,
-                    ),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Profit is protected from guesswork',
-                            style: T.cardTitle,
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Unit cost, seed valuation, packaging, power and labour rates are not verified yet. Contribution and net profit stay provisional until costing is configured.',
-                            style: T.body,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _SectionTitle(
-                title: 'Quick actions',
-                trailing: 'All modules',
-                onTap: () => widget.onOpen('All plant modules'),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.add_shopping_cart,
-                      label: 'New sale',
-                      onTap: () => widget.onOpen('Create sale'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.factory_outlined,
-                      label: 'Production',
-                      onTap: () => widget.onOpen('Production batch'),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.receipt_long_outlined,
-                      label: 'Expense',
-                      onTap: () => widget.onOpen('Expenses & payments'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _SectionTitle(
-                title: 'Plant watch',
-                trailing: 'Activity log',
-                onTap: () => widget.onOpen('Activity & alerts'),
-              ),
-              const SizedBox(height: 8),
-              const _Card(
-                child: Column(
-                  children: [
-                    _AlertLine(
-                      icon: Icons.price_change_outlined,
-                      title: 'Cost rates need approval',
-                      detail:
-                          'Profit cannot be calculated until purchase and conversion costs are entered',
-                      tone: C.amber,
-                    ),
-                    Divider(height: 20, color: C.border),
-                    _AlertLine(
-                      icon: Icons.inventory_2_outlined,
-                      title: 'Opening stock is demo data',
-                      detail:
-                          'Verify physical quantities before relying on reorder warnings',
-                      tone: C.red,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _SectionTitle(
-                title: 'Recent activity',
-                trailing: 'Full history',
-                onTap: () => widget.onOpen('Activity & alerts'),
-              ),
-              const SizedBox(height: 8),
-              _Card(
-                child: Column(
-                  children: store.activity.take(4).map((item) {
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.bolt_outlined,
-                            size: 17,
-                            color: C.goldInk,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text(item, style: T.body)),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ],
-          );
-        },
-      );
+  Widget build(BuildContext context) =>
+      OwnerDashboard(store: store, onOpen: onOpen);
 }
 
 class _RevenueHero extends StatelessWidget {
@@ -2812,17 +2578,17 @@ String money(int paise) {
 }
 
 abstract final class C {
-  static const maroon = Color(0xFF70232D);
+  static const maroon = Color(0xFF0D5638);
   static const gold = Color(0xFFE6B52F);
-  static const goldInk = Color(0xFF8A6511);
+  static const goldInk = Color(0xFF73520C);
   static const goldSoft = Color(0xFFF6E8BC);
-  static const canvas = Color(0xFFFFF9EE);
+  static const canvas = Color(0xFFFFF9EB);
   static const surface = Color(0xFFFFFEFB);
-  static const panel = Color(0xFFF4EBDD);
+  static const panel = Color(0xFFF3EBD9);
   static const border = Color(0xFFE8DDC5);
   static const ink = Color(0xFF302820);
   static const muted = Color(0xFF81766A);
-  static const green = Color(0xFF367653);
+  static const green = Color(0xFF0D5638);
   static const red = Color(0xFFB34D4C);
   static const amber = Color(0xFF9A6A20);
 }
@@ -2836,30 +2602,30 @@ abstract final class T {
   );
   static const sectionTitle = TextStyle(
     color: C.maroon,
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
+    fontSize: 17,
+    fontWeight: FontWeight.w800,
   );
   static const cardTitle = TextStyle(
     color: C.ink,
-    fontSize: 13,
-    fontWeight: FontWeight.w600,
+    fontSize: 14,
+    fontWeight: FontWeight.w700,
   );
   static const metric = TextStyle(
     color: C.ink,
-    fontSize: 18,
-    fontWeight: FontWeight.w700,
+    fontSize: 19,
+    fontWeight: FontWeight.w800,
   );
   static const body = TextStyle(
     color: C.ink,
-    fontSize: 11,
-    height: 1.45,
+    fontSize: 13,
+    height: 1.4,
   );
   static const bodyStrong = TextStyle(
     color: C.ink,
     fontSize: 11,
     fontWeight: FontWeight.w600,
   );
-  static const muted = TextStyle(color: C.muted, fontSize: 10);
-  static const caption = TextStyle(color: C.muted, fontSize: 9);
-  static const chartLabel = TextStyle(color: C.muted, fontSize: 9);
+  static const muted = TextStyle(color: C.muted, fontSize: 12);
+  static const caption = TextStyle(color: C.muted, fontSize: 10);
+  static const chartLabel = TextStyle(color: C.muted, fontSize: 10);
 }
