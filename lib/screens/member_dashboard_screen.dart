@@ -405,8 +405,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ? (itemHeight * 0.46).clamp(15.0, 18.0)
             : (itemHeight * 0.32).clamp(20.0, 24.0);
         final labelSize = tightRail
-            ? (itemHeight * 0.29).clamp(9.0, 11.0)
-            : (itemHeight * 0.19).clamp(12.0, 13.5);
+            ? (itemHeight * 0.29).clamp(9.2, 11.2)
+            : (itemHeight * 0.19).clamp(12.5, 14.5);
         final iconLabelGap = tightRail ? 1.0 : 2.0;
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
