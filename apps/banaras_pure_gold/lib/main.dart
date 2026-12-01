@@ -1793,6 +1793,30 @@ class ModulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (title == 'Rates & costing') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('बाजार भाव रजिस्टर')),
+        body: SafeArea(
+          child: MarketRatesPage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
+    if (title == 'Product master & packaging inventory' ||
+        title == 'Inventory control') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('स्टॉक मास्टर और पैकिंग')),
+        body: SafeArea(
+          child: InventoryManagementPage(
+            store: store,
+            organizationId: organizationId,
+          ),
+        ),
+      );
+    }
     Widget content;
     if (title == 'Profit & loss') {
       content = const _Card(
@@ -1891,14 +1915,6 @@ class ModulePage extends StatelessWidget {
           ),
         ),
       );
-    } else if (title == 'Rates & costing') {
-      content = MarketRatesPage(
-        store: store,
-        organizationId: organizationId,
-        role: role,
-      );
-    } else if (title == 'Product master & packaging inventory' || title == 'Inventory control') {
-      content = InventoryManagementPage(store: store, organizationId: organizationId);
     } else if (title == 'Cost master') {
       content = const _Card(
         child: Column(
