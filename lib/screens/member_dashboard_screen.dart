@@ -483,35 +483,39 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 ]
                               : null,
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              items[i].icon,
-                              color: _selectedSubmenu == i
-                                  ? MemberTheme.forestInk
-                                  : const Color(0xFFFFF8E9),
-                              size: iconSize,
-                            ),
-                            SizedBox(height: iconLabelGap),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                items[i].label,
-                                maxLines: 1,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: _selectedSubmenu == i
-                                      ? MemberTheme.forestInk
-                                      : const Color(0xFFFFF8E9),
-                                  fontSize: labelSize,
-                                  height: 1.05,
-                                  fontWeight: FontWeight.w900,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.center,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                items[i].icon,
+                                color: _selectedSubmenu == i
+                                    ? MemberTheme.forestInk
+                                    : const Color(0xFFFFF8E9),
+                                size: iconSize,
+                              ),
+                              SizedBox(height: iconLabelGap),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _selectedSubmenu == i
+                                        ? MemberTheme.forestInk
+                                        : const Color(0xFFFFF8E9),
+                                    fontSize: labelSize,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w900,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         ),
                       ),
