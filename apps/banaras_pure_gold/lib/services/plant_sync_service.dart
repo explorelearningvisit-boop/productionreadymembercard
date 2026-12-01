@@ -192,16 +192,35 @@ class PlantSyncService {
         .subtract(Duration(days: days))
         .toUtc()
         .toIso8601String();
-    final rows = await client
-        .from('sales')
-        .select(
-          'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
-          'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, standard_unit_price_paise, price_override_reason)',
-        )
-        .eq('organization_id', organizationId)
-        .gte('created_at', since)
-        .order('created_at', ascending: false)
-        .limit(5000);
+    late final List<dynamic> rows;
+    var hasOverrideAuditColumns = true;
+    try {
+      rows = await client
+          .from('sales')
+          .select(
+            'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
+            'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, standard_unit_price_paise, price_override_reason)',
+          )
+          .eq('organization_id', organizationId)
+          .gte('created_at', since)
+          .order('created_at', ascending: false)
+          .limit(5000);
+    } catch (error) {
+      // Older workspaces may not have migration 004 yet. Preserve basic
+      // sales analytics without pretending the negotiated-rate audit exists.
+      hasOverrideAuditColumns = false;
+      debugPrint('Price override audit columns unavailable; using base sale lines: ' + error.toString());
+      rows = await client
+          .from('sales')
+          .select(
+            'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
+            'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise)',
+          )
+          .eq('organization_id', organizationId)
+          .gte('created_at', since)
+          .order('created_at', ascending: false)
+          .limit(5000);
+    }
 
     final result = <SaleRecord>[];
     for (final raw in rows) {
@@ -231,10 +250,12 @@ class PlantSyncService {
             ),
             quantity: quantity,
             unitRatePaise: rate,
-            standardRatePaise:
-                (line['standard_unit_price_paise'] as num?)?.toInt() ?? rate,
-            priceOverrideReason:
-                line['price_override_reason']?.toString() ?? '',
+            standardRatePaise: hasOverrideAuditColumns
+                ? (line['standard_unit_price_paise'] as num?)?.toInt() ?? rate
+                : rate,
+            priceOverrideReason: hasOverrideAuditColumns
+                ? line['price_override_reason']?.toString() ?? ''
+                : '',
           ),
         );
       }
