@@ -1496,38 +1496,82 @@ class _CartBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = store.cart.isNotEmpty;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
       decoration: const BoxDecoration(
         color: C.surface,
         border: Border(top: BorderSide(color: C.border)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x140D5638),
+            blurRadius: 12,
+            offset: Offset(0, -3),
+          ),
+        ],
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(store.cart.length.toString() + ' products', style: T.muted),
-                const SizedBox(height: 2),
-                Text(money(store.cartTotalPaise), style: T.metric),
-              ],
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      store.cart.length.toString() + ' product प्रकार',
+                      style: T.muted,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      money(store.cartTotalPaise),
+                      style: T.metric,
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: enabled ? onClear : null,
+                child: const Text('खाली करें'),
+              ),
+              const SizedBox(width: 4),
+              FilledButton.icon(
+                onPressed: enabled ? onCheckout : null,
+                icon: const Icon(Icons.receipt_long_outlined, size: 17),
+                label: const Text('बिल बनाएँ'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: C.maroon,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(108, 46),
+                ),
+              ),
+            ],
+          ),
+          if (store.cartRateDifferencePaise > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.local_offer_outlined, color: C.red, size: 14),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'विशेष दर की कुल छूट: ' +
+                          money(store.cartRateDifferencePaise),
+                      style: const TextStyle(
+                        color: C.red,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'मानक कुल ' + money(store.cartStandardTotalPaise),
+                    style: T.caption,
+                  ),
+                ],
+              ),
             ),
-          ),
-          TextButton(
-            onPressed: enabled ? onClear : null,
-            child: const Text('Clear'),
-          ),
-          const SizedBox(width: 5),
-          FilledButton.icon(
-            onPressed: enabled ? onCheckout : null,
-            icon: const Icon(Icons.receipt_long_outlined, size: 17),
-            label: const Text('Create bill'),
-            style: FilledButton.styleFrom(
-              backgroundColor: C.maroon,
-              foregroundColor: Colors.white,
-            ),
-          ),
         ],
       ),
     );
