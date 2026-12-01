@@ -67,14 +67,22 @@ class PlantStore extends ChangeNotifier {
       _sales.fold(0, (sum, sale) => sum + sale.outstandingPaise);
 
   int? get todayContributionPaise {
-    if (_sales.isEmpty) return null;
+    // Remote invoices do not yet store immutable per-line cost snapshots.
+    if (_hasRemoteAnalytics) return null;
+    final now = DateTime.now();
+    final todaySales = _sales.where((sale) =>
+        sale.createdAt.year == now.year &&
+        sale.createdAt.month == now.month &&
+        sale.createdAt.day == now.day);
     var total = 0;
-    for (final sale in _sales) {
+    var found = false;
+    for (final sale in todaySales) {
+      found = true;
       final contribution = sale.contributionPaise;
       if (contribution == null) return null;
       total += contribution;
     }
-    return total;
+    return found ? total : null;
   }
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
