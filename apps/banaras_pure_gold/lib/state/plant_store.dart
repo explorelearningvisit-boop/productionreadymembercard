@@ -31,6 +31,8 @@ class PlantStore extends ChangeNotifier {
 
   final Map<String, double> _cart = {};
   final List<SaleRecord> _sales = [];
+  final List<SaleRecord> _remoteAnalyticsSales = [];
+  bool _hasRemoteAnalytics = false;
   final Set<String> _seenRemoteEventIds = {};
   final Set<String> _seenStockMovementIds = {};
   final Set<String> _seenPaymentEventIds = {};
@@ -54,6 +56,9 @@ class PlantStore extends ChangeNotifier {
 
   Map<String, double> get cart => Map.unmodifiable(_cart);
   List<SaleRecord> get sales => List.unmodifiable(_sales);
+  List<SaleRecord> get analyticsSales => List.unmodifiable(
+        _hasRemoteAnalytics ? _remoteAnalyticsSales : _sales,
+      );
   List<String> get activity => List.unmodifiable(_activity);
   List<int> get hourlySales => List.unmodifiable(_hourlySales);
 
@@ -87,11 +92,25 @@ class PlantStore extends ChangeNotifier {
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
 
+  void replaceRemoteAnalyticsSales(List<SaleRecord> records) {
+    _remoteAnalyticsSales
+      ..clear()
+      ..addAll(records);
+    _hasRemoteAnalytics = true;
+    notifyListeners();
+  }
+
+  void markRemoteAnalyticsUnavailable() {
+    _hasRemoteAnalytics = false;
+    notifyListeners();
+  }
+
   void activateLiveMode() {
     _remoteSalesPaise = 0;
     _remoteReceivedPaise = 0;
     _remoteOutstandingPaise = 0;
     _hourlySales.fillRange(0, _hourlySales.length, 0);
+    _hasRemoteAnalytics = false;
     syncStatus = 'Connecting…';
     notifyListeners();
   }
@@ -165,6 +184,9 @@ class PlantStore extends ChangeNotifier {
     );
     _sequence++;
     _sales.insert(0, sale);
+    if (_hasRemoteAnalytics && source == 'Cloud workspace') {
+      _remoteAnalyticsSales.insert(0, sale);
+    }
     if (source == 'Cloud workspace' &&
         _remoteCountedSaleIds.remove(sale.id)) {
       _remoteSalesPaise = max(0, _remoteSalesPaise - total).toInt();
