@@ -119,7 +119,7 @@ void main() {
     expect(gold.frameGradient, diamond.frameGradient);
     expect(gold.canvasGradient, spark.canvasGradient);
     expect(gold.railGradient, diamond.railGradient);
-    expect(gold.frameGradient.first, const Color(0xFFF2D5E0));
+    expect(gold.frameGradient.first, const Color(0xFFEFC9D8));
     expect(gold.canvasGradient.last, MemberTheme.surface);
     expect(gold.railSelected, const Color(0xFFFFF4F7));
     expect(gold.accent, MemberTheme.burgundyBright);
