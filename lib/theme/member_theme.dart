@@ -123,9 +123,9 @@ class MemberPlanPalette {
     return MemberPlanPalette(
       planName: isSpark ? 'Spark' : isSilver ? 'Silver' : isDiamond ? 'Diamond' : 'Gold',
       frameGradient: const [
-        Color(0xFFF7C7DB),
-        Color(0xFFEEA9C6),
-        Color(0xFFFBE4EE),
+        Color(0xFFEFC9D8),
+        Color(0xFFF3BDD4),
+        Color(0xFFFCE4EE),
       ],
       canvasGradient: const [
         Color(0xFFF8E1EA),
