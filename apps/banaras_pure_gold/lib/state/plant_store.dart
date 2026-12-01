@@ -102,14 +102,24 @@ class PlantStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  int get todaySalesPaise => _remoteSalesPaise +
-      _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
 
-  int get todayReceivedPaise => _remoteReceivedPaise +
-      _sales.fold(0, (sum, sale) => sum + sale.receivedPaise);
+  int get todaySalesPaise => _remoteSalesPaise + _sales
+      .where((sale) => _isToday(sale.createdAt))
+      .fold(0, (sum, sale) => sum + sale.totalPaise);
 
-  int get todayOutstandingPaise => _remoteOutstandingPaise +
-      _sales.fold(0, (sum, sale) => sum + sale.outstandingPaise);
+  int get todayReceivedPaise => _remoteReceivedPaise + _sales
+      .where((sale) => _isToday(sale.createdAt))
+      .fold(0, (sum, sale) => sum + sale.receivedPaise);
+
+  int get todayOutstandingPaise => _remoteOutstandingPaise + _sales
+      .where((sale) => _isToday(sale.createdAt))
+      .fold(0, (sum, sale) => sum + sale.outstandingPaise);
 
   int get todayDiscountPaise {
     final now = DateTime.now();
