@@ -332,6 +332,116 @@ class PlantSyncService {
     );
   }
 
+  static Future<List<Map<String, dynamic>>> loadSuppliers(
+    String organizationId,
+  ) async {
+    final rows = await client
+        .from('suppliers')
+        .select('id, name, phone, address, gstin, is_active, created_at')
+        .eq('organization_id', organizationId)
+        .eq('is_active', true)
+        .order('name');
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  static Future<Map<String, dynamic>> createSupplier({
+    required String name,
+    String phone = '',
+    String address = '',
+    String gstin = '',
+  }) async {
+    final response = await client.rpc(
+      'create_supplier',
+      params: {
+        'p_name': name,
+        'p_phone': phone,
+        'p_address': address,
+        'p_gstin': gstin,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from create_supplier.');
+  }
+
+  static Future<List<Map<String, dynamic>>> loadPurchases(
+    String organizationId,
+  ) async {
+    final rows = await client
+        .from('purchases')
+        .select(
+          'id, supplier_id, supplier_invoice_no, purchase_date, subtotal_paise, '
+          'discount_paise, total_paise, paid_paise, outstanding_paise, created_at',
+        )
+        .eq('organization_id', organizationId)
+        .order('purchase_date', ascending: false)
+        .limit(300);
+    final result = List<Map<String, dynamic>>.from(rows);
+    final supplierIds = result
+        .map((row) => row['supplier_id']?.toString() ?? '')
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList(growable: false);
+    if (supplierIds.isEmpty) return result;
+    final supplierRows = await client
+        .from('suppliers')
+        .select('id, name')
+        .eq('organization_id', organizationId)
+        .inFilter('id', supplierIds);
+    final names = <String, String>{
+      for (final row in supplierRows) row['id'].toString(): row['name'].toString(),
+    };
+    for (final purchase in result) {
+      purchase['supplier_name'] = names[purchase['supplier_id']?.toString()] ?? 'Supplier';
+    }
+    return result;
+  }
+
+  static Future<Map<String, dynamic>> postPurchase({
+    required String supplierId,
+    required String supplierInvoiceNo,
+    required DateTime purchaseDate,
+    required int discountPaise,
+    required int paidPaise,
+    required List<Map<String, dynamic>> lines,
+    required String idempotencyKey,
+  }) async {
+    final response = await client.rpc(
+      'post_purchase',
+      params: {
+        'p_supplier_id': supplierId,
+        'p_supplier_invoice_no': supplierInvoiceNo,
+        'p_purchase_date': purchaseDate.toIso8601String().substring(0, 10),
+        'p_discount_paise': discountPaise,
+        'p_paid_paise': paidPaise,
+        'p_lines': lines,
+        'p_idempotency_key': idempotencyKey,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from post_purchase.');
+  }
+
+  static Future<Map<String, dynamic>> recordSupplierPayment({
+    required String purchaseId,
+    required int amountPaise,
+    required String paymentMode,
+    required String referenceNote,
+    required String idempotencyKey,
+  }) async {
+    final response = await client.rpc(
+      'record_supplier_payment',
+      params: {
+        'p_purchase_id': purchaseId,
+        'p_amount_paise': amountPaise,
+        'p_payment_mode': paymentMode,
+        'p_reference_note': referenceNote,
+        'p_idempotency_key': idempotencyKey,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from record_supplier_payment.');
+  }
+
   static Future<List<SaleRecord>> loadSalesWithLines(
     String organizationId, {
     int days = 365,
