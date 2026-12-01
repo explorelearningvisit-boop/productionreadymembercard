@@ -10,6 +10,7 @@ import 'screens/inventory_management_page.dart';
 import 'screens/market_rates_page.dart';
 import 'screens/supplier_purchase_page.dart';
 import 'screens/customer_ledger_page.dart';
+import 'screens/business_analytics_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1893,76 +1894,13 @@ class ModulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (title == 'Customers & receivables') {
+    if (title == 'Reports & analytics' || title == 'Sales register') {
       return Scaffold(
-        appBar: AppBar(title: const Text('ग्राहक और दुकानदार ledger')),
-        body: SafeArea(
-          child: CustomerLedgerPage(
-            store: store,
-            organizationId: organizationId,
-            role: role,
-          ),
-        ),
+        appBar: AppBar(title: Text(title == 'Sales register' ? 'बिक्री विश्लेषण' : 'कारोबार रिपोर्ट')),
+        body: SafeArea(child: BusinessAnalyticsPage(store: store)),
       );
     }
-    if (title == 'Purchases') {
-      return Scaffold(
-        appBar: AppBar(title: const Text('सप्लायर और खरीद')),
-        body: SafeArea(
-          child: SupplierPurchasePage(
-            store: store,
-            organizationId: organizationId,
-            role: role,
-          ),
-        ),
-      );
-    }
-    if (title == 'Rates & costing') {
-      return Scaffold(
-        appBar: AppBar(title: const Text('बाजार भाव रजिस्टर')),
-        body: SafeArea(
-          child: MarketRatesPage(
-            store: store,
-            organizationId: organizationId,
-            role: role,
-          ),
-        ),
-      );
-    }
-    if (title == 'Product master & packaging inventory' ||
-        title == 'Inventory control') {
-      return Scaffold(
-        appBar: AppBar(title: const Text('स्टॉक मास्टर और पैकिंग')),
-        body: SafeArea(
-          child: InventoryManagementPage(
-            store: store,
-            role: role,
-            organizationId: organizationId,
-          ),
-        ),
-      );
-    }
-    Widget content;
-    if (title == 'Profit & loss') {
-      content = const _Card(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Profit & loss integrity', style: T.cardTitle),
-            SizedBox(height: 8),
-            Text(
-              'Cash received is not profit. Final P&L requires consumed-seed valuation, packaging, conversion, labour, power, overheads and closing inventory valuation.',
-              style: T.body,
-            ),
-            SizedBox(height: 12),
-            _StatusPill(
-              label: 'Provisional · costing not configured',
-              tone: C.amber,
-            ),
-          ],
-        ),
-      );
-    } else if (title == 'Customers & receivables') {
+else if (title == 'Customers & receivables') {
       content = ReceivablesPanel(
         store: store,
         organizationId: organizationId,
