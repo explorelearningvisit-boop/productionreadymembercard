@@ -352,6 +352,9 @@ class _PlantShellState extends State<PlantShell> {
         days: 365,
       );
       widget.store.replaceRemoteAnalyticsSales(salesForAnalytics);
+      final marketRateHistory =
+          await PlantSyncService.loadMarketRateHistory(organizationId);
+      widget.store.replaceMarketRates(marketRateHistory);
       var initialSaleSnapshot = true;
       saleSubscription = PlantSyncService
           .watchRecentSaleEvents(organizationId)
