@@ -882,6 +882,132 @@ class _SalesPageState extends State<SalesPage> {
     'Khali',
   ];
 
+  bool get canOverridePrice =>
+      widget.role == 'owner' || widget.role == 'admin';
+
+  String categoryLabel(String value) {
+    switch (value) {
+      case 'Retail':
+        return 'पैक्ड तेल';
+      case 'Bulk':
+        return 'जार / टिन';
+      case 'Wholesale':
+        return 'कार्टन';
+      case 'Loose oil':
+        return 'खुला तेल';
+      case 'Khali':
+        return 'खली';
+      default:
+        return 'सभी';
+    }
+  }
+
+  Future<void> editRate(Product product) async {
+    if (!canOverridePrice) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('विशेष दर बदलने के लिए Owner/Admin approval चाहिए।'),
+        ),
+      );
+      return;
+    }
+    final rate = TextEditingController(
+      text: (widget.store.cartRateOf(product) / 100).toStringAsFixed(2),
+    );
+    final reason = TextEditingController(
+      text: widget.store.cartRateReasonOf(product),
+    );
+    final result = await showDialog<(int, String)>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('इस बिल के लिए विशेष दर'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('मानक दर: ' + money(product.ratePaise) + ' / ' + product.unit),
+            const SizedBox(height: 10),
+            TextField(
+              controller: rate,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: 'लागू दर (₹)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: reason,
+              minLines: 2,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'दर कम करने का कारण',
+                hintText: 'जैसे: नियमित दुकानदार / bulk order',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'मानक दर product master में नहीं बदलेगी। यह दर केवल इस cart/invoice पर लागू होगी और audit में सुरक्षित होगी।',
+              style: T.caption,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('रद्द करें'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final parsed = double.tryParse(rate.text.trim());
+              if (parsed == null || parsed <= 0) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('सही rate दर्ज करें।')),
+                );
+                return;
+              }
+              final paise = (parsed * 100).round();
+              if (paise > product.ratePaise) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'लागू दर मानक दर ' + money(product.ratePaise) +
+                          ' से अधिक नहीं हो सकती।',
+                    ),
+                  ),
+                );
+                return;
+              }
+              if (paise < product.ratePaise && reason.text.trim().length < 4) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('कारण लिखना जरूरी है।')),
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, (paise, reason.text.trim()));
+            },
+            child: const Text('दर लागू करें'),
+          ),
+        ],
+      ),
+    );
+    rate.dispose();
+    reason.dispose();
+    if (result == null || !mounted) return;
+    try {
+      widget.store.setCartRate(
+        product,
+        ratePaise: result.$1,
+        reason: result.$2,
+      );
+    } catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())),
+      );
+    }
+  }
+
   Future<void> checkout() async {
     final store = widget.store;
     if (store.cartTotalPaise <= 0) return;
@@ -900,8 +1026,17 @@ class _SalesPageState extends State<SalesPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Invoice total  ' + money(store.cartTotalPaise),
+                'ग्राहक से लेने योग्य  ' + money(store.cartTotalPaise),
                 style: T.cardTitle,
+              ),
+              const SizedBox(height: 5),
+              Text(
+                'मानक दर योग: ' + money(store.cartStandardTotalPaise),
+                style: T.muted,
+              ),
+              Text(
+                'इस बिल में दर अंतर: -' + money(store.cartRateDifferencePaise),
+                style: const TextStyle(color: C.red, fontSize: 12, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -915,9 +1050,9 @@ class _SalesPageState extends State<SalesPage> {
               SegmentedButton<String>(
                 showSelectedIcon: false,
                 segments: const [
-                  ButtonSegment(value: 'Cash', label: Text('Cash')),
-                  ButtonSegment(value: 'Part', label: Text('Part')),
-                  ButtonSegment(value: 'Credit', label: Text('Credit')),
+                  ButtonSegment(value: 'Cash', label: Text('नकद')),
+                  ButtonSegment(value: 'Part', label: Text('आंशिक')),
+                  ButtonSegment(value: 'Credit', label: Text('उधार')),
                 ],
                 selected: {paymentMode},
                 onSelectionChanged: (value) => setDialogState(() {
@@ -934,14 +1069,16 @@ class _SalesPageState extends State<SalesPage> {
                   keyboardType:
                       const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(
-                    labelText: 'Amount received (₹)',
+                    labelText: 'प्राप्त रकम (₹)',
                     border: OutlineInputBorder(),
                   ),
                 ),
               ],
               const SizedBox(height: 8),
-              const Text(
-                'Local demo sale only. Live multi-device posting is not active until a shared business workspace is connected.',
+              Text(
+                widget.store.syncStatus.startsWith('Live')
+                    ? 'Live workspace: bill, stock and payment will post to the shared ledger.'
+                    : 'Demo mode: this bill is saved on this device only; connect the shared workspace for multi-device posting.',
                 style: T.caption,
               ),
             ],
@@ -949,7 +1086,7 @@ class _SalesPageState extends State<SalesPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: const Text('रद्द करें'),
             ),
             FilledButton(
               onPressed: () {
@@ -962,14 +1099,14 @@ class _SalesPageState extends State<SalesPage> {
                 if (received < 0 || received > store.cartTotalPaise) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text('Enter a valid payment amount'),
+                      content: Text('प्राप्त रकम सही दर्ज करें।'),
                     ),
                   );
                   return;
                 }
                 Navigator.pop(context, (customer.text, received));
               },
-              child: const Text('Save bill'),
+              child: const Text('बिल सेव करें'),
             ),
           ],
         ),
@@ -988,7 +1125,8 @@ class _SalesPageState extends State<SalesPage> {
           return {
             'product_sku': product.id,
             'quantity': entry.value,
-            'unit_price_paise': product.ratePaise,
+            'unit_price_paise': store.cartRateOf(product),
+            'price_override_reason': store.cartRateReasonOf(product),
           };
         }).toList();
         final response = await PlantSyncService.postSale(
@@ -1017,7 +1155,7 @@ class _SalesPageState extends State<SalesPage> {
       );
     } catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Sale could not be saved: ' + error.toString())),
+        SnackBar(content: Text('बिल सेव नहीं हुआ: ' + error.toString())),
       );
     }
   }
@@ -1044,10 +1182,10 @@ class _SalesPageState extends State<SalesPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Counter sale', style: T.pageTitle),
+                          Text('नई बिक्री / POS', style: T.pageTitle),
                           SizedBox(height: 3),
                           Text(
-                            'Choose products and build a bill',
+                            'फोटो देखकर सामान चुनें और quantity जोड़ें',
                             style: T.muted,
                           ),
                         ],
@@ -1057,31 +1195,30 @@ class _SalesPageState extends State<SalesPage> {
                   ],
                 ),
               ),
-              SizedBox(
-                height: 42,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 7),
-                  itemBuilder: (context, index) {
-                    final item = categories[index];
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 5,
+                  children: categories.map((item) {
                     final active = category == item;
                     return ChoiceChip(
-                      label: Text(item),
+                      label: Text(categoryLabel(item)),
                       selected: active,
                       onSelected: (_) => setState(() => category = item),
                       selectedColor: C.maroon,
                       labelStyle: TextStyle(
                         color: active ? Colors.white : C.ink,
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                       side: const BorderSide(color: C.border),
                       backgroundColor: C.surface,
                       showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
                     );
-                  },
+                  }).toList(),
                 ),
               ),
               const SizedBox(height: 7),
@@ -1106,6 +1243,9 @@ class _SalesPageState extends State<SalesPage> {
                     return _ProductTile(
                       product: product,
                       quantity: quantity,
+                      appliedRatePaise: widget.store.cartRateOf(product),
+                      canOverrideRate: canOverridePrice,
+                      onEditRate: () => editRate(product),
                       onAdd: () => addQuantity(1),
                       onAddQuarter: () => addQuantity(.25),
                       onAddHalf: () => addQuantity(.5),
