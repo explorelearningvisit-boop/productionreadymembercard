@@ -49,5 +49,7 @@ Active source root: `assets/material_pack/inbox/PulseVault/`
 | `legend_membership_campaign.png` | Legend membership creative | Attendance calendar preview |
 | `usb_c_fast_charging_cable_campaign.png` | USB-C fast-charging cable creative | Retained source-only; not a gym offer |
 | `member_rewards_foreground_art.png` | Transparent athlete + gift foreground | Native Member Rewards banner |
+| `gym_intelligence_top_activity_shell_blank.png` | Transparent BAD GYM header + Check-in/Freeze shell | Runtime decorative base; native Flutter text/icons/actions overlay |
+| `gym_intelligence_top_activity_shell_reference.png` | Finished text/icon placement reference for the shell | Design reference only; never load in Flutter |
 
 The manifest contains each original Git blob SHA, source, category, role and available image metadata.
