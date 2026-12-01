@@ -20,6 +20,8 @@ class PlantStore extends ChangeNotifier {
   ];
 
   final Map<String, double> _cart = {};
+  final Map<String, int> _cartRates = {};
+  final Map<String, String> _cartRateReasons = {};
   final List<SaleRecord> _sales = [];
   final List<SaleRecord> _remoteAnalyticsSales = [];
   bool _hasRemoteAnalytics = false;
@@ -52,10 +54,52 @@ class PlantStore extends ChangeNotifier {
   List<int> get hourlySales => List.unmodifiable(_hourlySales);
 
   double get cartUnits => _cart.values.fold(0.0, (sum, value) => sum + value);
-  int get cartTotalPaise => _cart.entries.fold<int>(0, (sum, entry) {
+
+  int cartRateOf(Product product) =>
+      _cartRates[product.id] ?? product.ratePaise;
+
+  String cartRateReasonOf(Product product) =>
+      _cartRateReasons[product.id] ?? '';
+
+  int get cartStandardTotalPaise => _cart.entries.fold<int>(0, (sum, entry) {
         final product = productById(entry.key);
         return sum + (product.ratePaise * entry.value).round();
       });
+
+  int get cartRateDifferencePaise => _cart.entries.fold<int>(0, (sum, entry) {
+        final product = productById(entry.key);
+        final difference = product.ratePaise - cartRateOf(product);
+        return sum + (difference <= 0 ? 0 : (difference * entry.value).round());
+      });
+
+  int get cartTotalPaise => _cart.entries.fold<int>(0, (sum, entry) {
+        final product = productById(entry.key);
+        return sum + (cartRateOf(product) * entry.value).round();
+      });
+
+  void setCartRate(
+    Product product, {
+    required int ratePaise,
+    required String reason,
+  }) {
+    if (ratePaise <= 0) {
+      throw ArgumentError('Applied rate must be greater than zero.');
+    }
+    if (ratePaise > product.ratePaise) {
+      throw ArgumentError('Applied rate cannot exceed the standard rate.');
+    }
+    if (ratePaise < product.ratePaise && reason.trim().length < 4) {
+      throw ArgumentError('A reason is required for a rate override.');
+    }
+    if (ratePaise == product.ratePaise) {
+      _cartRates.remove(product.id);
+      _cartRateReasons.remove(product.id);
+    } else {
+      _cartRates[product.id] = ratePaise;
+      _cartRateReasons[product.id] = reason.trim();
+    }
+    notifyListeners();
+  }
 
   int get todaySalesPaise => _remoteSalesPaise +
       _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
@@ -139,6 +183,8 @@ class PlantStore extends ChangeNotifier {
     final current = _cart[product.id] ?? 0.0;
     if (current <= quantity + 0.000001) {
       _cart.remove(product.id);
+      _cartRates.remove(product.id);
+      _cartRateReasons.remove(product.id);
     } else {
       _cart[product.id] = double.parse((current - quantity).toStringAsFixed(3));
     }
@@ -147,6 +193,8 @@ class PlantStore extends ChangeNotifier {
 
   void clearCart() {
     _cart.clear();
+    _cartRates.clear();
+    _cartRateReasons.clear();
     notifyListeners();
   }
 
@@ -160,6 +208,9 @@ class PlantStore extends ChangeNotifier {
         .map((entry) => CartLine(
               product: productById(entry.key),
               quantity: entry.value,
+              unitRatePaise: cartRateOf(productById(entry.key)),
+              standardRatePaise: productById(entry.key).ratePaise,
+              priceOverrideReason: cartRateReasonOf(productById(entry.key)),
             ))
         .toList(growable: false);
     final total = PlantLedgerMath.invoiceTotal(lines);
@@ -214,6 +265,8 @@ class PlantStore extends ChangeNotifier {
     }
     _hourlySales[now.hour] += total;
     _cart.clear();
+    _cartRates.clear();
+    _cartRateReasons.clear();
     _activity.insert(
       0,
       'Sale ' + sale.id + ' · ₹' + (total / 100).toStringAsFixed(2),
