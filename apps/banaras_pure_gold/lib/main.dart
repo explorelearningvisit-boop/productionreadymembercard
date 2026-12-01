@@ -9,6 +9,7 @@ import 'screens/owner_dashboard.dart';
 import 'screens/inventory_management_page.dart';
 import 'screens/market_rates_page.dart';
 import 'screens/supplier_purchase_page.dart';
+import 'screens/customer_ledger_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -451,6 +452,32 @@ class _PlantShellState extends State<PlantShell> {
     super.dispose();
   }
   void open(String title) {
+    int? targetTab;
+    if (title == 'Create sale') {
+      targetTab = switch (widget.role) {
+        'owner' || 'admin' || 'accounts_operator' => 1,
+        'sales_operator' => 0,
+        _ => null,
+      };
+    } else if (title == 'Production batch' || title == 'Production register') {
+      targetTab = switch (widget.role) {
+        'owner' || 'admin' => 2,
+        'production_supervisor' => 0,
+        _ => null,
+      };
+    } else if (title == 'Stock inward' || title == 'Stock adjustment' ||
+        title == 'Inventory control') {
+      targetTab = switch (widget.role) {
+        'owner' || 'admin' || 'accounts_operator' => 3,
+        'production_supervisor' => 1,
+        'store_operator' => 0,
+        _ => null,
+      };
+    }
+    if (targetTab != null) {
+      setState(() => selected = targetTab!);
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => ModulePage(
         title: title,
@@ -1866,6 +1893,18 @@ class ModulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (title == 'Customers & receivables') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('ग्राहक और दुकानदार ledger')),
+        body: SafeArea(
+          child: CustomerLedgerPage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
     if (title == 'Purchases') {
       return Scaffold(
         appBar: AppBar(title: const Text('सप्लायर और खरीद')),
