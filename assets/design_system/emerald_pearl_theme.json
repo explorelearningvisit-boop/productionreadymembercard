@@ -1,6 +1,6 @@
 {
-  "name": "BAD GYM Wine + Pearl",
-  "version": "2.0.0",
+  "name": "BAD GYM Pink + Pearl",
+  "version": "3.0.0",
   "ownerApprovedAt": "2026-11-30",
   "reference": {
     "sourceCanvasPx": {
@@ -16,23 +16,27 @@
     "sourceImage": "owner-uploaded dashboard screenshot; not a runtime asset"
   },
   "colors": {
-    "forestShell": "#5C021F",
-    "emeraldShell": "#84032F",
+    "brandMagenta": "#D23F7E",
+    "deepRoseInk": "#8E174B",
+    "railPink": "#C63272",
+    "railDeep": "#861842",
     "emeraldPrimary": "#0F8457",
     "emeraldDeep": "#07533E",
-    "pearlBackground": "#FCF3EC",
-    "pearlSurface": "#FFFAF4",
-    "raisedPearl": "#FCEADA",
+    "pearlBackground": "#F5DDE5",
+    "pearlSurface": "#FFF8FA",
+    "raisedPearl": "#F2D2DE",
+    "edge": "#EAC6D5",
     "softMint": "#D9EFE3",
     "mintEdge": "#E8D6D5",
     "ink": "#211116",
+    "memberNameInk": "#080609",
     "secondaryInk": "#725C62",
     "mutedInk": "#96838A",
     "champagne": "#FDE34F",
     "sky": "#EEF0F4",
     "skyInk": "#236C98",
-    "lavender": "#EFE6F4",
-    "ice": "#EEF0F4",
+    "lavender": "#F3E3F0",
+    "ice": "#F8EDF2",
     "iceInk": "#267CA3",
     "rose": "#C43E45",
     "amber": "#D69A2D",
@@ -51,29 +55,30 @@
   },
   "surfaces": {
     "globalShell": [
-      "#5C021F",
-      "#84032F"
+      "#EFC9D8",
+      "#E2ADC0",
+      "#F5DCE5"
     ],
     "globalCanvas": [
-      "#FCF3EC",
-      "#FCEADA",
-      "#FFFAF4"
+      "#F5DDE5",
+      "#F1D3DE",
+      "#FFF8FA"
     ],
     "rail": [
-      "#5C021F",
-      "#3A0618"
+      "#C63272",
+      "#861842"
     ],
     "railSelected": [
-      "#FFF4B7",
-      "#FDE34F"
+      "#FFF4F7",
+      "#FDECF2"
     ],
     "checkIn": [
-      "#0B6B49",
-      "#16885A"
+      "#3D0B86",
+      "#22005C"
     ],
     "freeze": [
-      "#EEF0F4",
-      "#FFFAF4"
+      "#F8FBFF",
+      "#E7F0FF"
     ],
     "goldPlan": [
       "#FFF4B7",
@@ -84,7 +89,7 @@
       "#0D925D"
     ],
     "attendanceKpi": "#D9EFE3",
-    "workoutKpi": "#EFE6F4",
+    "workoutKpi": "#F3E3F0",
     "paymentKpi": "#EEF0F4",
     "bodyKpi": "#D9EFE3",
     "paymentPromo": [
@@ -120,20 +125,20 @@
       "bold": 700
     },
     "memberNameSp": [
-      18,
-      21
+      19,
+      24
     ],
     "sectionHeadingSp": [
       14,
       16
     ],
     "kpiValueSp": [
-      18,
-      22
+      19.5,
+      22.5
     ],
     "kpiLabelSp": [
       9.5,
-      11
+      10.8
     ],
     "memberMetaSp": [
       10.5,
@@ -161,7 +166,9 @@
       "52cb1dac8969e636c0f01aae7fbc8aae.png",
       "4b2a51b2e5e9e1743556f01f96041a2e (1).png",
       "IMG-20260606-WA0006(1).png"
-    ]
+    ],
+    "topActivityShell": "gym_intelligence_top_activity_shell_blank.png",
+    "topActivityShellReference": "gym_intelligence_top_activity_shell_reference.png (design-only; not runtime)"
   },
   "motion": {
     "selectionMs": [
