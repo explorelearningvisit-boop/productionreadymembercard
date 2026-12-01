@@ -176,23 +176,23 @@ void main() {
     testWidgets('shows the new owner overview and honest demo state', (tester) async {
       await tester.pumpWidget(const BanarasPlantApp());
       expect(find.text('BANARAS PURE GOLD'), findsOneWidget);
-      expect(find.text('Plant overview'), findsOneWidget);
-      expect(find.text('DEMO DATA'), findsWidgets);
+      expect(find.textContaining('प्लांट डैशबोर्ड'), findsOneWidget);
+      expect(find.text('डेमो'), findsWidgets);
     });
 
     testWidgets('bottom navigation opens POS, production and inventory', (tester) async {
       await tester.pumpWidget(const BanarasPlantApp());
 
-      await tester.tap(find.text('Sales').last);
+      await tester.tap(find.text('बिक्री').last);
       await tester.pumpAndSettle();
       expect(find.text('Counter sale'), findsOneWidget);
       expect(find.text('Create bill'), findsOneWidget);
 
-      await tester.tap(find.text('Plant').last);
+      await tester.tap(find.text('उत्पादन').last);
       await tester.pumpAndSettle();
       expect(find.text('Production register'), findsOneWidget);
 
-      await tester.tap(find.text('Stock').last);
+      await tester.tap(find.text('स्टॉक').last);
       await tester.pumpAndSettle();
       expect(find.text('Inventory control'), findsOneWidget);
     });
