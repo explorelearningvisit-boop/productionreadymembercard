@@ -296,83 +296,51 @@ class _DashboardIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     final live = syncStatus.startsWith('Live');
     final now = DateTime.now();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [_Bpg.greenDeep, _Bpg.green, Color(0xFF2C764A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: _Bpg.greenDeep.withValues(alpha: .18),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(2, 2, 2, 1),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: _Bpg.gold,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(
-              Icons.water_drop_rounded,
-              color: _Bpg.greenDeep,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
+          const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'BANARAS PURE GOLD',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _Bpg.gold,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: .2,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'परम्परा का स्वाद · प्लांट डैशबोर्ड',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 5),
                 Text(
-                  _dateLabel(now),
-                  style: const TextStyle(
-                    color: Color(0xFFE5ECDD),
+                  'प्लांट डैशबोर्ड',
+                  style: TextStyle(
+                    color: _Bpg.greenDeep,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                SizedBox(height: 3),
+                Text(
+                  'मुख्य प्लांट · वाराणसी',
+                  style: TextStyle(
+                    color: _Bpg.muted,
                     fontSize: 11,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 6),
           Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
+              Text(
+                _dateLabel(now),
+                style: const TextStyle(
+                  color: _Bpg.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 5),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: live ? const Color(0xFF1C7749) : const Color(0xFF74551A),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: Colors.white24),
+                  color: live ? _Bpg.greenSoft : _Bpg.goldSoft,
+                  borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -380,26 +348,28 @@ class _DashboardIntro extends StatelessWidget {
                     Icon(
                       Icons.circle,
                       size: 7,
-                      color: live ? const Color(0xFF9CF2B1) : _Bpg.gold,
+                      color: live ? _Bpg.green : _Bpg.amber,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
                     Text(
-                      live ? 'लाइव' : 'डेमो',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
+                      live ? 'लाइव सिंक' : 'डेमो डेटा',
+                      style: TextStyle(
+                        color: live ? _Bpg.greenDeep : _Bpg.goldInk,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    InkWell(
+                      onTap: onRefresh,
+                      child: const Icon(
+                        Icons.sync_rounded,
+                        color: _Bpg.greenDeep,
+                        size: 15,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 4),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onRefresh,
-                icon: const Icon(Icons.sync_rounded, color: Colors.white, size: 19),
-                tooltip: 'सिंक स्थिति',
               ),
             ],
           ),
