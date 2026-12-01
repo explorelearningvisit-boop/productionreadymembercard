@@ -1,0 +1,1 @@
+Place the six generated transparent PNG product assets in this folder. Keep their exact filenames as listed in docs/MOBILE_ASSET_HANDOFF.md. The Flutter app uses these paths for product cards and offer banner artwork.
