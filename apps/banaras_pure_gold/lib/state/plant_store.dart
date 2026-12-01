@@ -157,6 +157,57 @@ class PlantStore extends ChangeNotifier {
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
 
+  void addMarketRate(MarketRateRecord record) {
+    marketRates = List.unmodifiable([record, ...marketRates]);
+    notifyListeners();
+  }
+
+  void addLocalInventoryProduct(Product product) {
+    if (products.any((item) => item.id.toUpperCase() == product.id.toUpperCase())) {
+      throw ArgumentError('यह SKU पहले से मौजूद है।');
+    }
+    products = List.unmodifiable([...products, product]);
+    _activity.insert(0, 'नया stock item · ' + product.name + ' · ' + product.id);
+    notifyListeners();
+  }
+
+  void applyLocalStockAdjustment({
+    required String productId,
+    required double quantityDelta,
+    required String reason,
+  }) {
+    if (!quantityDelta.isFinite || quantityDelta == 0) {
+      throw ArgumentError('Stock quantity शून्य नहीं हो सकती।');
+    }
+    final product = productById(productId);
+    final current = stockOf(product);
+    if (current + quantityDelta < -0.000001) {
+      throw ArgumentError('उपलब्ध stock से अधिक घटाया नहीं जा सकता।');
+    }
+    products = List.unmodifiable(products.map((item) {
+      if (item.id != productId) return item;
+      return Product(
+        id: item.id,
+        name: item.name,
+        category: item.category,
+        unit: item.unit,
+        ratePaise: item.ratePaise,
+        openingStock: item.openingStock + quantityDelta,
+        stockUnit: item.stockUnit,
+        isSaleable: item.isSaleable,
+        costPaise: item.costPaise,
+        reorderAt: item.reorderAt,
+      );
+    }));
+    _activity.insert(
+      0,
+      'Stock adjustment · ' + product.name + ' · ' +
+          (quantityDelta > 0 ? '+' : '') + quantityText(quantityDelta) +
+          ' ' + product.stockUnit + ' · ' + reason,
+    );
+    notifyListeners();
+  }
+
   void replaceMarketRates(List<MarketRateRecord> records) {
     marketRates = List.unmodifiable(records);
     notifyListeners();
