@@ -507,7 +507,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       : const Color(0xFFFFF8E9),
                                   fontSize: labelSize,
                                   height: 1.05,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w900,
                                 ),
                               ),
                             ),
