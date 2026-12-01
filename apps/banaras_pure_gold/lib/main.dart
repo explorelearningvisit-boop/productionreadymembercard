@@ -109,6 +109,7 @@ class _AuthGateState extends State<AuthGate> {
         return PlantShell(
           store: widget.store,
           organizationId: organizationId,
+          role: profile?['role']?.toString() ?? 'sales_operator',
         );
       },
     );
@@ -312,9 +313,15 @@ class WorkspaceSetupPage extends StatelessWidget {
 }
 
 class PlantShell extends StatefulWidget {
-  const PlantShell({super.key, required this.store, this.organizationId});
+  const PlantShell({
+    super.key,
+    required this.store,
+    this.organizationId,
+    this.role = 'owner',
+  });
   final PlantStore store;
   final String? organizationId;
+  final String role;
 
   @override
   State<PlantShell> createState() => _PlantShellState();
@@ -446,7 +453,7 @@ class _PlantShellState extends State<PlantShell> {
   Widget build(BuildContext context) {
     final pages = [
       HomePage(store: widget.store, onOpen: open),
-      SalesPage(store: widget.store),
+      SalesPage(store: widget.store, role: widget.role),
       ProductionPage(
         store: widget.store,
         organizationId: widget.organizationId,
@@ -852,8 +859,13 @@ class SalesChartPainter extends CustomPainter {
 }
 
 class SalesPage extends StatefulWidget {
-  const SalesPage({super.key, required this.store});
+  const SalesPage({
+    super.key,
+    required this.store,
+    this.role = 'sales_operator',
+  });
   final PlantStore store;
+  final String role;
 
   @override
   State<SalesPage> createState() => _SalesPageState();
