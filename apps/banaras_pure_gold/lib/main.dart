@@ -516,7 +516,7 @@ class _PlantShellState extends State<PlantShell> {
         addTab(label: 'उत्पादन', icon: Icons.precision_manufacturing_outlined,
           page: ProductionPage(store: widget.store, organizationId: widget.organizationId));
         addTab(label: 'स्टॉक', icon: Icons.inventory_2_outlined,
-          page: InventoryManagementPage(store: widget.store, organizationId: widget.organizationId));
+          page: InventoryManagementPage(store: widget.store, role: widget.role, organizationId: widget.organizationId));
         addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
           page: MorePage(store: widget.store, onOpen: open, role: widget.role));
         break;
@@ -1936,6 +1936,7 @@ class ModulePage extends StatelessWidget {
         body: SafeArea(
           child: InventoryManagementPage(
             store: store,
+            role: role,
             organizationId: organizationId,
           ),
         ),
