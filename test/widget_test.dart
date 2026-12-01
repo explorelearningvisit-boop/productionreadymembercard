@@ -55,14 +55,23 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-intelligence-top-shell')), findsOneWidget);
+    final topShellArt = find.descendant(
+      of: find.byKey(const ValueKey('gym-intelligence-top-shell')),
+      matching: find.byWidgetPredicate((widget) =>
+          widget is Image &&
+          widget.image is AssetImage &&
+          (widget.image as AssetImage).assetName.endsWith('gym_intelligence_top_activity_shell_blank.png')),
+    );
+    expect(topShellArt, findsOneWidget);
+    expect(find.byKey(const ValueKey('brand-header')), findsNothing);
     expect(find.text('Gym Intelligence'), findsOneWidget);
     expect(find.byKey(const ValueKey('dashboard-shop-category-protein')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-event-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('intelligence-context-card')), findsOneWidget);
     expect(find.text('Check-in'), findsOneWidget);
     expect(find.text('Payment received · ₹2,000'), findsNothing);
-    expect(find.text('Freeze'), findsOneWidget);
+    expect(find.text('Freeze Plan'), findsOneWidget);
     expect(find.text('Pause plan · Stay flexible'), findsOneWidget);
     expect(find.text('UPI PAYMENT'), findsNothing);
     expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
@@ -93,7 +102,7 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('brand-header')), findsOneWidget);
+    expect(find.byKey(const ValueKey('gym-intelligence-top-shell')), findsOneWidget);
     expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
     expect(find.byKey(const ValueKey('metric-attendance')), findsOneWidget);
     expect(find.byKey(const ValueKey('attendance-panel')), findsOneWidget);
