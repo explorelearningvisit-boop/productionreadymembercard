@@ -543,11 +543,11 @@ class _PlantShellState extends State<PlantShell> {
       ),
       body: SafeArea(
         top: false,
-        child: IndexedStack(index: selected.clamp(0, pages.length - 1), children: pages),
+        child: IndexedStack(index: selected.clamp(0, pages.length - 1).toInt(), children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         height: 68,
-        selectedIndex: selected.clamp(0, destinations.length - 1),
+        selectedIndex: selected.clamp(0, destinations.length - 1).toInt(),
         backgroundColor: C.surface,
         indicatorColor: C.goldSoft,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -555,6 +555,7 @@ class _PlantShellState extends State<PlantShell> {
         destinations: destinations,
       ),
     );
+  }
 }
 
 class _BrandHeader extends StatelessWidget {
