@@ -1019,8 +1019,7 @@ class _VerticalCollectionBar extends StatelessWidget {
         const SizedBox(width: 7),
         const Expanded(
           child: Text(
-            'वर्टिकल भुगतान
-ग्राफ',
+            'वर्टिकल भुगतान ग्राफ',
             style: TextStyle(
               color: _Bpg.muted,
               fontSize: 10,
