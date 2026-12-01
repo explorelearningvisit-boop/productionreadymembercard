@@ -24,6 +24,7 @@ class PlantStore extends ChangeNotifier {
   final Map<String, String> _cartRateReasons = {};
   final List<SaleRecord> _sales = [];
   final List<SaleRecord> _remoteAnalyticsSales = [];
+  List<MarketRateRecord> marketRates = const [];
   bool _hasRemoteAnalytics = false;
   final Set<String> _seenRemoteEventIds = {};
   final Set<String> _seenStockMovementIds = {};
@@ -155,6 +156,11 @@ class PlantStore extends ChangeNotifier {
   }
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
+
+  void replaceMarketRates(List<MarketRateRecord> records) {
+    marketRates = List.unmodifiable(records);
+    notifyListeners();
+  }
 
   void replaceRemoteAnalyticsSales(List<SaleRecord> records) {
     _remoteAnalyticsSales
