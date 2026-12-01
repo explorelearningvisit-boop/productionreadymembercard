@@ -144,7 +144,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               _SalesTrendPanel(
                 days: days,
                 selectedRange: selectedRange,
-                selectedIndex: selectedDay.clamp(0, days.length - 1),
+                selectedIndex: selectedDay.clamp(0, days.length - 1).toInt(),
                 onRangeChanged: (value) => setState(() {
                   selectedRange = value;
                   selectedDay = value - 1;
@@ -921,7 +921,7 @@ class _VerticalCollectionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final denominator = math.max(total, 1);
+    final denominator = math.max(total, 1).toDouble();
     final greenHeight = 58.0 * received / denominator;
     final amberHeight = 58.0 * due / denominator;
     return Row(
@@ -941,7 +941,7 @@ class _VerticalCollectionBar extends StatelessWidget {
             children: [
               if (due > 0)
                 Container(
-                  height: math.max(3.0, amberHeight),
+                  height: math.max(3.0, amberHeight).toDouble(),
                   decoration: const BoxDecoration(
                     color: _Bpg.amber,
                     borderRadius: BorderRadius.vertical(
@@ -951,7 +951,7 @@ class _VerticalCollectionBar extends StatelessWidget {
                 ),
               if (received > 0)
                 Container(
-                  height: math.max(3.0, greenHeight),
+                  height: math.max(3.0, greenHeight).toDouble(),
                   decoration: const BoxDecoration(
                     color: _Bpg.green,
                     borderRadius: BorderRadius.vertical(
@@ -1164,7 +1164,7 @@ class _SalesTrendPanelState extends State<_SalesTrendPanel> {
     final hasSales = widget.days.any((day) => day.salesPaise > 0);
     final selected = widget.days.isEmpty
         ? null
-        : widget.days[widget.selectedIndex.clamp(0, widget.days.length - 1)];
+        : widget.days[widget.selectedIndex.clamp(0, widget.days.length - 1).toInt()];
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1240,7 +1240,7 @@ class _SalesTrendPanelState extends State<_SalesTrendPanel> {
                         math.max(1, context.size?.width ?? 1) *
                         widget.days.length)
                     .floor()
-                    .clamp(0, widget.days.length - 1);
+                    .clamp(0, widget.days.length - 1).toInt();
                 widget.onDaySelected(index);
               },
               child: CustomPaint(
@@ -1287,7 +1287,7 @@ class _SalesBarsPainter extends CustomPainter {
     if (days.isEmpty || size.isEmpty) return;
     final maxValue = days.fold<int>(
       1,
-      (max, day) => math.max(max, day.salesPaise),
+      (max, day) => day.salesPaise > max ? day.salesPaise : max,
     );
     final left = 8.0;
     final top = 10.0;
@@ -1302,7 +1302,7 @@ class _SalesBarsPainter extends CustomPainter {
       canvas.drawLine(Offset(left, y), Offset(size.width - left, y), gridPaint);
     }
     final slot = plotWidth / days.length;
-    final barWidth = math.min(20.0, slot * .56);
+    final barWidth = math.min(20.0, slot * .56).toDouble();
     final textPainter = TextPainter(
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
@@ -1334,7 +1334,7 @@ class _SalesBarsPainter extends CustomPainter {
             x - barWidth / 2 + 2,
             receivedTop,
             barWidth / 2 - 2,
-            math.max(2, receivedHeight),
+            math.max(2, receivedHeight).toDouble(),
           ),
           Paint()..color = _Bpg.blue,
         );
@@ -1345,7 +1345,7 @@ class _SalesBarsPainter extends CustomPainter {
             x,
             dueTop,
             barWidth / 2 - 2,
-            math.max(2, dueHeight),
+            math.max(2, dueHeight).toDouble(),
           ),
           Paint()..color = _Bpg.amber,
         );
@@ -1594,7 +1594,7 @@ class _StockLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final threshold = product.reorderAt;
-    final ratio = threshold <= 0 ? .6 : (quantity / (threshold * 2)).clamp(0.0, 1.0);
+    final ratio = threshold <= 0 ? .6 : (quantity / (threshold * 2)).clamp(0.0, 1.0).toDouble();
     final low = threshold > 0 && quantity <= threshold;
     return InkWell(
       onTap: onTap,
