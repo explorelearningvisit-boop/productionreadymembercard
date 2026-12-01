@@ -248,6 +248,34 @@ class PlantStore extends ChangeNotifier {
     return Map<String, dynamic>.from(purchase);
   }
 
+  void recordLocalCustomerPayment({
+    required String saleId,
+    required int amountPaise,
+  }) {
+    final index = _sales.indexWhere((sale) => sale.id == saleId);
+    if (index < 0) throw ArgumentError('Customer invoice not found.');
+    final sale = _sales[index];
+    if (amountPaise <= 0 || amountPaise > sale.outstandingPaise) {
+      throw ArgumentError('Collection must be within the invoice balance.');
+    }
+    _sales[index] = SaleRecord(
+      id: sale.id,
+      createdAt: sale.createdAt,
+      lines: sale.lines,
+      customer: sale.customer,
+      totalPaise: sale.totalPaise,
+      receivedPaise: sale.receivedPaise + amountPaise,
+      source: sale.source,
+      discountPaise: sale.discountPaise,
+    );
+    _activity.insert(
+      0,
+      'ग्राहक वसूली · ' + sale.customer +
+          ' · ₹' + (amountPaise / 100).toStringAsFixed(2),
+    );
+    notifyListeners();
+  }
+
   void recordLocalSupplierPayment({
     required String purchaseId,
     required int amountPaise,
