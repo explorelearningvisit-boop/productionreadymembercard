@@ -196,7 +196,7 @@ class PlantSyncService {
         .from('sales')
         .select(
           'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
-          'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise)',
+          'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, standard_unit_price_paise, price_override_reason)',
         )
         .eq('organization_id', organizationId)
         .gte('created_at', since)
@@ -230,6 +230,11 @@ class PlantSyncService {
               stockUnit: unit,
             ),
             quantity: quantity,
+            unitRatePaise: rate,
+            standardRatePaise:
+                (line['standard_unit_price_paise'] as num?)?.toInt() ?? rate,
+            priceOverrideReason:
+                line['price_override_reason']?.toString() ?? '',
           ),
         );
       }
