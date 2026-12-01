@@ -214,6 +214,103 @@ class PlantSyncService {
     }).where((rate) => rate.material.isNotEmpty).toList(growable: false);
   }
 
+  static Future<Map<String, dynamic>> createInventoryProduct({
+    required String sku,
+    required String name,
+    required String category,
+    required int sellingRatePaise,
+    int? costBasisPaise,
+    required String saleUnit,
+    required String stockUnit,
+    required double openingQty,
+    required double reorderThreshold,
+    required bool isSaleable,
+  }) async {
+    final response = await client.rpc(
+      'create_inventory_product',
+      params: {
+        'p_sku': sku,
+        'p_name': name,
+        'p_category': category,
+        'p_selling_rate_paise': sellingRatePaise,
+        'p_cost_basis_paise': costBasisPaise,
+        'p_sale_unit': saleUnit,
+        'p_stock_unit': stockUnit,
+        'p_opening_qty': openingQty,
+        'p_reorder_threshold': reorderThreshold,
+        'p_is_saleable': isSaleable,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from create_inventory_product.');
+  }
+
+  static Future<Map<String, dynamic>> adjustInventoryStock({
+    required String productSku,
+    required double quantityDelta,
+    required String reason,
+    required String idempotencyKey,
+  }) async {
+    final response = await client.rpc(
+      'adjust_inventory_stock',
+      params: {
+        'p_product_sku': productSku,
+        'p_quantity_delta': quantityDelta,
+        'p_reason': reason,
+        'p_idempotency_key': idempotencyKey,
+      },
+    );
+    if (response is Map<String, dynamic>) return response;
+    throw StateError('Unexpected response from adjust_inventory_stock.');
+  }
+
+  static Future<List<Map<String, dynamic>>> loadStockMovements(
+    String organizationId, {
+    int limit = 100,
+  }) async {
+    final rows = await client
+        .from('stock_movements')
+        .select('id, product_id, movement_type, quantity_delta, unit, reference_type, note, created_at')
+        .eq('organization_id', organizationId)
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  static Future<MarketRateRecord> createMarketRate({
+    required String material,
+    required int ratePaise,
+    required String unit,
+    required DateTime effectiveAt,
+    required String source,
+    required bool isVerified,
+  }) async {
+    final user = currentUser;
+    if (user == null) throw StateError('Authentication required.');
+    final row = await client
+        .from('market_rates')
+        .insert({
+          'organization_id': (await loadCurrentProfile())?['organization_id'],
+          'material': material,
+          'rate_paise': ratePaise,
+          'unit': unit,
+          'effective_at': effectiveAt.toUtc().toIso8601String(),
+          'source': source,
+          'is_verified': isVerified,
+          'created_by': user.id,
+        })
+        .select('material, rate_paise, unit, effective_at, source, is_verified')
+        .single();
+    return MarketRateRecord(
+      material: row['material'].toString(),
+      ratePaise: (row['rate_paise'] as num).toInt(),
+      unit: row['unit'].toString(),
+      effectiveAt: DateTime.parse(row['effective_at'].toString()).toLocal(),
+      source: row['source'].toString(),
+      isVerified: row['is_verified'] as bool? ?? false,
+    );
+  }
+
   static Future<List<SaleRecord>> loadSalesWithLines(
     String organizationId, {
     int days = 365,
