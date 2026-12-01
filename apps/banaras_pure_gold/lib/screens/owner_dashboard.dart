@@ -140,6 +140,8 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
                 sales: store.todaySalesPaise,
                 received: store.todayReceivedPaise,
                 due: store.todayOutstandingPaise,
+                discount: store.todayDiscountPaise,
+                discountedBills: store.todayDiscountedInvoiceCount,
                 onTap: () => widget.onOpen('Customers & receivables'),
               ),
               const SizedBox(height: 14),
