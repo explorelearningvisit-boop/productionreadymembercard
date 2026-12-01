@@ -86,13 +86,19 @@ class GlassMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(compact ? 4 : 8),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 6 : 9,
+        vertical: compact ? 3 : 5,
+      ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.065)],
-          begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(
+          colors: [Colors.white, tint.withOpacity(0.08)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: tint.withOpacity(0.18)),
-        boxShadow: const [BoxShadow(color: Color(0x100A2E22), blurRadius: 5, offset: Offset(0, 2))],
+        border: Border.all(color: MemberTheme.glassEdge),
+        boxShadow: const [BoxShadow(color: Color(0x0E0A2E22), blurRadius: 4, offset: Offset(0, 1.5))],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

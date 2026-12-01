@@ -44,7 +44,7 @@ abstract final class DashboardCampaigns {
     headline: 'Protein',
     offer: 'CREATIVE PREVIEW',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/protein_milkshake_campaign.png',
+    asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
     surface: MemberTheme.surface,
     accent: MemberTheme.emerald,
     accentText: MemberTheme.ink,
@@ -195,17 +195,17 @@ abstract final class DashboardCampaigns {
 
   static const bottomGroceryPreview = DashboardCampaign(
     id: 'blinkit-bottom-preview',
-    advertiserId: 'blinkit-partner',
-    placementId: 'dashboard-bottom-grocery',
-    brand: 'Blinkit',
-    headline: 'Protein & Essentials',
-    offer: 'GROCERY PREVIEW',
+    advertiserId: 'healthy-protein-partner',
+    placementId: 'dashboard-bottom-protein',
+    brand: 'Healthy Protein',
+    headline: 'Active Life',
+    offer: 'PRODUCT PREVIEW',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
+    asset: 'assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png',
     surface: Color(0xFFFFEEF4),
     accent: MemberTheme.burgundyBright,
     accentText: Colors.white,
-    fallbackIcon: Icons.shopping_bag_outlined,
+    fallbackIcon: Icons.egg_outlined,
   );
 
   static const placements = <DashboardCampaign>[

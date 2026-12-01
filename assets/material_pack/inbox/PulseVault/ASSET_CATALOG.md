@@ -51,5 +51,6 @@ Active source root: `assets/material_pack/inbox/PulseVault/`
 | `member_rewards_foreground_art.png` | Transparent athlete + gift foreground | Native Member Rewards banner |
 | `gym_intelligence_top_activity_shell_blank.png` | Transparent BAD GYM header + Check-in/Freeze shell | Runtime decorative base; native Flutter text/icons/actions overlay |
 | `gym_intelligence_top_activity_shell_reference.png` | Finished text/icon placement reference for the shell | Design reference only; never load in Flutter |
+| `brown_eggs_carton_cutout.png` | Transparent kraft 6-pack brown eggs carton cutout | Bottom healthy protein campaign preview |
 
 The manifest contains each original Git blob SHA, source, category, role and available image metadata.

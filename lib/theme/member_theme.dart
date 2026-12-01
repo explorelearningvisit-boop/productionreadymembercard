@@ -111,28 +111,28 @@ class MemberPlanPalette {
             ? const [Color(0xFFF0F4F6), Color(0xFFB9C9D0)]
             : isDiamond
                 ? const [Color(0xFFE5F5FC), Color(0xFF9CCFE0)]
-                : const [Color(0xFFFFF4B7), Color(0xFFFDE34F)];
+                : const [Color(0xFFFFEC7E), Color(0xFFF4BC1C)];
     final badgeText = isSpark
         ? const Color(0xFF174D35)
         : isSilver
             ? const Color(0xFF334C59)
             : isDiamond
                 ? const Color(0xFF174B62)
-                : const Color(0xFF543B0A);
+                : const Color(0xFF4A2E00);
     // All plans share the owner-approved Pink + Pearl shell; tier identity stays in the badge.
     return MemberPlanPalette(
       planName: isSpark ? 'Spark' : isSilver ? 'Silver' : isDiamond ? 'Diamond' : 'Gold',
       frameGradient: const [
-        Color(0xFFEFC9D8),
-        Color(0xFFE2ADC0),
-        Color(0xFFF5DCE5),
+        Color(0xFFF7C7DB),
+        Color(0xFFEEA9C6),
+        Color(0xFFFBE4EE),
       ],
       canvasGradient: const [
-        Color(0xFFF5DDE5),
-        Color(0xFFF1D3DE),
+        Color(0xFFF8E1EA),
+        Color(0xFFF4D5E2),
         Color(0xFFFFF8FA),
       ],
-      railGradient: const [Color(0xFFC63272), Color(0xFF861842)],
+      railGradient: const [Color(0xFFE03783), Color(0xFF9F1753)],
       checkInGradient: const [
         Color(0xFFE64B8D),
         Color(0xFFCB2D73),

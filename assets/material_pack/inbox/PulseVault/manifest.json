@@ -451,6 +451,25 @@
       "category": "design-reference",
       "display_name": "Gym Intelligence Top Activity Shell (Reference)",
       "description": "Owner-approved reference showing final text, icon and status placement for the transparent blank shell. Kept for visual review only; do not load in Flutter."
+    },
+    {
+      "name": "brown_eggs_carton_cutout.png",
+      "format": "png",
+      "source": "generated clean kraft brown-eggs 6-pack carton cutout converted to RGBA true alpha PNG",
+      "size_bytes": 869103,
+      "sha256": "203407e1ae9c12cdddda1e1d216b1ab26478d84baa419cc26616ae659bbba094",
+      "dimensions_px": {
+        "width": 1200,
+        "height": 896
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "transparent_percentage": 68.4
+      },
+      "category": "campaign-cutout",
+      "display_name": "Brown Eggs Carton Cutout",
+      "description": "Clean transparent PNG cutout of a kraft 6-pack brown eggs carton with two whole eggs for the bottom protein preview banner."
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

@@ -45,13 +45,13 @@ class CampaignFooterLabel extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  '${campaign.brand.toUpperCase()} · ${campaign.offer}',
+                  '${campaign.brand.toUpperCase()} · ${campaign.cta}',
                   maxLines: 1,
                   style: TextStyle(
                     color: MemberTheme.ink,
                     fontSize: compact ? 8 : 8.5,
                     height: 1,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

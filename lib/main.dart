@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'screens/member_dashboard_screen.dart';
 import 'theme/member_theme.dart';
 
-void main() => runApp(const BadGymApp(autoRotateModules: true));
+void main() => runApp(const BadGymApp());
 
 class BadGymApp extends StatelessWidget {
   const BadGymApp({this.autoRotateModules = false, super.key});

@@ -406,15 +406,21 @@ class MemberRewardsBanner extends StatelessWidget {
           child: Ink(
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFFF9FB), Color(0xFFF9E1EA), Color(0xFFFFF7FA)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF797C1),
+                  Color(0xFFFFEDF5),
+                  Color(0xFFFFF7FB),
+                  Color(0xFFF68BB9),
+                ],
+                stops: [0.0, 0.28, 0.72, 1.0],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
               ),
               borderRadius: radius,
-              border: Border.all(color: const Color(0xFFEAC6D5), width: 0.9),
+              border: Border.all(color: const Color(0xFFEFAAC6), width: 1.0),
               boxShadow: const [
-                BoxShadow(color: Color(0x160E0906), blurRadius: 5, offset: Offset(0, 2)),
-                BoxShadow(color: Color(0xBFFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+                BoxShadow(color: Color(0x1E9E1750), blurRadius: 6, offset: Offset(0, 2)),
+                BoxShadow(color: Color(0xCCFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
               ],
             ),
             child: Stack(
@@ -515,20 +521,56 @@ class _MemberRewardsWavePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0x33D23F7E)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.15;
-    final first = Path()
-      ..moveTo(0, size.height * 0.72)
-      ..cubicTo(size.width * 0.24, size.height * 0.16,
-          size.width * 0.55, size.height * 1.12, size.width, size.height * 0.34);
-    final second = Path()
-      ..moveTo(0, size.height * 0.88)
-      ..cubicTo(size.width * 0.28, size.height * 0.35,
-          size.width * 0.62, size.height * 0.92, size.width, size.height * 0.52);
-    canvas.drawPath(first, paint);
-    canvas.drawPath(second, paint..color = const Color(0x1FD23F7E));
+    final silkBand = Path()
+      ..moveTo(0, size.height * 0.56)
+      ..cubicTo(size.width * 0.18, size.height * 0.12,
+          size.width * 0.42, size.height * 0.96, size.width * 0.68, size.height * 0.34)
+      ..cubicTo(size.width * 0.82, size.height * 0.04,
+          size.width * 0.92, size.height * 0.55, size.width, size.height * 0.25)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      silkBand,
+      Paint()
+        ..shader = const LinearGradient(
+          colors: [Color(0x55EA4C92), Color(0x28FFBFD9), Color(0x5CE9448C)],
+        ).createShader(Offset.zero & size),
+    );
+
+    final topRibbon = Path()
+      ..moveTo(0, size.height * 0.26)
+      ..cubicTo(size.width * 0.22, size.height * 0.72,
+          size.width * 0.52, size.height * 0.02, size.width, size.height * 0.58);
+    canvas.drawPath(
+      topRibbon,
+      Paint()
+        ..color = const Color(0x4DE03783)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0,
+    );
+
+    final lowerGlow = Path()
+      ..moveTo(0, size.height * 0.84)
+      ..cubicTo(size.width * 0.30, size.height * 0.36,
+          size.width * 0.66, size.height * 0.94, size.width, size.height * 0.48);
+    canvas.drawPath(
+      lowerGlow,
+      Paint()
+        ..color = const Color(0x66FFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6,
+    );
+
+    final sparklePaint = Paint()..color = const Color(0xFFFFD84D);
+    for (final pt in <Offset>[
+      Offset(size.width * 0.28, size.height * 0.26),
+      Offset(size.width * 0.72, size.height * 0.24),
+      Offset(size.width * 0.76, size.height * 0.68),
+      Offset(size.width * 0.31, size.height * 0.76),
+    ]) {
+      canvas.drawCircle(pt, 1.8, sparklePaint);
+    }
   }
 
   @override

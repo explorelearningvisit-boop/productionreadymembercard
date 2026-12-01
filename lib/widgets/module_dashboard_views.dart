@@ -344,7 +344,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 '29_sbi_payment_card_graphic.webp', MemberTheme.sky),
             _goal('Membership period used',
                 '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
-                member.membershipProgress.clamp(0.0, 1.0).toDouble(), MemberTheme.green),
+                member.membershipProgress.clamp(0.0, 1.0).toDouble(), palette.accent),
             _note('Membership balance',
                 'Sample balance · billing sync not connected',
                 Icons.account_balance_wallet_rounded),
@@ -601,7 +601,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     Color badgeColorA = MemberTheme.emerald,
   }) =>
       SizedBox(
-        height: compact ? 44 : 72,
+        height: compact ? 44 : 58,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -406,18 +406,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           perspective: true,
           gradient: const LinearGradient(
             colors: [
-              Color(0xFFFFF8FA),
-              Color(0xFFFCE7F0),
-              Color(0xFFFFF8FA),
+              Color(0xFFFAD7E6),
+              Color(0xFFFFF8FB),
+              Color(0xFFF8C6DC),
             ],
+            stops: [0.0, 0.5, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
-          borderColor: palette.panelEdge,
+          borderColor: const Color(0xFFEFAAC6),
           radius: compact ? 12 : 14,
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 6 : 8,
-            vertical: compact ? 2 : 3,
+            vertical: compact ? 1 : 2,
           ),
           onTap: () => CampaignPreviewSheet.show(
             context,
@@ -430,7 +431,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 motion: 2,
                 child: Image.asset(
                   campaign.asset,
-                  width: compact ? 28 : 38,
+                  width: compact ? 42 : 56,
                   height: compact ? 24 : 30,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
@@ -447,7 +448,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: MemberTheme.ink,
+                        color: MemberTheme.burgundy,
                         fontSize: compact ? 8.5 : 9.5,
                         height: 1,
                         fontWeight: FontWeight.w700,
@@ -459,9 +460,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: palette.accent,
-                        fontSize: compact ? 10 : 12,
+                        fontSize: compact ? 10.5 : 12.5,
                         height: 1.05,
                         fontWeight: FontWeight.w800,
+                        fontStyle: FontStyle.italic,
                       ),
                     ),
                   ],
@@ -789,10 +791,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   // Branding and utility controls are native and accessible.
                   Positioned(
-                    left: width * 0.028,
-                    top: height * 0.105,
-                    width: width * 0.105,
-                    height: height * 0.34,
+                    left: width * 0.068,
+                    top: height * 0.11,
+                    width: width * 0.066,
+                    height: height * 0.31,
                     child: Semantics(
                       button: true,
                       label: 'Toggle dashboard details',
@@ -806,7 +808,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             child: Icon(
                               Icons.menu_rounded,
                               color: MemberTheme.burgundy,
-                              size: shellIconSize,
+                              size: (shellIconSize * 0.92).clamp(16.0, 20.0),
                             ),
                           ),
                         ),
@@ -814,23 +816,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ),
                   Positioned(
-                    left: width * 0.135,
+                    left: width * 0.134,
                     top: height * 0.135,
-                    width: width * 0.095,
-                    height: height * 0.30,
+                    width: width * 0.075,
+                    height: height * 0.27,
                     child: Center(
                       child: Icon(
                         Icons.fitness_center_rounded,
                         color: MemberTheme.burgundyBright,
-                        size: (width * 0.075).clamp(25.0, 30.0).toDouble(),
+                        size: (width * 0.064).clamp(21.0, 26.0).toDouble(),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.245,
-                    top: height * 0.09,
-                    width: width * 0.49,
-                    height: height * 0.37,
+                    left: width * 0.214,
+                    top: height * 0.095,
+                    width: width * 0.285,
+                    height: height * 0.34,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: FittedBox(
@@ -859,7 +861,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               style: TextStyle(
                                 fontSize: brandSize,
                                 height: 0.98,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w800,
                                 fontStyle: FontStyle.italic,
                                 letterSpacing: -0.3,
                               ),
@@ -890,10 +892,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ),
                   Positioned(
-                    right: width * 0.105,
-                    top: height * 0.10,
-                    width: width * 0.075,
-                    height: height * 0.34,
+                    left: width * 0.784,
+                    top: height * 0.105,
+                    width: width * 0.068,
+                    height: height * 0.31,
                     child: Semantics(
                       button: true,
                       label: 'Notifications preview',
@@ -914,14 +916,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 Icon(
                                   Icons.notifications_none_rounded,
                                   color: MemberTheme.burgundy,
-                                  size: shellIconSize,
+                                  size: (shellIconSize * 0.92).clamp(16.0, 20.0),
                                 ),
                                 Positioned(
                                   right: -1,
                                   top: 0,
                                   child: Container(
-                                    width: 7,
-                                    height: 7,
+                                    width: 6.5,
+                                    height: 6.5,
                                     decoration: const BoxDecoration(
                                       color: Color(0xFFD9364E),
                                       shape: BoxShape.circle,
@@ -939,10 +941,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ),
                   Positioned(
-                    right: width * 0.018,
-                    top: height * 0.10,
-                    width: width * 0.075,
-                    height: height * 0.34,
+                    left: width * 0.855,
+                    top: height * 0.105,
+                    width: width * 0.068,
+                    height: height * 0.31,
                     child: Semantics(
                       button: true,
                       label: 'QR scanner preview',
@@ -960,7 +962,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             child: Icon(
                               Icons.qr_code_scanner_rounded,
                               color: MemberTheme.burgundy,
-                              size: shellIconSize,
+                              size: (shellIconSize * 0.90).clamp(16.0, 19.5),
                             ),
                           ),
                         ),
@@ -970,9 +972,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
                   // Left half: current visit/event or an elevated incident.
                   Positioned(
-                    left: width * 0.055,
-                    top: height * 0.585,
-                    width: width * 0.125,
+                    left: width * 0.042,
+                    top: height * 0.575,
+                    width: width * 0.088,
                     height: height * 0.34,
                     child: Center(
                       child: Icon(
@@ -980,59 +982,65 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ? Icons.priority_high_rounded
                             : (event?.icon ?? Icons.directions_run_rounded),
                         color: Colors.white,
-                        size: (width * 0.072).clamp(23.0, 27.0).toDouble(),
+                        size: (width * 0.068).clamp(21.0, 25.0).toDouble(),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.188,
-                    top: height * 0.55,
-                    width: width * 0.205,
-                    height: height * 0.20,
+                    left: width * 0.138,
+                    top: height * 0.545,
+                    width: width * 0.248,
+                    height: height * 0.205,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        eventTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: actionTitleSize,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          eventTitle,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: actionTitleSize,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.188,
-                    top: height * 0.735,
-                    width: width * 0.205,
-                    height: height * 0.15,
+                    left: width * 0.138,
+                    top: height * 0.745,
+                    width: width * 0.248,
+                    height: height * 0.16,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        eventDetail,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white.withOpacity(0.96),
-                          fontSize: actionDetailSize,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          eventDetail,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.96),
+                            fontSize: actionDetailSize,
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.395,
+                    left: width * 0.392,
                     top: height * 0.595,
-                    width: width * 0.085,
+                    width: width * 0.082,
                     height: height * 0.30,
                     child: Center(
                       child: Container(
-                        width: (width * 0.075).clamp(25.0, 29.0).toDouble(),
-                        height: (width * 0.075).clamp(25.0, 29.0).toDouble(),
+                        width: (width * 0.072).clamp(24.0, 28.0).toDouble(),
+                        height: (width * 0.072).clamp(24.0, 28.0).toDouble(),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF3FFF8),
                           shape: BoxShape.circle,
@@ -1055,7 +1063,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   ? Icons.check_rounded
                                   : Icons.done_all_rounded),
                           color: urgent ? priorityColor(priority) : MemberTheme.emerald,
-                          size: (width * 0.048).clamp(17.0, 19.0).toDouble(),
+                          size: (width * 0.046).clamp(16.0, 18.5).toDouble(),
                         ),
                       ),
                     ),
@@ -1064,9 +1072,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // Right half: Freeze preview by default; P0/P1 alerts use
                   // smart context without changing the card's geometry.
                   Positioned(
-                    left: width * 0.535,
+                    left: width * 0.506,
                     top: height * 0.565,
-                    width: width * 0.105,
+                    width: width * 0.088,
                     height: height * 0.36,
                     child: Center(
                       child: Icon(
@@ -1074,52 +1082,58 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ? Icons.assignment_late_outlined
                             : Icons.ac_unit_rounded,
                         color: urgent ? priorityColor(priority) : MemberTheme.iceInk,
-                        size: (width * 0.088).clamp(28.0, 33.0).toDouble(),
+                        size: (width * 0.080).clamp(25.0, 30.0).toDouble(),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.655,
+                    left: width * 0.602,
                     top: height * 0.545,
-                    width: width * 0.30,
-                    height: height * 0.19,
+                    width: width * 0.312,
+                    height: height * 0.20,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        urgent ? contextTitle : 'Freeze Plan',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: (width * 0.039).clamp(12.0, 14.0).toDouble(),
-                          height: 1,
-                          fontWeight: FontWeight.w900,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          urgent ? contextTitle : 'Freeze Plan',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: (width * 0.039).clamp(12.0, 14.0).toDouble(),
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    left: width * 0.655,
-                    top: height * 0.725,
-                    width: width * 0.29,
-                    height: height * 0.19,
+                    left: width * 0.602,
+                    top: height * 0.745,
+                    width: width * 0.312,
+                    height: height * 0.17,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(
-                        urgent ? contextDetail : 'Pause plan · Stay flexible',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: MemberTheme.muted,
-                          fontSize: (width * 0.026).clamp(8.5, 9.8).toDouble(),
-                          height: 1,
-                          fontWeight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          urgent ? contextDetail : 'Pause plan · Stay flexible',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: (width * 0.025).clamp(8.2, 9.5).toDouble(),
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
                   ),
                   Positioned(
-                    right: width * 0.025,
+                    right: width * 0.028,
                     top: height * 0.61,
                     width: width * 0.045,
                     height: height * 0.23,
@@ -1483,26 +1497,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: Row(
               children: [
                 Container(
-                  width: compact ? 30 : 43,
-                  height: compact ? 29 : 43,
+                  width: compact ? 30 : 38,
+                  height: compact ? 28 : 36,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [palette.accentSoft, palette.panelEdge],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFF6569B), Color(0xFFC81E68)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: palette.panelEdge),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: const Color(0xFFFFB2D2), width: 0.8),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x180B0905),
+                        color: Color(0x33C81E68),
                         blurRadius: 4,
-                        offset: Offset(0, 1),
+                        offset: Offset(0, 1.5),
                       ),
                     ],
                   ),
                   child: Icon(
                     Icons.account_balance_wallet_rounded,
-                    color: palette.accent,
-                    size: 25,
+                    color: Colors.white,
+                    size: compact ? 18 : 22,
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -1778,13 +1794,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
                   child: SizedBox(
-                    height: compact ? 5 : 8,
+                    height: compact ? 6 : 8.5,
                     width: double.infinity,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                        ColoredBox(
-                          color: palette.panelEdge.withOpacity(0.42),
+                        const ColoredBox(
+                          color: Color(0xFFF3CEDD),
                         ),
                         TweenAnimationBuilder<double>(
                           tween: Tween<double>(

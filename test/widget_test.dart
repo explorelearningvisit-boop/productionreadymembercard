@@ -187,7 +187,7 @@ void main() {
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName.endsWith(
-            'protein_milkshake_campaign.png',
+            '01_whey_protein_tub_cutout.png',
           ),
     );
     expect(wheyArt, findsOneWidget);
@@ -230,7 +230,7 @@ void main() {
     expect(DashboardCampaigns.berryCampaign.asset, contains('berry_ice_pop_campaign.png'));
     expect(DashboardCampaigns.iceCreamTreat.asset, contains('ice_cream_treat_campaign.png'));
     expect(DashboardCampaigns.legendMembership.asset, contains('legend_membership_campaign.png'));
-    expect(DashboardCampaigns.wheyTop.asset, contains('protein_milkshake_campaign.png'));
+    expect(DashboardCampaigns.wheyTop.asset, contains('01_whey_protein_tub_cutout.png'));
   });
 
   testWidgets('Spark member receives the shared Pink Pearl shell and Spark badge', (tester) async {
@@ -666,7 +666,8 @@ void main() {
 
 
   test('PulseVault campaign filenames describe their artwork', () {
-    expect(DashboardCampaigns.wheyTop.asset, endsWith('protein_milkshake_campaign.png'));
+    expect(DashboardCampaigns.wheyTop.asset, endsWith('01_whey_protein_tub_cutout.png'));
+    expect(DashboardCampaigns.bottomGroceryPreview.asset, endsWith('brown_eggs_carton_cutout.png'));
     expect(DashboardCampaigns.berryCampaign.asset, endsWith('berry_ice_pop_campaign.png'));
     expect(DashboardCampaigns.iceCreamTreat.asset, endsWith('ice_cream_treat_campaign.png'));
     expect(DashboardCampaigns.legendMembership.asset, endsWith('legend_membership_campaign.png'));
