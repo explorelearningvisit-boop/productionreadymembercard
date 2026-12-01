@@ -1243,6 +1243,7 @@ class _SalesPageState extends State<SalesPage> {
                     return _ProductTile(
                       product: product,
                       quantity: quantity,
+                      availableStock: widget.store.stockOf(product),
                       appliedRatePaise: widget.store.cartRateOf(product),
                       canOverrideRate: canOverridePrice,
                       onEditRate: () => editRate(product),
@@ -1272,6 +1273,7 @@ class _ProductTile extends StatelessWidget {
   const _ProductTile({
     required this.product,
     required this.quantity,
+    required this.availableStock,
     required this.appliedRatePaise,
     required this.canOverrideRate,
     required this.onEditRate,
@@ -1283,6 +1285,7 @@ class _ProductTile extends StatelessWidget {
 
   final Product product;
   final double quantity;
+  final double availableStock;
   final int appliedRatePaise;
   final bool canOverrideRate;
   final VoidCallback onEditRate;
@@ -1381,7 +1384,7 @@ class _ProductTile extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'स्टॉक ' + quantityText(product.openingStock) + ' ' + product.stockUnit,
+                      'उपलब्ध ' + quantityText(availableStock) + ' ' + product.stockUnit,
                       style: T.caption,
                     ),
                     if (canOverrideRate)
