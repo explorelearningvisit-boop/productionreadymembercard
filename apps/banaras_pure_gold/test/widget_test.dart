@@ -172,6 +172,61 @@ void main() {
     });
   });
 
+  group('Inventory master and stock controls', () {
+    test('new packaging items can be added and adjusted without negative stock', () {
+      final store = PlantStore();
+      const emptyJar = Product(
+        id: 'EMPTY-5L-JAR',
+        name: 'खाली 5 लीटर जार',
+        category: 'पैकिंग',
+        unit: 'नग',
+        ratePaise: 0,
+        openingStock: 10,
+        stockUnit: 'नग',
+        isSaleable: false,
+        reorderAt: 2,
+      );
+      store.addLocalInventoryProduct(emptyJar);
+      expect(store.stockOf(emptyJar), 10);
+      store.applyLocalStockAdjustment(
+        productId: emptyJar.id,
+        quantityDelta: 5,
+        reason: 'Physical inward count',
+      );
+      expect(store.stockOf(store.productById(emptyJar.id)), 15);
+      store.applyLocalStockAdjustment(
+        productId: emptyJar.id,
+        quantityDelta: -3,
+        reason: 'Damaged after inspection',
+      );
+      expect(store.stockOf(store.productById(emptyJar.id)), 12);
+      expect(
+        () => store.applyLocalStockAdjustment(
+          productId: emptyJar.id,
+          quantityDelta: -20,
+          reason: 'Invalid negative stock',
+        ),
+        throwsArgumentError,
+      );
+      store.dispose();
+    });
+
+    test('market rate history can retain dated entries', () {
+      final store = PlantStore();
+      store.addMarketRate(const MarketRateRecord(
+        material: 'सरसों बीज',
+        ratePaise: 700000,
+        unit: 'क्विंटल',
+        effectiveAt: DateTime(2026, 12, 1),
+        source: 'owner_entry',
+        isVerified: false,
+      ));
+      expect(store.marketRates, hasLength(1));
+      expect(store.marketRates.single.ratePaise, 700000);
+      store.dispose();
+    });
+  });
+
   group('Plant app navigation', () {
     testWidgets('shows the new owner overview and honest demo state', (tester) async {
       await tester.pumpWidget(const BanarasPlantApp());
@@ -194,7 +249,7 @@ void main() {
 
       await tester.tap(find.text('स्टॉक').last);
       await tester.pumpAndSettle();
-      expect(find.text('Inventory control'), findsOneWidget);
+      expect(find.text('स्टॉक प्रबंधन'), findsOneWidget);
     });
   });
 }
