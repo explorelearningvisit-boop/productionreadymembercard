@@ -45,7 +45,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
         final lineDiscount = invoiceGross == 0
             ? 0
             : (sale.discountPaise * lineGross / invoiceGross).round();
-        final lineNet = math.max(0, lineGross - lineDiscount);
+        final lineNet = math.max(0, lineGross - lineDiscount).toInt();
         final lineReceived = sale.totalPaise == 0
             ? 0
             : (sale.receivedPaise * lineNet / sale.totalPaise).round();
