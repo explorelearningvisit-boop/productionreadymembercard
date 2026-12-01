@@ -219,7 +219,6 @@ class PlantStore extends ChangeNotifier {
     final purchaseId = 'DEMO-PUR-' + DateTime.now().microsecondsSinceEpoch.toString();
     for (final line in lines) {
       final sku = line['product_sku'].toString();
-      final product = productById(sku);
       final quantity = (line['quantity'] as num).toDouble();
       applyLocalStockAdjustment(
         productId: sku,
