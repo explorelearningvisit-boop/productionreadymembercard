@@ -412,12 +412,51 @@
       "category": "source-only-campaign",
       "display_name": "USB-C Fast-Charging Cable Campaign",
       "description": "Owner-supplied USB-C cable artwork; retained as source art, not a gym offer"
+    },
+    {
+      "name": "gym_intelligence_top_activity_shell_blank.png",
+      "blob_sha": "88586fb33b1895e8ca9c858d0f1497c39d0ca324",
+      "format": "png",
+      "source": "owner-uploaded blank dashboard shell; original Git blob reused unchanged",
+      "size_bytes": 1537127,
+      "dimensions_px": {
+        "width": 2133,
+        "height": 645
+      },
+      "category": "dashboard-chrome",
+      "display_name": "Gym Intelligence Top Activity Shell (Blank)",
+      "description": "Transparent decorative shell for the BAD GYM brand header and two-part event/context strip. All text, brand lettering, icons, status indicators and actions are rendered natively in Flutter. The attached source copy was confirmed RGBA with alpha; repository binary is preserved without re-encoding."
+    },
+    {
+      "name": "gym_intelligence_top_activity_shell_reference.png",
+      "blob_sha": "818a0563316438629bbdfcc41fac8d735eba271b",
+      "format": "png",
+      "source": "owner-uploaded visual reference; design-only, not a runtime asset",
+      "size_bytes": 1589720,
+      "dimensions_px": {
+        "width": 2172,
+        "height": 724
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          0,
+          0,
+          2152,
+          724
+        ],
+        "transparent_percentage": 25.67
+      },
+      "category": "design-reference",
+      "display_name": "Gym Intelligence Top Activity Shell (Reference)",
+      "description": "Owner-approved reference showing final text, icon and status placement for the transparent blank shell. Kept for visual review only; do not load in Flutter."
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",
-  "ownerDirection": "Use the owner-approved Pink + Pearl dashboard reference. The Member Rewards banner is composed natively in Flutter: the 881x163 transparent foreground art remains unchanged; headline, subtitle and illustrative 250 Points pill are native UI. The 250 Points figure is not a live balance.",
+  "ownerDirection": "Use the owner-approved Pink + Pearl dashboard reference. The Member Rewards banner is composed natively in Flutter: the 881x163 transparent foreground art remains unchanged; headline, subtitle and illustrative 250 Points pill are native UI. The 250 Points figure is not a live balance. The top event/action and Freeze/Smart Context strip now uses gym_intelligence_top_activity_shell_blank.png as a decorative base only; all copy, icons and interactions remain native Flutter.",
   "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate.",
   "recoveryNote": "14 original PulseVault source graphics recovered from reference_library/recovered_from_history and restored to this runtime inbox without re-encoding. Original blobs and hashes preserved.",
   "namingConvention": "NN_descriptive_role.ext for ordered source packs; descriptive_slug.ext for campaign and feature artwork. No opaque hashes, device export names or timestamps in active PulseVault filenames.",
-  "assetNamingUpdated": "2026-11-30: opaque hash/WhatsApp export names replaced by semantic names. Original Git blobs reused unchanged. The duplicate fat_loss_support_tub.png path was removed; its identical original blob is retained as 04_fat_loss_support_tub_cutout.png."
+  "assetNamingUpdated": "2026-12-01: owner-uploaded Gym Intelligence header shell/reference assets renamed to semantic filenames by reusing original Git blobs byte-for-byte."
 }
