@@ -341,33 +341,52 @@ class PlantSyncService {
         .toUtc()
         .toIso8601String();
     late final List<dynamic> rows;
-    var hasOverrideAuditColumns = true;
+    var hasOverrideAuditColumns = false;
+    var hasCostSnapshots = false;
+
     try {
       rows = await client
           .from('sales')
           .select(
             'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
-            'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, standard_unit_price_paise, price_override_reason)',
+            'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, '
+            'standard_unit_price_paise, price_override_reason, unit_cost_paise_at_sale)',
           )
           .eq('organization_id', organizationId)
           .gte('created_at', since)
           .order('created_at', ascending: false)
           .limit(5000);
-    } catch (error) {
-      // Older workspaces may not have migration 004 yet. Preserve basic
-      // sales analytics without pretending the negotiated-rate audit exists.
-      hasOverrideAuditColumns = false;
-      debugPrint('Price override audit columns unavailable; using base sale lines: ' + error.toString());
-      rows = await client
-          .from('sales')
-          .select(
-            'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
-            'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise)',
-          )
-          .eq('organization_id', organizationId)
-          .gte('created_at', since)
-          .order('created_at', ascending: false)
-          .limit(5000);
+      hasOverrideAuditColumns = true;
+      hasCostSnapshots = true;
+    } catch (costSchemaError) {
+      try {
+        rows = await client
+            .from('sales')
+            .select(
+              'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
+              'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise, '
+              'standard_unit_price_paise, price_override_reason)',
+            )
+            .eq('organization_id', organizationId)
+            .gte('created_at', since)
+            .order('created_at', ascending: false)
+            .limit(5000);
+        hasOverrideAuditColumns = true;
+        debugPrint('Sale-time cost snapshots are not installed yet: ' + costSchemaError.toString());
+      } catch (auditSchemaError) {
+        rows = await client
+            .from('sales')
+            .select(
+              'id, customer_name, total_paise, discount_paise, received_paise, created_at, '
+              'sale_lines(product_sku, product_name, quantity, unit, unit_price_paise)',
+            )
+            .eq('organization_id', organizationId)
+            .gte('created_at', since)
+            .order('created_at', ascending: false)
+            .limit(5000);
+        debugPrint('Price override audit and cost snapshots unavailable; using base sale lines: ' +
+            auditSchemaError.toString());
+      }
     }
 
     final result = <SaleRecord>[];
@@ -385,6 +404,9 @@ class PlantSyncService {
         final quantity =
             (num.tryParse(line['quantity']?.toString() ?? '') ?? 0).toDouble();
         if (sku.isEmpty || quantity <= 0) continue;
+        final costSnapshot = hasCostSnapshots
+            ? (line['unit_cost_paise_at_sale'] as num?)?.toInt()
+            : null;
         lines.add(
           CartLine(
             product: Product(
@@ -395,6 +417,7 @@ class PlantSyncService {
               ratePaise: rate,
               openingStock: 0,
               stockUnit: unit,
+              costPaise: costSnapshot,
             ),
             quantity: quantity,
             unitRatePaise: rate,
