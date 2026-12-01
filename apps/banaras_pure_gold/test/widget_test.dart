@@ -185,8 +185,8 @@ void main() {
 
       await tester.tap(find.text('बिक्री').last);
       await tester.pumpAndSettle();
-      expect(find.text('Counter sale'), findsOneWidget);
-      expect(find.text('Create bill'), findsOneWidget);
+      expect(find.text('नई बिक्री / POS'), findsOneWidget);
+      expect(find.text('बिल बनाएँ'), findsOneWidget);
 
       await tester.tap(find.text('उत्पादन').last);
       await tester.pumpAndSettle();
