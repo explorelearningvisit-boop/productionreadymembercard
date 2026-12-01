@@ -274,6 +274,7 @@ class _Bpg {
   static const greenDeep = Color(0xFF073B28);
   static const greenSoft = Color(0xFFE7F2E9);
   static const gold = Color(0xFFE1B83F);
+  static const goldInk = Color(0xFF73520C);
   static const goldSoft = Color(0xFFFFF3D0);
   static const cream = Color(0xFFFFF9EB);
   static const surface = Color(0xFFFFFEFA);
