@@ -6,7 +6,6 @@ import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
 import 'perspective_tilt.dart';
 
-
 class DashboardPanel extends StatelessWidget {
   const DashboardPanel({
     required this.child,
@@ -37,17 +36,12 @@ class DashboardPanel extends StatelessWidget {
         color: gradient == null ? color : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor.withOpacity(0.9), width: 1),
+        border: Border.all(color: borderColor.withOpacity(0.92), width: 1.1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x120F0B07),
-            blurRadius: 4,
+            color: Color(0x1E0B0418),
+            blurRadius: 5,
             offset: Offset(0, 2),
-          ),
-          BoxShadow(
-            color: Color(0xBFFFFFFF),
-            blurRadius: 1,
-            offset: Offset(0, -1),
           ),
         ],
       ),
@@ -68,10 +62,7 @@ class DashboardPanel extends StatelessWidget {
             ),
           );
     if (!perspective) return content;
-    return PerspectiveTilt(
-      maxTiltRadians: 0.042,
-      child: content,
-    );
+    return PerspectiveTilt(maxTiltRadians: 0.042, child: content);
   }
 }
 
@@ -83,12 +74,17 @@ class DashboardMetricTile extends StatelessWidget {
     required this.color,
     required this.campaign,
     required this.asset,
+    this.gradientColors,
+    this.headerIcon,
+    this.headerIconColor,
     this.trend,
     this.trendColor,
+    this.inlineTrend = false,
+    this.trendPillColor,
     this.valueColor = MemberTheme.ink,
     this.compact = false,
     this.selected = false,
-    this.selectionColor = MemberTheme.emerald,
+    this.selectionColor = MemberTheme.purple,
     this.onTap,
     super.key,
   });
@@ -97,10 +93,15 @@ class DashboardMetricTile extends StatelessWidget {
   final String value;
   final String note;
   final Color color;
+  final List<Color>? gradientColors;
+  final IconData? headerIcon;
+  final Color? headerIconColor;
   final String asset;
   final DashboardCampaign campaign;
   final String? trend;
   final Color? trendColor;
+  final bool inlineTrend;
+  final Color? trendPillColor;
   final Color valueColor;
   final bool compact;
   final bool selected;
@@ -109,8 +110,12 @@ class DashboardMetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radius = BorderRadius.circular(14);
+    final colors =
+        gradientColors ??
+        [Color.lerp(color, Colors.white, 0.35)!, Colors.white, color];
     return PerspectiveTilt(
       key: ValueKey('perspective-metric-${label.toLowerCase()}'),
       maxTiltRadians: 0.055,
@@ -130,59 +135,100 @@ class DashboardMetricTile extends StatelessWidget {
                 : const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             clipBehavior: Clip.antiAlias,
-            padding: EdgeInsets.fromLTRB(4, compact ? 3 : 4, 4, 3),
+            padding: EdgeInsets.fromLTRB(4, compact ? 3 : 5, 4, 3),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color.lerp(color, Colors.white, 0.26)!, color],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                colors: colors,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
               borderRadius: radius,
               border: Border.all(
-                color: selected ? selectionColor : Colors.white,
+                color: selected ? Colors.white : Colors.white.withOpacity(0.88),
                 width: selected ? 1.8 : 1.1,
               ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x160D0905),
-                  blurRadius: 3,
-                  offset: Offset(0, 1),
-                ),
-                BoxShadow(
-                  color: Color(0xBFFFFFFF),
-                  blurRadius: 1,
-                  offset: Offset(0, -1),
+                  color: Color(0x220D0520),
+                  blurRadius: 4,
+                  offset: Offset(0, 1.5),
                 ),
               ],
             ),
             child: Column(
               children: [
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Expanded(
-                      child: _fit(
+                    if (headerIcon != null) ...[
+                      Icon(
+                        headerIcon,
+                        color: headerIconColor ?? valueColor,
+                        size: compact ? 10 : 12,
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                    Flexible(
+                      child: Text(
                         label,
-                        compact ? 9.5 : 10.8,
-                        MemberTheme.ink,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: compact ? 9.5 : 10.5,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                    if (trend != null) ...[
-                      const SizedBox(width: 1),
-                      Flexible(
-                        child: _fit(
-                          trend!,
-                          compact ? 8 : 9,
-                          trendColor ?? MemberTheme.green,
+                    if (inlineTrend && trend != null) ...[
+                      const SizedBox(width: 2),
+                      Text(
+                        trend!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: trendColor ?? MemberTheme.green,
+                          fontSize: compact ? 8.5 : 9.5,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
                     ],
                   ],
                 ),
                 SizedBox(height: compact ? 1 : 2),
-                _fit(value, compact ? 19.5 : 22.5, valueColor),
+                _fit(value, compact ? 17.5 : 20.5, valueColor),
+                if (!inlineTrend && trend != null) ...[
+                  SizedBox(height: compact ? 1 : 2),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 4 : 6,
+                      vertical: compact ? 1 : 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color:
+                          trendPillColor ??
+                          (trendColor ?? MemberTheme.green).withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        trend!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: trendColor ?? MemberTheme.green,
+                          fontSize: compact ? 7.8 : 8.8,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    padding: const EdgeInsets.only(top: 1),
                     child: AnimatedScale(
                       scale: selected ? 1.045 : 1,
                       duration: reduceMotion
@@ -194,24 +240,22 @@ class DashboardMetricTile extends StatelessWidget {
                         motion: label == 'Attendance'
                             ? 0
                             : label == 'Workout'
-                                ? 1
-                                : label == 'Payment'
-                                    ? 2
-                                    : 3,
+                            ? 1
+                            : label == 'Payment'
+                            ? 2
+                            : 3,
                         child: Image.asset(
                           asset,
                           fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
                           filterQuality: FilterQuality.high,
                         ),
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                CampaignFooterLabel(
-                  campaign: campaign,
-                  compact: compact,
-                ),
+                const SizedBox(height: 1),
+                CampaignFooterLabel(campaign: campaign, compact: compact),
               ],
             ),
           ),
@@ -260,26 +304,44 @@ class AttendanceLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = (double.tryParse(percent.replaceAll('%', '')) ?? 0) / 100;
     return SizedBox(
-      height: compact ? 15 : 20,
+      height: compact ? 15 : 18,
       child: Row(
         children: [
           Container(
             width: 7,
             height: 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(color: color.withOpacity(0.45), blurRadius: 2),
+              ],
+            ),
           ),
           const SizedBox(width: 4),
           SizedBox(
-            width: 45,
-            child: Text(label, maxLines: 1, style: TextStyle(
-              color: MemberTheme.ink, fontSize: compact ? 10.5 : 11.5, fontWeight: FontWeight.w600,
-            )),
+            width: 44,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: compact ? 10 : 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           SizedBox(
-            width: 19,
-            child: Text(count, textAlign: TextAlign.end, style: TextStyle(
-              color: MemberTheme.ink, fontSize: compact ? 10.5 : 11.5, fontWeight: FontWeight.w600,
-            )),
+            width: 17,
+            child: Text(
+              count,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: compact ? 10 : 11,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
           const SizedBox(width: 4),
           Expanded(
@@ -287,8 +349,8 @@ class AttendanceLegend extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               child: LinearProgressIndicator(
                 value: value.clamp(0.0, 1.0).toDouble(),
-                minHeight: compact ? 6 : 8,
-                backgroundColor: MemberTheme.raised,
+                minHeight: compact ? 6 : 7.5,
+                backgroundColor: color.withOpacity(0.18),
                 valueColor: AlwaysStoppedAnimation<Color>(color),
               ),
             ),
@@ -296,9 +358,15 @@ class AttendanceLegend extends StatelessWidget {
           const SizedBox(width: 4),
           SizedBox(
             width: 26,
-            child: Text(percent, textAlign: TextAlign.end, style: TextStyle(
-              color: MemberTheme.ink, fontSize: compact ? 10 : 11, fontWeight: FontWeight.w900,
-            )),
+            child: Text(
+              percent,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: compact ? 9.5 : 10.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ],
       ),
@@ -315,9 +383,14 @@ class WeekdayLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Expanded(
       child: Center(
-        child: Text(label, style: TextStyle(
-          color: MemberTheme.muted, fontSize: compact ? 10.5 : 11.5, fontWeight: FontWeight.w900,
-        )),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: MemberTheme.muted,
+            fontSize: compact ? 9.5 : 10.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
@@ -327,9 +400,10 @@ class AttendanceDayCell extends StatelessWidget {
   const AttendanceDayCell(
     this.day, {
     this.color = MemberTheme.mint,
+    this.textColor,
     this.selected = false,
     this.off = false,
-    this.selectedColor = MemberTheme.emerald,
+    this.selectedColor = MemberTheme.purple,
     this.height = 25,
     this.compact = false,
     super.key,
@@ -337,6 +411,7 @@ class AttendanceDayCell extends StatelessWidget {
 
   final String day;
   final Color color;
+  final Color? textColor;
   final bool selected;
   final bool off;
   final Color selectedColor;
@@ -345,24 +420,20 @@ class AttendanceDayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (day.isEmpty) {
+      return Expanded(child: SizedBox(height: height));
+    }
     return Expanded(
       child: Container(
         height: height,
-        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+        margin: const EdgeInsets.symmetric(horizontal: 1.5, vertical: 1),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(8),
           border: selected
-              ? Border.all(color: selectedColor, width: 1.7)
-              : Border.all(color: const Color(0xFFD7D0C6), width: 0.7),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x120D0905),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-            ),
-          ],
+              ? Border.all(color: selectedColor, width: 1.8)
+              : Border.all(color: Colors.white.withOpacity(0.65), width: 0.7),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -372,16 +443,22 @@ class AttendanceDayCell extends StatelessWidget {
               Text(
                 day,
                 style: TextStyle(
-                  color: MemberTheme.ink,
-                  fontSize: compact ? 12 : 13,
+                  color: textColor ?? MemberTheme.ink,
+                  fontSize: compact ? 11.5 : 12.5,
                   height: 1,
                   fontWeight: FontWeight.w900,
                 ),
               ),
               if (off)
-                Text('OFF', style: TextStyle(
-                  color: MemberTheme.muted, fontSize: compact ? 7.5 : 8.5, fontWeight: FontWeight.w600,
-                )),
+                Text(
+                  'OFF',
+                  style: TextStyle(
+                    color: MemberTheme.muted,
+                    fontSize: compact ? 7 : 8,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
             ],
           ),
         ),

@@ -23,40 +23,37 @@ class CampaignFooterLabel extends StatelessWidget {
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: compact ? 17 : 19,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
+        height: compact ? 17 : 20,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
         decoration: BoxDecoration(
-          color: campaign.surface,
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: campaign.accent.withOpacity(0.30)),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                color: campaign.accent,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 3),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '${campaign.brand.toUpperCase()} · ${campaign.cta}',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: compact ? 8 : 8.5,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
+          gradient: LinearGradient(
+            colors: [campaign.surface, campaign.accent],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x26080412),
+              blurRadius: 2,
+              offset: Offset(0, 1),
             ),
           ],
+        ),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              campaign.headline,
+              maxLines: 1,
+              style: TextStyle(
+                color: campaign.accentText,
+                fontSize: compact ? 8 : 8.8,
+                height: 1,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -164,80 +161,113 @@ abstract final class CampaignPreviewSheet {
           key: ValueKey('campaign-preview-${campaign.id}'),
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
-        decoration: BoxDecoration(
-          color: MemberTheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          border: Border.all(color: MemberTheme.glassEdge),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-            Row(
-              children: [
-                Icon(Icons.campaign_outlined, color: accent, size: 20),
-                const SizedBox(width: 7),
-                const Expanded(
-                  child: Text(
-                    'Sponsored offer preview',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (campaign.asset.isNotEmpty)
-                  ArtworkEntrance(
-                    motion: 2,
-                    child: Image.asset(campaign.asset, width: 78, height: 72, fit: BoxFit.contain),
-                  )
-                else
-                  Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                      size: 54, color: campaign.accent),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(campaign.brand, style: TextStyle(color: accent, fontSize: 12, fontWeight: FontWeight.w700)),
-                      Text(campaign.headline, style: const TextStyle(color: MemberTheme.ink, fontSize: 18, fontWeight: FontWeight.w900)),
-                      Text(campaign.offer, style: TextStyle(color: campaign.accent, fontSize: 16, fontWeight: FontWeight.w900)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              'Local creative preview only. Any QR code, member ID, price or offer embedded in supplied artwork is illustrative and is not a valid access credential or verified offer. No purchase or external redirect is active.',
-              style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.3),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                key: ValueKey('close-campaign-preview-${campaign.id}'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: accent,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(42),
-                ),
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: const Text('Close preview'),
-              ),
-            ),
-          ],
+          decoration: BoxDecoration(
+            color: MemberTheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            border: Border.all(color: MemberTheme.glassEdge),
           ),
-        ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.campaign_outlined, color: accent, size: 20),
+                    const SizedBox(width: 7),
+                    const Expanded(
+                      child: Text(
+                        'Sponsored offer preview',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    if (campaign.asset.isNotEmpty)
+                      ArtworkEntrance(
+                        motion: 2,
+                        child: Image.asset(
+                          campaign.asset,
+                          width: 78,
+                          height: 72,
+                          fit: BoxFit.contain,
+                        ),
+                      )
+                    else
+                      Icon(
+                        campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                        size: 54,
+                        color: campaign.accent,
+                      ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            campaign.brand,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            campaign.headline,
+                            style: const TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            campaign.offer,
+                            style: TextStyle(
+                              color: campaign.accent,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Local creative preview only. Any QR code, member ID, price or offer embedded in supplied artwork is illustrative and is not a valid access credential or verified offer. No purchase or external redirect is active.',
+                  style: TextStyle(
+                    color: MemberTheme.muted,
+                    fontSize: 12,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: ValueKey('close-campaign-preview-${campaign.id}'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(42),
+                    ),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: const Text('Close preview'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

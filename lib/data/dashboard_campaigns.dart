@@ -38,30 +38,31 @@ class DashboardCampaign {
 abstract final class DashboardCampaigns {
   static const wheyTop = DashboardCampaign(
     id: 'whey-top-25',
-    advertiserId: 'milk-yogurt-creative',
+    advertiserId: 'whey-protein-partner',
     placementId: 'member-header-protein',
-    brand: 'Milk & Yogurt',
-    headline: 'Protein',
-    offer: 'CREATIVE PREVIEW',
-    cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-    surface: MemberTheme.surface,
-    accent: MemberTheme.emerald,
-    accentText: MemberTheme.ink,
+    brand: 'Whey Protein',
+    headline: '25% OFF',
+    offer: '25% OFF',
+    cta: 'Buy Now',
+    asset:
+        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+    surface: Color(0xFF6B06C2),
+    accent: Color(0xFFE61E88),
+    accentText: Colors.white,
   );
 
   static const protinexAttendance = DashboardCampaign(
     id: 'protinex-attendance-10',
-    advertiserId: 'protinex',
-    placementId: 'kpi-attendance-protinex',
-    brand: 'Protinex',
-    headline: 'Protein',
-    offer: 'PRODUCT PREVIEW',
-    cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/28_protinex_tub.webp',
-    surface: MemberTheme.mint,
-    accent: MemberTheme.emerald,
-    accentText: MemberTheme.forestInk,
+    advertiserId: 'protein-partner',
+    placementId: 'kpi-attendance-protein',
+    brand: 'Protein',
+    headline: 'Protein 10% OFF',
+    offer: '10% OFF',
+    cta: '10% OFF',
+    asset: 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+    surface: Color(0xFF176F1C),
+    accent: Color(0xFF125A16),
+    accentText: Colors.white,
   );
 
   static const creatineWorkout = DashboardCampaign(
@@ -69,12 +70,12 @@ abstract final class DashboardCampaigns {
     advertiserId: 'creatine-partner',
     placementId: 'kpi-workout-creatine',
     brand: 'Creatine',
-    headline: 'Creatine',
-    offer: 'PRODUCT PREVIEW',
-    cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
-    surface: MemberTheme.lavender,
-    accent: MemberTheme.holiday,
+    headline: 'Creatine 15% OFF',
+    offer: '15% OFF',
+    cta: '15% OFF',
+    asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+    surface: Color(0xFF5D07B2),
+    accent: Color(0xFF47048C),
     accentText: Colors.white,
   );
 
@@ -82,13 +83,13 @@ abstract final class DashboardCampaigns {
     id: 'sbi-payment-5',
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
-    brand: 'SBI',
-    headline: 'SBI',
-    offer: 'PAYMENT PREVIEW',
-    cta: 'PREVIEW',
+    brand: 'Get',
+    headline: 'Get 5% OFF',
+    offer: '5% OFF',
+    cta: '5% OFF >',
     asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
-    surface: Color(0xFFEEF0F4),
-    accent: Color(0xFF1769C2),
+    surface: Color(0xFF1055B8),
+    accent: Color(0xFF0B3E8E),
     accentText: Colors.white,
   );
 
@@ -97,27 +98,27 @@ abstract final class DashboardCampaigns {
     advertiserId: 'fat-loss-partner',
     placementId: 'kpi-body-fat-loss',
     brand: 'Fat Loss',
-    headline: 'Fat Loss',
-    offer: 'PRODUCT PREVIEW',
-    cta: 'PREVIEW',
+    headline: 'Fat Loss 20% OFF',
+    offer: '20% OFF',
+    cta: '20% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
-    surface: Color(0xFFD9EFE3),
-    accent: Color(0xFF159B52),
+    surface: Color(0xFF0E7831),
+    accent: Color(0xFF095522),
     accentText: Colors.white,
   );
 
   static const berryCampaign = DashboardCampaign(
-    id: 'berry-ice-pop-preview',
-    advertiserId: 'owner-berry-creative',
-    placementId: 'attendance-header-berry',
-    brand: 'Berry',
-    headline: 'Berry Ice Pop',
-    offer: 'CAMPAIGN PREVIEW',
+    id: 'blinkit-attendance-30',
+    advertiserId: 'blinkit-partner',
+    placementId: 'attendance-header-blinkit',
+    brand: 'blinkit',
+    headline: 'Healthy Snacks & Gym Essentials',
+    offer: 'Member partner offer · Up to 30% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/berry_ice_pop_campaign.png',
-    surface: Color(0xFFFCE8F1),
-    accent: Color(0xFF9C245F),
-    accentText: Color(0xFF381B2B),
+    asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
+    surface: Colors.white,
+    accent: Color(0xFF6B0AC9),
+    accentText: Colors.white,
   );
 
   static const iceCreamTreat = DashboardCampaign(
@@ -129,9 +130,9 @@ abstract final class DashboardCampaigns {
     offer: 'CAMPAIGN PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/ice_cream_treat_campaign.png',
-    surface: Color(0xFFFFEAF1),
-    accent: Color(0xFFD33C7D),
-    accentText: Color(0xFF3A1727),
+    surface: Color(0xFFF6ECFF),
+    accent: Color(0xFF6B0AC9),
+    accentText: Colors.white,
   );
 
   static const legendMembership = DashboardCampaign(
@@ -142,12 +143,12 @@ abstract final class DashboardCampaigns {
     headline: 'Membership',
     offer: 'DESIGN PREVIEW',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/legend_membership_campaign.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/legend_membership_campaign.png',
     surface: Color(0xFF151D10),
     accent: Color(0xFFA8E92B),
     accentText: Colors.white,
   );
-
 
   static const shakerAccessories = DashboardCampaign(
     id: 'shaker-accessories',
@@ -155,11 +156,11 @@ abstract final class DashboardCampaigns {
     placementId: 'shop-accessories',
     brand: 'Accessories',
     headline: 'Shaker bottle',
-    offer: 'PRODUCT PREVIEW',
+    offer: 'UP TO 20% OFF',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
     surface: MemberTheme.lavender,
-    accent: Color(0xFF8A35D5),
+    accent: Color(0xFF7B2AD6),
     accentText: Colors.white,
     fallbackIcon: Icons.local_drink_outlined,
   );
@@ -169,13 +170,14 @@ abstract final class DashboardCampaigns {
     advertiserId: 'owner-training-gear',
     placementId: 'shop-training-gear',
     brand: 'Train More',
-    headline: 'Training gear',
-    offer: 'PRODUCT PREVIEW',
-    cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp',
-    surface: MemberTheme.surface,
-    accent: MemberTheme.burgundyBright,
-    accentText: MemberTheme.ink,
+    headline: 'Get 15% OFF',
+    offer: 'Get 15% OFF',
+    cta: 'Get 15% OFF',
+    asset:
+        'assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp',
+    surface: Color(0xFF5807AE),
+    accent: Color(0xFFFFE552),
+    accentText: Colors.white,
     fallbackIcon: Icons.fitness_center_rounded,
   );
 
@@ -183,13 +185,14 @@ abstract final class DashboardCampaigns {
     id: 'whey-recovery-preview',
     advertiserId: 'owner-whey-recovery-source',
     placementId: 'shop-recovery',
-    brand: 'Whey Recovery',
-    headline: 'Recovery',
-    offer: 'PRODUCT PREVIEW',
+    brand: 'Recovery Combo',
+    headline: 'Up to 30% OFF',
+    offer: 'Up to 30% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/06_whey_recovery_tub_cutout.png',
-    surface: MemberTheme.lavender,
-    accent: MemberTheme.purple,
+    asset:
+        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+    surface: Color(0xFFFAE8FF),
+    accent: Color(0xFFD40E26),
     accentText: Colors.white,
   );
 
@@ -202,8 +205,8 @@ abstract final class DashboardCampaigns {
     offer: 'PRODUCT PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png',
-    surface: Color(0xFFFFEEF4),
-    accent: MemberTheme.burgundyBright,
+    surface: Color(0xFFF3EAFF),
+    accent: MemberTheme.purple,
     accentText: Colors.white,
     fallbackIcon: Icons.egg_outlined,
   );
@@ -224,11 +227,14 @@ abstract final class DashboardCampaigns {
   ];
 
   static bool get hasUniqueCampaignIds =>
-      placements.map((campaign) => campaign.id).toSet().length == placements.length;
+      placements.map((campaign) => campaign.id).toSet().length ==
+      placements.length;
 
   static bool get hasUniqueAdvertisers =>
-      placements.map((campaign) => campaign.advertiserId).toSet().length == placements.length;
+      placements.map((campaign) => campaign.advertiserId).toSet().length ==
+      placements.length;
 
   static bool get hasUniquePlacementIds =>
-      placements.map((campaign) => campaign.placementId).toSet().length == placements.length;
+      placements.map((campaign) => campaign.placementId).toSet().length ==
+      placements.length;
 }
