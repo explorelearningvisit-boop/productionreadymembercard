@@ -140,7 +140,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         ),
         SizedBox(
           height: tightLayout ? 13.0 : compact ? 15.0 : 18.0,
-          child: const Align(
+          child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
               'Shop by category',
