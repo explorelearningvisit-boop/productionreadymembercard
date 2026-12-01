@@ -390,7 +390,7 @@ class MemberRewardsBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(compact ? 11 : 13);
     return AspectRatio(
-      aspectRatio: 881 / 163,
+      aspectRatio: compact ? 4.8 : 4.9,
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,
@@ -427,7 +427,7 @@ class MemberRewardsBanner extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 64 : 72, vertical: 2),
+                  padding: EdgeInsets.symmetric(horizontal: compact ? 52 : 58, vertical: 2),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
@@ -439,7 +439,7 @@ class MemberRewardsBanner extends StatelessWidget {
                           maxLines: 1,
                           style: TextStyle(
                             color: const Color(0xFF9C174F),
-                            fontSize: compact ? 15 : 18,
+                            fontSize: compact ? 16 : 19,
                             height: 1,
                             fontWeight: FontWeight.w800,
                             fontStyle: FontStyle.italic,
