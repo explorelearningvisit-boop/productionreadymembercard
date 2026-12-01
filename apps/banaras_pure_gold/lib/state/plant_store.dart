@@ -7,16 +7,6 @@ import '../domain/plant_ledger.dart';
 class PlantStore extends ChangeNotifier {
   PlantStore() {
     _hourlySales = List<int>.filled(24, 0);
-    final now = DateTime.now();
-    final demo = <(int, int)>[
-      (now.hour > 3 ? now.hour - 3 : 0, 425000),
-      (now.hour > 1 ? now.hour - 1 : 1, 218000),
-      (now.hour, 365000),
-    ];
-    for (final item in demo) {
-      _hourlySales[item.$1] = item.$2;
-    }
-    _sampleSalesPaise = demo.fold(0, (sum, row) => sum + row.$2);
   }
 
   List<Product> products = const [
@@ -46,7 +36,6 @@ class PlantStore extends ChangeNotifier {
     'Cost master requires owner review',
   ];
   late final List<int> _hourlySales;
-  late final int _sampleSalesPaise;
   int _sequence = 1;
   int expensesPaise = 0;
   int seedStockKg = 0;
@@ -68,9 +57,7 @@ class PlantStore extends ChangeNotifier {
         return sum + (product.ratePaise * entry.value).round();
       });
 
-  int get todaySalesPaise =>
-      (syncStatus.startsWith('Live') ? 0 : _sampleSalesPaise) +
-      _remoteSalesPaise +
+  int get todaySalesPaise => _remoteSalesPaise +
       _sales.fold(0, (sum, sale) => sum + sale.totalPaise);
 
   int get todayReceivedPaise => _remoteReceivedPaise +
