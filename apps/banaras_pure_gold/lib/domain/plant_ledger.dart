@@ -29,12 +29,25 @@ class CartLine {
   const CartLine({
     required this.product,
     required this.quantity,
+    this.unitRatePaise,
+    this.standardRatePaise,
+    this.priceOverrideReason = '',
   });
 
   final Product product;
   final double quantity;
+  final int? unitRatePaise;
+  final int? standardRatePaise;
+  final String priceOverrideReason;
 
-  int get amountPaise => (product.ratePaise * quantity).round();
+  int get appliedRatePaise => unitRatePaise ?? product.ratePaise;
+  int get listRatePaise => standardRatePaise ?? product.ratePaise;
+  int get amountPaise => (appliedRatePaise * quantity).round();
+  int get rateDifferencePaise {
+    final difference = listRatePaise - appliedRatePaise;
+    return difference <= 0 ? 0 : (difference * quantity).round();
+  }
+
   int? get costTotalPaise {
     final cost = product.costPaise;
     return cost == null ? null : (cost * quantity).round();
