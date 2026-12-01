@@ -50,6 +50,12 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
             ? 0
             : (sale.receivedPaise * lineNet / sale.totalPaise).round();
         metric.quantity += line.quantity;
+        final lineCost = line.product.costPaise;
+        if (lineCost == null) {
+          metric.costKnown = false;
+        } else {
+          metric.costPaise += (lineCost * line.quantity).round();
+        }
         metric.discountPaise += lineDiscount;
         metric.rateOverridePaise += line.rateDifferencePaise;
         metric.grossPaise += lineNet;
@@ -711,7 +717,12 @@ class _ProductMetric {
   int rateOverridePaise = 0;
   int receivedPaise = 0;
   int outstandingPaise = 0;
+  int costPaise = 0;
+  bool costKnown = true;
   int invoiceCount = 0;
+
+  int? get grossContributionPaise =>
+      costKnown ? grossPaise - costPaise : null;
 }
 
 class _ProductPerformancePanel extends StatelessWidget {
@@ -918,6 +929,22 @@ class _ProductSalesCard extends StatelessWidget {
                           value: _money(metric.outstandingPaise),
                           color: _Bpg.amber,
                         ),
+                        const SizedBox(height: 4),
+                        _AmountRow(
+                          label: metric.grossContributionPaise == null
+                              ? 'लागत'
+                              : metric.grossContributionPaise! < 0
+                                  ? 'सकल नुकसान'
+                                  : 'सकल योगदान',
+                          value: metric.grossContributionPaise == null
+                              ? 'लागत लंबित'
+                              : _money(metric.grossContributionPaise!),
+                          color: metric.grossContributionPaise == null
+                              ? _Bpg.muted
+                              : metric.grossContributionPaise! < 0
+                                  ? _Bpg.red
+                                  : _Bpg.green,
+                        ),
                       ],
                     ),
                   ),
@@ -1110,19 +1137,29 @@ class _ProductDetailSheet extends StatelessWidget {
             _DetailMetric(label: 'प्राप्त भुगतान (allocated)', value: _money(metric.receivedPaise)),
             _DetailMetric(label: 'बकाया (allocated)', value: _money(metric.outstandingPaise)),
             _DetailMetric(label: 'बिल लाइन की संख्या', value: metric.invoiceCount.toString()),
-            const SizedBox(height: 12),
-            const _EmptyAnalytics(
-              icon: Icons.receipt_long_outlined,
-              title: 'छूट और वापसी का विवरण अलग ledger से आएगा',
-              detail:
-                  'मौजूदा बिक्री record में line-level discount और return linkage उपलब्ध नहीं है; इसलिए यहाँ शून्य मानकर नहीं दिखाया गया।',
+            _DetailMetric(
+              label: metric.grossContributionPaise == null
+                  ? 'सकल योगदान'
+                  : metric.grossContributionPaise! < 0
+                      ? 'सकल नुकसान'
+                      : 'सकल योगदान',
+              value: metric.grossContributionPaise == null
+                  ? 'लागत snapshot उपलब्ध नहीं'
+                  : _money(metric.grossContributionPaise!),
             ),
             const SizedBox(height: 12),
             const _EmptyAnalytics(
-              icon: Icons.account_balance_outlined,
-              title: 'वास्तविक product profit के लिए cost snapshot जरूरी',
+              icon: Icons.receipt_long_outlined,
+              title: 'वापसी / refund का SKU linkage अभी उपलब्ध नहीं',
               detail:
-                  'इस बिक्री के समय का verified seed, packaging और conversion cost सुरक्षित होने पर ही product-wise profit दिखेगा।',
+                  'Return ledger लागू होने पर original invoice और product के साथ मात्रा तथा refund यहाँ दिखेगा।',
+            ),
+            const SizedBox(height: 8),
+            const _EmptyAnalytics(
+              icon: Icons.account_balance_outlined,
+              title: 'यह सकल product contribution है, अंतिम net profit नहीं',
+              detail:
+                  'अंतिम परिचालन लाभ के लिए plant overhead, बिजली, मजदूरी, पैकिंग और inventory valuation भी घटेंगे।',
             ),
           ],
         ),
