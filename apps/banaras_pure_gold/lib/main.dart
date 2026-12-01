@@ -8,6 +8,7 @@ import 'state/plant_store.dart';
 import 'screens/owner_dashboard.dart';
 import 'screens/inventory_management_page.dart';
 import 'screens/market_rates_page.dart';
+import 'screens/supplier_purchase_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1793,6 +1794,18 @@ class ModulePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (title == 'Purchases') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('सप्लायर और खरीद')),
+        body: SafeArea(
+          child: SupplierPurchasePage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
     if (title == 'Rates & costing') {
       return Scaffold(
         appBar: AppBar(title: const Text('बाजार भाव रजिस्टर')),
