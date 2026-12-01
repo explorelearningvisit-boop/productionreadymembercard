@@ -204,6 +204,7 @@ class _OwnerDashboardState extends State<OwnerDashboard> {
               const SizedBox(height: 8),
               _RatesPanel(
                 products: store.products,
+                marketRates: store.marketRates,
                 onTap: () => widget.onOpen('Rates & costing'),
               ),
               const SizedBox(height: 14),
@@ -1683,12 +1684,27 @@ class _StockLine extends StatelessWidget {
 }
 
 class _RatesPanel extends StatelessWidget {
-  const _RatesPanel({required this.products, required this.onTap});
+  const _RatesPanel({
+    required this.products,
+    required this.marketRates,
+    required this.onTap,
+  });
+
   final List<Product> products;
+  final List<MarketRateRecord> marketRates;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final grouped = <String, List<MarketRateRecord>>{};
+    for (final rate in marketRates) {
+      (grouped[rate.material] ??= <MarketRateRecord>[]).add(rate);
+    }
+    final latestRates = grouped.values
+        .map((items) => items..sort(
+              (a, b) => b.effectiveAt.compareTo(a.effectiveAt),
+            ))
+        .toList(growable: false);
     final saleable = products.where((p) => p.isSaleable).toList();
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1698,6 +1714,7 @@ class _RatesPanel extends StatelessWidget {
         border: Border.all(color: _Bpg.line),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
@@ -1705,7 +1722,7 @@ class _RatesPanel extends StatelessWidget {
               const SizedBox(width: 7),
               const Expanded(
                 child: Text(
-                  'ग्राहक विक्रय दर',
+                  'आज का बाजार भाव',
                   style: TextStyle(
                     color: _Bpg.greenDeep,
                     fontSize: 14,
@@ -1713,12 +1730,35 @@ class _RatesPanel extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton(onPressed: onTap, child: const Text('दर प्रबंधन')),
+              TextButton(
+                onPressed: onTap,
+                child: const Text('भाव इतिहास'),
+              ),
             ],
           ),
+          if (latestRates.isEmpty)
+            const _EmptyAnalytics(
+              icon: Icons.query_stats_rounded,
+              title: 'बाजार भाव अभी दर्ज नहीं',
+              detail:
+                  'सरसों बीज, खुला तेल और खली के आज तथा पिछले भाव Rate Register में दर्ज होने पर यहाँ तुलना और trend दिखेगा।',
+            )
+          else
+            for (final rates in latestRates)
+              _MarketRateLine(latest: rates.first, previous: rates.length > 1 ? rates[1] : null),
+          const Divider(color: _Bpg.line, height: 18),
+          const Text(
+            'ग्राहक विक्रय दर · Product Master',
+            style: TextStyle(
+              color: _Bpg.greenDeep,
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 5),
           for (final product in saleable)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Expanded(
@@ -1726,7 +1766,7 @@ class _RatesPanel extends StatelessWidget {
                       product.name,
                       style: const TextStyle(
                         color: _Bpg.ink,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1735,23 +1775,106 @@ class _RatesPanel extends StatelessWidget {
                     _money(product.ratePaise) + ' / ' + product.unit,
                     style: const TextStyle(
                       color: _Bpg.greenDeep,
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
                 ],
               ),
             ),
-          const Divider(color: _Bpg.line, height: 15),
-          const Row(
-            children: [
-              Icon(Icons.info_outline_rounded, color: _Bpg.amber, size: 17),
-              SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  'सरसों बीज / खली का आज और कल का बाजार भाव अभी अलग rate register से दर्ज करना होगा।',
-                  style: TextStyle(color: _Bpg.muted, fontSize: 11, height: 1.3),
+        ],
+      ),
+    );
+  }
+}
+
+class _MarketRateLine extends StatelessWidget {
+  const _MarketRateLine({required this.latest, required this.previous});
+
+  final MarketRateRecord latest;
+  final MarketRateRecord? previous;
+
+  @override
+  Widget build(BuildContext context) {
+    final old = previous;
+    final difference = old == null ? null : latest.ratePaise - old.ratePaise;
+    final color = difference == null || difference == 0
+        ? _Bpg.muted
+        : difference > 0
+            ? _Bpg.green
+            : _Bpg.red;
+    final latestLabel = latest.effectiveAt.day.toString().padLeft(2, '0') +
+        '/' +
+        latest.effectiveAt.month.toString().padLeft(2, '0');
+    final previousLabel = old == null
+        ? 'पिछली दर उपलब्ध नहीं'
+        : _money(old.ratePaise) + ' · ' +
+            old.effectiveAt.day.toString().padLeft(2, '0') +
+            '/' +
+            old.effectiveAt.month.toString().padLeft(2, '0');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.grain_rounded, color: _Bpg.amber, size: 20),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  latest.material,
+                  style: const TextStyle(
+                    color: _Bpg.ink,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                Text(
+                  'पिछली: ' + previousLabel,
+                  style: const TextStyle(color: _Bpg.muted, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                _money(latest.ratePaise) + ' / ' + latest.unit,
+                style: const TextStyle(
+                  color: _Bpg.greenDeep,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (difference != null)
+                    Icon(
+                      difference > 0
+                          ? Icons.arrow_upward_rounded
+                          : difference < 0
+                              ? Icons.arrow_downward_rounded
+                              : Icons.remove_rounded,
+                      color: color,
+                      size: 13,
+                    ),
+                  Text(
+                    difference == null
+                        ? latestLabel + (latest.isVerified ? ' · सत्यापित' : ' · अप्रमाणित')
+                        : (difference > 0 ? '+' : '') +
+                            _money(difference) +
+                            ' बदलाव',
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
