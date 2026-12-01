@@ -189,6 +189,7 @@ declare
   v_subtotal bigint := 0;
   v_total bigint;
   v_supplier_name text;
+  v_line_number integer := 0;
   v_existing public.purchases%rowtype;
 begin
   select organization_id, role into v_org, v_role
@@ -282,6 +283,7 @@ begin
     v_total, p_paid_paise, v_user, p_idempotency_key
   );
 
+  v_line_number := 0;
   for v_line in
     select *
     from jsonb_to_recordset(p_lines) as x(
@@ -292,6 +294,7 @@ begin
     )
     order by x.product_sku
   loop
+    v_line_number := v_line_number + 1;
     select * into v_product
     from public.products
     where organization_id = v_org and sku = upper(trim(v_line.product_sku))
@@ -318,7 +321,7 @@ begin
     ) values (
       v_org, v_product.id, 'purchase_in', v_line.quantity, v_product.stock_unit,
       'purchase', v_purchase_id, 'Purchase inward · ' || v_supplier_name,
-      v_user, 'purchase-' || v_purchase_id::text || '-' || v_product.sku
+      v_user, 'purchase-' || v_purchase_id::text || '-' || v_product.sku || '-' || v_line_number::text
     );
   end loop;
 
