@@ -1887,6 +1887,7 @@ class ModulePage extends StatelessWidget {
     this.organizationId,
     this.role = 'owner',
   });
+
   final String title;
   final PlantStore store;
   final String? organizationId;
@@ -1896,16 +1897,74 @@ class ModulePage extends StatelessWidget {
   Widget build(BuildContext context) {
     if (title == 'Reports & analytics' || title == 'Sales register') {
       return Scaffold(
-        appBar: AppBar(title: Text(title == 'Sales register' ? 'बिक्री विश्लेषण' : 'कारोबार रिपोर्ट')),
+        appBar: AppBar(
+          title: Text(
+            title == 'Sales register' ? 'बिक्री विश्लेषण' : 'कारोबार रिपोर्ट',
+          ),
+        ),
         body: SafeArea(child: BusinessAnalyticsPage(store: store)),
       );
     }
-else if (title == 'Customers & receivables') {
-      content = ReceivablesPanel(
-        store: store,
-        organizationId: organizationId,
+    if (title == 'Profit & loss') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('लाभ-हानि विश्लेषण')),
+        body: SafeArea(
+          child: BusinessAnalyticsPage(store: store, profitMode: true),
+        ),
       );
-    } else if (title == 'Expenses & payments') {
+    }
+    if (title == 'Customers & receivables') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('ग्राहक और दुकानदार ledger')),
+        body: SafeArea(
+          child: CustomerLedgerPage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
+    if (title == 'Purchases') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('सप्लायर और खरीद')),
+        body: SafeArea(
+          child: SupplierPurchasePage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
+    if (title == 'Rates & costing') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('बाजार भाव रजिस्टर')),
+        body: SafeArea(
+          child: MarketRatesPage(
+            store: store,
+            organizationId: organizationId,
+            role: role,
+          ),
+        ),
+      );
+    }
+    if (title == 'Product master & packaging inventory' ||
+        title == 'Inventory control') {
+      return Scaffold(
+        appBar: AppBar(title: const Text('स्टॉक मास्टर और पैकिंग')),
+        body: SafeArea(
+          child: InventoryManagementPage(
+            store: store,
+            role: role,
+            organizationId: organizationId,
+          ),
+        ),
+      );
+    }
+
+    Widget content;
+    if (title == 'Expenses & payments') {
       content = _ExpenseForm(store: store, organizationId: organizationId);
     } else if (title == 'Devices & sync') {
       content = const _Card(
@@ -1920,7 +1979,7 @@ else if (title == 'Customers & receivables') {
             ),
             SizedBox(height: 10),
             Text(
-              'Instant cross-device alerts require a shared Supabase business workspace and Firebase Cloud Messaging. Live status will appear only after those services authenticate and connect.',
+              'Instant cross-device alerts require the organization Supabase workspace and Firebase Cloud Messaging configuration. The status becomes live only after services authenticate and connect.',
               style: T.body,
             ),
             SizedBox(height: 10),
@@ -1949,35 +2008,6 @@ else if (title == 'Customers & receivables') {
           ),
         ),
       );
-    } else if (title == 'Reports & analytics' || title == 'Sales register') {
-      content = AnimatedBuilder(
-        animation: store,
-        builder: (context, _) => _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Business metrics', style: T.cardTitle),
-              const SizedBox(height: 10),
-              _KeyValue(
-                label: 'Sales value',
-                value: money(store.todaySalesPaise),
-              ),
-              _KeyValue(
-                label: 'Received on this device',
-                value: money(store.todayReceivedPaise),
-              ),
-              _KeyValue(
-                label: 'Outstanding on this device',
-                value: money(store.todayOutstandingPaise),
-              ),
-              const _KeyValue(
-                label: 'Time views',
-                value: 'Hourly · daily · weekly · monthly · 6 months · yearly',
-              ),
-            ],
-          ),
-        ),
-      );
     } else if (title == 'Cost master') {
       content = const _Card(
         child: Column(
@@ -1986,12 +2016,12 @@ else if (title == 'Customers & receivables') {
             Text('Cost master', style: T.cardTitle),
             SizedBox(height: 8),
             Text(
-              'Add effective-dated purchase and conversion costs before calculating profit. POS selling prices shown are sample values and require owner approval.',
+              'Purchase line cost is captured separately. Final inventory valuation and operating-cost allocation must be verified before net profit is reported.',
               style: T.body,
             ),
             SizedBox(height: 10),
             _StatusPill(
-              label: 'Cost rates not verified',
+              label: 'Valuation method pending owner setup',
               tone: C.amber,
             ),
           ],
@@ -2004,15 +2034,15 @@ else if (title == 'Customers & receivables') {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Khali ledger', style: T.cardTitle),
+              const Text('खली ledger', style: T.cardTitle),
               const SizedBox(height: 8),
               const Text(
-                'Khali is maintained as a separate output, stock balance and revenue stream. Never combine kilograms of khali with litres of oil.',
+                'खली का उत्पादन, उपलब्ध stock और sale, oil से अलग unit और ledger में रखा जाता है।',
                 style: T.body,
               ),
               const SizedBox(height: 12),
               _KeyValue(
-                label: 'Recorded khali output',
+                label: 'दर्ज खली / उपलब्ध',
                 value: store.khaliStockKg.toString() + ' kg',
               ),
             ],
@@ -2027,13 +2057,13 @@ else if (title == 'Customers & receivables') {
             Text(title, style: T.cardTitle),
             const SizedBox(height: 8),
             const Text(
-              'This module will use the same audited transaction and stock-ledger rules as sales and production.',
+              'इस module का detailed operational workflow अभी पूरा नहीं है। कोई काल्पनिक business data नहीं दिखाया जाएगा।',
               style: T.body,
             ),
             const SizedBox(height: 10),
             const _StatusPill(
-              label: 'Workflow foundation',
-              tone: C.green,
+              label: 'अतिरिक्त implementation बाकी',
+              tone: C.amber,
             ),
           ],
         ),
@@ -2051,14 +2081,13 @@ else if (title == 'Customers & receivables') {
           const SizedBox(height: 12),
           const _InfoNote(
             text:
-                'Current workspace is a local demo. Do not enter operational records until authentication, database policies and backup are configured.',
+                'Live business entry तभी करें जब Supabase project, migrations, roles और opening master data configure तथा verify हो चुके हों।',
           ),
         ],
       ),
     );
   }
 }
-
 
 class ReceivablesPanel extends StatefulWidget {
   const ReceivablesPanel({
