@@ -402,12 +402,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         // than letting the icon/label stack overflow its six equal slots.
         final tightRail = itemHeight < 39;
         final iconSize = tightRail
-            ? (itemHeight * 0.46).clamp(15.0, 18.0)
+            ? (itemHeight * 0.30).clamp(10.0, 12.0)
             : (itemHeight * 0.32).clamp(20.0, 24.0);
         final labelSize = tightRail
-            ? (itemHeight * 0.29).clamp(9.2, 11.2)
+            ? (itemHeight * 0.20).clamp(8.0, 9.0)
             : (itemHeight * 0.19).clamp(12.5, 14.5);
-        final iconLabelGap = tightRail ? 1.0 : 2.0;
+        final iconLabelGap = tightRail ? 0.0 : 2.0;
         return Container(
           padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
           decoration: BoxDecoration(
@@ -536,7 +536,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final offerHeight =
         (32.0 + 20.0 * compactProgress).clamp(32.0, 52.0).toDouble();
     final progressHeight =
-        (36.0 + 10.0 * compactProgress).clamp(36.0, 46.0).toDouble();
+        (44.0 + 4.0 * compactProgress).clamp(44.0, 48.0).toDouble();
     final metricsHeight = 70.0 + 55.0 * compactProgress;
     final sectionGap = 2.0 * compactProgress;
 
