@@ -129,10 +129,9 @@ class _BusinessAnalyticsPageState extends State<BusinessAnalyticsPage> {
       final products = skuReports;
       final days = dailySales.entries.toList();
       final maxDay = days.fold<int>(1, (max, item) => item.value > max ? item.value : max);
-      final totalCostKnown = products.every((item) => item.costKnown);
+      final totalCostKnown = products.isNotEmpty && products.every((item) => item.costKnown);
       final allContribution = grossContributionPaise;
       final invoiceCount = sales.length;
-      final quantitySold = products.fold<double>(0, (sum, item) => sum + item.quantity);
       return ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
         children: [
@@ -220,7 +219,7 @@ class _BusinessAnalyticsPageState extends State<BusinessAnalyticsPage> {
               _ReportValueRow(label: 'बिल पर दी गई छूट', value: _money(discountPaise), color: const Color(0xFFB94E48)),
               _ReportValueRow(label: 'Negotiated rate में कमी', value: _money(rateDifferencePaise), color: const Color(0xFFB94E48)),
               _ReportValueRow(label: 'औसत बिल राशि', value: invoiceCount == 0 ? '₹0' : _money((netSalesPaise / invoiceCount).round())),
-              _ReportValueRow(label: 'कुल बेची मात्रा', value: quantitySold.toStringAsFixed(2) + ' (अलग-अलग इकाइयाँ)'),
+              _ReportValueRow(label: 'बेचे गए SKU', value: products.length.toString()),
             ]),
           ),
           const SizedBox(height: 14),
@@ -249,16 +248,22 @@ class _BusinessAnalyticsPageState extends State<BusinessAnalyticsPage> {
               _ReportValueRow(label: 'वसूली', value: _money(receivedPaise), color: const Color(0xFF0D5638)),
               _ReportValueRow(label: 'बकाया', value: _money(outstandingPaise), color: const Color(0xFFB94E48)),
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: Row(children: [
-                  Expanded(flex: netSalesPaise <= 0 ? 1 : receivedPaise.clamp(0, netSalesPaise).toInt().clamp(1, 1000000000),
-                    child: Container(height: 12, color: const Color(0xFF0D5638))),
-                  if (outstandingPaise > 0)
-                    Expanded(flex: outstandingPaise.clamp(1, 1000000000),
-                      child: Container(height: 12, color: const Color(0xFFD5A52C))),
-                ]),
-              ),
+              if (netSalesPaise > 0)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Row(children: [
+                    if (receivedPaise > 0)
+                      Expanded(
+                        flex: math.max(1, receivedPaise.clamp(0, netSalesPaise).toInt()).toInt(),
+                        child: Container(height: 12, color: const Color(0xFF0D5638)),
+                      ),
+                    if (outstandingPaise > 0)
+                      Expanded(
+                        flex: math.max(1, outstandingPaise).toInt(),
+                        child: Container(height: 12, color: const Color(0xFFD5A52C)),
+                      ),
+                  ]),
+                ),
               const SizedBox(height: 7),
               const Text('ग्राफ में हरा = प्राप्त, पीला = बिल पर बाकी। Actual payment mode split के लिए receipt source detail जरूरी है।',
                 style: TextStyle(color: Color(0xFF746E61), fontSize: 10)),
