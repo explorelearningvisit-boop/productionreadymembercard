@@ -529,33 +529,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required bool compact,
     required double compactProgress,
   }) {
-    // Recover height across every row rather than shrinking customer-critical
-    // text. The short-phone baseline is 560 dp; larger screens expand gently.
-    // Interpolate row budgets across usable height so the layout never
-    // jumps from the compact stack to the full stack at one breakpoint.
-    // Reserve a real lower workspace on 560–800dp phones while keeping
-    // every member value legible. The reference is a compact 360dp composition.
-    final topHeight = (30.0 + 17.5 * compactProgress).clamp(30.0, 44.0).toDouble();
-    final identityHeight = (76.0 + 30.0 * compactProgress).clamp(76.0, 100.0).toDouble();
-    final offerHeight = (32.0 + 20.0 * compactProgress).clamp(32.0, 48.0).toDouble();
-    final progressHeight = (30.0 + 15.0 * compactProgress).clamp(30.0, 42.0).toDouble();
+    // One owner-approved shell replaces the former separate brand and event
+    // rows. Only the decorative base is raster; all copy and controls are native.
+    final identityHeight =
+        (76.0 + 30.0 * compactProgress).clamp(76.0, 106.0).toDouble();
+    final offerHeight =
+        (32.0 + 20.0 * compactProgress).clamp(32.0, 52.0).toDouble();
+    final progressHeight =
+        (36.0 + 10.0 * compactProgress).clamp(36.0, 46.0).toDouble();
     final metricsHeight = 70.0 + 55.0 * compactProgress;
-    final sectionGap = 1.0 * compactProgress;
+    final sectionGap = 2.0 * compactProgress;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          height: compact ? 30 : 32,
-          child: _brandHeader(compact: compact),
-        ),
-        SizedBox(height: sectionGap),
-        SizedBox(
-          height: topHeight,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: _topActions(compact: compact),
-          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: _topActions(compact: compact),
         ),
         SizedBox(height: sectionGap),
         SizedBox(
@@ -580,7 +570,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         SizedBox(
           height: progressHeight,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 1),
             child: _membershipProgress(compact: compact),
           ),
         ),
@@ -594,98 +584,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         ),
         SizedBox(height: sectionGap),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: MemberRewardsBanner(
-                compact: compact,
-                key: const ValueKey('dashboard-member-rewards-banner'),
-              ),
+          padding: const EdgeInsets.symmetric(horizontal: 1),
+          child: SizedBox(
+            width: double.infinity,
+            child: MemberRewardsBanner(
+              compact: compact,
+              key: const ValueKey('dashboard-member-rewards-banner'),
             ),
           ),
         ),
       ],
-    );
-  }
-
-    Widget _brandHeader({required bool compact}) {
-    final iconSize = compact ? 17.0 : 19.0;
-    return Container(
-      key: const ValueKey('brand-header'),
-      padding: const EdgeInsets.symmetric(horizontal: 3),
-      decoration: BoxDecoration(
-        color: MemberTheme.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MemberTheme.glassEdge, width: 0.8),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Toggle dashboard details',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
-            onPressed: _toggleDetails,
-            icon: Icon(Icons.menu_rounded, color: MemberTheme.burgundy, size: iconSize),
-          ),
-          Icon(Icons.fitness_center_rounded, color: MemberTheme.burgundyBright, size: iconSize + 2),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      const TextSpan(text: 'BAD ', style: TextStyle(color: MemberTheme.burgundy)),
-                      TextSpan(text: 'GYM', style: TextStyle(color: MemberTheme.burgundyBright)),
-                    ],
-                  ),
-                  maxLines: 1,
-                  style: TextStyle(
-                    fontSize: compact ? 13 : 15,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
-                Text(
-                  'Gym Intelligence',
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: compact ? 7.5 : 8.5,
-                    height: 1.05,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Notifications preview',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Notifications are a demo preview.')),
-            ),
-            icon: Icon(Icons.notifications_none_rounded, color: MemberTheme.burgundy, size: iconSize),
-          ),
-          IconButton(
-            tooltip: 'Open member profile preview',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints.tightFor(width: 25, height: 25),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('QR scanner is a demo preview.')),
-            ),
-            icon: Icon(Icons.qr_code_scanner_rounded, color: MemberTheme.burgundy, size: iconSize + 1),
-          ),
-        ],
-      ),
     );
   }
 
@@ -701,9 +609,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 rotationIndex: _activityRotationIndex,
               );
         final activeVisit = store.currentVisitFor(widget.member.memberId);
-        final visitCheckIn = activeVisit != null && activeVisit.events.isNotEmpty
-            ? activeVisit.events.first
-            : null;
+        final visitCheckIn =
+            activeVisit != null && activeVisit.events.isNotEmpty
+                ? activeVisit.events.first
+                : null;
         final event = priorityEvent ??
             visitCheckIn ??
             store.featuredEventForMember(
@@ -713,217 +622,447 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final priority = event?.priority ?? ActivityPriority.normal;
         final urgent = priority == ActivityPriority.critical ||
             priority == ActivityPriority.high;
-        final leftColor = urgent ? priorityColor(priority) : MemberTheme.burgundyBright;
         final eventTitle = event?.title ?? 'No new activity';
         final eventDetail = event == null
             ? 'Sample activity feed'
-            : '${formatActivityTime(event.occurredAt)} · ${activityCategoryLabel(event.category)}';
+            : '\${formatActivityTime(event.occurredAt)} · \${activityCategoryLabel(event.category)}';
         final contextTitle = event?.contextTitle ?? 'GYM STATUS';
         final contextDetail = event?.contextDetail ?? 'No priority event';
         final targetTab = urgent ? 2 : 0;
+        final isCheckIn = activeVisit != null ||
+            eventTitle.toLowerCase().contains('check-in') ||
+            eventTitle.toLowerCase().contains('check in');
+        final shellIconSize = (MediaQuery.sizeOf(context).width * 0.055)
+            .clamp(18.0, 22.0)
+            .toDouble();
 
-        return Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                key: const ValueKey('intelligence-event-card'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => ActivityCenterScreen(
-                        member: widget.member,
-                        initialTabIndex: targetTab,
+        return AspectRatio(
+          key: const ValueKey('gym-intelligence-top-shell'),
+          aspectRatio: 2133 / 645,
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final width = bounds.maxWidth;
+              final height = bounds.maxHeight;
+              final brandSize = (width * 0.047).clamp(14.0, 17.5).toDouble();
+              final subSize = (width * 0.026).clamp(8.5, 10.0).toDouble();
+              final actionTitleSize =
+                  (width * 0.035).clamp(11.5, 13.0).toDouble();
+              final actionDetailSize =
+                  (width * 0.024).clamp(8.0, 9.3).toDouble();
+
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: ExcludeSemantics(
+                      child: Image.asset(
+                        'assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png',
+                        fit: BoxFit.fill,
+                        filterQuality: FilterQuality.high,
+                        semanticLabel: 'BAD GYM header and activity shell background',
                       ),
                     ),
-                  );
-                },
-                child: PerspectiveTilt(
-                  maxTiltRadians: 0.025,
-                  hoverDepth: 1,
-                  pressedDepth: 3,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      gradient: urgent
-                          ? null
-                          : const LinearGradient(
-                              colors: [Color(0xFFE64B8D), Color(0xFFB91F62)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
+                  ),
+                  // Branding and utility controls are native and accessible.
+                  Positioned(
+                    left: width * 0.028,
+                    top: height * 0.105,
+                    width: width * 0.105,
+                    height: height * 0.34,
+                    child: Semantics(
+                      button: true,
+                      label: 'Toggle dashboard details',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const ValueKey('dashboard-menu-button'),
+                          onTap: _toggleDetails,
+                          borderRadius: BorderRadius.circular(12),
+                          child: Center(
+                            child: Icon(
+                              Icons.menu_rounded,
+                              color: MemberTheme.burgundy,
+                              size: shellIconSize,
                             ),
-                      color: urgent ? leftColor : null,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: MemberTheme.glassEdge, width: 1.1),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x160B0905),
-                          blurRadius: 4,
-                          offset: Offset(0, 1),
+                          ),
                         ),
-                      ],
+                      ),
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: compact ? 26 : 30,
-                          height: compact ? 26 : 30,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.14),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1),
-                          ),
-                          child: Icon(
-                            event?.icon ?? Icons.timeline_rounded,
-                            color: Colors.white,
-                            size: compact ? 16 : 19,
-                          ),
+                  ),
+                  Positioned(
+                    left: width * 0.135,
+                    top: height * 0.135,
+                    width: width * 0.095,
+                    height: height * 0.30,
+                    child: Center(
+                      child: Icon(
+                        Icons.fitness_center_rounded,
+                        color: MemberTheme.burgundyBright,
+                        size: (width * 0.075).clamp(25.0, 30.0).toDouble(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.245,
+                    top: height * 0.09,
+                    width: width * 0.49,
+                    height: height * 0.37,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  const TextSpan(
+                                    text: 'BAD ',
+                                    style: TextStyle(color: MemberTheme.burgundy),
+                                  ),
+                                  TextSpan(
+                                    text: 'GYM',
+                                    style: TextStyle(
+                                      color: MemberTheme.burgundyBright,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: brandSize,
+                                height: 0.98,
+                                fontWeight: FontWeight.w900,
+                                fontStyle: FontStyle.italic,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              'Gym Intelligence',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: const Color(0xFF211116),
+                                fontSize: subSize,
+                                height: 1,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Container(
+                              margin: const EdgeInsets.only(top: 2),
+                              width: width * 0.13,
+                              height: 1.5,
+                              decoration: BoxDecoration(
+                                color: MemberTheme.burgundyBright,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                eventTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: compact ? 10.5 : 12,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: width * 0.105,
+                    top: height * 0.10,
+                    width: width * 0.075,
+                    height: height * 0.34,
+                    child: Semantics(
+                      button: true,
+                      label: 'Notifications preview',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const ValueKey('dashboard-notifications-button'),
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Notifications are a demo preview.'),
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Center(
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Icon(
+                                  Icons.notifications_none_rounded,
+                                  color: MemberTheme.burgundy,
+                                  size: shellIconSize,
                                 ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                eventDetail,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white.withOpacity(0.92),
-                                  fontSize: compact ? 7.4 : 8.5,
-                                  height: 1,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              if (urgent) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  priorityLabel(priority),
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 7,
-                                    height: 1,
-                                    fontWeight: FontWeight.w700,
+                                Positioned(
+                                  right: -1,
+                                  top: 0,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFD9364E),
+                                      shape: BoxShape.circle,
+                                      border: Border.fromBorderSide(
+                                        BorderSide(color: Colors.white, width: 0.7),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
-                            ],
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: InkWell(
-                key: const ValueKey('intelligence-context-card'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: () {
-                  if (urgent) {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ActivityCenterScreen(
-                          member: widget.member,
-                          initialTabIndex: 2,
-                        ),
-                      ),
-                    );
-                  } else {
-                    _showFreezeDetails(context);
-                  }
-                },
-                child: PerspectiveTilt(
-                  maxTiltRadians: 0.025,
-                  hoverDepth: 1,
-                  pressedDepth: 3,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFFFFF9FB),
-                          Color(0xFFFBE8EF),
-                          Color(0xFFFFF7FA),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: MemberTheme.glassEdge,
-                        width: 1.1,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x120B0905),
-                          blurRadius: 4,
-                          offset: Offset(0, 1),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          urgent ? Icons.assignment_late_outlined : Icons.ac_unit_rounded,
-                          color: urgent ? leftColor : MemberTheme.iceInk,
-                          size: compact ? 19 : 22,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                urgent ? contextTitle : 'Freeze',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: compact ? 9.5 : 11,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                urgent ? contextDetail : 'Pause plan · Stay flexible',
-                                maxLines: compact ? 1 : 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: MemberTheme.muted,
-                                  fontSize: compact ? 6.8 : 8.2,
-                                  height: 1,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
+                  Positioned(
+                    right: width * 0.018,
+                    top: height * 0.10,
+                    width: width * 0.075,
+                    height: height * 0.34,
+                    child: Semantics(
+                      button: true,
+                      label: 'QR scanner preview',
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const ValueKey('dashboard-qr-button'),
+                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('QR scanner is a demo preview.'),
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Center(
+                            child: Icon(
+                              Icons.qr_code_scanner_rounded,
+                              color: MemberTheme.burgundy,
+                              size: shellIconSize,
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-          ],
+
+                  // Left half: current visit/event or an elevated incident.
+                  Positioned(
+                    left: width * 0.018,
+                    top: height * 0.465,
+                    width: width * 0.465,
+                    height: height * 0.515,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('intelligence-event-card'),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityCenterScreen(
+                                member: widget.member,
+                                initialTabIndex: targetTab,
+                              ),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.055,
+                    top: height * 0.585,
+                    width: width * 0.125,
+                    height: height * 0.34,
+                    child: Center(
+                      child: Icon(
+                        urgent
+                            ? Icons.priority_high_rounded
+                            : (event?.icon ?? Icons.directions_run_rounded),
+                        color: Colors.white,
+                        size: (width * 0.072).clamp(23.0, 27.0).toDouble(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.188,
+                    top: height * 0.55,
+                    width: width * 0.205,
+                    height: height * 0.20,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        eventTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: actionTitleSize,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.188,
+                    top: height * 0.735,
+                    width: width * 0.205,
+                    height: height * 0.15,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        eventDetail,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.96),
+                          fontSize: actionDetailSize,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.395,
+                    top: height * 0.595,
+                    width: width * 0.085,
+                    height: height * 0.30,
+                    child: Center(
+                      child: Container(
+                        width: (width * 0.075).clamp(25.0, 29.0).toDouble(),
+                        height: (width * 0.075).clamp(25.0, 29.0).toDouble(),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF3FFF8),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: urgent ? priorityColor(priority) : MemberTheme.emerald,
+                            width: 1.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x2230B879),
+                              blurRadius: 4,
+                              offset: Offset(0, 1),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          urgent
+                              ? Icons.warning_rounded
+                              : (isCheckIn
+                                  ? Icons.check_rounded
+                                  : Icons.done_all_rounded),
+                          color: urgent ? priorityColor(priority) : MemberTheme.emerald,
+                          size: (width * 0.048).clamp(17.0, 19.0).toDouble(),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Right half: Freeze preview by default; P0/P1 alerts use
+                  // smart context without changing the card's geometry.
+                  Positioned(
+                    left: width * 0.495,
+                    top: height * 0.465,
+                    width: width * 0.49,
+                    height: height * 0.515,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('intelligence-context-card'),
+                        onTap: () {
+                          if (urgent) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ActivityCenterScreen(
+                                  member: widget.member,
+                                  initialTabIndex: 2,
+                                ),
+                              ),
+                            );
+                          } else {
+                            _showFreezeDetails(context);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.535,
+                    top: height * 0.565,
+                    width: width * 0.105,
+                    height: height * 0.36,
+                    child: Center(
+                      child: Icon(
+                        urgent
+                            ? Icons.assignment_late_outlined
+                            : Icons.ac_unit_rounded,
+                        color: urgent ? priorityColor(priority) : MemberTheme.iceInk,
+                        size: (width * 0.088).clamp(28.0, 33.0).toDouble(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.655,
+                    top: height * 0.545,
+                    width: width * 0.30,
+                    height: height * 0.19,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        urgent ? contextTitle : 'Freeze Plan',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: (width * 0.039).clamp(12.0, 14.0).toDouble(),
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.655,
+                    top: height * 0.725,
+                    width: width * 0.29,
+                    height: height * 0.19,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        urgent ? contextDetail : 'Pause plan · Stay flexible',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.muted,
+                          fontSize: (width * 0.026).clamp(8.5, 9.8).toDouble(),
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: width * 0.025,
+                    top: height * 0.61,
+                    width: width * 0.045,
+                    height: height * 0.23,
+                    child: Center(
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        color: urgent ? priorityColor(priority) : MemberTheme.burgundy,
+                        size: (width * 0.07).clamp(22.0, 26.0).toDouble(),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         );
       },
     );
