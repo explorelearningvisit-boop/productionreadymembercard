@@ -625,7 +625,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final eventTitle = event?.title ?? 'No new activity';
         final eventDetail = event == null
             ? 'Sample activity feed'
-            : '\${formatActivityTime(event.occurredAt)} · \${activityCategoryLabel(event.category)}';
+            : '${formatActivityTime(event.occurredAt)} · ${activityCategoryLabel(event.category)}';
         final contextTitle = event?.contextTitle ?? 'GYM STATUS';
         final contextDetail = event?.contextDetail ?? 'No priority event';
         final targetTab = urgent ? 2 : 0;
@@ -846,30 +846,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
                   // Left half: current visit/event or an elevated incident.
                   Positioned(
-                    left: width * 0.018,
-                    top: height * 0.465,
-                    width: width * 0.465,
-                    height: height * 0.515,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: const ValueKey('intelligence-event-card'),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ActivityCenterScreen(
-                                member: widget.member,
-                                initialTabIndex: targetTab,
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(18),
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
-                  Positioned(
                     left: width * 0.055,
                     top: height * 0.585,
                     width: width * 0.125,
@@ -964,34 +940,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // Right half: Freeze preview by default; P0/P1 alerts use
                   // smart context without changing the card's geometry.
                   Positioned(
-                    left: width * 0.495,
-                    top: height * 0.465,
-                    width: width * 0.49,
-                    height: height * 0.515,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: const ValueKey('intelligence-context-card'),
-                        onTap: () {
-                          if (urgent) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ActivityCenterScreen(
-                                  member: widget.member,
-                                  initialTabIndex: 2,
-                                ),
-                              ),
-                            );
-                          } else {
-                            _showFreezeDetails(context);
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(18),
-                        child: const SizedBox.expand(),
-                      ),
-                    ),
-                  ),
-                  Positioned(
                     left: width * 0.535,
                     top: height * 0.565,
                     width: width * 0.105,
@@ -1059,6 +1007,59 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                     ),
                   ),
+                  Positioned(
+                    left: width * 0.018,
+                    top: height * 0.465,
+                    width: width * 0.465,
+                    height: height * 0.515,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('intelligence-event-card'),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityCenterScreen(
+                                member: widget.member,
+                                initialTabIndex: targetTab,
+                              ),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: width * 0.495,
+                    top: height * 0.465,
+                    width: width * 0.49,
+                    height: height * 0.515,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('intelligence-context-card'),
+                        onTap: () {
+                          if (urgent) {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ActivityCenterScreen(
+                                  member: widget.member,
+                                  initialTabIndex: 2,
+                                ),
+                              ),
+                            );
+                          } else {
+                            _showFreezeDetails(context);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(18),
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+
                 ],
               );
             },
