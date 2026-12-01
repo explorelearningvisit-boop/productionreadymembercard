@@ -1321,7 +1321,7 @@ class _SalesBarsPainter extends CustomPainter {
         x - barWidth / 2,
         barTop,
         barWidth,
-        math.max(2, salesHeight),
+        math.max(2, salesHeight).toDouble(),
       );
       canvas.drawRRect(
         RRect.fromRectAndRadius(rect, const Radius.circular(5)),
