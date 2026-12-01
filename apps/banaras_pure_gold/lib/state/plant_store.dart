@@ -202,7 +202,7 @@ class PlantStore extends ChangeNotifier {
     _activity.insert(
       0,
       'Stock adjustment · ' + product.name + ' · ' +
-          (quantityDelta > 0 ? '+' : '') + quantityText(quantityDelta) +
+          (quantityDelta > 0 ? '+' : '') + quantityDelta.toStringAsFixed(3) +
           ' ' + product.stockUnit + ' · ' + reason,
     );
     notifyListeners();
