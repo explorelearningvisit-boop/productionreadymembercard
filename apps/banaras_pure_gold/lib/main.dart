@@ -463,16 +463,75 @@ class _PlantShellState extends State<PlantShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomePage(store: widget.store, onOpen: open),
-      SalesPage(store: widget.store, role: widget.role),
-      ProductionPage(
-        store: widget.store,
-        organizationId: widget.organizationId,
-      ),
-      InventoryManagementPage(store: widget.store, organizationId: widget.organizationId),
-      MorePage(store: widget.store, onOpen: open),
-    ];
+    final pages = <Widget>[];
+    final destinations = <NavigationDestination>[];
+
+    void addTab({
+      required String label,
+      required IconData icon,
+      required Widget page,
+    }) {
+      pages.add(page);
+      destinations.add(NavigationDestination(
+        icon: Icon(icon),
+        selectedIcon: Icon(icon, fill: 1),
+        label: label,
+      ));
+    }
+
+    switch (widget.role) {
+      case 'owner':
+      case 'admin':
+        addTab(label: 'होम', icon: Icons.dashboard_outlined,
+          page: HomePage(store: widget.store, onOpen: open));
+        addTab(label: 'बिक्री', icon: Icons.point_of_sale_outlined,
+          page: SalesPage(store: widget.store, role: widget.role));
+        addTab(label: 'उत्पादन', icon: Icons.precision_manufacturing_outlined,
+          page: ProductionPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'स्टॉक', icon: Icons.inventory_2_outlined,
+          page: InventoryManagementPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      case 'accounts_operator':
+        addTab(label: 'होम', icon: Icons.dashboard_outlined,
+          page: HomePage(store: widget.store, onOpen: open));
+        addTab(label: 'बिक्री', icon: Icons.point_of_sale_outlined,
+          page: SalesPage(store: widget.store, role: widget.role));
+        addTab(label: 'स्टॉक', icon: Icons.inventory_2_outlined,
+          page: InventoryManagementPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      case 'sales_operator':
+        addTab(label: 'बिक्री', icon: Icons.point_of_sale_outlined,
+          page: SalesPage(store: widget.store, role: widget.role));
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      case 'production_supervisor':
+        addTab(label: 'उत्पादन', icon: Icons.precision_manufacturing_outlined,
+          page: ProductionPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'स्टॉक', icon: Icons.inventory_2_outlined,
+          page: InventoryManagementPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      case 'store_operator':
+        addTab(label: 'स्टॉक', icon: Icons.inventory_2_outlined,
+          page: InventoryManagementPage(store: widget.store, organizationId: widget.organizationId));
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      case 'payroll_manager':
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+        break;
+      default:
+        addTab(label: 'मेनू', icon: Icons.grid_view_rounded,
+          page: MorePage(store: widget.store, onOpen: open, role: widget.role));
+    }
+
     return Scaffold(
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(70),
@@ -484,45 +543,18 @@ class _PlantShellState extends State<PlantShell> {
       ),
       body: SafeArea(
         top: false,
-        child: IndexedStack(index: selected, children: pages),
+        child: IndexedStack(index: selected.clamp(0, pages.length - 1), children: pages),
       ),
       bottomNavigationBar: NavigationBar(
         height: 68,
-        selectedIndex: selected,
+        selectedIndex: selected.clamp(0, destinations.length - 1),
         backgroundColor: C.surface,
         indicatorColor: C.goldSoft,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         onDestinationSelected: (value) => setState(() => selected = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'होम',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.point_of_sale_outlined),
-            selectedIcon: Icon(Icons.point_of_sale),
-            label: 'बिक्री',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.precision_manufacturing_outlined),
-            selectedIcon: Icon(Icons.precision_manufacturing),
-            label: 'उत्पादन',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.inventory_2_outlined),
-            selectedIcon: Icon(Icons.inventory_2),
-            label: 'स्टॉक',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'मेनू',
-          ),
-        ],
+        destinations: destinations,
       ),
     );
-  }
 }
 
 class _BrandHeader extends StatelessWidget {
@@ -1672,9 +1704,15 @@ class _InventoryPageState extends State<InventoryPage> {
 }
 
 class MorePage extends StatelessWidget {
-  const MorePage({super.key, required this.store, required this.onOpen});
+  const MorePage({
+    super.key,
+    required this.store,
+    required this.onOpen,
+    this.role = 'owner',
+  });
   final PlantStore store;
   final ValueChanged<String> onOpen;
+  final String role;
 
   @override
   Widget build(BuildContext context) {
@@ -1711,6 +1749,39 @@ class MorePage extends StatelessWidget {
         ],
       ),
     ];
+    final allowedModules = switch (role) {
+      'owner' || 'admin' => groups.expand((group) => group.$2.map((item) => item.$3)).toSet(),
+      'accounts_operator' => <String>{
+        'Purchases', 'Khali management', 'Customers & receivables',
+        'Expenses & payments', 'Rates & costing', 'Profit & loss',
+        'Reports & analytics', 'Sales register', 'Tasks & reminders',
+        'Audit history', 'Activity & alerts',
+      },
+      'sales_operator' => <String>{
+        'Customers & receivables', 'Sales register', 'Rewards & QR',
+        'Tasks & reminders', 'Activity & alerts',
+      },
+      'production_supervisor' => <String>{
+        'Product master & packaging inventory', 'Khali management',
+        'Reports & analytics', 'Tasks & reminders', 'Activity & alerts',
+        'Audit history',
+      },
+      'store_operator' => <String>{
+        'Purchases', 'Khali management', 'Product master & packaging inventory',
+        'Sales register', 'Tasks & reminders', 'Activity & alerts',
+      },
+      'payroll_manager' => <String>{
+        'Expenses & payments', 'Reports & analytics', 'Tasks & reminders',
+      },
+      _ => <String>{},
+    };
+    final visibleGroups = groups
+        .map((group) => (
+          group.$1,
+          group.$2.where((item) => allowedModules.contains(item.$3)).toList(),
+        ))
+        .where((group) => group.$2.isNotEmpty)
+        .toList(growable: false);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
@@ -1748,7 +1819,7 @@ class MorePage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        for (final group in groups) ...[
+        for (final group in visibleGroups) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(2, 12, 2, 8),
             child: Text(group.$1, style: T.sectionTitle),
