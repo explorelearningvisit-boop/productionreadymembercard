@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Semantic tokens for BAD GYM's Pink + Pearl member dashboard.
 abstract final class MemberTheme {
-  static const canvas = Color(0xFFFBE8EE);
+  static const canvas = Color(0xFFF5DDE5);
   static const burgundy = Color(0xFF8E174B);
   static const burgundyMid = Color(0xFFB62968);
   static const burgundyBright = Color(0xFFD23F7E);
@@ -123,16 +123,16 @@ class MemberPlanPalette {
     return MemberPlanPalette(
       planName: isSpark ? 'Spark' : isSilver ? 'Silver' : isDiamond ? 'Diamond' : 'Gold',
       frameGradient: const [
-        Color(0xFFF2D5E0),
-        Color(0xFFE9B5C9),
-        Color(0xFFF9E8EE),
+        Color(0xFFEFC9D8),
+        Color(0xFFE2ADC0),
+        Color(0xFFF5DCE5),
       ],
       canvasGradient: const [
-        Color(0xFFFBE8EE),
-        Color(0xFFF7DDE7),
-        Color(0xFFFFF8FA),
+        Color(0xFFF5DDE5),
+        Color(0xFFF1D3DE),
+        Color(0xFFFFF7FA),
       ],
-      railGradient: const [Color(0xFFD74784), Color(0xFF9C1D56)],
+      railGradient: const [Color(0xFFC63272), Color(0xFF861842)],
       checkInGradient: const [
         Color(0xFFE64B8D),
         Color(0xFFCB2D73),
