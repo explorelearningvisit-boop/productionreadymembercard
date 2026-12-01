@@ -186,6 +186,34 @@ class PlantSyncService {
     return result;
   }
 
+  static Future<List<MarketRateRecord>> loadMarketRateHistory(
+    String organizationId, {
+    int days = 30,
+  }) async {
+    final since = DateTime.now()
+        .subtract(Duration(days: days))
+        .toUtc()
+        .toIso8601String();
+    final rows = await client
+        .from('market_rates')
+        .select('material, rate_paise, unit, effective_at, source, is_verified')
+        .eq('organization_id', organizationId)
+        .gte('effective_at', since)
+        .order('effective_at', ascending: false)
+        .limit(500);
+    return rows.map((raw) {
+      final row = Map<String, dynamic>.from(raw);
+      return MarketRateRecord(
+        material: row['material']?.toString() ?? '',
+        ratePaise: (row['rate_paise'] as num?)?.toInt() ?? 0,
+        unit: row['unit']?.toString() ?? '',
+        effectiveAt: DateTime.parse(row['effective_at'].toString()).toLocal(),
+        source: row['source']?.toString() ?? 'owner_entry',
+        isVerified: row['is_verified'] as bool? ?? false,
+      );
+    }).where((rate) => rate.material.isNotEmpty).toList(growable: false);
+  }
+
   static Future<List<SaleRecord>> loadSalesWithLines(
     String organizationId, {
     int days = 365,
