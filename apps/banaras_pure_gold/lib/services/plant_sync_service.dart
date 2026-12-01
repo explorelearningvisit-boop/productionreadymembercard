@@ -624,6 +624,27 @@ class PlantSyncService {
     throw StateError('Unexpected response from record_expense.');
   }
 
+  static Future<List<Map<String, dynamic>>> loadCustomerLedger(
+    String organizationId, {
+    int days = 3650,
+  }) async {
+    final since = DateTime.now()
+        .subtract(Duration(days: days))
+        .toUtc()
+        .toIso8601String();
+    final rows = await client
+        .from('sales')
+        .select(
+          'id, invoice_number, customer_name, subtotal_paise, discount_paise, '
+          'total_paise, received_paise, outstanding_paise, payment_status, created_at',
+        )
+        .eq('organization_id', organizationId)
+        .gte('created_at', since)
+        .order('created_at', ascending: false)
+        .limit(5000);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
   static Future<List<Map<String, dynamic>>> loadOutstandingSales(
     String organizationId,
   ) async {
