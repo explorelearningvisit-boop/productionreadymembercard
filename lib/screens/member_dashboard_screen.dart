@@ -1148,11 +1148,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: compact ? 17.5 : 22,
-                      height: compact ? 1 : 1.03,
+                      color: const Color(0xFF080609),
+                      fontSize: compact ? 19 : 24,
+                      height: compact ? 1 : 1.02,
                       fontWeight: FontWeight.w900,
-                      letterSpacing: -0.25,
+                      letterSpacing: -0.35,
                     ),
                   ),
                   SizedBox(height: compact ? 0 : 5),
@@ -1512,135 +1512,143 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
   Widget _membershipProgress({required bool compact}) {
     final member = widget.member;
-    final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    return DashboardPanel(
-      perspective: true,
-      color: palette.accentSoft,
-      borderColor: palette.panelEdge,
-      radius: 15,
-      padding: EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: compact ? 1 : 5,
-      ),
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.center,
-            child: SizedBox(
-              width: constraints.maxWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,                          style: TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: compact ? 11.5 : 14,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 7,                          vertical: compact ? 2 : 3,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFE63857), Color(0xFFB91F43)],
-                          ),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFFFA5B2)),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x22D71939),
-                              blurRadius: 3,
-                              offset: Offset(0, 1),
-                            ),
-                          ],                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.schedule_rounded, color: Colors.white, size: 10),
-                            const SizedBox(width: 3),
-                            Text(
-                              '${member.daysRemaining} Days Left',
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compact ? 9.5 : 10.5,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${(member.membershipProgress * 100).round()}%',
+    final palette = MemberPlanPalette.forPlan(member.plan);
+    return SizedBox(
+      width: double.infinity,
+      child: DashboardPanel(
+        key: const ValueKey('membership-progress'),
+        perspective: true,
+        color: palette.accentSoft,
+        borderColor: palette.panelEdge,
+        radius: 15,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 10 : 13,
+          vertical: compact ? 3 : 5,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Membership \${member.membershipDays} / \${member.membershipTotalDays} Days',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: palette.accent,
-                          fontSize: compact ? 18 : 22,
+                          color: MemberTheme.ink,
+                          fontSize: compact ? 12.2 : 14.5,
                           height: 1,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                    ],
-                  ),
-                  SizedBox(height: compact ? 1 : 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: SizedBox(
-                      height: compact ? 5 : 12,
-                      width: double.infinity,
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ColoredBox(
-                            color: palette.panelEdge.withOpacity(0.34),
+                    ),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 6 : 8,
+                        vertical: compact ? 2 : 3,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE63857), Color(0xFFB91F43)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFFA5B2)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x22D71939),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
                           ),
-                          TweenAnimationBuilder<double>(
-                            tween: Tween<double>(
-                              begin: 0,
-                              end: member.membershipProgress.clamp(0.0, 1.0).toDouble(),
-                            ),
-                            duration: MediaQuery.maybeOf(context)?.disableAnimations == true
-                                ? Duration.zero
-                                : const Duration(milliseconds: 360),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, progress, child) => FractionallySizedBox(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: progress,
-                              child: child,
-                            ),
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFF37B978),
-                                    MemberTheme.emerald,
-                                    MemberTheme.emeraldDeep,
-                                  ],
-                                ),
-                              ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            color: Colors.white,
+                            size: compact ? 9 : 10,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '\${member.daysRemaining} Days Left',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 9 : 10.5,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    SizedBox(width: compact ? 5 : 7),
+                    Text(
+                      '\${(member.membershipProgress * 100).round()}%',
+                      style: TextStyle(
+                        color: palette.accent,
+                        fontSize: compact ? 19 : 23,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: compact ? 3 : 5),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: SizedBox(
+                    height: compact ? 7 : 10,
+                    width: double.infinity,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ColoredBox(
+                          color: palette.panelEdge.withOpacity(0.42),
+                        ),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween<double>(
+                            begin: 0,
+                            end: member.membershipProgress
+                                .clamp(0.0, 1.0)
+                                .toDouble(),
+                          ),
+                          duration: MediaQuery.maybeOf(context)?.disableAnimations == true
+                              ? Duration.zero
+                              : const Duration(milliseconds: 360),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, progress, child) =>
+                              FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: progress,
+                            child: child,
+                          ),
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Color(0xFF37B978),
+                                  MemberTheme.emerald,
+                                  MemberTheme.emeraldDeep,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
