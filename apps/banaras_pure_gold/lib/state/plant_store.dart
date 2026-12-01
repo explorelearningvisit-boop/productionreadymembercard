@@ -25,6 +25,8 @@ class PlantStore extends ChangeNotifier {
   final List<SaleRecord> _sales = [];
   final List<SaleRecord> _remoteAnalyticsSales = [];
   List<MarketRateRecord> marketRates = const [];
+  final List<Map<String, dynamic>> _localSuppliers = [];
+  final List<Map<String, dynamic>> _localPurchases = [];
   bool _hasRemoteAnalytics = false;
   final Set<String> _seenRemoteEventIds = {};
   final Set<String> _seenStockMovementIds = {};
@@ -52,6 +54,10 @@ class PlantStore extends ChangeNotifier {
         _hasRemoteAnalytics ? _remoteAnalyticsSales : _sales,
       );
   List<String> get activity => List.unmodifiable(_activity);
+  List<Map<String, dynamic>> get localSuppliers =>
+      _localSuppliers.map((item) => Map<String, dynamic>.unmodifiable(item)).toList();
+  List<Map<String, dynamic>> get localPurchases =>
+      _localPurchases.map((item) => Map<String, dynamic>.unmodifiable(item)).toList();
   List<int> get hourlySales => List.unmodifiable(_hourlySales);
 
   double get cartUnits => _cart.values.fold(0.0, (sum, value) => sum + value);
@@ -160,6 +166,115 @@ class PlantStore extends ChangeNotifier {
   }
 
   Product productById(String id) => products.firstWhere((item) => item.id == id);
+
+  Map<String, dynamic> addLocalSupplier({
+    required String name,
+    String phone = '',
+    String address = '',
+    String gstin = '',
+  }) {
+    if (name.trim().length < 2) {
+      throw ArgumentError('Supplier name is required.');
+    }
+    final supplier = <String, dynamic>{
+      'id': 'DEMO-SUP-' + _sequence.toString(),
+      'name': name.trim(),
+      'phone': phone.trim(),
+      'address': address.trim(),
+      'gstin': gstin.trim(),
+      'is_active': true,
+    };
+    _sequence++;
+    _localSuppliers.insert(0, supplier);
+    _activity.insert(0, 'नया सप्लायर · ' + name.trim());
+    notifyListeners();
+    return Map<String, dynamic>.from(supplier);
+  }
+
+  Map<String, dynamic> addLocalPurchase({
+    required String supplierId,
+    required String supplierName,
+    required String supplierInvoiceNo,
+    required DateTime purchaseDate,
+    required int discountPaise,
+    required int paidPaise,
+    required List<Map<String, dynamic>> lines,
+  }) {
+    if (lines.isEmpty || discountPaise < 0 || paidPaise < 0) {
+      throw ArgumentError('Purchase details are invalid.');
+    }
+    var subtotal = 0;
+    for (final line in lines) {
+      final quantity = (line['quantity'] as num).toDouble();
+      final unitCost = (line['unit_cost_paise'] as num).toInt();
+      if (!quantity.isFinite || quantity <= 0 || unitCost < 0) {
+        throw ArgumentError('Purchase line quantity or cost is invalid.');
+      }
+      subtotal += (quantity * unitCost).round();
+    }
+    final total = subtotal - discountPaise;
+    if (total <= 0 || paidPaise > total) {
+      throw ArgumentError('Purchase amount/paid amount is invalid.');
+    }
+    final purchaseId = 'DEMO-PUR-' + DateTime.now().microsecondsSinceEpoch.toString();
+    for (final line in lines) {
+      final sku = line['product_sku'].toString();
+      final product = productById(sku);
+      final quantity = (line['quantity'] as num).toDouble();
+      applyLocalStockAdjustment(
+        productId: sku,
+        quantityDelta: quantity,
+        reason: 'Purchase inward · ' + supplierName + ' · ' + supplierInvoiceNo,
+      );
+    }
+    final purchase = <String, dynamic>{
+      'id': purchaseId,
+      'supplier_id': supplierId,
+      'supplier_name': supplierName,
+      'supplier_invoice_no': supplierInvoiceNo,
+      'purchase_date': purchaseDate.toIso8601String(),
+      'subtotal_paise': subtotal,
+      'discount_paise': discountPaise,
+      'total_paise': total,
+      'paid_paise': paidPaise,
+      'outstanding_paise': total - paidPaise,
+      'lines': lines.map((line) => Map<String, dynamic>.from(line)).toList(),
+    };
+    _localPurchases.insert(0, purchase);
+    _activity.insert(
+      0,
+      'खरीद दर्ज · ' + supplierName + ' · ₹' + (total / 100).toStringAsFixed(2),
+    );
+    notifyListeners();
+    return Map<String, dynamic>.from(purchase);
+  }
+
+  void recordLocalSupplierPayment({
+    required String purchaseId,
+    required int amountPaise,
+    required String mode,
+    String reference = '',
+  }) {
+    final index = _localPurchases.indexWhere((purchase) => purchase['id'] == purchaseId);
+    if (index < 0) throw ArgumentError('Purchase invoice not found.');
+    final purchase = _localPurchases[index];
+    final due = (purchase['outstanding_paise'] as num).toInt();
+    if (amountPaise <= 0 || amountPaise > due) {
+      throw ArgumentError('Supplier payment must be within the outstanding amount.');
+    }
+    final updated = Map<String, dynamic>.from(purchase);
+    updated['paid_paise'] = (purchase['paid_paise'] as num).toInt() + amountPaise;
+    updated['outstanding_paise'] = due - amountPaise;
+    updated['last_payment_mode'] = mode;
+    updated['last_payment_reference'] = reference;
+    _localPurchases[index] = updated;
+    _activity.insert(
+      0,
+      'सप्लायर भुगतान · ' + purchase['supplier_name'].toString() +
+          ' · ₹' + (amountPaise / 100).toStringAsFixed(2),
+    );
+    notifyListeners();
+  }
 
   void addMarketRate(MarketRateRecord record) {
     marketRates = List.unmodifiable([record, ...marketRates]);
