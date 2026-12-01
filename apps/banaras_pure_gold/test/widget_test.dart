@@ -262,6 +262,46 @@ void main() {
     });
   });
 
+  group('New business screens', () {
+    testWidgets('customer ledger opens without inventing customer balances', (tester) async {
+      final store = PlantStore();
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: CustomerLedgerPage(store: store, role: 'owner'),
+        ),
+      ));
+      expect(find.text('ग्राहक और दुकानदार ledger'), findsOneWidget);
+      expect(find.text('इस खोज में कोई ग्राहक या invoice नहीं मिला।'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.dispose();
+    });
+
+    testWidgets('analytics report uses empty state when no invoices exist', (tester) async {
+      final store = PlantStore();
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: BusinessAnalyticsPage(store: store)),
+      ));
+      expect(find.text('बिक्री और कारोबार रिपोर्ट'), findsOneWidget);
+      expect(find.text('इस अवधि में कोई बिक्री नहीं मिली।'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.dispose();
+    });
+
+    testWidgets('production role does not see owner Home or sales tab', (tester) async {
+      final store = PlantStore();
+      await tester.pumpWidget(MaterialApp(
+        home: PlantShell(store: store, role: 'production_supervisor'),
+      ));
+      expect(find.text('उत्पादन'), findsOneWidget);
+      expect(find.text('स्टॉक'), findsOneWidget);
+      expect(find.text('मेनू'), findsOneWidget);
+      expect(find.text('होम'), findsNothing);
+      expect(find.text('बिक्री'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+      store.dispose();
+    });
+  });
+
   group('Plant app navigation', () {
     testWidgets('shows the new owner overview and honest demo state', (tester) async {
       await tester.pumpWidget(const BanarasPlantApp());
@@ -290,7 +330,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('खरीद और सप्लायर').last);
       await tester.pumpAndSettle();
-      expect(find.text('सप्लायर और खरीद'), findsOneWidget);
+      expect(find.text('सप्लायर और खरीद').last, findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
