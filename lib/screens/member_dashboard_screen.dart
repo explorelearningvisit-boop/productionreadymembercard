@@ -260,6 +260,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           Expanded(
                             child: _expandedWorkspace(railWidth: railWidth),
                           ),
+                          const SizedBox(height: 2),
+                          _bottomSponsoredBanner(compact: compact),
                         ],
                       ],
                     ),
@@ -390,6 +392,124 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 },
                               ),
                             );
+
+  Widget _bottomSponsoredBanner({required bool compact}) {
+    final palette = MemberPlanPalette.forPlan(widget.member.plan);
+    final campaign = DashboardCampaigns.bottomGroceryPreview;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(3, 0, 3, 2),
+      child: SizedBox(
+        key: const ValueKey('dashboard-bottom-sponsored-banner'),
+        height: compact ? 30 : 38,
+        width: double.infinity,
+        child: DashboardPanel(
+          perspective: true,
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFFFF8FA),
+              Color(0xFFFCE7F0),
+              Color(0xFFFFF8FA),
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderColor: palette.panelEdge,
+          radius: compact ? 12 : 14,
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 6 : 8,
+            vertical: compact ? 2 : 3,
+          ),
+          onTap: () => CampaignPreviewSheet.show(
+            context,
+            campaign,
+            accent: palette.accent,
+          ),
+          child: Row(
+            children: [
+              ArtworkEntrance(
+                motion: 2,
+                child: Image.asset(
+                  campaign.asset,
+                  width: compact ? 28 : 38,
+                  height: compact ? 24 : 30,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      campaign.brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: compact ? 8.5 : 9.5,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      campaign.headline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.accent,
+                        fontSize: compact ? 10 : 12,
+                        height: 1.05,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 6 : 8,
+                  vertical: compact ? 2 : 4,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: palette.progressGradient,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  campaign.cta,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: compact ? 7.5 : 8.5,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Container(
+                width: compact ? 18 : 22,
+                height: compact ? 18 : 22,
+                decoration: BoxDecoration(
+                  color: palette.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.chevron_right_rounded,
+                  color: Colors.white,
+                  size: compact ? 13 : 16,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _navigationRail() {
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
@@ -536,12 +656,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     // One owner-approved shell replaces the former separate brand and event
     // rows. Only the decorative base is raster; all copy and controls are native.
     final identityHeight =
-        (72.0 + 26.0 * compactProgress).clamp(72.0, 98.0).toDouble();
+        (68.0 + 22.0 * compactProgress).clamp(68.0, 90.0).toDouble();
     final offerHeight =
-        (30.0 + 18.0 * compactProgress).clamp(30.0, 48.0).toDouble();
+        (28.0 + 14.0 * compactProgress).clamp(28.0, 42.0).toDouble();
     final progressHeight =
-        (40.0 + 4.0 * compactProgress).clamp(40.0, 44.0).toDouble();
-    final metricsHeight = 70.0 + 55.0 * compactProgress;
+        (38.0 + 2.0 * compactProgress).clamp(38.0, 40.0).toDouble();
+    final metricsHeight = 64.0 + 44.0 * compactProgress;
     final sectionGap = 2.0 * compactProgress;
 
     return Column(
@@ -1079,7 +1199,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }) {
     final member = widget.member;
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    final portrait = 56.0 + 28.0 * compactProgress;
+    final portrait = 52.0 + 26.0 * compactProgress;
 
     return DashboardPanel(
       perspective: true,
@@ -1154,9 +1274,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: const Color(0xFF080609),
-                      fontSize: compact ? 19 : 24,
+                      fontSize: compact ? 18 : 22,
                       height: compact ? 1 : 1.02,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w800,
                       letterSpacing: -0.35,
                     ),
                   ),
@@ -1231,66 +1351,107 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   SizedBox(height: compact ? 0 : 2),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _statusPill(
-                              member.plan,
-                              palette.planBadgeGradient.first,
-                              palette.planBadgeText,
-                              icon: Icons.workspace_premium_rounded,
-                              gradient: palette.planBadgeGradient,
-                              backgroundAsset: null,
-                              compact: compact,
-                            ),
-                            SizedBox(height: compact ? 0 : 2),
-                            Text(
-                              '${palette.planName} member perks · Sample',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,                              style: TextStyle(
-                                color: palette.accent,
-                                fontSize: compact ? 8 : 9.5,
-                                height: 1,
-                                fontWeight: FontWeight.w600,                              ),
-                            ),
-                          ],
+                        child: _statusPill(
+                          member.plan,
+                          palette.planBadgeGradient.first,
+                          palette.planBadgeText,
+                          icon: Icons.workspace_premium_rounded,
+                          gradient: palette.planBadgeGradient,
+                          backgroundAsset: null,
+                          compact: compact,
                         ),
                       ),
                       const SizedBox(width: 5),
                       Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _statusPill(
-                              'Active',
-                              MemberTheme.green,
-                              Colors.white,
-                              icon: Icons.check_circle_rounded,
-                              gradient: const [                                Color(0xFF2BBE79),
-                                Color(0xFF0D925D),
-                              ],
-                              backgroundAsset: null,
-                              compact: compact,
-                            ),
-                            SizedBox(height: compact ? 0 : 2),
-                            Text(
-                              'Member rewards · Sample',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: const Color(0xFF23694E),
-                                fontSize: compact ? 8 : 9.5,
-                                height: 1,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
+                        child: _statusPill(
+                          'Active',
+                          MemberTheme.green,
+                          Colors.white,
+                          icon: Icons.check_circle_rounded,
+                          gradient: const [
+                            Color(0xFF2BBE79),
+                            Color(0xFF0D925D),
                           ],
+                          backgroundAsset: null,
+                          compact: compact,
                         ),
                       ),
                     ],
+                  ),
+                  SizedBox(height: compact ? 1 : 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.workspace_premium_outlined,
+                          size: compact ? 9 : 10,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${palette.planName} member perks',
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: compact ? 8 : 9,
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '  ·  ',
+                          style: TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: compact ? 8 : 9,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Icon(
+                          Icons.card_giftcard_rounded,
+                          size: compact ? 9 : 10,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          'Member rewards',
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: compact ? 8 : 9,
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '  ·  ',
+                          style: TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: compact ? 8 : 9,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Icon(
+                          Icons.all_inclusive_rounded,
+                          size: compact ? 9 : 10,
+                          color: palette.accent,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          'Same plan benefits',
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: compact ? 8 : 9,
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -1421,6 +1582,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('whey-offer-preview'),
             perspective: true,
             color: MemberTheme.surface,
+            gradient: const LinearGradient(
+              colors: [
+                Color(0xFFFBE9F5),
+                Color(0xFFB5419B),
+                Color(0xFF6B227C),
+              ],
+              stops: [0.0, 0.44, 1.0],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
             borderColor: MemberTheme.glassEdge,
             radius: 17,
             onTap: () => CampaignPreviewSheet.show(
@@ -1430,7 +1601,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             padding: EdgeInsets.symmetric(
               horizontal: 5,
-              vertical: compact ? 2 : 5,
+              vertical: compact ? 2 : 4,
             ),
             child: Row(
               children: [
@@ -1438,8 +1609,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   motion: 1,
                   child: Image.asset(
                     DashboardCampaigns.wheyTop.asset,
-                    width: compact ? 38 : 58,
-                    height: compact ? 34 : 54,
+                    width: compact ? 38 : 54,
+                    height: compact ? 34 : 50,
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -1462,42 +1633,54 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: MemberTheme.emeraldDeep,
-                                  fontSize: compact ? 10 : 11,
+                                  color: Colors.white,
+                                  fontSize: compact ? 9.5 : 10.5,
                                   height: 1,
-                                  fontWeight: FontWeight.w900,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(height: compact ? 1 : 2),
+                              Text(
+                                DashboardCampaigns.wheyTop.headline,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: compact ? 14 : 18,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                               SizedBox(height: compact ? 1 : 3),
-                              Text(
-                                DashboardCampaigns.wheyTop.headline,                                maxLines: 1,
-                                style: TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: compact ? 14.5 : 19,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              SizedBox(height: compact ? 1 : 4),
                               Container(
                                 padding: EdgeInsets.symmetric(
                                   horizontal: compact ? 6 : 8,
-                                  vertical: compact ? 0 : 3,
+                                  vertical: compact ? 0.5 : 2.5,
                                 ),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
-                                    colors: [Color(0xFFFFE56A), Color(0xFFFFBA22)],                                  ),
+                                    colors: [Color(0xFFFFE56A), Color(0xFFFFBA22)],
+                                  ),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Text(
-                                  DashboardCampaigns.wheyTop.cta,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: MemberTheme.ink,
-                                    fontSize: compact ? 8.5 : 9.5,
-                                    height: 1,
-                                    fontWeight: FontWeight.w900,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      DashboardCampaigns.wheyTop.cta,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: MemberTheme.ink,
+                                        fontSize: compact ? 8 : 9,
+                                        height: 1,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: MemberTheme.ink,
+                                      size: compact ? 10 : 11,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
@@ -1634,14 +1817,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             widthFactor: progress,
                             child: child,
                           ),
-                          child: const DecoratedBox(
+                          child: DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
-                                colors: [
-                                  Color(0xFF37B978),
-                                  MemberTheme.emerald,
-                                  MemberTheme.emeraldDeep,
-                                ],
+                                colors: palette.progressGradient,
                               ),
                             ),
                           ),

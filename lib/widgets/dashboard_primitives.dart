@@ -11,6 +11,7 @@ class DashboardPanel extends StatelessWidget {
   const DashboardPanel({
     required this.child,
     this.color = MemberTheme.glass,
+    this.gradient,
     this.borderColor = MemberTheme.glassEdge,
     this.radius = 14,
     this.padding = EdgeInsets.zero,
@@ -21,6 +22,7 @@ class DashboardPanel extends StatelessWidget {
 
   final Widget child;
   final Color color;
+  final Gradient? gradient;
   final Color borderColor;
   final double radius;
   final EdgeInsetsGeometry padding;
@@ -32,7 +34,8 @@ class DashboardPanel extends StatelessWidget {
     final panel = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: color,
+        color: gradient == null ? color : null,
+        gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: borderColor.withOpacity(0.9), width: 1),
         boxShadow: const [

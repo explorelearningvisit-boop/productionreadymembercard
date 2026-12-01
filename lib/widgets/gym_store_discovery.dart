@@ -396,7 +396,7 @@ class MemberRewardsBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(compact ? 11 : 13);
     return AspectRatio(
-      aspectRatio: compact ? 4.8 : 4.9,
+      aspectRatio: compact ? 5.2 : 5.3,
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,

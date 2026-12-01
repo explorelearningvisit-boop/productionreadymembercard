@@ -399,8 +399,16 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _body() => switch (widget.sectionIndex) {
         0 => _page([
-            _pairStats('Current weight', member.bodyWeight, 'Target weight',
-                'Not set', MemberTheme.green, palette.accent),
+            _pairStats(
+              'Current weight',
+              member.bodyWeight,
+              'Target weight',
+              'Not set',
+              MemberTheme.green,
+              palette.accent,
+              badgeA: '↓ -0.8 kg',
+              badgeColorA: const Color(0xFF159B52),
+            ),
             _assetFeature('Fat Loss', 'Body progress product preview',
                 'PRODUCT PREVIEW · DEMO',
                 '04_fat_loss_support_tub_cutout.png', MemberTheme.mint, hero: true),
@@ -582,23 +590,55 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           {required String unit, bool bars = false}) =>
       _trendChart(title, subtitle, values, tint, unit: unit, bars: bars);
 
-  Widget _pairStats(String labelA, String valueA, String labelB, String valueB,
-          Color colorA, Color colorB) =>
+  Widget _pairStats(
+    String labelA,
+    String valueA,
+    String labelB,
+    String valueB,
+    Color colorA,
+    Color colorB, {
+    String? badgeA,
+    Color badgeColorA = MemberTheme.emerald,
+  }) =>
       SizedBox(
         height: compact ? 46 : 72,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _metric(labelA, valueA, Icons.insights_rounded, colorA)),
+            Expanded(
+              child: _metric(
+                labelA,
+                valueA,
+                Icons.insights_rounded,
+                colorA,
+                badge: badgeA,
+                badgeColor: badgeColorA,
+              ),
+            ),
             SizedBox(width: gap),
             Expanded(child: _metric(labelB, valueB, Icons.track_changes_rounded, colorB)),
           ],
         ),
       );
 
-  Widget _metric(String label, String value, IconData icon, Color tint) =>
-      GlassMetricCard(label: label, value: value, icon: icon, tint: tint,
-          compact: compact, caption: 'Demo / preview');
+  Widget _metric(
+    String label,
+    String value,
+    IconData icon,
+    Color tint, {
+    String? badge,
+    Color badgeColor = MemberTheme.emerald,
+  }) =>
+      GlassMetricCard(
+        label: label,
+        value: value,
+        icon: icon,
+        tint: tint,
+        compact: compact,
+        caption: 'Demo / preview',
+        badge: badge,
+        badgeColor: badgeColor,
+      );
 
   Widget _donutBreakdown(String title, String subtitle, List<double> values,
           List<Color> colors, List<List<String>> labels) =>
@@ -741,8 +781,22 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 ),
               ),
             ),
-            const Text('DEMO',
-                style: TextStyle(color: MemberTheme.emerald, fontSize: 7, fontWeight: FontWeight.w900)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: const Color(0xFF159B52),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: const Text(
+                'DEMO',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 7.5,
+                  height: 1,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           ],
         ),
       );

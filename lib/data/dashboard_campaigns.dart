@@ -193,6 +193,21 @@ abstract final class DashboardCampaigns {
     accentText: Colors.white,
   );
 
+  static const bottomGroceryPreview = DashboardCampaign(
+    id: 'blinkit-bottom-preview',
+    advertiserId: 'blinkit-partner',
+    placementId: 'dashboard-bottom-grocery',
+    brand: 'Blinkit',
+    headline: 'Healthy Protein & Essentials',
+    offer: 'GROCERY PREVIEW',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
+    surface: Color(0xFFFFEEF4),
+    accent: MemberTheme.burgundyBright,
+    accentText: Colors.white,
+    fallbackIcon: Icons.shopping_bag_outlined,
+  );
+
   static const placements = <DashboardCampaign>[
     wheyTop,
     protinexAttendance,
@@ -205,6 +220,7 @@ abstract final class DashboardCampaigns {
     shakerAccessories,
     trainingGear,
     wheyRecovery,
+    bottomGroceryPreview,
   ];
 
   static bool get hasUniqueCampaignIds =>

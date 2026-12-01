@@ -995,5 +995,35 @@ void main() {
     addViewportReset(tester);
   });
 
+  testWidgets('bottom demo banner and Body Overview pills match visual alignment without overflow', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gold member perks'), findsOneWidget);
+    expect(find.text('Same plan benefits'), findsOneWidget);
+
+    final bottomBanner = find.byKey(
+      const ValueKey('dashboard-bottom-sponsored-banner'),
+    );
+    expect(bottomBanner, findsOneWidget);
+    await tester.tap(bottomBanner);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('campaign-preview-blinkit-bottom-preview')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('close-campaign-preview-blinkit-bottom-preview')),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('metric-body-menu')));
+    await tester.pumpAndSettle();
+    expect(find.text('↓ -0.8 kg'), findsWidgets);
+    expect(find.text('DEMO'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
 }

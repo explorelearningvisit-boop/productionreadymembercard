@@ -68,6 +68,8 @@ class GlassMetricCard extends StatelessWidget {
     required this.icon,
     this.tint = MemberTheme.purple,
     this.caption,
+    this.badge,
+    this.badgeColor = MemberTheme.emerald,
     this.compact = false,
     super.key,
   });
@@ -75,6 +77,8 @@ class GlassMetricCard extends StatelessWidget {
   final String label;
   final String value;
   final String? caption;
+  final String? badge;
+  final Color badgeColor;
   final IconData icon;
   final Color tint;
   final bool compact;
@@ -101,9 +105,53 @@ class GlassMetricCard extends StatelessWidget {
               style: TextStyle(color: MemberTheme.muted, fontSize: compact ? 8 : 9, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 3),
-          FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-            child: Text(value, style: TextStyle(color: MemberTheme.ink,
-              fontSize: compact ? 16 : 19, height: 1, fontWeight: FontWeight.w900))),
+          Row(
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      color: MemberTheme.ink,
+                      fontSize: compact ? 16 : 19,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              if (badge != null) ...[
+                const SizedBox(width: 4),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 5 : 7,
+                        vertical: compact ? 1.5 : 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        badge!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 8 : 9,
+                          height: 1,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           if (caption != null && !compact)
             Text(caption!, maxLines: 1, overflow: TextOverflow.ellipsis,
               style: TextStyle(color: MemberTheme.muted, fontSize: compact ? 7 : 8, fontWeight: FontWeight.w600)),
