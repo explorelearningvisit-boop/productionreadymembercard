@@ -159,7 +159,7 @@ class DashboardMetricTile extends StatelessWidget {
                     Expanded(
                       child: _fit(
                         label,
-                        compact ? 8.8 : 9.5,
+                        compact ? 9.5 : 10.8,
                         MemberTheme.ink,
                       ),
                     ),
@@ -168,7 +168,7 @@ class DashboardMetricTile extends StatelessWidget {
                       Flexible(
                         child: _fit(
                           trend!,
-                          compact ? 7.3 : 8,
+                          compact ? 8 : 9,
                           trendColor ?? MemberTheme.green,
                         ),
                       ),
@@ -176,7 +176,7 @@ class DashboardMetricTile extends StatelessWidget {
                   ],
                 ),
                 SizedBox(height: compact ? 1 : 2),
-                _fit(value, compact ? 18.5 : 20.5, valueColor),
+                _fit(value, compact ? 19.5 : 22.5, valueColor),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 1),
@@ -229,7 +229,7 @@ class DashboardMetricTile extends StatelessWidget {
             color: color,
             fontSize: size,
             height: 1,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w900,
           ),
         ),
       ),
