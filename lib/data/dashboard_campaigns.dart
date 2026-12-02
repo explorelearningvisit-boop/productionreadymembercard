@@ -37,18 +37,18 @@ class DashboardCampaign {
 /// No local entry implies a verified advertiser, price, discount or checkout.
 abstract final class DashboardCampaigns {
   static const wheyTop = DashboardCampaign(
-    id: 'whey-top-25',
-    advertiserId: 'whey-protein-partner',
-    placementId: 'member-header-protein',
-    brand: 'Whey Protein',
-    headline: '25% OFF',
-    offer: '25% OFF',
-    cta: 'Buy Now',
+    id: 'flipkart-big-billion-60',
+    advertiserId: 'flipkart-partner',
+    placementId: 'member-header-flipkart',
+    brand: 'Flipkart',
+    headline: 'Big Billion Days',
+    offer: 'Up to 60% OFF',
+    cta: 'Up to 60% OFF',
     asset:
-        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-    surface: Color(0xFF6B06C2),
-    accent: Color(0xFFE61E88),
-    accentText: Colors.white,
+        'assets/material_pack/inbox/PulseVault/flipkart_tech_bundle_cutout.png',
+    surface: Color(0xFF0B65E0),
+    accent: Color(0xFFFFD926),
+    accentText: Color(0xFF131318),
   );
 
   static const protinexAttendance = DashboardCampaign(
@@ -60,8 +60,8 @@ abstract final class DashboardCampaigns {
     offer: '10% OFF',
     cta: '10% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
-    surface: Color(0xFF176F1C),
-    accent: Color(0xFF125A16),
+    surface: Color(0xFF0A6B29),
+    accent: Color(0xFF074F1E),
     accentText: Colors.white,
   );
 
@@ -73,9 +73,9 @@ abstract final class DashboardCampaigns {
     headline: 'Creatine 15% OFF',
     offer: '15% OFF',
     cta: '15% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
-    surface: Color(0xFF5D07B2),
-    accent: Color(0xFF47048C),
+    asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
+    surface: Color(0xFF4B06A8),
+    accent: Color(0xFF35037A),
     accentText: Colors.white,
   );
 
@@ -84,12 +84,12 @@ abstract final class DashboardCampaigns {
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
     brand: 'Get',
-    headline: 'Get 5% OFF',
+    headline: 'Get 5% OFF >',
     offer: '5% OFF',
     cta: '5% OFF >',
     asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
-    surface: Color(0xFF1055B8),
-    accent: Color(0xFF0B3E8E),
+    surface: Color(0xFF0B4DB2),
+    accent: Color(0xFF073682),
     accentText: Colors.white,
   );
 
@@ -102,22 +102,22 @@ abstract final class DashboardCampaigns {
     offer: '20% OFF',
     cta: '20% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
-    surface: Color(0xFF0E7831),
-    accent: Color(0xFF095522),
+    surface: Color(0xFF0B6C2E),
+    accent: Color(0xFF074D20),
     accentText: Colors.white,
   );
 
   static const berryCampaign = DashboardCampaign(
-    id: 'blinkit-attendance-30',
-    advertiserId: 'blinkit-partner',
-    placementId: 'attendance-header-blinkit',
-    brand: 'blinkit',
-    headline: 'Healthy Snacks & Gym Essentials',
-    offer: 'Member partner offer · Up to 30% OFF',
+    id: 'amazon-fitness-50',
+    advertiserId: 'amazon-partner',
+    placementId: 'attendance-header-amazon',
+    brand: 'amazon',
+    headline: 'Fitness Essentials',
+    offer: 'Up to 50% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
-    surface: Colors.white,
-    accent: Color(0xFF6B0AC9),
+    asset: 'assets/material_pack/inbox/PulseVault/amazon_parcel_box_cutout.png',
+    surface: Color(0xFF0B2848),
+    accent: Color(0xFFD9162C),
     accentText: Colors.white,
   );
 
@@ -131,7 +131,7 @@ abstract final class DashboardCampaigns {
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/ice_cream_treat_campaign.png',
     surface: Color(0xFFF6ECFF),
-    accent: Color(0xFF6B0AC9),
+    accent: Color(0xFF15497A),
     accentText: Colors.white,
   );
 
@@ -160,7 +160,7 @@ abstract final class DashboardCampaigns {
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
     surface: MemberTheme.lavender,
-    accent: Color(0xFF7B2AD6),
+    accent: Color(0xFF3E189C),
     accentText: Colors.white,
     fallbackIcon: Icons.local_drink_outlined,
   );
@@ -175,24 +175,23 @@ abstract final class DashboardCampaigns {
     cta: 'Get 15% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp',
-    surface: Color(0xFF5807AE),
-    accent: Color(0xFFFFE552),
+    surface: Color(0xFF214C9E),
+    accent: Color(0xFF0D2C6B),
     accentText: Colors.white,
     fallbackIcon: Icons.fitness_center_rounded,
   );
 
   static const wheyRecovery = DashboardCampaign(
-    id: 'whey-recovery-preview',
-    advertiserId: 'owner-whey-recovery-source',
-    placementId: 'shop-recovery',
-    brand: 'Recovery Combo',
-    headline: 'Up to 30% OFF',
-    offer: 'Up to 30% OFF',
+    id: 'zomato-healthy-meals-40',
+    advertiserId: 'zomato-partner',
+    placementId: 'attendance-zomato-meals',
+    brand: 'zomato',
+    headline: 'Healthy Meals',
+    offer: 'Up to 40% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-    surface: Color(0xFFFAE8FF),
-    accent: Color(0xFFD40E26),
+    asset: 'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
+    surface: Color(0xFFDF2030),
+    accent: Color(0xFFD9162C),
     accentText: Colors.white,
   );
 
@@ -205,8 +204,8 @@ abstract final class DashboardCampaigns {
     offer: 'PRODUCT PREVIEW',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png',
-    surface: Color(0xFFF3EAFF),
-    accent: MemberTheme.purple,
+    surface: Color(0xFFEFF4FF),
+    accent: MemberTheme.skyInk,
     accentText: Colors.white,
     fallbackIcon: Icons.egg_outlined,
   );

@@ -470,6 +470,81 @@
       "category": "campaign-cutout",
       "display_name": "Brown Eggs Carton Cutout",
       "description": "Clean transparent PNG cutout of a kraft 6-pack brown eggs carton with two whole eggs for the bottom protein preview banner."
+    },
+    {
+      "name": "flipkart_tech_bundle_cutout.png",
+      "format": "png",
+      "source": "Generated dark-blue headphones and smartwatch bundle isolated to RGBA true-alpha PNG",
+      "size_bytes": 574400,
+      "sha256": "24fc284bc69f12afccf0638ca75bf23bba99fd2292dbfb7200797df9355760f1",
+      "dimensions_px": {
+        "width": 971,
+        "height": 707
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          16,
+          16,
+          955,
+          691
+        ],
+        "transparent_percentage": 36.28
+      },
+      "category": "campaign-cutout",
+      "display_name": "Flipkart Tech Bundle Cutout",
+      "description": "Clean transparent PNG cutout of matte dark-blue wireless headphones and smartwatch for the Flipkart Big Billion Days campaign card."
+    },
+    {
+      "name": "amazon_parcel_box_cutout.png",
+      "format": "png",
+      "source": "Extracted warm kraft cardboard parcel box with black curved smile arrow converted to RGBA true-alpha PNG",
+      "size_bytes": 90394,
+      "sha256": "776c529d2463815d4ef036b7232b3aa200b4f6447824237f6c481a208cd7023b",
+      "dimensions_px": {
+        "width": 456,
+        "height": 276
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          12,
+          12,
+          444,
+          264
+        ],
+        "transparent_percentage": 42.92
+      },
+      "category": "campaign-cutout",
+      "display_name": "Amazon Parcel Box Cutout",
+      "description": "Clean transparent PNG cutout of a kraft delivery parcel box for the Amazon Fitness Essentials banner."
+    },
+    {
+      "name": "zomato_healthy_meal_bowl_cutout.png",
+      "format": "png",
+      "source": "Extracted healthy grilled chicken and vegetable meal bowl converted to RGBA true-alpha PNG",
+      "size_bytes": 200160,
+      "sha256": "29b10297d9a44d6f68fa6542039fdf2dc5a3d5420626720cd25ea557392fd8b0",
+      "dimensions_px": {
+        "width": 504,
+        "height": 276
+      },
+      "alpha": {
+        "min": 0,
+        "max": 255,
+        "bbox": [
+          12,
+          12,
+          492,
+          264
+        ],
+        "transparent_percentage": 25.02
+      },
+      "category": "campaign-cutout",
+      "display_name": "Zomato Healthy Meal Bowl Cutout",
+      "description": "Clean transparent PNG cutout of a white ceramic healthy meal bowl for the Zomato Healthy Meals banner."
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

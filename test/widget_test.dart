@@ -50,7 +50,7 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
 
 void main() {
   testWidgets(
-    'Purple Neon Gold reference structure and campaign banners render',
+    'Frosted Ice-Pearl reference structure and partner banners render',
     (tester) async {
       setPhoneViewport(tester, const Size(360, 780));
       addViewportReset(tester);
@@ -72,12 +72,17 @@ void main() {
         find.byKey(const ValueKey('intelligence-context-card')),
         findsOneWidget,
       );
-      expect(find.text('CHECK-IN'), findsOneWidget);
-      expect(find.text('FREEZE'), findsOneWidget);
-      expect(find.text('UP TO 20% OFF'), findsOneWidget);
+      expect(find.text('Gym Intelligence'), findsOneWidget);
+      expect(find.text('Check-in'), findsOneWidget);
+      expect(find.text('Freeze Plan'), findsOneWidget);
+      expect(find.text('6 Days Left'), findsOneWidget);
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
+      expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
+      expect(find.text('Payment Due'), findsOneWidget);
+      expect(find.text('Flipkart'), findsOneWidget);
+      expect(find.text('Big Billion Days'), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(find.text('October attendance'), findsOneWidget);
       expect(find.text('Present'), findsOneWidget);
@@ -107,28 +112,31 @@ void main() {
     },
   );
 
-  test('all plans share the Purple Neon shell and retain tier badges', () {
-    final gold = MemberPlanPalette.forPlan('Gold Plan');
-    final spark = MemberPlanPalette.forPlan('Spark Plan');
-    final silver = MemberPlanPalette.forPlan('Silver Plan');
-    final diamond = MemberPlanPalette.forPlan('Diamond Plan');
-    expect(gold.frameGradient, spark.frameGradient);
-    expect(gold.frameGradient, silver.frameGradient);
-    expect(gold.frameGradient, diamond.frameGradient);
-    expect(gold.canvasGradient, spark.canvasGradient);
-    expect(gold.railGradient, diamond.railGradient);
-    expect(gold.frameGradient.first, const Color(0xFF420780));
-    expect(gold.canvasGradient.last, const Color(0xFF4E0B95));
-    expect(gold.railSelected, const Color(0xFFFFFFFF));
-    expect(gold.accent, MemberTheme.purple);
-    expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
-    expect(gold.planBadgeGradient, isNot(silver.planBadgeGradient));
-    expect(gold.planBadgeGradient, isNot(diamond.planBadgeGradient));
-    expect(gold.planName, 'Gold');
-    expect(spark.planName, 'Spark');
-    expect(silver.planName, 'Silver');
-    expect(diamond.planName, 'Diamond');
-  });
+  test(
+    'all plans share the Frosted Ice-Pearl shell and retain tier badges',
+    () {
+      final gold = MemberPlanPalette.forPlan('Gold Plan');
+      final spark = MemberPlanPalette.forPlan('Spark Plan');
+      final silver = MemberPlanPalette.forPlan('Silver Plan');
+      final diamond = MemberPlanPalette.forPlan('Diamond Plan');
+      expect(gold.frameGradient, spark.frameGradient);
+      expect(gold.frameGradient, silver.frameGradient);
+      expect(gold.frameGradient, diamond.frameGradient);
+      expect(gold.canvasGradient, spark.canvasGradient);
+      expect(gold.railGradient, diamond.railGradient);
+      expect(gold.frameGradient.first, const Color(0xFFD5E1FA));
+      expect(gold.canvasGradient.last, const Color(0xFFF2F6FF));
+      expect(gold.railSelected, const Color(0xFFFFFFFF));
+      expect(gold.accent, const Color(0xFF15497A));
+      expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
+      expect(gold.planBadgeGradient, isNot(silver.planBadgeGradient));
+      expect(gold.planBadgeGradient, isNot(diamond.planBadgeGradient));
+      expect(gold.planName, 'Gold');
+      expect(spark.planName, 'Spark');
+      expect(silver.planName, 'Silver');
+      expect(diamond.planName, 'Diamond');
+    },
+  );
 
   test('each module has six destinations in the screenshot rail contract', () {
     for (final module in DashboardNavigation.modules) {
@@ -181,15 +189,15 @@ void main() {
       find.byKey(const ValueKey('freeze-snowflake-artwork')),
       findsNothing,
     );
-    final wheyArt = find.byWidgetPredicate(
+    final flipkartArt = find.byWidgetPredicate(
       (widget) =>
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName.endsWith(
-            '01_whey_protein_tub_cutout.png',
+            'flipkart_tech_bundle_cutout.png',
           ),
     );
-    expect(wheyArt, findsWidgets);
+    expect(flipkartArt, findsOneWidget);
     expect(find.text('DEMO OFFER'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -226,31 +234,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  test('campaign preview surfaces use the Purple Neon campaign palette', () {
-    expect(DashboardCampaigns.wheyTop.cta, 'Buy Now');
-    expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF6B06C2));
-    expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');
-    expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
-    expect(DashboardCampaigns.creatineWorkout.surface, const Color(0xFF5D07B2));
-    expect(DashboardCampaigns.creatineWorkout.accent, const Color(0xFF47048C));
-    expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
-    expect(
-      DashboardCampaigns.berryCampaign.asset,
-      contains('05_blinkit_grocery_bag.webp'),
-    );
-    expect(
-      DashboardCampaigns.iceCreamTreat.asset,
-      contains('ice_cream_treat_campaign.png'),
-    );
-    expect(
-      DashboardCampaigns.legendMembership.asset,
-      contains('legend_membership_campaign.png'),
-    );
-    expect(
-      DashboardCampaigns.wheyTop.asset,
-      contains('01_whey_protein_tub_cutout.png'),
-    );
-  });
+  test(
+    'campaign preview surfaces use the Frosted Ice-Pearl campaign palette',
+    () {
+      expect(DashboardCampaigns.wheyTop.cta, 'Up to 60% OFF');
+      expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF0B65E0));
+      expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');
+      expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
+      expect(
+        DashboardCampaigns.creatineWorkout.surface,
+        const Color(0xFF4B06A8),
+      );
+      expect(
+        DashboardCampaigns.creatineWorkout.accent,
+        const Color(0xFF35037A),
+      );
+      expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
+      expect(
+        DashboardCampaigns.berryCampaign.asset,
+        contains('amazon_parcel_box_cutout.png'),
+      );
+      expect(
+        DashboardCampaigns.iceCreamTreat.asset,
+        contains('ice_cream_treat_campaign.png'),
+      );
+      expect(
+        DashboardCampaigns.legendMembership.asset,
+        contains('legend_membership_campaign.png'),
+      );
+      expect(
+        DashboardCampaigns.wheyTop.asset,
+        contains('flipkart_tech_bundle_cutout.png'),
+      );
+    },
+  );
 
   testWidgets(
     'Spark member receives the shared Pink Pearl shell and Spark badge',
@@ -390,21 +407,21 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    final blinkitBanner = find.byKey(
-      const ValueKey('campaign-banner-blinkit-attendance-30'),
+    final amazonBanner = find.byKey(
+      const ValueKey('campaign-banner-amazon-fitness-50'),
     );
-    expect(blinkitBanner, findsOneWidget);
-    await tester.tap(blinkitBanner);
+    expect(amazonBanner, findsOneWidget);
+    await tester.tap(amazonBanner);
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    final recoveryBanner = find.byKey(
-      const ValueKey('campaign-banner-whey-recovery-preview'),
+    final zomatoBanner = find.byKey(
+      const ValueKey('campaign-banner-zomato-healthy-meals-40'),
     );
-    expect(recoveryBanner, findsOneWidget);
-    await tester.tap(recoveryBanner);
+    expect(zomatoBanner, findsOneWidget);
+    await tester.tap(zomatoBanner);
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
     await tester.tap(find.text('Close preview'));
@@ -454,7 +471,9 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('gym-store-product-whey-top-25')),
+        find.byKey(
+          ValueKey('gym-store-product-${DashboardCampaigns.wheyTop.id}'),
+        ),
         findsNothing,
       );
 
@@ -536,7 +555,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
-    expect(find.text('25% OFF'), findsWidgets);
+    expect(find.text('Up to 60% OFF'), findsWidgets);
     expect(
       find.textContaining(
         'QR code, member ID, price or offer embedded in supplied artwork',
@@ -787,7 +806,7 @@ void main() {
   test('PulseVault campaign filenames describe their artwork', () {
     expect(
       DashboardCampaigns.wheyTop.asset,
-      endsWith('01_whey_protein_tub_cutout.png'),
+      endsWith('flipkart_tech_bundle_cutout.png'),
     );
     expect(
       DashboardCampaigns.bottomGroceryPreview.asset,
@@ -795,7 +814,11 @@ void main() {
     );
     expect(
       DashboardCampaigns.berryCampaign.asset,
-      endsWith('05_blinkit_grocery_bag.webp'),
+      endsWith('amazon_parcel_box_cutout.png'),
+    );
+    expect(
+      DashboardCampaigns.wheyRecovery.asset,
+      endsWith('zomato_healthy_meal_bowl_cutout.png'),
     );
     expect(
       DashboardCampaigns.iceCreamTreat.asset,
@@ -885,11 +908,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('campaign-banner-blinkit-attendance-30')),
+        find.byKey(const ValueKey('campaign-banner-amazon-fitness-50')),
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('campaign-banner-whey-recovery-preview')),
+        find.byKey(const ValueKey('campaign-banner-zomato-healthy-meals-40')),
         findsOneWidget,
       );
       expect(find.text('Sponsored offer preview'), findsNothing);
@@ -1166,16 +1189,16 @@ void main() {
   });
 
   testWidgets(
-    'Purple Neon header pills and Body Overview align without overflow',
+    'Frosted Ice-Pearl header pills and Body Overview align without overflow',
     (tester) async {
       setPhoneViewport(tester, const Size(360, 780));
       addViewportReset(tester);
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('CHECK-IN'), findsOneWidget);
-      expect(find.text('FREEZE'), findsOneWidget);
-      expect(find.text('PAYMENT DUE'), findsOneWidget);
+      expect(find.text('Check-in'), findsOneWidget);
+      expect(find.text('Freeze Plan'), findsOneWidget);
+      expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('Train More'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('metric-body-menu')));

@@ -18,8 +18,8 @@ class MemberSample {
 
   static const demo = MemberSample(
     name: 'Ashwani Kumar Singh',
-    memberId: 'BG215',
-    age: '28 yrs',
+    memberId: 'IN-UP-VNS-22110-BG-000348',
+    age: '28 Yrs',
     gender: 'Male',
     plan: 'Gold Plan',
     attendance: '81%',

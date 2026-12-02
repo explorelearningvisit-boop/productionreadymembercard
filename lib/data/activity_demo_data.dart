@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'gym_activity.dart';
 
 abstract final class ActivityDemoData {
-  static const memberId = 'BG215';
+  static const memberId = 'IN-UP-VNS-22110-BG-000348';
   static final demoDate = DateTime(2026, 11, 29);
 
   static final checkInFirst = GymActivityEvent(
@@ -257,7 +257,7 @@ abstract final class ActivityDemoData {
   ];
 
   static GymActivityEvent cleaningFollowup() => cleaningStartedAt0700;
-  
+
   static final List<IncidentRecord> incidents = [
     IncidentRecord(
       id: 'INC-DEMO-104',
