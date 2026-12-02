@@ -1607,7 +1607,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         radius: 15,
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 11,
-          vertical: compact ? 1.5 : 2.5,
+          vertical: compact ? 1.0 : 2.0,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -1622,7 +1622,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: compact ? 11 : 13,
+                      fontSize: compact ? 11 : 12.5,
                       height: 1,
                       fontWeight: FontWeight.w900,
                     ),
@@ -1631,7 +1631,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: compact ? 6 : 8,
-                    vertical: compact ? 1.5 : 2.5,
+                    vertical: compact ? 1.5 : 2.0,
                   ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
@@ -1666,16 +1666,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   '${(member.membershipProgress * 100).round()}%',
                   style: TextStyle(
                     color: MemberTheme.ink,
-                    fontSize: compact ? 13.5 : 16,
+                    fontSize: compact ? 13 : 14.5,
                     height: 1,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
             ),
-            SizedBox(height: compact ? 2 : 3),
+            SizedBox(height: compact ? 1.5 : 2.0),
             Container(
-              height: compact ? 6.5 : 8.5,
+              height: compact ? 6.0 : 7.5,
               width: double.infinity,
               decoration: BoxDecoration(
                 color: const Color(0xFFD8E4F6),
