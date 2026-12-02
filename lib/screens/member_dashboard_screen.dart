@@ -429,7 +429,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               end: Alignment.bottomCenter,
             ),
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: const Color(0xFFB5C7EA), width: 1.2),
+            border: Border.all(color: const Color(0xFFA9DCB9), width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1E0A1633),
@@ -440,54 +440,68 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           ),
           child: Column(
             children: [
-              SizedBox(
-                height: topPartnerH,
-                width: double.infinity,
-                child: Column(
-                  children: [
-                    Expanded(
-                      flex: 5,
-                      child: Container(
-                        width: double.infinity,
-                        color: const Color(0xFFFCE03C),
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'blinkit',
-                            style: TextStyle(
-                              color: const Color(0xFF14110A),
-                              fontSize: compactRail ? 9 : 11,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.3,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(3, 3, 3, 1),
+                child: SizedBox(
+                  height: topPartnerH - 4,
+                  width: double.infinity,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFCE03C),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  const TextSpan(
+                                    text: 'blink',
+                                    style: TextStyle(color: Color(0xFF14110A)),
+                                  ),
+                                  const TextSpan(
+                                    text: 'it',
+                                    style: TextStyle(color: Color(0xFF0A853E)),
+                                  ),
+                                ],
+                              ),
+                              style: TextStyle(
+                                fontSize: compactRail ? 9.5 : 11.5,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.3,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    Expanded(
-                      flex: 5,
-                      child: Container(
-                        width: double.infinity,
-                        color: const Color(0xFF0B7338),
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'Powered by\nblinkit',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: compactRail ? 6 : 7,
-                              height: 1.05,
-                              fontWeight: FontWeight.w800,
+                      const SizedBox(height: 2),
+                      Expanded(
+                        flex: 5,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Powered by\nblinkit',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: compactRail ? 6 : 7.2,
+                                height: 1.05,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -593,13 +607,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               Container(
                 height: bottomPartnerH,
                 width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(3, 1, 3, 3),
                 padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFFFF4BD), Color(0xFFFFE175)],
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFEC6E), Color(0xFFF6CB2B)],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
@@ -662,11 +678,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required bool compact,
     required double compactProgress,
   }) {
-    final brandHeaderHeight = (24.0 + 8.0 * compactProgress)
-        .clamp(24.0, 32.0)
-        .toDouble();
-    final topActionsHeight = (38.0 + 8.0 * compactProgress)
-        .clamp(38.0, 46.0)
+    final topChromeHeight = (64.0 + 22.0 * compactProgress)
+        .clamp(64.0, 86.0)
         .toDouble();
     final identityHeight = (58.0 + 20.0 * compactProgress)
         .clamp(58.0, 78.0)
@@ -684,13 +697,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          height: brandHeaderHeight,
-          child: _brandHeader(compact: compact),
-        ),
-        SizedBox(height: sectionGap),
-        SizedBox(
-          height: topActionsHeight,
-          child: _topActions(compact: compact),
+          height: topChromeHeight,
+          child: _topCombinedHeaderChrome(compact: compact),
         ),
         SizedBox(height: sectionGap),
         SizedBox(
@@ -719,107 +727,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
-  Widget _brandHeader({required bool compact}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
-          InkWell(
-            key: const ValueKey('dashboard-menu-button'),
-            borderRadius: BorderRadius.circular(10),
-            onTap: _toggleDetails,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.fitness_center_rounded,
-                  color: const Color(0xFF5318CE),
-                  size: compact ? 20 : 25,
-                ),
-                const SizedBox(width: 5),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text.rich(
-                      TextSpan(
-                        children: const [
-                          TextSpan(
-                            text: 'BAD ',
-                            style: TextStyle(color: Color(0xFF18084A)),
-                          ),
-                          TextSpan(
-                            text: 'GYM',
-                            style: TextStyle(color: Color(0xFFDC1A64)),
-                          ),
-                        ],
-                      ),
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontSize: compact ? 13.5 : 16.5,
-                        height: 0.95,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    Text(
-                      'Gym Intelligence',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: const Color(0xFF22124D),
-                        fontSize: compact ? 7.2 : 8.5,
-                        height: 1,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          InkWell(
-            key: const ValueKey('dashboard-notifications-button'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Notifications are a demo preview.'),
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(2),
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    Icons.notifications_none_rounded,
-                    color: const Color(0xFF181A38),
-                    size: compact ? 18 : 22,
-                  ),
-                  Positioned(
-                    right: 0,
-                    top: 1,
-                    child: Container(
-                      width: 6.5,
-                      height: 6.5,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEB1C34),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 0.8),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _topActions({required bool compact}) {
+  Widget _topCombinedHeaderChrome({required bool compact}) {
     final store = GymActivityStore.instance;
     return AnimatedBuilder(
       animation: store,
@@ -852,279 +760,425 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             eventTitle.toLowerCase().contains('check-in') ||
             eventTitle.toLowerCase().contains('check in');
         final eventTime = event == null
-            ? 'Today, 07:12 AM'
+            ? 'Today, 6:20 AM'
             : 'Today, ${formatActivityTime(event.occurredAt)}';
         final contextTitle = event?.contextTitle ?? 'Freeze Plan';
         final contextDetail = event?.contextDetail ?? '12 Oct - 18 Oct';
         final targetTab = urgent ? 2 : 0;
-        final palette = MemberPlanPalette.forPlan(widget.member.plan);
 
-        return Row(
-          children: [
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(17),
-                child: InkWell(
-                  key: const ValueKey('intelligence-event-card'),
-                  borderRadius: BorderRadius.circular(17),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => ActivityCenterScreen(
-                          member: widget.member,
-                          initialTabIndex: targetTab,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 6 : 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: urgent
-                            ? [const Color(0xFFFFEEF0), const Color(0xFFFFD6DC)]
-                            : palette.checkInGradient,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: urgent
-                            ? priorityColor(priority)
-                            : const Color(0xFF5CD9A2),
-                        width: 1.3,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x160C281C),
-                          blurRadius: 4,
-                          offset: Offset(0, 1.5),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: compact ? 24 : 30,
-                          height: compact ? 24 : 30,
-                          decoration: BoxDecoration(
-                            color: urgent
-                                ? priorityColor(priority)
-                                : const Color(0xFF0FA958),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            urgent
-                                ? Icons.priority_high_rounded
-                                : Icons.check_rounded,
-                            color: Colors.white,
-                            size: compact ? 15 : 18,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Column(
+        return LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            final h = box.maxHeight;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/material_pack/inbox/PulseVault/top_activity_shell_clean_cutout.png',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                ),
+                Positioned(
+                  left: w * 0.08,
+                  top: h * 0.03,
+                  width: w * 0.48,
+                  height: h * 0.39,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const ValueKey('dashboard-menu-button'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: _toggleDetails,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.fitness_center_rounded,
+                              color: const Color(0xFF4C11C8),
+                              size: compact ? 18 : 22,
+                            ),
+                            const SizedBox(width: 5),
+                            Container(
+                              width: 1,
+                              height: compact ? 15 : 18,
+                              color: const Color(0xFFB5C0DC),
+                            ),
+                            const SizedBox(width: 5),
+                            Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Text(
-                                  isCheckIn && !urgent
-                                      ? 'Check-in'
-                                      : eventTitle,
+                                Text.rich(
+                                  TextSpan(
+                                    children: const [
+                                      TextSpan(
+                                        text: 'BAD ',
+                                        style: TextStyle(
+                                          color: Color(0xFF190A50),
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: 'GYM',
+                                        style: TextStyle(
+                                          color: Color(0xFFE0136C),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                   maxLines: 1,
                                   style: TextStyle(
-                                    color: MemberTheme.ink,
-                                    fontSize: compact ? 12 : 14,
-                                    height: 1.02,
+                                    fontSize: compact ? 12.5 : 15,
+                                    height: 0.95,
                                     fontWeight: FontWeight.w900,
+                                    fontStyle: FontStyle.italic,
+                                    letterSpacing: -0.3,
                                   ),
                                 ),
                                 Text(
-                                  eventTime,
+                                  'Gym Intelligence',
                                   maxLines: 1,
                                   style: TextStyle(
-                                    color: const Color(0xFF132B3A),
-                                    fontSize: compact ? 8.5 : 9.8,
-                                    height: 1.08,
+                                    color: const Color(0xFF1F1B3A),
+                                    fontSize: compact ? 6.8 : 8.0,
+                                    height: 1.05,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                               ],
                             ),
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: 4),
-                        Container(
-                          width: compact ? 16 : 20,
-                          height: compact ? 16 : 20,
-                          decoration: BoxDecoration(
-                            color: urgent
-                                ? priorityColor(priority)
-                                : const Color(0xFF24B86B),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            urgent
-                                ? Icons.warning_rounded
-                                : (isCheckIn
-                                      ? Icons.check_rounded
-                                      : Icons.done_all_rounded),
-                            color: Colors.white,
-                            size: compact ? 11 : 13,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Material(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(17),
-                child: InkWell(
-                  key: const ValueKey('intelligence-context-card'),
-                  borderRadius: BorderRadius.circular(17),
-                  onTap: () {
-                    if (urgent) {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ActivityCenterScreen(
-                            member: widget.member,
-                            initialTabIndex: 2,
+                Positioned(
+                  left: w * 0.80,
+                  top: h * 0.04,
+                  width: w * 0.16,
+                  height: h * 0.36,
+                  child: Center(
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('dashboard-notifications-button'),
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Notifications are a demo preview.'),
                           ),
                         ),
-                      );
-                    } else {
-                      _showFreezeDetails(context);
-                    }
-                  },
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 6 : 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF5F9FF), Color(0xFFDCEBFF)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(17),
-                      border: Border.all(
-                        color: const Color(0xFF7CB8F2),
-                        width: 1.3,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x140A1E3D),
-                          blurRadius: 4,
-                          offset: Offset(0, 1.5),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          urgent
-                              ? Icons.assignment_late_outlined
-                              : Icons.ac_unit_rounded,
-                          color: urgent
-                              ? priorityColor(priority)
-                              : const Color(0xFF0957C3),
-                          size: compact ? 20 : 24,
-                        ),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  urgent ? contextTitle : 'Freeze Plan',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: MemberTheme.ink,
-                                    fontSize: compact ? 11.5 : 13.2,
-                                    height: 1.02,
-                                    fontWeight: FontWeight.w900,
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Icon(
+                                Icons.notifications_none_rounded,
+                                color: const Color(0xFF181A38),
+                                size: compact ? 16 : 20,
+                              ),
+                              Positioned(
+                                right: 0,
+                                top: 0,
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEB1C34),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 0.8,
+                                    ),
                                   ),
                                 ),
-                                const SizedBox(height: 1.5),
-                                Row(
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: w * 0.025,
+                  top: h * 0.455,
+                  width: w * 0.43,
+                  height: h * 0.45,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      key: const ValueKey('intelligence-event-card'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ActivityCenterScreen(
+                              member: widget.member,
+                              initialTabIndex: targetTab,
+                            ),
+                          ),
+                        );
+                      },
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          compact ? 6 : 8,
+                          1,
+                          compact ? 6 : 9,
+                          h * 0.08,
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: compact ? 22 : 26,
+                              height: compact ? 22 : 26,
+                              decoration: BoxDecoration(
+                                color: urgent
+                                    ? priorityColor(priority)
+                                    : const Color(0xFF5314BA),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.92),
+                                  width: 1.4,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x44FFFFFF),
+                                    blurRadius: 4,
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                urgent
+                                    ? Icons.priority_high_rounded
+                                    : Icons.directions_run_rounded,
+                                color: Colors.white,
+                                size: compact ? 13 : 16,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Container(
+                              width: 1,
+                              height: compact ? 14 : 18,
+                              color: Colors.white.withOpacity(0.42),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.calendar_today_rounded,
-                                      size: compact ? 8 : 9,
-                                      color: const Color(0xFF1B2A44),
-                                    ),
-                                    const SizedBox(width: 2),
                                     Text(
-                                      urgent
-                                          ? contextDetail
-                                          : '12 Oct - 18 Oct',
+                                      isCheckIn && !urgent
+                                          ? 'Check-in'
+                                          : eventTitle,
                                       maxLines: 1,
                                       style: TextStyle(
-                                        color: const Color(0xFF1B2A44),
-                                        fontSize: compact ? 7.2 : 8.0,
-                                        height: 1,
-                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        fontSize: compact ? 11 : 13,
+                                        height: 1.02,
+                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
-                                    const SizedBox(width: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                        vertical: 1.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [
-                                            Color(0xFF0A7AF5),
-                                            Color(0xFF0456C8),
-                                          ],
-                                        ),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        urgent ? 'VIEW ALERT' : '6 Days Left',
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: compact ? 6.4 : 7.2,
-                                          height: 1,
-                                          fontWeight: FontWeight.w800,
-                                        ),
+                                    Text(
+                                      eventTime,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.92),
+                                        fontSize: compact ? 7.5 : 8.6,
+                                        height: 1.08,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                   ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
+                            const SizedBox(width: 3),
+                            Container(
+                              width: compact ? 16 : 20,
+                              height: compact ? 16 : 20,
+                              decoration: BoxDecoration(
+                                color: urgent
+                                    ? priorityColor(priority)
+                                    : const Color(0xFF19C463),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.95),
+                                  width: 1.2,
+                                ),
+                              ),
+                              child: Icon(
+                                urgent
+                                    ? Icons.warning_rounded
+                                    : (isCheckIn
+                                          ? Icons.check_rounded
+                                          : Icons.done_all_rounded),
+                                color: Colors.white,
+                                size: compact ? 10.5 : 12.5,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+                Positioned(
+                  left: w * 0.48,
+                  top: h * 0.455,
+                  width: w * 0.50,
+                  height: h * 0.47,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(18),
+                    child: InkWell(
+                      key: const ValueKey('intelligence-context-card'),
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () {
+                        if (urgent) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityCenterScreen(
+                                member: widget.member,
+                                initialTabIndex: 2,
+                              ),
+                            ),
+                          );
+                        } else {
+                          _showFreezeDetails(context);
+                        }
+                      },
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: compact ? 6 : 8,
+                          vertical: 2,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              urgent
+                                  ? Icons.assignment_late_outlined
+                                  : Icons.ac_unit_rounded,
+                              color: urgent
+                                  ? priorityColor(priority)
+                                  : const Color(0xFF0A57C2),
+                              size: compact ? 17 : 21,
+                            ),
+                            const SizedBox(width: 4),
+                            Container(
+                              width: 1,
+                              height: compact ? 18 : 23,
+                              color: const Color(0xFF9EB4D8),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      urgent ? contextTitle : 'Freeze Plan',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: MemberTheme.ink,
+                                        fontSize: compact ? 10.5 : 12.2,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    if (!urgent)
+                                      Text(
+                                        'Paused • Stay Flexible',
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color: const Color(0xFF1A2540),
+                                          fontSize: compact ? 6.6 : 7.5,
+                                          height: 1.1,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    const SizedBox(height: 1.5),
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.calendar_today_rounded,
+                                          size: compact ? 7.2 : 8.2,
+                                          color: const Color(0xFF1B2A44),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          urgent
+                                              ? contextDetail
+                                              : '12 Oct - 18 Oct',
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: const Color(0xFF1B2A44),
+                                            fontSize: compact ? 6.8 : 7.6,
+                                            height: 1,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 5,
+                                            vertical: 1.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            gradient: const LinearGradient(
+                                              colors: [
+                                                Color(0xFF4CA4FF),
+                                                Color(0xFF287BEA),
+                                              ],
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            urgent
+                                                ? 'VIEW ALERT'
+                                                : '6 Days Left',
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: compact ? 6.2 : 7.0,
+                                              height: 1,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -1187,7 +1241,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ArtworkEntrance(
                     motion: 0,
                     child: Image.asset(
-                      'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                      'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
                       fit: BoxFit.contain,
                       alignment: Alignment.bottomCenter,
                     ),
@@ -1453,11 +1507,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('whey-offer-preview'),
             perspective: true,
             gradient: const LinearGradient(
-              colors: [Color(0xFF0B65E0), Color(0xFF1A94FF), Color(0xFF0847B0)],
+              colors: [Color(0xFF1A4366), Color(0xFF0E2944), Color(0xFF081B2E)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
-            borderColor: const Color(0xFF84C6FF),
+            borderColor: const Color(0xFF7CB6EE),
             radius: 17,
             onTap: () => CampaignPreviewSheet.show(
               context,
@@ -1467,120 +1521,136 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: EdgeInsets.fromLTRB(
               compact ? 6 : 8,
               compact ? 2 : 3,
-              compact ? 4 : 6,
+              compact ? 4 : 5,
               compact ? 2 : 3,
             ),
-            child: Row(
+            child: Stack(
+              clipBehavior: Clip.none,
               children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3.5,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFD926),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                'f',
-                                style: TextStyle(
-                                  color: const Color(0xFF0B5FD6),
-                                  fontSize: compact ? 9 : 10.5,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
                             Text(
                               DashboardCampaigns.wheyTop.brand,
                               maxLines: 1,
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compact ? 11.5 : 13.5,
+                                color: const Color(0xFFD6EEFF),
+                                fontSize: compact ? 6.8 : 7.6,
                                 height: 1,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(height: 1),
+                            Text(
+                              DashboardCampaigns.wheyTop.headline,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: compact ? 12.2 : 14.2,
+                                height: 0.96,
                                 fontWeight: FontWeight.w900,
-                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                            Text(
+                              DashboardCampaigns.wheyTop.offer,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: const Color(0xFFE6F0FA),
+                                fontSize: compact ? 8.2 : 9.4,
+                                height: 1.05,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 1.5),
-                        Text(
-                          DashboardCampaigns.wheyTop.headline,
-                          maxLines: 1,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: compact ? 9 : 10.5,
-                            height: 1,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: compact ? 5 : 7,
-                            vertical: compact ? 1.5 : 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFD926),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            DashboardCampaigns.wheyTop.cta,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: const Color(0xFF131318),
-                              fontSize: compact ? 7.2 : 8.2,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 3),
-                Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.bottomRight,
-                  children: [
+                    const SizedBox(width: 2),
                     ArtworkEntrance(
                       motion: 1,
                       child: Image.asset(
                         DashboardCampaigns.wheyTop.asset,
-                        width: compact ? 42 : 52,
+                        width: compact ? 38 : 46,
                         height: compact ? 36 : 44,
                         fit: BoxFit.contain,
                       ),
                     ),
+                    const SizedBox(width: 3),
                     Container(
-                      width: compact ? 13 : 16,
-                      height: compact ? 13 : 16,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 4.5 : 6,
+                        vertical: compact ? 2 : 3,
                       ),
-                      child: Icon(
-                        Icons.chevron_right_rounded,
-                        color: const Color(0xFF0B5FD6),
-                        size: compact ? 11 : 13,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFDE17),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'UP TO',
+                              style: TextStyle(
+                                color: const Color(0xFF101318),
+                                fontSize: compact ? 5.6 : 6.4,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              '25%',
+                              style: TextStyle(
+                                color: const Color(0xFF101318),
+                                fontSize: compact ? 10.5 : 12.5,
+                                height: 0.95,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            Text(
+                              'OFF',
+                              style: TextStyle(
+                                color: const Color(0xFF101318),
+                                fontSize: compact ? 6.5 : 7.5,
+                                height: 0.95,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
+                ),
+                Positioned(
+                  right: -2,
+                  bottom: -1,
+                  child: Container(
+                    width: compact ? 13 : 15,
+                    height: compact ? 13 : 15,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF0E2944),
+                        width: 1,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: const Color(0xFF0E2944),
+                      size: compact ? 10 : 12,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1732,18 +1802,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-attendance'),
                   label: 'Attendance',
+                  displayLabel: 'Attend.',
                   headerIcon: Icons.calendar_month_rounded,
                   headerIconColor: const Color(0xFF0A7A3A),
                   compact: compact,
                   value: member.attendance,
-                  trend: '+6%',
+                  trend: '▲ +6%',
                   trendColor: const Color(0xFF0D5C28),
                   trendPillColor: const Color(0xFFCFF6DF),
                   valueColor: const Color(0xFF076B2B),
                   note: 'Protein',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFEEFFF5), Color(0xFFD2F7E2)],
-                  asset: 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                  asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
                   selectionColor: palette.accent,
                   selected: _activeModule == DashboardModule.attendance,
@@ -1759,7 +1830,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFF4B06A8),
                   compact: compact,
                   value: member.workout,
-                  trend: '↑ +12%',
+                  trend: '▲ +12%',
                   trendColor: const Color(0xFF096E2A),
                   trendPillColor: const Color(0xFFC9F4D6),
                   valueColor: const Color(0xFF3B0B8C),
@@ -1809,14 +1880,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFF086A28),
                   compact: compact,
                   value: member.bodyWeight,
-                  trend: '↓ -0.8 kg',
+                  trend: '▼ -0.8 kg',
                   trendColor: const Color(0xFF086A28),
                   trendPillColor: const Color(0xFFCEF4D8),
                   valueColor: const Color(0xFF086A28),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFEFFFF4), Color(0xFFCCF5DA)],
-                  asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+                  asset: 'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
                   campaign: DashboardCampaigns.fatLossBody,
                   selectionColor: palette.accent,
                   selected: _activeModule == DashboardModule.body,

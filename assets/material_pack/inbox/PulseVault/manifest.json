@@ -545,6 +545,24 @@
       "category": "campaign-cutout",
       "display_name": "Zomato Healthy Meal Bowl Cutout",
       "description": "Clean transparent PNG cutout of a white ceramic healthy meal bowl for the Zomato Healthy Meals banner."
+    },
+    {
+      "name": "top_activity_shell_clean_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-sheet"
+    },
+    {
+      "name": "muscleblaze_creatine_tub_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-sheet"
+    },
+    {
+      "name": "oziva_fat_loss_tub_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-sheet"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

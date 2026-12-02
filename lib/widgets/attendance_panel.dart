@@ -295,7 +295,11 @@ class AttendancePanel extends StatelessWidget {
             children: [
               WeekdayLabel('Mon', compact: compact),
               WeekdayLabel('Tue', compact: compact),
-              WeekdayLabel('Wed', compact: compact),
+              WeekdayLabel(
+                'Wed',
+                compact: compact,
+                textColor: const Color(0xFF1A56DB),
+              ),
               WeekdayLabel('Thu', compact: compact),
               WeekdayLabel('Fri', compact: compact),
               WeekdayLabel('Sat', compact: compact),
@@ -331,7 +335,7 @@ class AttendancePanel extends StatelessWidget {
                 color: const Color(0xFFD6FAD9),
                 textColor: const Color(0xFF075920),
                 selected: true,
-                selectedColor: const Color(0xFF194B7C),
+                selectedColor: const Color(0xFF0E7A3A),
                 height: cellHeight,
                 compact: compact,
               ),
@@ -446,9 +450,19 @@ class AttendancePanel extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFF092845),
+                  Color(0xFF0F3B66),
+                  Color(0xFFFFF8EC),
+                  Color(0xFFFFF2DC),
+                ],
+                stops: [0.0, 0.40, 0.56, 1.0],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: const Color(0xFFD0DCF5)),
+              border: Border.all(color: const Color(0xFFE7C796)),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x0E101E38),
@@ -462,14 +476,7 @@ class AttendancePanel extends StatelessWidget {
               children: [
                 Container(
                   height: height,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF0B2848), Color(0xFF144B82)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
+                  padding: const EdgeInsets.only(left: 9, right: 6),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -477,7 +484,7 @@ class AttendancePanel extends StatelessWidget {
                         'amazon',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: compact ? 10 : 11.5,
+                          fontSize: compact ? 10.5 : 12,
                           height: 1,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -0.3,
@@ -496,8 +503,8 @@ class AttendancePanel extends StatelessWidget {
                   motion: 1,
                   child: Image.asset(
                     campaign.asset,
-                    width: compact ? 32 : 40,
-                    height: height - 4,
+                    width: compact ? 36 : 46,
+                    height: height - 3,
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -568,9 +575,19 @@ class AttendancePanel extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFEA1F32),
+                  Color(0xFFD61326),
+                  Color(0xFFFFFCFC),
+                  Color(0xFFFFF2F4),
+                ],
+                stops: [0.0, 0.36, 0.50, 1.0],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
               borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: const Color(0xFFF3CED4)),
+              border: Border.all(color: const Color(0xFFF3C6CE)),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x0E101E38),
@@ -584,20 +601,13 @@ class AttendancePanel extends StatelessWidget {
               children: [
                 Container(
                   height: height,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFDF2030), Color(0xFFF04654)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
+                  padding: const EdgeInsets.only(left: 10, right: 6),
                   child: Center(
                     child: Text(
                       'zomato',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: compact ? 11 : 12.5,
+                        fontSize: compact ? 11.5 : 13,
                         height: 1,
                         fontWeight: FontWeight.w900,
                         fontStyle: FontStyle.italic,
@@ -606,12 +616,12 @@ class AttendancePanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 ArtworkEntrance(
                   motion: 2,
                   child: Image.asset(
                     campaign.asset,
-                    width: compact ? 36 : 46,
+                    width: compact ? 38 : 48,
                     height: height - 2,
                     fit: BoxFit.contain,
                   ),
@@ -862,9 +872,9 @@ class AttendancePanel extends StatelessWidget {
                 vertical: compact ? 2 : 3,
               ),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: const Color(0xFFFFF0F3),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE53446), width: 1.0),
+                border: Border.all(color: const Color(0xFFF39CA9), width: 1.0),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -950,12 +960,12 @@ class AttendancePanel extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF2855AD), Color(0xFF0D2C6B)],
+                  colors: [Color(0xFF178440), Color(0xFF0A5C28)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF8DB4F7), width: 0.9),
+                border: Border.all(color: const Color(0xFF7AD999), width: 0.9),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

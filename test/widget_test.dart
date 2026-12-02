@@ -127,7 +127,7 @@ void main() {
       expect(gold.frameGradient.first, const Color(0xFFD5E1FA));
       expect(gold.canvasGradient.last, const Color(0xFFF2F6FF));
       expect(gold.railSelected, const Color(0xFFFFFFFF));
-      expect(gold.accent, const Color(0xFF15497A));
+      expect(gold.accent, const Color(0xFF0A6632));
       expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
       expect(gold.planBadgeGradient, isNot(silver.planBadgeGradient));
       expect(gold.planBadgeGradient, isNot(diamond.planBadgeGradient));
@@ -189,15 +189,15 @@ void main() {
       find.byKey(const ValueKey('freeze-snowflake-artwork')),
       findsNothing,
     );
-    final flipkartArt = find.byWidgetPredicate(
+    final muscleBlazeArt = find.byWidgetPredicate(
       (widget) =>
           widget is Image &&
           widget.image is AssetImage &&
           (widget.image as AssetImage).assetName.endsWith(
-            'flipkart_tech_bundle_cutout.png',
+            'muscleblaze_creatine_tub_cutout.png',
           ),
     );
-    expect(flipkartArt, findsOneWidget);
+    expect(muscleBlazeArt, findsOneWidget);
     expect(find.text('DEMO OFFER'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -237,8 +237,8 @@ void main() {
   test(
     'campaign preview surfaces use the Frosted Ice-Pearl campaign palette',
     () {
-      expect(DashboardCampaigns.wheyTop.cta, 'Up to 60% OFF');
-      expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF0B65E0));
+      expect(DashboardCampaigns.wheyTop.cta, 'UP TO 25% OFF');
+      expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF0E2942));
       expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');
       expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
       expect(
@@ -264,7 +264,7 @@ void main() {
       );
       expect(
         DashboardCampaigns.wheyTop.asset,
-        contains('flipkart_tech_bundle_cutout.png'),
+        contains('muscleblaze_creatine_tub_cutout.png'),
       );
     },
   );
@@ -555,7 +555,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
-    expect(find.text('Up to 60% OFF'), findsWidgets);
+    expect(find.text('UP TO 25% OFF'), findsWidgets);
     expect(
       find.textContaining(
         'QR code, member ID, price or offer embedded in supplied artwork',
@@ -806,7 +806,7 @@ void main() {
   test('PulseVault campaign filenames describe their artwork', () {
     expect(
       DashboardCampaigns.wheyTop.asset,
-      endsWith('flipkart_tech_bundle_cutout.png'),
+      endsWith('muscleblaze_creatine_tub_cutout.png'),
     );
     expect(
       DashboardCampaigns.bottomGroceryPreview.asset,
@@ -830,7 +830,7 @@ void main() {
     );
     expect(
       DashboardCampaigns.fatLossBody.asset,
-      endsWith('04_fat_loss_support_tub_cutout.png'),
+      endsWith('oziva_fat_loss_tub_cutout.png'),
     );
   });
 
@@ -943,7 +943,7 @@ void main() {
         findsNothing,
       );
       final bodyCreative = find.byKey(
-        const ValueKey('campaign-feature-04_fat_loss_support_tub_cutout.png'),
+        const ValueKey('campaign-feature-oziva_fat_loss_tub_cutout.png'),
       );
       expect(bodyCreative, findsOneWidget);
       expect(tester.getSize(bodyCreative).height, greaterThan(70));

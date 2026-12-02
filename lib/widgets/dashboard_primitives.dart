@@ -74,6 +74,7 @@ class DashboardMetricTile extends StatelessWidget {
     required this.color,
     required this.campaign,
     required this.asset,
+    this.displayLabel,
     this.gradientColors,
     this.headerIcon,
     this.headerIconColor,
@@ -90,6 +91,7 @@ class DashboardMetricTile extends StatelessWidget {
   });
 
   final String label;
+  final String? displayLabel;
   final String value;
   final String note;
   final Color color;
@@ -170,7 +172,7 @@ class DashboardMetricTile extends StatelessWidget {
                     ],
                     Flexible(
                       child: Text(
-                        label,
+                        displayLabel ?? label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -375,9 +377,15 @@ class AttendanceLegend extends StatelessWidget {
 }
 
 class WeekdayLabel extends StatelessWidget {
-  const WeekdayLabel(this.label, {this.compact = false, super.key});
+  const WeekdayLabel(
+    this.label, {
+    this.compact = false,
+    this.textColor,
+    super.key,
+  });
   final String label;
   final bool compact;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -386,7 +394,7 @@ class WeekdayLabel extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: MemberTheme.muted,
+            color: textColor ?? MemberTheme.muted,
             fontSize: compact ? 9.5 : 10.5,
             fontWeight: FontWeight.w700,
           ),

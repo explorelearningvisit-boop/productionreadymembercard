@@ -37,18 +37,17 @@ class DashboardCampaign {
 /// No local entry implies a verified advertiser, price, discount or checkout.
 abstract final class DashboardCampaigns {
   static const wheyTop = DashboardCampaign(
-    id: 'flipkart-big-billion-60',
-    advertiserId: 'flipkart-partner',
-    placementId: 'member-header-flipkart',
-    brand: 'Flipkart',
-    headline: 'Big Billion Days',
-    offer: 'Up to 60% OFF',
-    cta: 'Up to 60% OFF',
-    asset:
-        'assets/material_pack/inbox/PulseVault/flipkart_tech_bundle_cutout.png',
-    surface: Color(0xFF0B65E0),
-    accent: Color(0xFFFFD926),
-    accentText: Color(0xFF131318),
+    id: 'muscleblaze-creatine-25',
+    advertiserId: 'muscleblaze-partner',
+    placementId: 'member-header-muscleblaze',
+    brand: 'MUSCLEBLAZE®',
+    headline: 'Creatine',
+    offer: 'Monohydrate',
+    cta: 'UP TO 25% OFF',
+    asset: 'assets/material_pack/inbox/PulseVault/muscleblaze_creatine_tub_cutout.png',
+    surface: Color(0xFF0E2942),
+    accent: Color(0xFFFFDE17),
+    accentText: Color(0xFF101318),
   );
 
   static const protinexAttendance = DashboardCampaign(
@@ -59,7 +58,7 @@ abstract final class DashboardCampaigns {
     headline: 'Protein 10% OFF',
     offer: '10% OFF',
     cta: '10% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+    asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
     surface: Color(0xFF0A6B29),
     accent: Color(0xFF074F1E),
     accentText: Colors.white,
@@ -101,7 +100,8 @@ abstract final class DashboardCampaigns {
     headline: 'Fat Loss 20% OFF',
     offer: '20% OFF',
     cta: '20% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
     surface: Color(0xFF0B6C2E),
     accent: Color(0xFF074D20),
     accentText: Colors.white,
@@ -175,8 +175,8 @@ abstract final class DashboardCampaigns {
     cta: 'Get 15% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/27_dumbbell_promo_graphic.webp',
-    surface: Color(0xFF214C9E),
-    accent: Color(0xFF0D2C6B),
+    surface: Color(0xFF14793B),
+    accent: Color(0xFF0A5526),
     accentText: Colors.white,
     fallbackIcon: Icons.fitness_center_rounded,
   );
