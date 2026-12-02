@@ -95,14 +95,14 @@ class AttendancePanel extends StatelessWidget {
         member: member,
       );
     }
-    final headerHeight = compact ? 22.0 : 28.0;
-    final bannerHeight = compact ? 30.0 : 38.0;
-    final chartHeight = compact ? 64.0 : 78.0;
-    final ringSize = compact ? 58.0 : 72.0;
-    final miniStatHeight = compact ? 24.0 : 30.0;
-    final recoveryHeight = compact ? 28.0 : 35.0;
-    final calendarTitleHeight = compact ? 26.0 : 32.0;
-    final cellHeight = compact ? 20.0 : 27.0;
+    final headerHeight = compact ? 20.0 : 28.0;
+    final bannerHeight = compact ? 26.0 : 38.0;
+    final chartHeight = compact ? 60.0 : 78.0;
+    final ringSize = compact ? 54.0 : 72.0;
+    final miniStatHeight = compact ? 22.0 : 30.0;
+    final recoveryHeight = compact ? 25.0 : 35.0;
+    final calendarTitleHeight = compact ? 24.0 : 32.0;
+    final cellHeight = compact ? 18.0 : 27.0;
 
     return Container(
       padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),

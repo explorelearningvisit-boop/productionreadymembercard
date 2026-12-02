@@ -1139,6 +1139,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final portrait = 50.0 + 22.0 * compactProgress;
 
     return DashboardPanel(
+      key: const ValueKey('member-profile-button'),
       perspective: true,
       gradient: const LinearGradient(
         colors: [Color(0xFFFAFBFD), Color(0xFFEDF2FC)],
@@ -1150,7 +1151,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       onTap: () => _showMemberProfile(context),
       padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 2 : 3),
       child: Row(
-        key: const ValueKey('member-profile-button'),
         children: [
           Container(
             width: portrait,
