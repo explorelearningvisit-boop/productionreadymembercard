@@ -15,6 +15,7 @@ import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/sponsored_campaign.dart';
 import '../widgets/perspective_tilt.dart';
+import '../widgets/spring_motion.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
   const MemberDashboardScreen({
@@ -444,9 +445,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(3.5, 3.5, 3.5, 2),
+                padding: const EdgeInsets.fromLTRB(3.0, 3.0, 3.0, 1.5),
                 child: SizedBox(
-                  height: topPartnerH - 1,
+                  height: topPartnerH,
                   width: double.infinity,
                   child: Column(
                     children: [
@@ -456,20 +457,27 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           width: double.infinity,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFFFEC52), Color(0xFFFFD81A)],
+                              colors: [
+                                Color(0xFFFFF275),
+                                Color(0xFFFFDE22),
+                                Color(0xFFF6C800),
+                              ],
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                             ),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(13),
+                              bottom: Radius.circular(7),
+                            ),
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.85),
+                              color: Colors.white.withOpacity(0.9),
                               width: 1.0,
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x26000000),
-                                blurRadius: 3,
-                                offset: Offset(0, 1),
+                                color: Color(0x2A000000),
+                                blurRadius: 3.5,
+                                offset: Offset(0, 1.2),
                               ),
                             ],
                           ),
@@ -490,7 +498,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 ],
                               ),
                               style: TextStyle(
-                                fontSize: compactRail ? 10.5 : 12.8,
+                                fontSize: compactRail ? 10.8 : 13.0,
                                 height: 1,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.4,
@@ -499,7 +507,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 1.5),
                       Expanded(
                         flex: 4,
                         child: Center(
@@ -509,9 +517,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               'Powered by\nblinkit',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compactRail ? 6 : 7.0,
-                                height: 1.05,
+                                color: Colors.white.withOpacity(0.95),
+                                fontSize: compactRail ? 5.8 : 6.8,
+                                height: 1.02,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -521,6 +529,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ],
                   ),
                 ),
+              ),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 6),
+                height: 0.7,
+                color: Colors.white.withOpacity(0.20),
               ),
               Expanded(
                 child: Padding(
@@ -585,39 +598,71 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           ]
                                         : null,
                                   ),
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.center,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          items[i].icon,
-                                          color: _selectedSubmenu == i
-                                              ? palette.accent
-                                              : Colors.white,
-                                          size: iconSize,
-                                        ),
-                                        SizedBox(height: iconLabelGap),
-                                        Text(
-                                          items[i].label,
-                                          maxLines: 1,
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            color: _selectedSubmenu == i
-                                                ? MemberTheme.ink
-                                                : Colors.white,
-                                            fontSize: labelSize,
-                                            height: 1.05,
-                                            fontWeight: _selectedSubmenu == i
-                                                ? FontWeight.w800
-                                                : FontWeight.w700,
+                                  child: Stack(
+                                    children: [
+                                      if (_selectedSubmenu == i)
+                                        Positioned(
+                                          left: 1,
+                                          top: 6,
+                                          bottom: 6,
+                                          child: Container(
+                                            width: 2.5,
+                                            decoration: BoxDecoration(
+                                              color: palette.accent,
+                                              borderRadius:
+                                                  BorderRadius.circular(99),
+                                            ),
                                           ),
                                         ),
-                                      ],
-                                    ),
+                                      Center(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.center,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              AnimatedScale(
+                                                scale: _selectedSubmenu == i
+                                                    ? 1.12
+                                                    : 1.0,
+                                                duration: reduceMotion
+                                                    ? Duration.zero
+                                                    : const Duration(
+                                                        milliseconds: 180,
+                                                      ),
+                                                curve: Curves.easeOutCubic,
+                                                child: Icon(
+                                                  items[i].icon,
+                                                  color: _selectedSubmenu == i
+                                                      ? palette.accent
+                                                      : Colors.white,
+                                                  size: iconSize,
+                                                ),
+                                              ),
+                                              SizedBox(height: iconLabelGap),
+                                              Text(
+                                                items[i].label,
+                                                maxLines: 1,
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  color: _selectedSubmenu == i
+                                                      ? MemberTheme.ink
+                                                      : Colors.white,
+                                                  fontSize: labelSize,
+                                                  height: 1.05,
+                                                  fontWeight:
+                                                      _selectedSubmenu == i
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -629,34 +674,53 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(3.5, 1.5, 3.5, 3.5),
+                padding: const EdgeInsets.fromLTRB(2.5, 1.5, 2.5, 2.5),
                 child: Semantics(
                   button: true,
                   label: 'zomato Swiggy Food & Recovery Partner Perks',
-                  child: InkWell(
-                    key: const ValueKey('partner-perks-button'),
-                    borderRadius: BorderRadius.circular(12),
+                  child: SpringTapCard(
                     onTap: () => _showPartnerPerksSheet(context),
-                    child: Container(
-                      height: bottomPartnerH + 2,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFFEC6E), Color(0xFFF6C622)],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
+                    borderRadius: BorderRadius.circular(13),
+                    child: PerspectiveTilt(
+                      maxTiltRadians: 0.04,
+                      hoverDepth: 2,
+                      pressedDepth: 4,
+                      child: InkWell(
+                        key: const ValueKey('partner-perks-button'),
+                        borderRadius: BorderRadius.circular(13),
+                        onTap: () => _showPartnerPerksSheet(context),
+                        child: Container(
+                          height: bottomPartnerH + 4,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [
+                                Color(0xFFFFF07C),
+                                Color(0xFFF6C622),
+                              ],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                            borderRadius: BorderRadius.circular(13),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.95),
+                              width: 1.3,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x38FFCF32),
+                                blurRadius: 5,
+                                offset: Offset(0, 1.5),
+                              ),
+                            ],
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: Image.asset(
+                            'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_cutout.png',
+                            fit: BoxFit.cover,
+                            filterQuality: FilterQuality.high,
+                          ),
                         ),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.9),
-                          width: 1.2,
-                        ),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: Image.asset(
-                        'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_cutout.png',
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.high,
                       ),
                     ),
                   ),
@@ -1030,10 +1094,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ),
                 Positioned(
-                  left: w * 0.48,
-                  top: h * 0.455,
-                  width: w * 0.50,
-                  height: h * 0.47,
+                  left: w * 0.468,
+                  top: h * 0.45,
+                  width: w * 0.514,
+                  height: h * 0.46,
                   child: Material(
                     color: Colors.transparent,
                     borderRadius: BorderRadius.circular(18),
@@ -1055,25 +1119,40 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         }
                       },
                       child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: compact ? 6 : 8,
-                          vertical: 2,
+                        padding: EdgeInsets.fromLTRB(
+                          compact ? 6 : 8,
+                          1,
+                          compact ? 6 : 9,
+                          compact ? 2 : 3,
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              urgent
-                                  ? Icons.assignment_late_outlined
-                                  : Icons.ac_unit_rounded,
-                              color: urgent
-                                  ? priorityColor(priority)
-                                  : const Color(0xFF0A57C2),
-                              size: compact ? 17 : 21,
+                            Container(
+                              padding: const EdgeInsets.all(2.5),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.55),
+                                shape: BoxShape.circle,
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x280A57C2),
+                                    blurRadius: 4,
+                                  ),
+                                ],
+                              ),
+                              child: Icon(
+                                urgent
+                                    ? Icons.assignment_late_outlined
+                                    : Icons.ac_unit_rounded,
+                                color: urgent
+                                    ? priorityColor(priority)
+                                    : const Color(0xFF0A57C2),
+                                size: compact ? 15 : 18.5,
+                              ),
                             ),
                             const SizedBox(width: 4),
                             Container(
                               width: 1,
-                              height: compact ? 18 : 23,
+                              height: compact ? 17 : 21,
                               color: const Color(0xFF9EB4D8),
                             ),
                             const SizedBox(width: 5),
@@ -1091,9 +1170,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: MemberTheme.ink,
-                                        fontSize: compact ? 10.2 : 11.8,
+                                        fontSize: compact ? 10.0 : 11.4,
                                         height: 1.0,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: -0.2,
                                       ),
                                     ),
                                     if (!urgent)
@@ -1101,9 +1181,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         cfg.freezeSubtitle,
                                         maxLines: 1,
                                         style: TextStyle(
-                                          color: const Color(0xFF1A2540),
-                                          fontSize: compact ? 6.2 : 7.0,
-                                          height: 1.1,
+                                          color: const Color(0xFF283556),
+                                          fontSize: compact ? 6.2 : 6.9,
+                                          height: 1.15,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -1116,7 +1196,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           size: compact ? 7.0 : 8.0,
                                           color: const Color(0xFF1B2A44),
                                         ),
-                                        const SizedBox(width: 2),
+                                        const SizedBox(width: 2.5),
                                         Text(
                                           urgent
                                               ? contextDetail
@@ -1124,7 +1204,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           maxLines: 1,
                                           style: TextStyle(
                                             color: const Color(0xFF1B2A44),
-                                            fontSize: compact ? 6.6 : 7.4,
+                                            fontSize: compact ? 6.5 : 7.3,
                                             height: 1,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -1132,19 +1212,26 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         const SizedBox(width: 4),
                                         Container(
                                           padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 1.5,
+                                            horizontal: 5.5,
+                                            vertical: 1.8,
                                           ),
                                           decoration: BoxDecoration(
                                             gradient: const LinearGradient(
                                               colors: [
                                                 Color(0xFF4CA4FF),
-                                                Color(0xFF287BEA),
+                                                Color(0xFF1B6FE0),
                                               ],
                                             ),
                                             borderRadius: BorderRadius.circular(
                                               10,
                                             ),
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x301B6FE0),
+                                                blurRadius: 3,
+                                                offset: Offset(0, 1),
+                                              ),
+                                            ],
                                           ),
                                           child: Text(
                                             urgent
@@ -1153,7 +1240,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             maxLines: 1,
                                             style: TextStyle(
                                               color: Colors.white,
-                                              fontSize: compact ? 6.2 : 7.0,
+                                              fontSize: compact ? 6.0 : 6.8,
                                               height: 1,
                                               fontWeight: FontWeight.w800,
                                             ),
@@ -1528,75 +1615,95 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               compact ? 4 : 5,
               compact ? 2 : 3,
             ),
-            child: Stack(
-              clipBehavior: Clip.none,
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              DashboardCampaigns.wheyTop.brand,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: const Color(0xFFD6EEFF),
-                                fontSize: compact ? 6.8 : 7.6,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.2,
-                              ),
-                            ),
-                            const SizedBox(height: 1),
-                            Text(
-                              'Creatine Pro',
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compact ? 12 : 13.8,
-                                height: 0.96,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              '250g Lab-Tested',
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: const Color(0xFFE6F0FA),
-                                fontSize: compact ? 7.8 : 8.8,
-                                height: 1.05,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DashboardCampaigns.wheyTop.brand,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: const Color(0xFFD6EEFF),
+                            fontSize: compact ? 6.8 : 7.6,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 1),
+                        Text(
+                          'Creatine Pro',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: compact ? 11.8 : 13.6,
+                            height: 0.96,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          '250g Lab-Tested',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: const Color(0xFFE6F0FA),
+                            fontSize: compact ? 7.6 : 8.5,
+                            height: 1.05,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 2),
-                    ArtworkEntrance(
+                  ),
+                ),
+                const SizedBox(width: 2),
+                SizedBox(
+                  width: compact ? 36 : 44,
+                  height: compact ? 34 : 42,
+                  child: GroundShadowWrapper(
+                    shadowColor: Colors.black,
+                    intensity: 0.35,
+                    backlightColor: const Color(0xFF60BDFF),
+                    child: ArtworkEntrance(
                       motion: 1,
                       child: Image.asset(
                         DashboardCampaigns.wheyTop.asset,
-                        width: compact ? 38 : 46,
-                        height: compact ? 36 : 44,
+                        width: compact ? 36 : 44,
+                        height: compact ? 34 : 42,
                         fit: BoxFit.contain,
                       ),
                     ),
-                    const SizedBox(width: 3),
+                  ),
+                ),
+                const SizedBox(width: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
                     Container(
-                      margin: EdgeInsets.only(right: compact ? 6 : 8),
                       padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 4.5 : 5.5,
+                        horizontal: compact ? 4 : 5,
                         vertical: compact ? 2 : 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFDE17),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFEA52), Color(0xFFFFD000)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
                         borderRadius: BorderRadius.circular(8),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x36000000),
+                            blurRadius: 3,
+                            offset: Offset(0, 1),
+                          ),
+                        ],
                       ),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
@@ -1607,7 +1714,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               'UP TO',
                               style: TextStyle(
                                 color: const Color(0xFF101318),
-                                fontSize: compact ? 5.6 : 6.4,
+                                fontSize: compact ? 5.2 : 6.0,
                                 height: 1,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -1616,7 +1723,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               '30%',
                               style: TextStyle(
                                 color: const Color(0xFF101318),
-                                fontSize: compact ? 10.5 : 12.5,
+                                fontSize: compact ? 10 : 11.8,
                                 height: 0.95,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -1625,7 +1732,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               'OFF',
                               style: TextStyle(
                                 color: const Color(0xFF101318),
-                                fontSize: compact ? 6.5 : 7.5,
+                                fontSize: compact ? 6.0 : 7.0,
                                 height: 0.95,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -1634,28 +1741,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ),
                     ),
-                  ],
-                ),
-                Positioned(
-                  right: -2,
-                  bottom: -1,
-                  child: Container(
-                    width: compact ? 13 : 15,
-                    height: compact ? 13 : 15,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(
+                    const SizedBox(width: 3),
+                    Container(
+                      width: compact ? 13 : 15,
+                      height: compact ? 13 : 15,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFF0E2944),
+                          width: 1,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
                         color: const Color(0xFF0E2944),
-                        width: 1,
+                        size: compact ? 10 : 12,
                       ),
                     ),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: const Color(0xFF0E2944),
-                      size: compact ? 10 : 12,
-                    ),
-                  ),
+                  ],
                 ),
               ],
             ),
@@ -2098,12 +2202,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 fit: BoxFit.fill,
               ),
         borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: Colors.white.withOpacity(0.82), width: 1),
-        boxShadow: const [
+        border: Border.all(color: Colors.white.withOpacity(0.92), width: 1.1),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x160C0905),
-            blurRadius: 2,
-            offset: Offset(0, 1),
+            color: color.withOpacity(0.28),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+          const BoxShadow(
+            color: Color(0x66FFFFFF),
+            blurRadius: 1,
+            offset: Offset(0, -0.5),
           ),
         ],
       ),

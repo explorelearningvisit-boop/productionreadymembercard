@@ -47,11 +47,13 @@ abstract final class MemberTheme {
     ).copyWith(primary: skyInk, secondary: gold, surface: surface, error: rose);
     return ThemeData(
       useMaterial3: true,
+      fontFamily: 'PlusJakartaSans',
       colorScheme: scheme,
       scaffoldBackgroundColor: canvas,
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
       textTheme: Typography.material2021().black.apply(
+        fontFamily: 'PlusJakartaSans',
         bodyColor: ink,
         displayColor: ink,
       ),

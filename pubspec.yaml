@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.3+8
+version: 1.0.4+9
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -61,3 +61,16 @@ flutter:
     - assets/material_pack/inbox/PulseVault/gym_athletes_squad_cutout.png
     - assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png
     - assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800

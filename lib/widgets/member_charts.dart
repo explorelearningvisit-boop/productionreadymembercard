@@ -23,14 +23,26 @@ class GlassChartFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: const EdgeInsets.fromLTRB(9, 7, 9, 7),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: const Color(0xDFFFFFFF),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MemberTheme.glassEdge.withOpacity(0.82)),
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFCFDFF), Color(0xFFEAF1FE)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.4),
         boxShadow: const [
-          BoxShadow(color: Color(0x120A2E22), blurRadius: 8, offset: Offset(0, 3)),
-          BoxShadow(color: Color(0xBFFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+          BoxShadow(
+            color: Color(0x1E3D6AD6),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Color(0xCCFFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.8),
+          ),
         ],
       ),
       child: Column(
@@ -87,29 +99,68 @@ class GlassMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 6 : 9,
-        vertical: compact ? 3 : 5,
+        horizontal: compact ? 7 : 10,
+        vertical: compact ? 4 : 6,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [Colors.white, tint.withOpacity(0.08)],
+          colors: [
+            Colors.white,
+            tint.withOpacity(0.10),
+            tint.withOpacity(0.18),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MemberTheme.glassEdge),
-        boxShadow: const [BoxShadow(color: Color(0x0E0A2E22), blurRadius: 4, offset: Offset(0, 1.5))],
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: tint.withOpacity(0.18),
+            blurRadius: 8,
+            offset: const Offset(0, 2.5),
+          ),
+          const BoxShadow(
+            color: Color(0xAAFFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.5),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(children: [
-            Icon(icon, size: compact ? 13 : 16, color: tint),
-            const SizedBox(width: 4),
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: MemberTheme.muted, fontSize: compact ? 8 : 9, fontWeight: FontWeight.w700))),
-          ]),
+          Row(
+            children: [
+              Container(
+                width: compact ? 18 : 22,
+                height: compact ? 18 : 22,
+                decoration: BoxDecoration(
+                  color: tint.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(
+                    color: tint.withOpacity(0.28),
+                    width: 0.9,
+                  ),
+                ),
+                child: Icon(icon, size: compact ? 11 : 13, color: tint),
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: MemberTheme.ink.withOpacity(0.75),
+                    fontSize: compact ? 8.2 : 9.4,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 3),
           Row(
             children: [
@@ -199,7 +250,17 @@ class GlassLineChart extends StatelessWidget {
               radius: 2.5, color: Colors.white, strokeWidth: 1.8,
               strokeColor: colors[i % colors.length],
             )),
-          belowBarData: BarAreaData(show: i == 0, color: colors[i % colors.length].withOpacity(0.10)),
+          belowBarData: BarAreaData(
+            show: i == 0,
+            gradient: LinearGradient(
+              colors: [
+                colors[i % colors.length].withOpacity(0.26),
+                colors[i % colors.length].withOpacity(0.02),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
         ),
     ];
     return LineChart(
@@ -252,10 +313,21 @@ class GlassBarChart extends StatelessWidget {
               BarChartRodData(
                 toY: values[i],
                 width: 13,
-                color: i == highlightIndex ? MemberTheme.green : color,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                gradient: LinearGradient(
+                  colors: [
+                    i == highlightIndex ? MemberTheme.green : color,
+                    (i == highlightIndex ? MemberTheme.green : color)
+                        .withOpacity(0.55),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
                 backDrawRodData: BackgroundBarChartRodData(
-                  show: true, toY: maximum, color: MemberTheme.glassEdge.withOpacity(0.22)),
+                  show: true,
+                  toY: maximum,
+                  color: MemberTheme.glassEdge.withOpacity(0.28),
+                ),
               ),
             ]),
         ],

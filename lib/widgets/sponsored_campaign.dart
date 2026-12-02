@@ -162,9 +162,23 @@ abstract final class CampaignPreviewSheet {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
           decoration: BoxDecoration(
-            color: MemberTheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            border: Border.all(color: MemberTheme.glassEdge),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFCFDFF), Color(0xFFE6EEFD)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.95),
+              width: 1.6,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x322E58B8),
+                blurRadius: 16,
+                offset: Offset(0, -4),
+              ),
+            ],
           ),
           child: SingleChildScrollView(
             child: Column(

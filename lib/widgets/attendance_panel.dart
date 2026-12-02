@@ -10,6 +10,7 @@ import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
 import 'sponsored_campaign.dart';
 import 'ad_motion.dart';
+import 'spring_motion.dart';
 
 class AttendancePanel extends StatelessWidget {
   const AttendancePanel({
@@ -484,14 +485,23 @@ class AttendancePanel extends StatelessWidget {
       key: ValueKey('member-detail-${module.name}-$sectionIndex'),
       padding: EdgeInsets.fromLTRB(8, compact ? 4 : 6, 8, compact ? 4 : 6),
       decoration: BoxDecoration(
-        color: palette.surface,
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFAFBFD), Color(0xFFE7EFFD)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: palette.panelEdge, width: 1),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x100D0905),
-            blurRadius: 5,
-            offset: Offset(0, 1),
+            color: Color(0x284C7BE8),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Color(0xAAFFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.6),
           ),
         ],
       ),
@@ -502,20 +512,34 @@ class AttendancePanel extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: compact ? 22 : 24,
-                  height: compact ? 22 : 24,
+                  width: compact ? 22 : 25,
+                  height: compact ? 22 : 25,
                   decoration: BoxDecoration(
-                    color: palette.accentSoft,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: palette.panelEdge),
+                    gradient: LinearGradient(
+                      colors: [
+                        palette.accent.withOpacity(0.18),
+                        palette.accent.withOpacity(0.08),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: palette.accent.withOpacity(0.32)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x18000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
                   ),
                   child: Icon(
                     item.icon,
                     color: palette.accent,
-                    size: compact ? 14 : 16,
+                    size: compact ? 13.5 : 15.5,
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     item.title,
@@ -523,27 +547,30 @@ class AttendancePanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: compact ? 14 : 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: compact ? 13.5 : 15.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
                     ),
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 2,
+                    horizontal: 8,
+                    vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: palette.accentSoft,
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: palette.panelEdge),
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFFFFF), Color(0xFFEAF2FF)],
+                    ),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: palette.accent.withOpacity(0.28)),
                   ),
                   child: Text(
                     'Demo',
                     style: TextStyle(
                       color: palette.accent,
-                      fontSize: compact ? 10.5 : 11.5,
-                      fontWeight: FontWeight.w600,
+                      fontSize: compact ? 10.0 : 11.0,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
@@ -1079,13 +1106,21 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
             ),
           ),
           const SizedBox(width: 2),
-          ArtworkEntrance(
-            motion: 1,
-            child: Image.asset(
-              campaign.asset,
-              width: widget.compact ? 38 : 48,
-              height: widget.height - 2,
-              fit: BoxFit.contain,
+          SizedBox(
+            width: widget.compact ? 38 : 48,
+            height: widget.height - 2,
+            child: GroundShadowWrapper(
+              shadowColor: campaign.surface,
+              intensity: 0.20,
+              child: ArtworkEntrance(
+                motion: 1,
+                child: Image.asset(
+                  campaign.asset,
+                  width: widget.compact ? 38 : 48,
+                  height: widget.height - 4,
+                  fit: BoxFit.contain,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 5),
@@ -1119,21 +1154,50 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
               ],
             ),
           ),
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => _cycle(1),
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: campaign.surface.withOpacity(0.12),
-                shape: BoxShape.circle,
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => _cycle(1),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: campaign.surface.withOpacity(0.14),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: campaign.surface.withOpacity(0.28),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: MemberTheme.ink,
+                    size: widget.compact ? 13 : 16,
+                  ),
+                ),
               ),
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: MemberTheme.ink,
-                size: widget.compact ? 14 : 17,
-              ),
-            ),
+              if (widget.campaigns.length > 1) ...[
+                const SizedBox(height: 1.5),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.campaigns.length; i++)
+                      Container(
+                        width: i == _index ? 7 : 3,
+                        height: 2.5,
+                        margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                        decoration: BoxDecoration(
+                          color: i == _index
+                              ? campaign.accent
+                              : campaign.surface.withOpacity(0.32),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
           ),
         ],
       ),
