@@ -308,7 +308,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 _detailsExpanded
                     ? Icons.keyboard_arrow_down_rounded
                     : Icons.keyboard_arrow_up_rounded,
-                color: palette.accent.withOpacity(0.7),
+                color: MemberTheme.forestInk.withOpacity(0.7),
                 size: 13,
               ),
             ),
