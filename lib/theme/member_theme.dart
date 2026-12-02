@@ -123,16 +123,16 @@ class MemberPlanPalette {
           ? 'Diamond'
           : 'Gold',
       frameGradient: const [
-        Color(0xFFD5E1FA),
-        Color(0xFFE9EFFC),
-        Color(0xFFCFDDF8),
+        Color(0xFFCDE0FC),
+        Color(0xFFE7EFFD),
+        Color(0xFFC7DAF9),
       ],
       canvasGradient: const [
-        Color(0xFFF7F9FF),
-        Color(0xFFEBF0FC),
+        Color(0xFFF6F9FF),
+        Color(0xFFEAF1FD),
         Color(0xFFF2F6FF),
       ],
-      railGradient: const [Color(0xFF0B6E36), Color(0xFF054B24)],
+      railGradient: const [Color(0xFF0A733A), Color(0xFF054B24)],
       checkInGradient: const [Color(0xFF6B0AD4), Color(0xFF3E0594)],
       progressGradient: const [Color(0xFF26D95E), Color(0xFF059E3A)],
       frameRim: Colors.white,

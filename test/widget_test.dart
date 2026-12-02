@@ -256,7 +256,7 @@ void main() {
       );
       expect(
         DashboardCampaigns.iceCreamTreat.asset,
-        contains('ice_cream_treat_campaign.png'),
+        contains('berry_frozen_treat_cutout.png'),
       );
       expect(
         DashboardCampaigns.legendMembership.asset,
@@ -728,7 +728,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Payment Overview'), findsOneWidget);
         final sbiCreative = find.byKey(
-          const ValueKey('campaign-feature-29_sbi_payment_card_graphic.webp'),
+          const ValueKey('campaign-feature-sbi_card_glow_cutout.png'),
         );
         expect(sbiCreative, findsOneWidget);
         expect(
@@ -822,7 +822,7 @@ void main() {
     );
     expect(
       DashboardCampaigns.iceCreamTreat.asset,
-      endsWith('ice_cream_treat_campaign.png'),
+      endsWith('berry_frozen_treat_cutout.png'),
     );
     expect(
       DashboardCampaigns.legendMembership.asset,
@@ -835,7 +835,7 @@ void main() {
   });
 
   test('campaign preview inventory uses distinct ids and advertisers', () {
-    expect(DashboardCampaigns.placements, hasLength(12));
+    expect(DashboardCampaigns.placements, hasLength(17));
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
     expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
@@ -858,7 +858,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Workout Overview'), findsOneWidget);
       expect(
-        find.byKey(const ValueKey('campaign-feature-06_creatine_tub.webp')),
+        find.byKey(
+          const ValueKey('campaign-feature-creatine_black_tub_cutout.png'),
+        ),
         findsOneWidget,
       );
       expect(find.text('PRODUCT PREVIEW · DEMO'), findsOneWidget);
@@ -868,9 +870,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Payment Overview'), findsOneWidget);
       expect(
-        find.byKey(
-          const ValueKey('campaign-feature-29_sbi_payment_card_graphic.webp'),
-        ),
+        find.byKey(const ValueKey('campaign-feature-sbi_card_glow_cutout.png')),
         findsOneWidget,
       );
       expect(find.text('PAYMENT PREVIEW · DEMO'), findsOneWidget);

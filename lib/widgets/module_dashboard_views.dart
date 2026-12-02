@@ -107,6 +107,13 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ['Holiday', '4'],
         ],
       ),
+      _assetFeature(
+        'GLAMOUR STUDIO',
+        'Member Salon & Grooming · Up to 30% OFF',
+        'MEMBER PERK PREVIEW',
+        'beauty_grooming_partner_cutout.png',
+        const Color(0xFFFFEEF4),
+      ),
       _note(
         'WEEKLY ACTIVITY',
         'Visit consistency · illustrative sample',
@@ -397,7 +404,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Creatine',
         'Workout offer preview',
         'PRODUCT PREVIEW · DEMO',
-        '06_creatine_tub.webp',
+        'creatine_black_tub_cutout.png',
         MemberTheme.lavender,
       ),
       _chart(
@@ -495,10 +502,17 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         const Color(0xFF278FC2),
       ),
       _assetFeature(
-        'Recovery products',
-        'PulseVault recovery artwork',
-        'Demo creative · no product or health data connected',
-        '03_whey_protein_tub.webp',
+        '7UP Chill & Litchi Refresh',
+        'Post-cardio hydration partner perks',
+        'HYDRATION PREVIEW · DEMO',
+        'hydration_7up_camel_cutout.png',
+        MemberTheme.mint,
+      ),
+      _assetFeature(
+        'Morton Litchi Drink',
+        'Vitamin A & C recovery · Flat 25% OFF',
+        'RECOVERY DRINK · DEMO',
+        'litchi_drink_camel_cutout.png',
         MemberTheme.lavender,
       ),
       _goal(
@@ -527,6 +541,13 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         0,
         MemberTheme.amber,
       ),
+      _assetFeature(
+        'BAD GYM Pro Squad',
+        'Group & personal coaching · Flat 20% OFF',
+        'SQUAD PASS PREVIEW',
+        'gym_athletes_squad_cutout.png',
+        MemberTheme.lavender,
+      ),
       _note(
         'Coaching goal guidance',
         'Training targets become personal after a coach saves the programme',
@@ -550,7 +571,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'SBI',
         'Payment offer preview',
         'PAYMENT PREVIEW · DEMO',
-        '29_sbi_payment_card_graphic.webp',
+        'sbi_card_glow_cutout.png',
         MemberTheme.sky,
       ),
       _goal(
@@ -636,7 +657,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Payment method preview',
         'Secure payment setup',
         'Payment-card artwork · Demo only',
-        '29_sbi_payment_card_graphic.webp',
+        'sbi_card_glow_cutout.png',
         MemberTheme.sky,
       ),
       _pairStats(
@@ -705,6 +726,13 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'BMI, body fat, muscle mass and visceral-fat values are not recorded',
         Icons.health_and_safety_rounded,
       ),
+      _assetFeature(
+        'Blueberry Yogurt 24g',
+        'Protein nutrition shake · Buy 2 Get 1',
+        'NUTRITION PERK · DEMO',
+        'protein_yogurt_bottle_cutout.png',
+        MemberTheme.sky,
+      ),
       _note(
         'Body insights not connected',
         'Only verified measurements can be used to calculate personal indicators',
@@ -771,10 +799,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         MemberTheme.amber,
       ),
       _assetFeature(
-        'Transformation gallery',
-        'Before / after photo space',
-        'No member photos have been added',
-        '01_member_bodybuilder.webp',
+        'Berry Treat · Rewards',
+        'Cheat-day Blackberry Frozen Bar',
+        'Up to 25% OFF · Member perk',
+        'berry_frozen_treat_cutout.png',
         MemberTheme.lavender,
       ),
       _note(

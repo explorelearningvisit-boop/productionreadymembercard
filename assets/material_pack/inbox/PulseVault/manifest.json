@@ -563,6 +563,66 @@
       "mime": "image/png",
       "role": "cutout",
       "source": "owner-reference-sheet"
+    },
+    {
+      "name": "sbi_card_glow_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "creatine_black_tub_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "zomato_swiggy_partner_badge_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "zomato_banner_clean_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "beauty_grooming_partner_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "hydration_7up_camel_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "litchi_drink_camel_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "gym_athletes_squad_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "berry_frozen_treat_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
+    },
+    {
+      "name": "protein_yogurt_bottle_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-reference-pack"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

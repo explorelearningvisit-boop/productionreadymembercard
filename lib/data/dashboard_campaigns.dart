@@ -72,7 +72,8 @@ abstract final class DashboardCampaigns {
     headline: 'Creatine 15% OFF',
     offer: '15% OFF',
     cta: '15% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/06_creatine_tub.webp',
+    asset:
+        'assets/material_pack/inbox/PulseVault/creatine_black_tub_cutout.png',
     surface: Color(0xFF4B06A8),
     accent: Color(0xFF35037A),
     accentText: Colors.white,
@@ -86,7 +87,7 @@ abstract final class DashboardCampaigns {
     headline: 'Get 5% OFF >',
     offer: '5% OFF',
     cta: '5% OFF >',
-    asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
+    asset: 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png',
     surface: Color(0xFF0B4DB2),
     accent: Color(0xFF073682),
     accentText: Colors.white,
@@ -125,13 +126,87 @@ abstract final class DashboardCampaigns {
     id: 'ice-cream-preview',
     advertiserId: 'owner-ice-cream-creative',
     placementId: 'attendance-recovery-creative',
-    brand: 'Ice Cream',
-    headline: 'Ice Cream Treat',
-    offer: 'CAMPAIGN PREVIEW',
+    brand: 'Berry Treat',
+    headline: 'Blackberry Frozen Bar',
+    offer: 'Up to 25% OFF',
     cta: 'PREVIEW',
-    asset: 'assets/material_pack/inbox/PulseVault/ice_cream_treat_campaign.png',
-    surface: Color(0xFFF6ECFF),
-    accent: Color(0xFF15497A),
+    asset:
+        'assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png',
+    surface: Color(0xFF6B1E6E),
+    accent: Color(0xFF48104B),
+    accentText: Colors.white,
+  );
+
+  static const hydration7up = DashboardCampaign(
+    id: '7up-hydration-zone',
+    advertiserId: '7up-hydration-partner',
+    placementId: 'attendance-hydration-7up',
+    brand: '7UP Chill',
+    headline: 'Cooling Lemon Refresh',
+    offer: 'Up to 35% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/hydration_7up_camel_cutout.png',
+    surface: Color(0xFF0B8642),
+    accent: Color(0xFF06592B),
+    accentText: Colors.white,
+  );
+
+  static const litchiDrink = DashboardCampaign(
+    id: 'morton-litchi-drink',
+    advertiserId: 'morton-beverage-partner',
+    placementId: 'recovery-litchi-drink',
+    brand: 'MORTON',
+    headline: 'Litchi Vitamin Refresh',
+    offer: 'Flat 25% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/litchi_drink_camel_cutout.png',
+    surface: Color(0xFFC83462),
+    accent: Color(0xFF8C1D42),
+    accentText: Colors.white,
+  );
+
+  static const proteinYogurt = DashboardCampaign(
+    id: 'protein-yogurt-shake',
+    advertiserId: 'protein-yogurt-partner',
+    placementId: 'body-protein-yogurt',
+    brand: 'Protein Shake',
+    headline: 'Blueberry Yogurt 24g',
+    offer: 'Buy 2 Get 1',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png',
+    surface: Color(0xFF17448A),
+    accent: Color(0xFF0C2A5C),
+    accentText: Colors.white,
+  );
+
+  static const beautyGrooming = DashboardCampaign(
+    id: 'glamour-salon-perks',
+    advertiserId: 'glamour-salon-partner',
+    placementId: 'member-beauty-grooming',
+    brand: 'GLAMOUR STUDIO',
+    headline: 'Grooming & Spa Perks',
+    offer: 'Up to 30% OFF',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png',
+    surface: Color(0xFFD95884),
+    accent: Color(0xFFA03057),
+    accentText: Colors.white,
+  );
+
+  static const gymSquad = DashboardCampaign(
+    id: 'bad-gym-squad-pt',
+    advertiserId: 'bad-gym-squad',
+    placementId: 'workout-squad-training',
+    brand: 'BAD GYM PRO',
+    headline: 'All-Access Squad PT',
+    offer: 'Flat 20% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/gym_athletes_squad_cutout.png',
+    surface: Color(0xFF3E189C),
+    accent: Color(0xFF210862),
     accentText: Colors.white,
   );
 
@@ -223,6 +298,11 @@ abstract final class DashboardCampaigns {
     trainingGear,
     wheyRecovery,
     bottomGroceryPreview,
+    hydration7up,
+    litchiDrink,
+    proteinYogurt,
+    beautyGrooming,
+    gymSquad,
   ];
 
   static bool get hasUniqueCampaignIds =>

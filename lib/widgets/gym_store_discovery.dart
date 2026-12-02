@@ -8,7 +8,12 @@ import 'sponsored_campaign.dart';
 /// Native Flutter adaptation of the supplied commerce references for the
 /// member-facing gym store. All catalogue values remain local Demo previews.
 class GymStoreDiscovery extends StatefulWidget {
-  const GymStoreDiscovery({required this.compact, required this.palette, this.initialCategory = 'All', super.key});
+  const GymStoreDiscovery({
+    required this.compact,
+    required this.palette,
+    this.initialCategory = 'All',
+    super.key,
+  });
   final bool compact;
   final MemberPlanPalette palette;
   final String initialCategory;
@@ -25,9 +30,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
     _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
     _StoreCategory('creatine', 'Creatine', Icons.fitness_center_rounded),
-    _StoreCategory('pre-workout', 'Pre-Workout', Icons.bolt_rounded),
-    _StoreCategory('accessories', 'Accessories', Icons.sports_gymnastics_rounded),
-    _StoreCategory('training-gear', 'Training Gear', Icons.sports_martial_arts_rounded),
+    _StoreCategory('pre-workout', 'Drinks', Icons.bolt_rounded),
+    _StoreCategory(
+      'accessories',
+      'Accessories',
+      Icons.sports_gymnastics_rounded,
+    ),
+    _StoreCategory(
+      'training-gear',
+      'Training',
+      Icons.sports_martial_arts_rounded,
+    ),
     _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
   ];
 
@@ -36,6 +49,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.creatineWorkout,
     DashboardCampaigns.protinexAttendance,
     DashboardCampaigns.fatLossBody,
+    DashboardCampaigns.hydration7up,
+    DashboardCampaigns.litchiDrink,
+    DashboardCampaigns.proteinYogurt,
+    DashboardCampaigns.beautyGrooming,
+    DashboardCampaigns.iceCreamTreat,
+    DashboardCampaigns.gymSquad,
     DashboardCampaigns.shakerAccessories,
     DashboardCampaigns.trainingGear,
     DashboardCampaigns.wheyRecovery,
@@ -57,34 +76,63 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     Iterable<DashboardCampaign> result = _campaigns;
     switch (_category) {
       case 'Protein':
-        result = result.where((item) =>
-            item.id == DashboardCampaigns.wheyTop.id ||
-            item.id == DashboardCampaigns.protinexAttendance.id);
+        result = result.where(
+          (item) =>
+              item.id == DashboardCampaigns.wheyTop.id ||
+              item.id == DashboardCampaigns.protinexAttendance.id ||
+              item.id == DashboardCampaigns.proteinYogurt.id,
+        );
       case 'Creatine':
-        result = result.where((item) => item.id == DashboardCampaigns.creatineWorkout.id);
-      case 'Pre-Workout':
-        result = result.where((item) => item.id == 'no-verified-pre-workout-campaign');
+        result = result.where(
+          (item) => item.id == DashboardCampaigns.creatineWorkout.id,
+        );
+      case 'Drinks':
+        result = result.where(
+          (item) =>
+              item.id == DashboardCampaigns.hydration7up.id ||
+              item.id == DashboardCampaigns.litchiDrink.id ||
+              item.id == DashboardCampaigns.proteinYogurt.id,
+        );
       case 'Accessories':
-        result = result.where((item) => item.id == DashboardCampaigns.shakerAccessories.id);
-      case 'Training Gear':
-        result = result.where((item) => item.id == DashboardCampaigns.trainingGear.id);
+        result = result.where(
+          (item) =>
+              item.id == DashboardCampaigns.shakerAccessories.id ||
+              item.id == DashboardCampaigns.beautyGrooming.id,
+        );
+      case 'Training':
+        result = result.where(
+          (item) =>
+              item.id == DashboardCampaigns.trainingGear.id ||
+              item.id == DashboardCampaigns.gymSquad.id,
+        );
       case 'Recovery':
-        result = result.where((item) => item.id == DashboardCampaigns.wheyRecovery.id);
+        result = result.where(
+          (item) =>
+              item.id == DashboardCampaigns.wheyRecovery.id ||
+              item.id == DashboardCampaigns.iceCreamTreat.id ||
+              item.id == DashboardCampaigns.litchiDrink.id,
+        );
       case 'All':
         break;
     }
     final query = _query.trim().toLowerCase();
     if (query.isNotEmpty) {
-      result = result.where((item) =>
-          item.brand.toLowerCase().contains(query) ||
-          item.headline.toLowerCase().contains(query) ||
-          item.offer.toLowerCase().contains(query));
+      result = result.where(
+        (item) =>
+            item.brand.toLowerCase().contains(query) ||
+            item.headline.toLowerCase().contains(query) ||
+            item.offer.toLowerCase().contains(query),
+      );
     }
     return result.toList(growable: false);
   }
 
-  Future<void> _preview(DashboardCampaign campaign) => CampaignPreviewSheet.show(
-        context, campaign, accent: widget.palette.accent);
+  Future<void> _preview(DashboardCampaign campaign) =>
+      CampaignPreviewSheet.show(
+        context,
+        campaign,
+        accent: widget.palette.accent,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -99,174 +147,310 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-        SizedBox(
-          height: tightLayout ? 24.0 : compact ? 27.0 : 31.0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: MemberTheme.raised,
-              borderRadius: BorderRadius.circular(9),
-              border: Border.all(color: MemberTheme.glassEdge),
+            SizedBox(
+              height: tightLayout
+                  ? 24.0
+                  : compact
+                  ? 27.0
+                  : 31.0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: MemberTheme.raised,
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: MemberTheme.glassEdge),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 7),
+                    const Icon(
+                      Icons.search_rounded,
+                      size: 15,
+                      color: MemberTheme.muted,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('gym-store-search'),
+                        controller: _searchController,
+                        onChanged: (value) => setState(() => _query = value),
+                        style: const TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: 10,
+                          height: 1,
+                          fontWeight: FontWeight.w500,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: 'Search gym essentials',
+                          hintStyle: TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_query.isNotEmpty)
+                      IconButton(
+                        key: const ValueKey('gym-store-clear-search'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 28,
+                          height: 26,
+                        ),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close_rounded, size: 14),
+                      ),
+                  ],
+                ),
+              ),
             ),
-            child: Row(
-              children: [
-                const SizedBox(width: 7),
-                const Icon(Icons.search_rounded, size: 15, color: MemberTheme.muted),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('gym-store-search'),
-                    controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
-                    style: const TextStyle(color: MemberTheme.ink, fontSize: 10, height: 1, fontWeight: FontWeight.w500),
-                    decoration: const InputDecoration(
-                      isDense: true, border: InputBorder.none,
-                      hintText: 'Search gym essentials',
-                      hintStyle: TextStyle(color: MemberTheme.muted, fontSize: 10),
+            SizedBox(
+              height: tightLayout
+                  ? 13.0
+                  : compact
+                  ? 15.0
+                  : 18.0,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Shop by category',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: tightLayout ? 10 : 11,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            SizedBox(
+              height: tightLayout
+                  ? 36.0
+                  : compact
+                  ? 40.0
+                  : 46.0,
+              child: Row(
+                children: [
+                  for (var i = 0; i < _categories.length; i++)
+                    Expanded(
+                      child: _categoryTile(
+                        _categories[i],
+                        compact,
+                        tight: tightLayout,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (featured != null)
+              _featuredBanner(featured, compact, tight: tightLayout)
+            else
+              Container(
+                height: tightLayout
+                    ? 43.0
+                    : compact
+                    ? 47.0
+                    : 55.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: MemberTheme.raised,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: MemberTheme.glassEdge),
+                ),
+                child: const Text(
+                  'No matching partner offers',
+                  style: TextStyle(
+                    color: MemberTheme.muted,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            SizedBox(
+              height: tightLayout
+                  ? 13.0
+                  : compact
+                  ? 15.0
+                  : 18.0,
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Current picks',
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 11,
+                        height: 1,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                if (_query.isNotEmpty)
-                  IconButton(
-                    key: const ValueKey('gym-store-clear-search'),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints.tightFor(width: 28, height: 26),
-                    onPressed: () { _searchController.clear(); setState(() => _query = ''); },
-                    icon: const Icon(Icons.close_rounded, size: 14),
+                  Text(
+                    '${campaigns.length} previews',
+                    style: const TextStyle(
+                      color: MemberTheme.muted,
+                      fontSize: 8,
+                      height: 1,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(
-          height: tightLayout ? 13.0 : compact ? 15.0 : 18.0,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              'Shop by category',
-              style: TextStyle(
-                color: MemberTheme.ink,
-                fontSize: tightLayout ? 10 : 11,
-                height: 1,
-                fontWeight: FontWeight.w700,
+                ],
               ),
             ),
-          ),
-        ),
-        SizedBox(
-          height: tightLayout ? 36.0 : compact ? 40.0 : 46.0,
-          child: Row(
-            children: [
-              for (var i = 0; i < _categories.length; i++)
-                Expanded(child: _categoryTile(_categories[i], compact, tight: tightLayout)),
-            ],
-          ),
-        ),
-        if (featured != null)
-          _featuredBanner(featured, compact, tight: tightLayout)
-        else
-          Container(
-            height: tightLayout ? 43.0 : compact ? 47.0 : 55.0,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: MemberTheme.raised,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: MemberTheme.glassEdge),
+            SizedBox(
+              height: tightLayout
+                  ? 48.0
+                  : compact
+                  ? 52.0
+                  : 60.0,
+              child: campaigns.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'No matching Demo products',
+                        style: TextStyle(color: MemberTheme.muted, fontSize: 9),
+                      ),
+                    )
+                  : ListView.separated(
+                      key: const ValueKey('gym-store-product-carousel'),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: campaigns.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 5),
+                      itemBuilder: (context, index) =>
+                          _productCard(campaigns[index], compact),
+                    ),
             ),
-            child: const Text(
-              'No matching partner offers',
-              style: TextStyle(
-                color: MemberTheme.muted,
-                fontSize: 9,
-                fontWeight: FontWeight.w500,
+            SizedBox(
+              height: tightLayout
+                  ? 20.0
+                  : compact
+                  ? 23.0
+                  : 27.0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: MemberTheme.forestInk,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const SizedBox(width: 7),
+                    const Icon(
+                      Icons.local_offer_outlined,
+                      color: Colors.white,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 5),
+                    const Expanded(
+                      child: Text(
+                        'Demo previews · Checkout not connected',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 8,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      key: const ValueKey('gym-store-preview-offers'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: MemberTheme.gold,
+                        padding: const EdgeInsets.symmetric(horizontal: 7),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: featured == null
+                          ? null
+                          : () => _preview(featured),
+                      child: const Text(
+                        'Preview',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        SizedBox(
-          height: tightLayout ? 13.0 : compact ? 15.0 : 18.0,
-          child: Row(
-            children: [
-              const Expanded(child: Text('Current picks', style: TextStyle(
-                color: MemberTheme.ink, fontSize: 11, height: 1, fontWeight: FontWeight.w700))),
-              Text('${campaigns.length} previews', style: const TextStyle(
-                color: MemberTheme.muted, fontSize: 8, height: 1, fontWeight: FontWeight.w500)),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: tightLayout ? 48.0 : compact ? 52.0 : 60.0,
-          child: campaigns.isEmpty
-              ? const Center(child: Text('No matching Demo products',
-                  style: TextStyle(color: MemberTheme.muted, fontSize: 9)))
-              : ListView.separated(
-                  key: const ValueKey('gym-store-product-carousel'),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: campaigns.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 5),
-                  itemBuilder: (context, index) => _productCard(campaigns[index], compact),
-                ),
-        ),
-        SizedBox(
-          height: tightLayout ? 20.0 : compact ? 23.0 : 27.0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: MemberTheme.forestInk, borderRadius: BorderRadius.circular(8)),
-            child: Row(
-              children: [
-                const SizedBox(width: 7),
-                const Icon(Icons.local_offer_outlined, color: Colors.white, size: 12),
-                const SizedBox(width: 5),
-                const Expanded(child: Text('Demo previews · Checkout not connected',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w500))),
-                TextButton(
-                  key: const ValueKey('gym-store-preview-offers'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: MemberTheme.gold,
-                    padding: const EdgeInsets.symmetric(horizontal: 7),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  onPressed: featured == null ? null : () => _preview(featured),
-                  child: const Text('Preview', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-          ),
-        ),
           ],
         );
       },
     );
   }
 
-  Widget _categoryTile(_StoreCategory category, bool compact, {bool tight = false}) {
+  Widget _categoryTile(
+    _StoreCategory category,
+    bool compact, {
+    bool tight = false,
+  }) {
     final selected = _category == category.label;
     return Semantics(
-      button: true, selected: selected, label: '${category.label} category',
+      button: true,
+      selected: selected,
+      label: '${category.label} category',
       child: InkWell(
         key: ValueKey('gym-store-category-${category.id}'),
         borderRadius: BorderRadius.circular(9),
-        onTap: () => setState(() => _category = selected ? 'All' : category.label),
+        onTap: () =>
+            setState(() => _category = selected ? 'All' : category.label),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: tight ? 21 : compact ? 25 : 29, height: tight ? 21 : compact ? 25 : 29,
+                width: tight
+                    ? 21
+                    : compact
+                    ? 25
+                    : 29,
+                height: tight
+                    ? 21
+                    : compact
+                    ? 25
+                    : 29,
                 decoration: BoxDecoration(
                   color: selected ? MemberTheme.mint : MemberTheme.raised,
                   shape: BoxShape.circle,
-                  border: Border.all(color: selected ? MemberTheme.emerald : MemberTheme.glassEdge),
+                  border: Border.all(
+                    color: selected
+                        ? MemberTheme.emerald
+                        : MemberTheme.glassEdge,
+                  ),
                 ),
-                child: Icon(category.icon, size: tight ? 12 : compact ? 14 : 16, color: MemberTheme.emeraldDeep),
+                child: Icon(
+                  category.icon,
+                  size: tight
+                      ? 12
+                      : compact
+                      ? 14
+                      : 16,
+                  color: MemberTheme.emeraldDeep,
+                ),
               ),
               const SizedBox(height: 2),
-              Text(category.label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              Text(
+                category.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: selected ? MemberTheme.emeraldDeep : MemberTheme.muted,
-                  fontSize: tight ? 7 : compact ? 8 : 9, height: 1,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500)),
+                  fontSize: tight
+                      ? 7
+                      : compact
+                      ? 8
+                      : 9,
+                  height: 1,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
             ],
           ),
         ),
@@ -274,13 +458,21 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     );
   }
 
-  Widget _featuredBanner(DashboardCampaign campaign, bool compact, {bool tight = false}) {
+  Widget _featuredBanner(
+    DashboardCampaign campaign,
+    bool compact, {
+    bool tight = false,
+  }) {
     return InkWell(
       key: const ValueKey('gym-store-featured-campaign'),
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        height: tight ? 43 : compact ? 47 : 55,
+        height: tight
+            ? 43
+            : compact
+            ? 47
+            : 55,
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
           color: MemberTheme.emeraldDeep,
@@ -290,25 +482,69 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         child: Row(
           children: [
             if (campaign.asset.isNotEmpty)
-              Image.asset(campaign.asset, width: tight ? 32 : compact ? 39 : 47, height: tight ? 32 : compact ? 39 : 47, fit: BoxFit.contain)
+              Image.asset(
+                campaign.asset,
+                width: tight
+                    ? 32
+                    : compact
+                    ? 39
+                    : 47,
+                height: tight
+                    ? 32
+                    : compact
+                    ? 39
+                    : 47,
+                fit: BoxFit.contain,
+              )
             else
-              Icon(campaign.fallbackIcon ?? Icons.local_offer_outlined, color: MemberTheme.gold, size: tight ? 24 : 28),
+              Icon(
+                campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                color: MemberTheme.gold,
+                size: tight ? 24 : 28,
+              ),
             const SizedBox(width: 6),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(campaign.brand, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: MemberTheme.gold, fontSize: 9, fontWeight: FontWeight.w600)),
-                  Text(campaign.offer, maxLines: 1,
-                    style: const TextStyle(color: Colors.white, fontSize: 15, height: 1, fontWeight: FontWeight.w700)),
-                  const Text('Partner offer · Demo', style: TextStyle(
-                    color: Color(0xFFDCEDE4), fontSize: 7, height: 1, fontWeight: FontWeight.w500)),
+                  Text(
+                    campaign.brand,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: MemberTheme.gold,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    campaign.offer,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Text(
+                    'Partner offer · Demo',
+                    style: TextStyle(
+                      color: Color(0xFFDCEDE4),
+                      fontSize: 7,
+                      height: 1,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
+            const Icon(
+              Icons.chevron_right_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
           ],
         ),
       ),
@@ -331,20 +567,48 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         child: Row(
           children: [
             if (campaign.asset.isNotEmpty)
-              Image.asset(campaign.asset, width: compact ? 29 : 34, height: compact ? 40 : 46, fit: BoxFit.contain)
+              Image.asset(
+                campaign.asset,
+                width: compact ? 29 : 34,
+                height: compact ? 40 : 46,
+                fit: BoxFit.contain,
+              )
             else
-              Icon(campaign.fallbackIcon ?? Icons.fitness_center_rounded, size: 24, color: campaign.accent),
+              Icon(
+                campaign.fallbackIcon ?? Icons.fitness_center_rounded,
+                size: 24,
+                color: campaign.accent,
+              ),
             const SizedBox(width: 4),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(campaign.brand, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: MemberTheme.ink, fontSize: 9, fontWeight: FontWeight.w700)),
-                  Text(campaign.offer, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: campaign.accent, fontSize: 9, fontWeight: FontWeight.w700)),
-                  const Text('Demo', style: TextStyle(color: MemberTheme.muted, fontSize: 8)),
+                  Text(
+                    campaign.brand,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: MemberTheme.ink,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    campaign.offer,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: campaign.accent,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Text(
+                    'Demo',
+                    style: TextStyle(color: MemberTheme.muted, fontSize: 8),
+                  ),
                 ],
               ),
             ),
@@ -357,7 +621,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
 
 void showMemberRewardsPreview(BuildContext context) {
   showModalBottomSheet<void>(
-    context: context, useSafeArea: true, showDragHandle: true,
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => Container(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
@@ -369,19 +635,40 @@ void showMemberRewardsPreview(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(children: [
-            Icon(Icons.card_giftcard_rounded, color: MemberTheme.burgundyBright, size: 20),
-            SizedBox(width: 7),
-            Expanded(child: Text('Member rewards preview',
-              style: TextStyle(color: MemberTheme.ink, fontSize: 15, fontWeight: FontWeight.w700))),
-          ]),
+          const Row(
+            children: [
+              Icon(
+                Icons.card_giftcard_rounded,
+                color: MemberTheme.burgundyBright,
+                size: 20,
+              ),
+              SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  'Member rewards preview',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 10),
           const Text(
             'Rewards are not connected. The 250 Points figure is baked into the supplied sample artwork; no points balance, eligibility or redemption service is active.',
-            style: TextStyle(color: MemberTheme.muted, fontSize: 12, height: 1.35)),
+            style: TextStyle(
+              color: MemberTheme.muted,
+              fontSize: 12,
+              height: 1.35,
+            ),
+          ),
           const SizedBox(height: 14),
-          FilledButton(onPressed: () => Navigator.of(sheetContext).pop(),
-            child: const Text('Close preview')),
+          FilledButton(
+            onPressed: () => Navigator.of(sheetContext).pop(),
+            child: const Text('Close preview'),
+          ),
         ],
       ),
     ),
@@ -419,14 +706,24 @@ class MemberRewardsBanner extends StatelessWidget {
               borderRadius: radius,
               border: Border.all(color: const Color(0xFFEFAAC6), width: 1.0),
               boxShadow: const [
-                BoxShadow(color: Color(0x1E9E1750), blurRadius: 6, offset: Offset(0, 2)),
-                BoxShadow(color: Color(0xCCFFFFFF), blurRadius: 1, offset: Offset(0, -1)),
+                BoxShadow(
+                  color: Color(0x1E9E1750),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+                BoxShadow(
+                  color: Color(0xCCFFFFFF),
+                  blurRadius: 1,
+                  offset: Offset(0, -1),
+                ),
               ],
             ),
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const Positioned.fill(child: CustomPaint(painter: _MemberRewardsWavePainter())),
+                const Positioned.fill(
+                  child: CustomPaint(painter: _MemberRewardsWavePainter()),
+                ),
                 Positioned.fill(
                   child: ArtworkEntrance(
                     motion: 1,
@@ -439,7 +736,10 @@ class MemberRewardsBanner extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 52 : 58, vertical: 2),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 52 : 58,
+                    vertical: 2,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
@@ -473,7 +773,9 @@ class MemberRewardsBanner extends StatelessWidget {
                       SizedBox(height: compact ? 2 : 3),
                       Container(
                         height: compact ? 17 : 19,
-                        padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 12),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: compact ? 9 : 12,
+                        ),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
                             colors: [Color(0xFFFFE87A), Color(0xFFF5C83D)],
@@ -483,14 +785,21 @@ class MemberRewardsBanner extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFE5B62F)),
                           boxShadow: const [
-                            BoxShadow(color: Color(0x24A56A10), blurRadius: 3, offset: Offset(0, 1)),
+                            BoxShadow(
+                              color: Color(0x24A56A10),
+                              blurRadius: 3,
+                              offset: Offset(0, 1),
+                            ),
                           ],
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.workspace_premium_rounded,
-                                color: const Color(0xFF8E4A12), size: compact ? 11 : 13),
+                            Icon(
+                              Icons.workspace_premium_rounded,
+                              color: const Color(0xFF8E4A12),
+                              size: compact ? 11 : 13,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               '250 Points',
@@ -523,10 +832,22 @@ class _MemberRewardsWavePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final silkBand = Path()
       ..moveTo(0, size.height * 0.56)
-      ..cubicTo(size.width * 0.18, size.height * 0.12,
-          size.width * 0.42, size.height * 0.96, size.width * 0.68, size.height * 0.34)
-      ..cubicTo(size.width * 0.82, size.height * 0.04,
-          size.width * 0.92, size.height * 0.55, size.width, size.height * 0.25)
+      ..cubicTo(
+        size.width * 0.18,
+        size.height * 0.12,
+        size.width * 0.42,
+        size.height * 0.96,
+        size.width * 0.68,
+        size.height * 0.34,
+      )
+      ..cubicTo(
+        size.width * 0.82,
+        size.height * 0.04,
+        size.width * 0.92,
+        size.height * 0.55,
+        size.width,
+        size.height * 0.25,
+      )
       ..lineTo(size.width, size.height)
       ..lineTo(0, size.height)
       ..close();
@@ -540,8 +861,14 @@ class _MemberRewardsWavePainter extends CustomPainter {
 
     final topRibbon = Path()
       ..moveTo(0, size.height * 0.26)
-      ..cubicTo(size.width * 0.22, size.height * 0.72,
-          size.width * 0.52, size.height * 0.02, size.width, size.height * 0.58);
+      ..cubicTo(
+        size.width * 0.22,
+        size.height * 0.72,
+        size.width * 0.52,
+        size.height * 0.02,
+        size.width,
+        size.height * 0.58,
+      );
     canvas.drawPath(
       topRibbon,
       Paint()
@@ -552,8 +879,14 @@ class _MemberRewardsWavePainter extends CustomPainter {
 
     final lowerGlow = Path()
       ..moveTo(0, size.height * 0.84)
-      ..cubicTo(size.width * 0.30, size.height * 0.36,
-          size.width * 0.66, size.height * 0.94, size.width, size.height * 0.48);
+      ..cubicTo(
+        size.width * 0.30,
+        size.height * 0.36,
+        size.width * 0.66,
+        size.height * 0.94,
+        size.width,
+        size.height * 0.48,
+      );
     canvas.drawPath(
       lowerGlow,
       Paint()
@@ -578,7 +911,11 @@ class _MemberRewardsWavePainter extends CustomPainter {
 }
 
 class MemberRewardsPreview extends StatelessWidget {
-  const MemberRewardsPreview({required this.compact, required this.palette, super.key});
+  const MemberRewardsPreview({
+    required this.compact,
+    required this.palette,
+    super.key,
+  });
   final bool compact;
   final MemberPlanPalette palette;
 
@@ -607,8 +944,11 @@ class MemberRewardsPreview extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Row(
                       children: [
-                        const Icon(Icons.card_giftcard_rounded,
-                            color: MemberTheme.burgundyBright, size: 14),
+                        const Icon(
+                          Icons.card_giftcard_rounded,
+                          color: MemberTheme.burgundyBright,
+                          size: 14,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Column(
@@ -616,21 +956,27 @@ class MemberRewardsPreview extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [
-                              Text('Member rewards',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                      color: MemberTheme.ink,
-                                      fontSize: 10,
-                                      height: 1,
-                                      fontWeight: FontWeight.w800)),
+                              Text(
+                                'Member rewards',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: MemberTheme.ink,
+                                  fontSize: 10,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                               SizedBox(height: 2),
-                              Text('Train · Earn · Redeem',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                      color: MemberTheme.muted,
-                                      fontSize: 7.5,
-                                      height: 1,
-                                      fontWeight: FontWeight.w700)),
+                              Text(
+                                'Train · Earn · Redeem',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: MemberTheme.muted,
+                                  fontSize: 7.5,
+                                  height: 1,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -648,8 +994,10 @@ class MemberRewardsPreview extends StatelessWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Preview',
-                    style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700)),
+                child: const Text(
+                  'Preview',
+                  style: TextStyle(fontSize: 8, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           );
@@ -660,14 +1008,20 @@ class MemberRewardsPreview extends StatelessWidget {
           children: [
             const Row(
               children: [
-                Icon(Icons.card_giftcard_rounded,
-                    color: MemberTheme.burgundyBright, size: 15),
+                Icon(
+                  Icons.card_giftcard_rounded,
+                  color: MemberTheme.burgundyBright,
+                  size: 15,
+                ),
                 SizedBox(width: 5),
-                Text('Member rewards',
-                    style: TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800)),
+                Text(
+                  'Member rewards',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ],
             ),
             MemberRewardsBanner(
@@ -678,11 +1032,14 @@ class MemberRewardsPreview extends StatelessWidget {
               height: compact ? 16 : 20,
               child: const Align(
                 alignment: Alignment.centerLeft,
-                child: Text('Reward milestones',
-                    style: TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700)),
+                child: Text(
+                  'Reward milestones',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
             SizedBox(
@@ -694,7 +1051,9 @@ class MemberRewardsPreview extends StatelessWidget {
                     Expanded(
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 3, vertical: 4),
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: MemberTheme.raised,
                           borderRadius: BorderRadius.circular(9),
@@ -703,19 +1062,29 @@ class MemberRewardsPreview extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(milestones[i].$2,
-                                color: palette.accent, size: 17),
+                            Icon(
+                              milestones[i].$2,
+                              color: palette.accent,
+                              size: 17,
+                            ),
                             const SizedBox(height: 2),
-                            Text(milestones[i].$1,
-                                maxLines: 1,
-                                style: const TextStyle(
-                                    color: MemberTheme.ink,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w700)),
-                            const Text('Not linked',
-                                maxLines: 1,
-                                style: TextStyle(
-                                    color: MemberTheme.muted, fontSize: 7)),
+                            Text(
+                              milestones[i].$1,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: MemberTheme.ink,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const Text(
+                              'Not linked',
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: MemberTheme.muted,
+                                fontSize: 7,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -735,13 +1104,17 @@ class MemberRewardsPreview extends StatelessWidget {
               child: Row(
                 children: [
                   const Expanded(
-                      child: Text('Points and cashback are not connected',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: MemberTheme.ink,
-                              fontSize: 8,
-                              fontWeight: FontWeight.w500))),
+                    child: Text(
+                      'Points and cashback are not connected',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
                   TextButton(
                     key: const ValueKey('member-rewards-preview'),
                     onPressed: () => _showPreview(context),
@@ -751,9 +1124,13 @@ class MemberRewardsPreview extends StatelessWidget {
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    child: const Text('Preview',
-                        style: TextStyle(
-                            fontSize: 9, fontWeight: FontWeight.w700)),
+                    child: const Text(
+                      'Preview',
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
