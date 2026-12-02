@@ -124,7 +124,7 @@ void main() {
       expect(gold.frameGradient, diamond.frameGradient);
       expect(gold.canvasGradient, spark.canvasGradient);
       expect(gold.railGradient, diamond.railGradient);
-      expect(gold.frameGradient.first, const Color(0xFFD5E1FA));
+      expect(gold.frameGradient.first, const Color(0xFFCDE0FC));
       expect(gold.canvasGradient.last, const Color(0xFFF2F6FF));
       expect(gold.railSelected, const Color(0xFFFFFFFF));
       expect(gold.accent, const Color(0xFF0A6632));

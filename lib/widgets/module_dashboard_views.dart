@@ -502,8 +502,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         const Color(0xFF278FC2),
       ),
       _assetFeature(
-        '7UP Chill & Litchi Refresh',
-        'Post-cardio hydration partner perks',
+        'Recovery products',
+        '7UP Chill & Litchi hydration partner perks',
         'HYDRATION PREVIEW · DEMO',
         'hydration_7up_camel_cutout.png',
         MemberTheme.mint,
