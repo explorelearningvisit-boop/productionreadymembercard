@@ -891,7 +891,7 @@ void main() {
       );
       expect(footer, findsOneWidget);
       expect(tester.getSize(footer).height, 17);
-      expect(find.text('Protein 10% OFF'), findsOneWidget);
+      expect(find.text('Whey 15% OFF'), findsOneWidget);
       expect(find.text('AD'), findsNothing);
       expect(
         tester
