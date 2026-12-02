@@ -429,21 +429,24 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               end: Alignment.bottomCenter,
             ),
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: const Color(0xFFA9DCB9), width: 1.2),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.95),
+              width: 1.6,
+            ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x1E0A1633),
-                blurRadius: 5,
-                offset: Offset(0, 2),
+                color: Color(0x3608783A),
+                blurRadius: 8,
+                offset: Offset(0, 2.5),
               ),
             ],
           ),
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(3, 3, 3, 2),
+                padding: const EdgeInsets.fromLTRB(3.5, 3.5, 3.5, 2),
                 child: SizedBox(
-                  height: topPartnerH - 2,
+                  height: topPartnerH - 1,
                   width: double.infinity,
                   child: Column(
                     children: [
@@ -452,12 +455,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: Container(
                           width: double.infinity,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFE135),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFEC52), Color(0xFFFFD81A)],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
                             borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.85),
+                              width: 1.0,
+                            ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x1E000000),
-                                blurRadius: 2,
+                                color: Color(0x26000000),
+                                blurRadius: 3,
                                 offset: Offset(0, 1),
                               ),
                             ],
@@ -479,7 +490,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 ],
                               ),
                               style: TextStyle(
-                                fontSize: compactRail ? 10.5 : 12.5,
+                                fontSize: compactRail ? 10.5 : 12.8,
                                 height: 1,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: -0.4,
@@ -558,12 +569,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         ? palette.railSelected
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(11),
+                                    border: _selectedSubmenu == i
+                                        ? Border.all(
+                                            color: const Color(0xFF94ECBA),
+                                            width: 1.2,
+                                          )
+                                        : null,
                                     boxShadow: _selectedSubmenu == i
                                         ? const [
                                             BoxShadow(
-                                              color: Color(0x2208142C),
-                                              blurRadius: 3,
-                                              offset: Offset(0, 1),
+                                              color: Color(0x32052E16),
+                                              blurRadius: 4,
+                                              offset: Offset(0, 1.5),
                                             ),
                                           ]
                                         : null,
@@ -612,7 +629,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(2.5, 1, 2.5, 2.5),
+                padding: const EdgeInsets.fromLTRB(3.5, 1.5, 3.5, 3.5),
                 child: Semantics(
                   button: true,
                   label: 'zomato Swiggy Food & Recovery Partner Perks',
@@ -620,12 +637,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     key: const ValueKey('partner-perks-button'),
                     borderRadius: BorderRadius.circular(12),
                     onTap: () => _showPartnerPerksSheet(context),
-                    child: SizedBox(
-                      height: bottomPartnerH + 3,
+                    child: Container(
+                      height: bottomPartnerH + 2,
                       width: double.infinity,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFEC6E), Color(0xFFF6C622)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.9),
+                          width: 1.2,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: Image.asset(
                         'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_cutout.png',
-                        fit: BoxFit.contain,
+                        fit: BoxFit.cover,
                         filterQuality: FilterQuality.high,
                       ),
                     ),
@@ -697,6 +727,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     return AnimatedBuilder(
       animation: store,
       builder: (context, _) {
+        const cfg = DashboardHeaderConfig.defaultConfig;
         final priorityEvent = store.activePriorityIncident == null
             ? null
             : store.featuredEventForMember(
@@ -719,16 +750,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final urgent =
             priority == ActivityPriority.critical ||
             priority == ActivityPriority.high;
-        final eventTitle = event?.title ?? 'Check-in';
-        final isCheckIn =
-            activeVisit != null ||
-            eventTitle.toLowerCase().contains('check-in') ||
-            eventTitle.toLowerCase().contains('check in');
-        final eventTime = event == null
-            ? 'Today, 6:20 AM'
-            : 'Today, ${formatActivityTime(event.occurredAt)}';
-        final contextTitle = event?.contextTitle ?? 'Freeze Plan';
-        final contextDetail = event?.contextDetail ?? '12 Oct - 18 Oct';
+        final eventTitle = event?.title ?? cfg.activityLabel;
+        final isDefaultActivity =
+            !urgent &&
+            (activeVisit == null ||
+                eventTitle.toLowerCase().contains('check-in') ||
+                eventTitle.toLowerCase().contains('check in'));
+        final eventTime = cfg.activityTime;
+        final contextTitle = event?.contextTitle ?? cfg.freezeTitle;
+        final contextDetail = event?.contextDetail ?? cfg.freezeDateRange;
         final targetTab = urgent ? 2 : 0;
 
         return LayoutBuilder(
@@ -779,16 +809,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               children: [
                                 Text.rich(
                                   TextSpan(
-                                    children: const [
+                                    children: [
                                       TextSpan(
-                                        text: 'BAD ',
-                                        style: TextStyle(
+                                        text: cfg.brandPrimary,
+                                        style: const TextStyle(
                                           color: Color(0xFF190A50),
                                         ),
                                       ),
                                       TextSpan(
-                                        text: 'GYM',
-                                        style: TextStyle(
+                                        text: cfg.brandAccent,
+                                        style: const TextStyle(
                                           color: Color(0xFFE0136C),
                                         ),
                                       ),
@@ -804,7 +834,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   ),
                                 ),
                                 Text(
-                                  'Gym Intelligence',
+                                  cfg.brandSubtitle,
                                   maxLines: 1,
                                   style: TextStyle(
                                     color: const Color(0xFF1F1B3A),
@@ -944,8 +974,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      isCheckIn && !urgent
-                                          ? 'Check-in'
+                                      isDefaultActivity
+                                          ? cfg.activityLabel
                                           : eventTitle,
                                       maxLines: 1,
                                       style: TextStyle(
@@ -986,7 +1016,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               child: Icon(
                                 urgent
                                     ? Icons.warning_rounded
-                                    : (isCheckIn
+                                    : (isDefaultActivity
                                           ? Icons.check_rounded
                                           : Icons.done_all_rounded),
                                 color: Colors.white,
@@ -1057,22 +1087,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      urgent ? contextTitle : 'Freeze Plan',
+                                      urgent ? contextTitle : cfg.freezeTitle,
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: MemberTheme.ink,
-                                        fontSize: compact ? 10.5 : 12.2,
+                                        fontSize: compact ? 10.2 : 11.8,
                                         height: 1.0,
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
                                     if (!urgent)
                                       Text(
-                                        'Paused • Stay Flexible',
+                                        cfg.freezeSubtitle,
                                         maxLines: 1,
                                         style: TextStyle(
                                           color: const Color(0xFF1A2540),
-                                          fontSize: compact ? 6.6 : 7.5,
+                                          fontSize: compact ? 6.2 : 7.0,
                                           height: 1.1,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -1083,18 +1113,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       children: [
                                         Icon(
                                           Icons.calendar_today_rounded,
-                                          size: compact ? 7.2 : 8.2,
+                                          size: compact ? 7.0 : 8.0,
                                           color: const Color(0xFF1B2A44),
                                         ),
                                         const SizedBox(width: 2),
                                         Text(
                                           urgent
                                               ? contextDetail
-                                              : '12 Oct - 18 Oct',
+                                              : cfg.freezeDateRange,
                                           maxLines: 1,
                                           style: TextStyle(
                                             color: const Color(0xFF1B2A44),
-                                            fontSize: compact ? 6.8 : 7.6,
+                                            fontSize: compact ? 6.6 : 7.4,
                                             height: 1,
                                             fontWeight: FontWeight.w700,
                                           ),
@@ -1119,7 +1149,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           child: Text(
                                             urgent
                                                 ? 'VIEW ALERT'
-                                                : '6 Days Left',
+                                                : cfg.freezeDaysLeft,
                                             maxLines: 1,
                                             style: TextStyle(
                                               color: Colors.white,
@@ -1161,11 +1191,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       key: const ValueKey('member-profile-button'),
       perspective: true,
       gradient: const LinearGradient(
-        colors: [Color(0xFFFAFBFD), Color(0xFFEDF2FC)],
+        colors: [Color(0xFFFAFBFD), Color(0xFFE3ECFE)],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
       ),
-      borderColor: const Color(0xFFCFDDF8),
+      borderColor: const Color(0xFF9AC0FF),
+      borderWidth: 1.7,
+      glowColor: const Color(0xFF5C8DF0),
       radius: 18,
       onTap: () => _showMemberProfile(context),
       padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 2 : 3),
@@ -1181,12 +1213,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFFFD24D), width: 2.0),
+              border: Border.all(color: const Color(0xFFFFD84F), width: 2.2),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x33FFD24D),
-                  blurRadius: 5,
-                  offset: Offset(0, 1),
+                  color: Color(0x66FFC928),
+                  blurRadius: 7,
+                  spreadRadius: 0.4,
+                  offset: Offset(0, 1.5),
                 ),
               ],
             ),
@@ -1370,6 +1403,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               end: Alignment.bottomRight,
             ),
             borderColor: paymentBorder,
+            borderWidth: 1.7,
+            glowColor: paymentIsDue
+                ? const Color(0xFFE61E4A)
+                : const Color(0xFF0A8E40),
             radius: 17,
             onTap: () => _selectModule(DashboardModule.payment),
             padding: EdgeInsets.symmetric(
@@ -1386,16 +1423,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x20000000),
-                        blurRadius: 3,
-                        offset: Offset(0, 1),
+                        color: Color(0x28000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 1.5),
                       ),
                     ],
                   ),
                   child: Icon(
                     Icons.account_balance_wallet_rounded,
                     color: paymentIsDue
-                        ? const Color(0xFFDF1E4A)
+                        ? const Color(0xFFB41CC4)
                         : MemberTheme.green,
                     size: compact ? 17 : 21,
                   ),
@@ -1472,11 +1509,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('whey-offer-preview'),
             perspective: true,
             gradient: const LinearGradient(
-              colors: [Color(0xFF1A4366), Color(0xFF0E2944), Color(0xFF081B2E)],
+              colors: [Color(0xFF1A4772), Color(0xFF0E2B4A), Color(0xFF081B2E)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
-            borderColor: const Color(0xFF7CB6EE),
+            borderColor: const Color(0xFF83CFFF),
+            borderWidth: 1.6,
+            glowColor: const Color(0xFF1458BA),
             radius: 17,
             onTap: () => CampaignPreviewSheet.show(
               context,
@@ -1515,21 +1554,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ),
                             const SizedBox(height: 1),
                             Text(
-                              'Creatine',
+                              'Creatine Pro',
                               maxLines: 1,
                               style: TextStyle(
                                 color: Colors.white,
-                                fontSize: compact ? 12.2 : 14.2,
+                                fontSize: compact ? 12 : 13.8,
                                 height: 0.96,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                             Text(
-                              'Monohydrate',
+                              '250g Lab-Tested',
                               maxLines: 1,
                               style: TextStyle(
                                 color: const Color(0xFFE6F0FA),
-                                fontSize: compact ? 8.2 : 9.4,
+                                fontSize: compact ? 7.8 : 8.8,
                                 height: 1.05,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1550,7 +1589,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                     const SizedBox(width: 3),
                     Container(
-                      margin: EdgeInsets.only(right: compact ? 5 : 7),
+                      margin: EdgeInsets.only(right: compact ? 6 : 8),
                       padding: EdgeInsets.symmetric(
                         horizontal: compact ? 4.5 : 5.5,
                         vertical: compact ? 2 : 2.5,
@@ -1574,7 +1613,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                             Text(
-                              '25%',
+                              '30%',
                               style: TextStyle(
                                 color: const Color(0xFF101318),
                                 fontSize: compact ? 10.5 : 12.5,
@@ -1635,11 +1674,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       child: DashboardPanel(
         perspective: true,
         gradient: const LinearGradient(
-          colors: [Color(0xFFF4F7FF), Color(0xFFE5EEFC)],
+          colors: [Color(0xFFF6F9FF), Color(0xFFE0EBFE)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
-        borderColor: const Color(0xFFD2DFFA),
+        borderColor: const Color(0xFFA9C5FA),
+        borderWidth: 1.5,
+        glowColor: const Color(0xFF5B8DEE),
         radius: 15,
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 8 : 11,
@@ -1779,7 +1820,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   valueColor: const Color(0xFF076B2B),
                   note: 'Protein',
                   color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFFEEFFF5), Color(0xFFD2F7E2)],
+                  gradientColors: const [Color(0xFFFFFFFF), Color(0xFFC5F8D8)],
                   asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
                   selectionColor: palette.accent,
@@ -1802,7 +1843,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   valueColor: const Color(0xFF3B0B8C),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
-                  gradientColors: const [Color(0xFFF8F2FF), Color(0xFFE6DAFC)],
+                  gradientColors: const [Color(0xFFFAF6FF), Color(0xFFE1CEFF)],
                   asset: 'assets/material_pack/inbox/PulseVault/creatine_black_tub_cutout.png',
                   campaign: DashboardCampaigns.creatineWorkout,
                   selectionColor: palette.accent,
@@ -1829,7 +1870,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ? const Color(0xFFDC162C)
                       : MemberTheme.green,
                   color: MemberTheme.sky,
-                  gradientColors: const [Color(0xFFEFF8FF), Color(0xFFD3EBFE)],
+                  gradientColors: const [Color(0xFFF3FAFF), Color(0xFFC7E6FF)],
                   asset: 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png',
                   campaign: DashboardCampaigns.sbiPayment,
                   selectionColor: palette.accent,
@@ -1852,7 +1893,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   valueColor: const Color(0xFF086A28),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFFEFFFF4), Color(0xFFCCF5DA)],
+                  gradientColors: const [Color(0xFFF5FFF8), Color(0xFFC4F5D5)],
                   asset: 'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
                   campaign: DashboardCampaigns.fatLossBody,
                   selectionColor: palette.accent,

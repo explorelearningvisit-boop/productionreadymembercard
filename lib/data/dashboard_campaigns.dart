@@ -33,6 +33,35 @@ class DashboardCampaign {
   final IconData? fallbackIcon;
 }
 
+/// Centralized dynamic header, activity, freeze, and ad configuration.
+/// Updating any value here dynamically updates the member dashboard UI.
+@immutable
+class DashboardHeaderConfig {
+  const DashboardHeaderConfig({
+    this.brandPrimary = 'BAD ',
+    this.brandAccent = 'GYM',
+    this.brandSubtitle = 'Member Intelligence',
+    this.activityLabel = 'Check-out',
+    this.activityTime = 'Today, 6:50 AM',
+    this.freezeTitle = 'Freeze Plan Active',
+    this.freezeSubtitle = 'Paused • Stay Flexible & More',
+    this.freezeDateRange = '12 Dec - 18 Dec',
+    this.freezeDaysLeft = '5 Days Left',
+  });
+
+  final String brandPrimary;
+  final String brandAccent;
+  final String brandSubtitle;
+  final String activityLabel;
+  final String activityTime;
+  final String freezeTitle;
+  final String freezeSubtitle;
+  final String freezeDateRange;
+  final String freezeDaysLeft;
+
+  static const defaultConfig = DashboardHeaderConfig();
+}
+
 /// Owner-supplied campaign creatives remain paired with their preview copy.
 /// No local entry implies a verified advertiser, price, discount or checkout.
 abstract final class DashboardCampaigns {
@@ -41,11 +70,11 @@ abstract final class DashboardCampaigns {
     advertiserId: 'muscleblaze-partner',
     placementId: 'member-header-muscleblaze',
     brand: 'MUSCLEBLAZE®',
-    headline: 'Creatine Monohydrate',
-    offer: 'UP TO 25% OFF',
-    cta: 'UP TO 25% OFF',
+    headline: 'Creatine Pro 250g',
+    offer: 'UP TO 30% OFF',
+    cta: 'UP TO 30% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/muscleblaze_creatine_tub_cutout.png',
-    surface: Color(0xFF0E2942),
+    surface: Color(0xFF143C66),
     accent: Color(0xFFFFDE17),
     accentText: Color(0xFF101318),
   );
@@ -54,10 +83,10 @@ abstract final class DashboardCampaigns {
     id: 'protinex-attendance-10',
     advertiserId: 'protein-partner',
     placementId: 'kpi-attendance-protein',
-    brand: 'Protein',
-    headline: 'Protein 10% OFF',
-    offer: '10% OFF',
-    cta: '10% OFF',
+    brand: 'Whey Isolate',
+    headline: 'Whey 15% OFF',
+    offer: '15% OFF',
+    cta: '15% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
     surface: Color(0xFF0A6B29),
     accent: Color(0xFF074F1E),
@@ -68,10 +97,10 @@ abstract final class DashboardCampaigns {
     id: 'creatine-workout-15',
     advertiserId: 'creatine-partner',
     placementId: 'kpi-workout-creatine',
-    brand: 'Creatine',
-    headline: 'Creatine 15% OFF',
-    offer: '15% OFF',
-    cta: '15% OFF',
+    brand: 'Creatine Pro',
+    headline: 'Creatine Pro 20% OFF',
+    offer: '20% OFF',
+    cta: '20% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/creatine_black_tub_cutout.png',
     surface: Color(0xFF4B06A8),
@@ -83,10 +112,10 @@ abstract final class DashboardCampaigns {
     id: 'sbi-payment-5',
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
-    brand: 'Get',
-    headline: 'Get 5% OFF >',
-    offer: '5% OFF',
-    cta: '5% OFF >',
+    brand: 'SBI Rewards',
+    headline: 'SBI Save 8% >',
+    offer: '8% Cashback',
+    cta: '8% Cashback >',
     asset: 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png',
     surface: Color(0xFF0B4DB2),
     accent: Color(0xFF073682),
@@ -97,10 +126,10 @@ abstract final class DashboardCampaigns {
     id: 'fat-loss-body-20',
     advertiserId: 'fat-loss-partner',
     placementId: 'kpi-body-fat-loss',
-    brand: 'Fat Loss',
-    headline: 'Fat Loss 20% OFF',
-    offer: '20% OFF',
-    cta: '20% OFF',
+    brand: 'OZiva Burn',
+    headline: 'OZiva 25% OFF',
+    offer: '25% OFF',
+    cta: '25% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
     surface: Color(0xFF0B6C2E),

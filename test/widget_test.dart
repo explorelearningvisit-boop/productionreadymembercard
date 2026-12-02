@@ -72,17 +72,17 @@ void main() {
         find.byKey(const ValueKey('intelligence-context-card')),
         findsOneWidget,
       );
-      expect(find.text('Gym Intelligence'), findsOneWidget);
-      expect(find.text('Check-in'), findsOneWidget);
-      expect(find.text('Freeze Plan'), findsOneWidget);
-      expect(find.text('6 Days Left'), findsOneWidget);
+      expect(find.text('Member Intelligence'), findsOneWidget);
+      expect(find.text('Check-out'), findsOneWidget);
+      expect(find.text('Freeze Plan Active'), findsOneWidget);
+      expect(find.text('5 Days Left'), findsOneWidget);
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
       expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('MUSCLEBLAZE®'), findsOneWidget);
-      expect(find.text('Creatine'), findsOneWidget);
+      expect(find.text('Creatine Pro'), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(find.text('October attendance'), findsOneWidget);
       expect(find.text('Present'), findsOneWidget);
@@ -125,7 +125,7 @@ void main() {
       expect(gold.canvasGradient, spark.canvasGradient);
       expect(gold.railGradient, diamond.railGradient);
       expect(gold.frameGradient.first, const Color(0xFFCDE0FC));
-      expect(gold.canvasGradient.last, const Color(0xFFF2F6FF));
+      expect(gold.canvasGradient.last, const Color(0xFFD5E3FE));
       expect(gold.railSelected, const Color(0xFFFFFFFF));
       expect(gold.accent, const Color(0xFF0A6632));
       expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
@@ -237,8 +237,8 @@ void main() {
   test(
     'campaign preview surfaces use the Frosted Ice-Pearl campaign palette',
     () {
-      expect(DashboardCampaigns.wheyTop.cta, 'UP TO 25% OFF');
-      expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF0E2942));
+      expect(DashboardCampaigns.wheyTop.cta, 'UP TO 30% OFF');
+      expect(DashboardCampaigns.wheyTop.surface, const Color(0xFF143C66));
       expect(ActivityDemoData.checkInFirst.contextTitle, 'ENTRY SOURCE');
       expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
       expect(
@@ -555,7 +555,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
-    expect(find.text('UP TO 25% OFF'), findsWidgets);
+    expect(find.text('UP TO 30% OFF'), findsWidgets);
     expect(
       find.textContaining(
         'QR code, member ID, price or offer embedded in supplied artwork',
@@ -1196,8 +1196,8 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      expect(find.text('Check-in'), findsOneWidget);
-      expect(find.text('Freeze Plan'), findsOneWidget);
+      expect(find.text('Check-out'), findsOneWidget);
+      expect(find.text('Freeze Plan Active'), findsOneWidget);
       expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('Train More'), findsOneWidget);
 

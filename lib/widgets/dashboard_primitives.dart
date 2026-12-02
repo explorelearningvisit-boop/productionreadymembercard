@@ -12,6 +12,8 @@ class DashboardPanel extends StatelessWidget {
     this.color = MemberTheme.glass,
     this.gradient,
     this.borderColor = MemberTheme.glassEdge,
+    this.borderWidth = 1.4,
+    this.glowColor,
     this.radius = 14,
     this.padding = EdgeInsets.zero,
     this.onTap,
@@ -23,6 +25,8 @@ class DashboardPanel extends StatelessWidget {
   final Color color;
   final Gradient? gradient;
   final Color borderColor;
+  final double borderWidth;
+  final Color? glowColor;
   final double radius;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -30,18 +34,28 @@ class DashboardPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shadowTint = glowColor ?? const Color(0xFF4C7BE8);
     final panel = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: gradient == null ? color : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: borderColor.withOpacity(0.92), width: 1.1),
-        boxShadow: const [
+        border: Border.all(
+          color: borderColor.withOpacity(0.95),
+          width: borderWidth,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1E0B0418),
-            blurRadius: 5,
-            offset: Offset(0, 2),
+            color: shadowTint.withOpacity(glowColor == null ? 0.16 : 0.34),
+            blurRadius: glowColor == null ? 8 : 10,
+            spreadRadius: glowColor == null ? 0 : 0.4,
+            offset: const Offset(0, 2.5),
+          ),
+          const BoxShadow(
+            color: Color(0x88FFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.5),
           ),
         ],
       ),
@@ -146,14 +160,14 @@ class DashboardMetricTile extends StatelessWidget {
               ),
               borderRadius: radius,
               border: Border.all(
-                color: selected ? Colors.white : Colors.white.withOpacity(0.88),
-                width: selected ? 1.8 : 1.1,
+                color: selected ? Colors.white : Colors.white.withOpacity(0.95),
+                width: selected ? 1.8 : 1.4,
               ),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x220D0520),
-                  blurRadius: 4,
-                  offset: Offset(0, 1.5),
+                  color: valueColor.withOpacity(0.18),
+                  blurRadius: 7,
+                  offset: const Offset(0, 2.5),
                 ),
               ],
             ),
