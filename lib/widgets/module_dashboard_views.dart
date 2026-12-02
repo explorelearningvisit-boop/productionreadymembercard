@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_navigation.dart';
@@ -44,79 +43,156 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   @override
   Widget build(BuildContext context) => switch (widget.module) {
-        DashboardModule.attendance => _attendance(),
-        DashboardModule.workout => _workout(),
-        DashboardModule.payment => _payment(),
-        DashboardModule.body => _body(),
-      };
+    DashboardModule.attendance => _attendance(),
+    DashboardModule.workout => _workout(),
+    DashboardModule.payment => _payment(),
+    DashboardModule.body => _body(),
+  };
 
   Widget _attendance() => switch (widget.sectionIndex) {
-        0 => _page([
-            _pairStats('Attendance rate', member.attendance, 'Attendance data',
-                'Sample only', MemberTheme.green, palette.accent),
-            _assetFeature('Protinex', 'Attendance offer preview',
-                'PRODUCT PREVIEW · DEMO',
-                '28_protinex_tub.webp', MemberTheme.mint),
-            _donutBreakdown(
-              'Attendance distribution',
-              'Illustrative monthly counts · not a live record',
-              const [23, 2, 2, 4],
-              const [MemberTheme.green, MemberTheme.amber, MemberTheme.rose, MemberTheme.purple],
-              const [['Present', '23'], ['Late', '2'], ['Absent', '2'], ['Holiday', '4']],
-            ),
-            _note('Attendance overview',
-                'Connect the attendance service to replace this preview with dated visits',
-                Icons.event_available_rounded),
-          ]),
-        1 => _page([
-            _donutBreakdown(
-              'Attendance distribution',
-              'Present · late · absent · holiday · Demo',
-              const [23, 2, 2, 4],
-              const [MemberTheme.green, MemberTheme.amber, MemberTheme.rose, MemberTheme.purple],
-              const [['Present', '23'], ['Late', '2'], ['Absent', '2'], ['Holiday', '4']],
-            ),
-            _note('WEEKLY ACTIVITY',
-                'Visit consistency · illustrative sample',
-                Icons.show_chart_rounded),
-          ]),
-        2 => _calendar(),
-        3 => _page([
-            _pairStats('Attendance rate', member.attendance, 'Verified visits',
-                'Not synced', MemberTheme.green, palette.accent),
-            _historyCard('Gym check-in',
-                'No dated check-in records have been returned by the attendance service',
-                Icons.history_rounded),
-            _note('History is waiting for sync',
-                'A visit appears here only after the gym server confirms it',
-                Icons.verified_user_outlined),
-          ]),
-        4 => _page([
-            _pairStats('Attendance trend', member.attendance, 'Tracked months',
-                'Not available', MemberTheme.green, palette.accent),
-            _trendChart('Attendance trend',
-                'Attendance rate (%) · illustrative only',
-                const [68, 72, 74, 70, 58, 76, 81, 78, 83, 75, 81, 81],
-                MemberTheme.green, unit: '%'),
-            _note('Attendance trend is not connected',
-                'Dated monthly check-ins are required for a reliable trend',
-                Icons.show_chart_rounded),
-          ]),
-        5 => _page([
-            _goal('Monthly attendance', 'Suggested target · not saved', 0, MemberTheme.green),
-            _goal('Attendance consistency', 'Set a personal target after history sync', 0, palette.accent),
-            _goal('Weekly routine', 'Coach-defined schedule required', 0, MemberTheme.amber),
-            _note('Goal guidance',
-                'Goals remain suggestions until a member or coach saves them',
-                Icons.flag_rounded),
-          ]),
-        _ => const SizedBox.shrink(),
-      };
+    0 => _page([
+      _pairStats(
+        'Attendance rate',
+        member.attendance,
+        'Attendance data',
+        'Sample only',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _assetFeature(
+        'Protinex',
+        'Attendance offer preview',
+        'PRODUCT PREVIEW · DEMO',
+        '28_protinex_tub.webp',
+        MemberTheme.mint,
+      ),
+      _donutBreakdown(
+        'Attendance distribution',
+        'Illustrative monthly counts · not a live record',
+        const [23, 2, 2, 4],
+        const [
+          MemberTheme.green,
+          MemberTheme.amber,
+          MemberTheme.rose,
+          MemberTheme.purple,
+        ],
+        const [
+          ['Present', '23'],
+          ['Late', '2'],
+          ['Absent', '2'],
+          ['Holiday', '4'],
+        ],
+      ),
+      _note(
+        'Attendance overview',
+        'Connect the attendance service to replace this preview with dated visits',
+        Icons.event_available_rounded,
+      ),
+    ]),
+    1 => _page([
+      _donutBreakdown(
+        'Attendance distribution',
+        'Present · late · absent · holiday · Demo',
+        const [23, 2, 2, 4],
+        const [
+          MemberTheme.green,
+          MemberTheme.amber,
+          MemberTheme.rose,
+          MemberTheme.purple,
+        ],
+        const [
+          ['Present', '23'],
+          ['Late', '2'],
+          ['Absent', '2'],
+          ['Holiday', '4'],
+        ],
+      ),
+      _note(
+        'WEEKLY ACTIVITY',
+        'Visit consistency · illustrative sample',
+        Icons.show_chart_rounded,
+      ),
+    ]),
+    2 => _calendar(),
+    3 => _page([
+      _pairStats(
+        'Attendance rate',
+        member.attendance,
+        'Verified visits',
+        'Not synced',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _historyCard(
+        'Gym check-in',
+        'No dated check-in records have been returned by the attendance service',
+        Icons.history_rounded,
+      ),
+      _note(
+        'History is waiting for sync',
+        'A visit appears here only after the gym server confirms it',
+        Icons.verified_user_outlined,
+      ),
+    ]),
+    4 => _page([
+      _pairStats(
+        'Attendance trend',
+        member.attendance,
+        'Tracked months',
+        'Not available',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _trendChart(
+        'Attendance trend',
+        'Attendance rate (%) · illustrative only',
+        const [68, 72, 74, 70, 58, 76, 81, 78, 83, 75, 81, 81],
+        MemberTheme.green,
+        unit: '%',
+      ),
+      _note(
+        'Attendance trend is not connected',
+        'Dated monthly check-ins are required for a reliable trend',
+        Icons.show_chart_rounded,
+      ),
+    ]),
+    5 => _page([
+      _goal(
+        'Monthly attendance',
+        'Suggested target · not saved',
+        0,
+        MemberTheme.green,
+      ),
+      _goal(
+        'Attendance consistency',
+        'Set a personal target after history sync',
+        0,
+        palette.accent,
+      ),
+      _goal(
+        'Weekly routine',
+        'Coach-defined schedule required',
+        0,
+        MemberTheme.amber,
+      ),
+      _note(
+        'Goal guidance',
+        'Goals remain suggestions until a member or coach saves them',
+        Icons.flag_rounded,
+      ),
+    ]),
+    _ => const SizedBox.shrink(),
+  };
 
   Widget _calendar() {
     const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final firstWeekday = DateTime(_calendarMonth.year, _calendarMonth.month, 1).weekday - 1;
-    final daysInMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 0).day;
+    final firstWeekday =
+        DateTime(_calendarMonth.year, _calendarMonth.month, 1).weekday - 1;
+    final daysInMonth = DateTime(
+      _calendarMonth.year,
+      _calendarMonth.month + 1,
+      0,
+    ).day;
     final cellCount = ((firstWeekday + daysInMonth + 6) ~/ 7) * 7;
     final monthName = _monthName(_calendarMonth.month);
     final selectedStatus = _selectedCalendarDay == null
@@ -134,17 +210,26 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 28, height: 28),
               onPressed: () => setState(() {
-                _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month - 1);
+                _calendarMonth = DateTime(
+                  _calendarMonth.year,
+                  _calendarMonth.month - 1,
+                );
                 _selectedCalendarDay = null;
               }),
               icon: const Icon(Icons.chevron_left_rounded, size: 20),
               color: palette.accent,
             ),
             Expanded(
-              child: Text('$monthName ${_calendarMonth.year}',
-                  key: const ValueKey('calendar-month-label'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: MemberTheme.ink, fontSize: 12, fontWeight: FontWeight.w900)),
+              child: Text(
+                '$monthName ${_calendarMonth.year}',
+                key: const ValueKey('calendar-month-label'),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
             ),
             IconButton(
               key: const ValueKey('calendar-next'),
@@ -153,7 +238,10 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints.tightFor(width: 28, height: 28),
               onPressed: () => setState(() {
-                _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1);
+                _calendarMonth = DateTime(
+                  _calendarMonth.year,
+                  _calendarMonth.month + 1,
+                );
                 _selectedCalendarDay = null;
               }),
               icon: const Icon(Icons.chevron_right_rounded, size: 20),
@@ -167,8 +255,14 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             for (final label in weekdayLabels)
               Expanded(
                 child: Center(
-                  child: Text(label,
-                      style: const TextStyle(color: MemberTheme.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: MemberTheme.muted,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -182,7 +276,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                   child: Row(
                     children: [
                       for (var col = 0; col < 7; col++)
-                        Expanded(child: _calendarCell(row * 7 + col - firstWeekday + 1, daysInMonth)),
+                        Expanded(
+                          child: _calendarCell(
+                            row * 7 + col - firstWeekday + 1,
+                            daysInMonth,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -203,9 +302,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ],
         ),
         SizedBox(height: compact ? 3 : 5),
-        _note('Calendar preview · $selectedStatus',
-            'Sample status colours only; no live attendance dates are stored',
-            Icons.calendar_month_rounded),
+        _note(
+          'Calendar preview · $selectedStatus',
+          'Sample status colours only; no live attendance dates are stored',
+          Icons.calendar_month_rounded,
+        ),
       ],
     );
   }
@@ -230,13 +331,20 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           decoration: BoxDecoration(
             color: tint,
             borderRadius: BorderRadius.circular(7),
-            border: Border.all(color: selected ? palette.accent : Colors.white,
-                width: selected ? 1.8 : 0.8),
+            border: Border.all(
+              color: selected ? palette.accent : Colors.white,
+              width: selected ? 1.8 : 0.8,
+            ),
           ),
           child: Center(
-            child: Text('$day',
-                style: TextStyle(color: MemberTheme.ink, fontSize: compact ? 9 : 10,
-                    fontWeight: FontWeight.w800)),
+            child: Text(
+              '$day',
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: compact ? 9 : 10,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
         ),
       ),
@@ -253,223 +361,437 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   }
 
   Color _calendarColor(String status) => switch (status) {
-        'Present' => const Color(0xFFD9F5E2),
-        'Late' => const Color(0xFFFFE9BD),
-        'Absent' => const Color(0xFFFFDDE4),
-        'Holiday' => const Color(0xFFEBDDFC),
-        _ => const Color(0xFFE5E1EB),
-      };
+    'Present' => const Color(0xFFD9F5E2),
+    'Late' => const Color(0xFFFFE9BD),
+    'Absent' => const Color(0xFFFFDDE4),
+    'Holiday' => const Color(0xFFEBDDFC),
+    _ => const Color(0xFFE5E1EB),
+  };
 
   String _monthName(int month) => const [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ][month - 1];
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ][month - 1];
 
   Widget _workout() => switch (widget.sectionIndex) {
-        0 => _page([
-            _pairStats('Workout average', member.workout, 'Session history',
-                'Not synced', palette.accent, MemberTheme.green),
-            _assetFeature('Creatine', 'Workout offer preview',
-                'PRODUCT PREVIEW · DEMO',
-                '06_creatine_tub.webp', MemberTheme.lavender),
-            _chart('DAILY WORKOUT TREND', 'Training minutes · illustrative preview',
-                const [32, 48, 26, 64, 42, 76, 58], palette.accent, unit: 'min', bars: true),
-            _note('Workout overview',
-                'Session totals and personal averages need a connected workout log',
-                Icons.fitness_center_rounded),
-          ]),
-        1 => _page([
-            _donutBreakdown(
-              'Training distribution',
-              'Muscle-group split · illustrative sample',
-              const [22, 18, 16, 14, 20, 10],
-              const [MemberTheme.purple, MemberTheme.green, MemberTheme.amber,
-                Color(0xFF3298D4), Color(0xFFE56AB2), Color(0xFF7F8B9D)],
-              const [['Chest', '22%'], ['Back', '18%'], ['Legs', '16%'],
-                ['Shoulder', '14%'], ['Arms', '20%'], ['Core', '10%']],
-            ),
-            _note('Workout insights not connected',
-                'Exercise frequency, PRs and training load need dated session records',
-                Icons.insights_rounded),
-          ]),
-        2 => _page([
-            _pairStats('Latest workout summary', 'Not synced', 'Exercise sets',
-                'Not available', palette.accent, MemberTheme.green),
-            _historyCard('Workout log',
-                'No workout sessions or exercise sets have been synced for this member',
-                Icons.receipt_long_rounded),
-            _note('Workout log',
-                'Add a session to record exercises, sets, reps, load and duration',
-                Icons.fitness_center_rounded),
-          ]),
-        3 => _page([
-            _pairStats('Training duration', member.workout, 'Date range',
-                _rangeLabel, palette.accent, MemberTheme.green),
-            _trendChart('WORKOUT MINUTES • LAST 7 DAYS',
-                'Duration (min) · illustrative preview',
-                const [32, 48, 26, 64, 42, 76, 58], palette.accent,
-                unit: 'min', bars: true),
-            _note('Workout trend preview',
-                'Best session and monthly totals appear after dated workout sync',
-                Icons.timeline_rounded),
-          ]),
-        4 => _page([
-            _pairStats('Sleep', 'Not connected', 'Hydration', 'Not connected',
-                const Color(0xFF6C5BA7), const Color(0xFF278FC2)),
-            _assetFeature('Recovery products', 'PulseVault recovery artwork',
-                'Demo creative · no product or health data connected',
-                '03_whey_protein_tub.webp', MemberTheme.lavender),
-            _goal('Sleep routine', 'Connect a wearable or recovery log', 0, const Color(0xFF6C5BA7)),
-            _note('Recovery data unavailable',
-                'Sleep, mobility and hydration values are not inferred',
-                Icons.spa_rounded),
-          ]),
-        5 => _page([
-            _goal('Weekly sessions', 'Suggested goal · not saved', 0, palette.accent),
-            _goal('Workout consistency', 'Coach-defined programme required', 0, MemberTheme.green),
-            _goal('Recovery routine', 'Sleep and mobility data not connected', 0, MemberTheme.amber),
-            _note('Coaching goal guidance',
-                'Training targets become personal after a coach saves the programme',
-                Icons.flag_rounded),
-          ]),
-        _ => const SizedBox.shrink(),
-      };
+    0 => _page([
+      _pairStats(
+        'Workout average',
+        member.workout,
+        'Session history',
+        'Not synced',
+        palette.accent,
+        MemberTheme.green,
+      ),
+      _assetFeature(
+        'Creatine',
+        'Workout offer preview',
+        'PRODUCT PREVIEW · DEMO',
+        '06_creatine_tub.webp',
+        MemberTheme.lavender,
+      ),
+      _chart(
+        'DAILY WORKOUT TREND',
+        'Training minutes · illustrative preview',
+        const [32, 48, 26, 64, 42, 76, 58],
+        palette.accent,
+        unit: 'min',
+        bars: true,
+      ),
+      _note(
+        'Workout overview',
+        'Session totals and personal averages need a connected workout log',
+        Icons.fitness_center_rounded,
+      ),
+    ]),
+    1 => _page([
+      _donutBreakdown(
+        'Training distribution',
+        'Muscle-group split · illustrative sample',
+        const [22, 18, 16, 14, 20, 10],
+        const [
+          MemberTheme.purple,
+          MemberTheme.green,
+          MemberTheme.amber,
+          Color(0xFF3298D4),
+          Color(0xFFE56AB2),
+          Color(0xFF7F8B9D),
+        ],
+        const [
+          ['Chest', '22%'],
+          ['Back', '18%'],
+          ['Legs', '16%'],
+          ['Shoulder', '14%'],
+          ['Arms', '20%'],
+          ['Core', '10%'],
+        ],
+      ),
+      _note(
+        'Workout insights not connected',
+        'Exercise frequency, PRs and training load need dated session records',
+        Icons.insights_rounded,
+      ),
+    ]),
+    2 => _page([
+      _pairStats(
+        'Latest workout summary',
+        'Not synced',
+        'Exercise sets',
+        'Not available',
+        palette.accent,
+        MemberTheme.green,
+      ),
+      _historyCard(
+        'Workout log',
+        'No workout sessions or exercise sets have been synced for this member',
+        Icons.receipt_long_rounded,
+      ),
+      _note(
+        'Workout log',
+        'Add a session to record exercises, sets, reps, load and duration',
+        Icons.fitness_center_rounded,
+      ),
+    ]),
+    3 => _page([
+      _pairStats(
+        'Training duration',
+        member.workout,
+        'Date range',
+        _rangeLabel,
+        palette.accent,
+        MemberTheme.green,
+      ),
+      _trendChart(
+        'WORKOUT MINUTES • LAST 7 DAYS',
+        'Duration (min) · illustrative preview',
+        const [32, 48, 26, 64, 42, 76, 58],
+        palette.accent,
+        unit: 'min',
+        bars: true,
+      ),
+      _note(
+        'Workout trend preview',
+        'Best session and monthly totals appear after dated workout sync',
+        Icons.timeline_rounded,
+      ),
+    ]),
+    4 => _page([
+      _pairStats(
+        'Sleep',
+        'Not connected',
+        'Hydration',
+        'Not connected',
+        const Color(0xFF6C5BA7),
+        const Color(0xFF278FC2),
+      ),
+      _assetFeature(
+        'Recovery products',
+        'PulseVault recovery artwork',
+        'Demo creative · no product or health data connected',
+        '03_whey_protein_tub.webp',
+        MemberTheme.lavender,
+      ),
+      _goal(
+        'Sleep routine',
+        'Connect a wearable or recovery log',
+        0,
+        const Color(0xFF6C5BA7),
+      ),
+      _note(
+        'Recovery data unavailable',
+        'Sleep, mobility and hydration values are not inferred',
+        Icons.spa_rounded,
+      ),
+    ]),
+    5 => _page([
+      _goal('Weekly sessions', 'Suggested goal · not saved', 0, palette.accent),
+      _goal(
+        'Workout consistency',
+        'Coach-defined programme required',
+        0,
+        MemberTheme.green,
+      ),
+      _goal(
+        'Recovery routine',
+        'Sleep and mobility data not connected',
+        0,
+        MemberTheme.amber,
+      ),
+      _note(
+        'Coaching goal guidance',
+        'Training targets become personal after a coach saves the programme',
+        Icons.flag_rounded,
+      ),
+    ]),
+    _ => const SizedBox.shrink(),
+  };
 
   Widget _payment() => switch (widget.sectionIndex) {
-        0 => _page([
-            _pairStats('Payment due', member.paymentDue, 'Days remaining',
-                member.daysRemaining.toString(), MemberTheme.rose, palette.accent),
-            _assetFeature('SBI', 'Payment offer preview',
-                'PAYMENT PREVIEW · DEMO',
-                '29_sbi_payment_card_graphic.webp', MemberTheme.sky),
-            _goal('Membership period used',
-                '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
-                member.membershipProgress.clamp(0.0, 1.0).toDouble(), palette.accent),
-            _note('Membership balance',
-                'Sample balance · billing sync not connected',
-                Icons.account_balance_wallet_rounded),
-          ]),
-        1 => _page([
-            _pairStats('Payment due', member.paymentDue, 'Ledger status',
-                'Not connected', MemberTheme.rose, palette.accent),
-            _donutBreakdown(
-              'Payment behaviour',
-              'On time · early · late · illustrative only',
-              const [64, 22, 14],
-              const [MemberTheme.green, Color(0xFF3298D4), MemberTheme.amber],
-              const [['On time', '64%'], ['Early', '22%'], ['Late', '14%']],
-            ),
-            _note('Payment insights not connected',
-                'Payment reliability must be calculated from a verified transaction ledger',
-                Icons.insights_rounded),
-          ]),
-        2 => _page([
-            _pairStats('Outstanding membership amount', member.paymentDue,
-                'Invoice status', 'Not generated', MemberTheme.rose, palette.accent),
-            _historyCard('Membership balance',
-                'Invoice number, billing date and receipt will appear after billing integration',
-                Icons.request_quote_rounded),
-            _note('Invoice preview',
-                'No invoice ID or payment receipt is generated in this local preview',
-                Icons.description_rounded),
-          ]),
-        3 => _page([
-            _pairStats('Outstanding membership amount', member.paymentDue, 'Settled transactions',
-                'Not synced', MemberTheme.rose, MemberTheme.green),
-            _historyCard('Payment history',
-                'No verified transactions have been returned by the gym billing service',
-                Icons.history_rounded),
-            _note('Transaction timeline',
-                'Only server-confirmed payments and receipts can be shown here',
-                Icons.verified_user_outlined),
-          ]),
-        4 => _page([
-            _assetFeature('Payment method preview', 'Secure payment setup',
-                'Payment-card artwork · Demo only',
-                '29_sbi_payment_card_graphic.webp', MemberTheme.sky),
-            _pairStats('UPI', 'Not saved', 'Card', 'Not saved',
-                palette.accent, const Color(0xFF328BC0)),
-            _note('Payment methods are not connected',
-                'No card credentials or UPI handles are stored in this app preview',
-                Icons.security_rounded),
-          ]),
-        5 => MemberRewardsPreview(compact: compact, palette: palette),
-        _ => const SizedBox.shrink(),
-      };
+    0 => _page([
+      _pairStats(
+        'Payment due',
+        member.paymentDue,
+        'Days remaining',
+        member.daysRemaining.toString(),
+        MemberTheme.rose,
+        palette.accent,
+      ),
+      _assetFeature(
+        'SBI',
+        'Payment offer preview',
+        'PAYMENT PREVIEW · DEMO',
+        '29_sbi_payment_card_graphic.webp',
+        MemberTheme.sky,
+      ),
+      _goal(
+        'Membership period used',
+        '${member.membershipDays} / ${member.membershipTotalDays} days · sample',
+        member.membershipProgress.clamp(0.0, 1.0).toDouble(),
+        palette.accent,
+      ),
+      _note(
+        'Membership balance',
+        'Sample balance · billing sync not connected',
+        Icons.account_balance_wallet_rounded,
+      ),
+    ]),
+    1 => _page([
+      _pairStats(
+        'Payment due',
+        member.paymentDue,
+        'Ledger status',
+        'Not connected',
+        MemberTheme.rose,
+        palette.accent,
+      ),
+      _donutBreakdown(
+        'Payment behaviour',
+        'On time · early · late · illustrative only',
+        const [64, 22, 14],
+        const [MemberTheme.green, Color(0xFF3298D4), MemberTheme.amber],
+        const [
+          ['On time', '64%'],
+          ['Early', '22%'],
+          ['Late', '14%'],
+        ],
+      ),
+      _note(
+        'Payment insights not connected',
+        'Payment reliability must be calculated from a verified transaction ledger',
+        Icons.insights_rounded,
+      ),
+    ]),
+    2 => _page([
+      _pairStats(
+        'Outstanding membership amount',
+        member.paymentDue,
+        'Invoice status',
+        'Not generated',
+        MemberTheme.rose,
+        palette.accent,
+      ),
+      _historyCard(
+        'Membership balance',
+        'Invoice number, billing date and receipt will appear after billing integration',
+        Icons.request_quote_rounded,
+      ),
+      _note(
+        'Invoice preview',
+        'No invoice ID or payment receipt is generated in this local preview',
+        Icons.description_rounded,
+      ),
+    ]),
+    3 => _page([
+      _pairStats(
+        'Outstanding membership amount',
+        member.paymentDue,
+        'Settled transactions',
+        'Not synced',
+        MemberTheme.rose,
+        MemberTheme.green,
+      ),
+      _historyCard(
+        'Payment history',
+        'No verified transactions have been returned by the gym billing service',
+        Icons.history_rounded,
+      ),
+      _note(
+        'Transaction timeline',
+        'Only server-confirmed payments and receipts can be shown here',
+        Icons.verified_user_outlined,
+      ),
+    ]),
+    4 => _page([
+      _assetFeature(
+        'Payment method preview',
+        'Secure payment setup',
+        'Payment-card artwork · Demo only',
+        '29_sbi_payment_card_graphic.webp',
+        MemberTheme.sky,
+      ),
+      _pairStats(
+        'UPI',
+        'Not saved',
+        'Card',
+        'Not saved',
+        palette.accent,
+        const Color(0xFF328BC0),
+      ),
+      _note(
+        'Payment methods are not connected',
+        'No card credentials or UPI handles are stored in this app preview',
+        Icons.security_rounded,
+      ),
+    ]),
+    5 => MemberRewardsPreview(compact: compact, palette: palette),
+    _ => const SizedBox.shrink(),
+  };
 
   Widget _body() => switch (widget.sectionIndex) {
-        0 => _page([
-            _pairStats(
-              'Current weight',
-              member.bodyWeight,
-              'Target weight',
-              'Not set',
-              MemberTheme.green,
-              palette.accent,
-              badgeA: '↓ -0.8 kg',
-              badgeColorA: const Color(0xFF159B52),
-            ),
-            _assetFeature('Fat Loss', 'Body progress product preview',
-                'PRODUCT PREVIEW · DEMO',
-                '04_fat_loss_support_tub_cutout.png', MemberTheme.mint, hero: true),
-            _pairStats('BMI', 'Not recorded', 'Measurements', 'Not recorded',
-                MemberTheme.muted, MemberTheme.muted),
-            _note('Body Intelligence',
-                'Composition and circumference values need dated assessment records',
-                Icons.monitor_weight_rounded),
-          ]),
-        1 => _page([
-            _pairStats('Current weight', member.bodyWeight, 'Composition records',
-                'Not recorded', MemberTheme.green, palette.accent),
-            _historyCard('Composition indicators',
-                'BMI, body fat, muscle mass and visceral-fat values are not recorded',
-                Icons.health_and_safety_rounded),
-            _note('Body insights not connected',
-                'Only verified measurements can be used to calculate personal indicators',
-                Icons.insights_rounded),
-          ]),
-        2 => _page([
-            _pairStats('Latest recorded weight', member.bodyWeight, 'Weight goal',
-                'Not set', MemberTheme.green, palette.accent),
-            _trendChart('Weight & body trend',
-                'Weight (kg) · illustrative layout only',
-                const [66, 67, 67.5, 68.2, 69.5, 69.2, 69.5],
-                MemberTheme.green, unit: 'kg', minimum: 60, maximum: 76),
-            _note('Weight trend preview',
-                'A real trend requires multiple dated measurements',
-                Icons.timeline_rounded),
-          ]),
-        3 => _page([
-            _pairStats('Body weight', member.bodyWeight, 'Measurements',
-                'Not recorded', MemberTheme.green, palette.accent),
-            _historyCard('Body measurements',
-                'Chest, waist, arms and hips have not been recorded yet',
-                Icons.straighten_rounded),
-            _note('Measurement history',
-                'Add a dated assessment to compare current values with a baseline',
-                Icons.monitor_weight_rounded),
-          ]),
-        4 => GymStoreDiscovery(compact: compact, palette: palette),
-        5 => _page([
-            _goal('Weight target', 'Set a personal target first', 0, palette.accent),
-            _goal('Body composition', 'Add a baseline assessment', 0, MemberTheme.green),
-            _goal('Measurement milestone', 'Add dated circumference records', 0, MemberTheme.amber),
-            _assetFeature('Transformation gallery', 'Before / after photo space',
-                'No member photos have been added',
-                '01_member_bodybuilder.webp', MemberTheme.lavender),
-            _note('Set a body goal',
-                'Progress goals are not inferred from the sample member record',
-                Icons.flag_rounded),
-          ]),
-        _ => const SizedBox.shrink(),
-      };
+    0 => _page([
+      _pairStats(
+        'Current weight',
+        member.bodyWeight,
+        'Target weight',
+        'Not set',
+        MemberTheme.green,
+        palette.accent,
+        badgeA: '↓ -0.8 kg',
+        badgeColorA: const Color(0xFF159B52),
+      ),
+      _assetFeature(
+        'Fat Loss',
+        'Body progress product preview',
+        'PRODUCT PREVIEW · DEMO',
+        'oziva_fat_loss_tub_cutout.png',
+        MemberTheme.mint,
+        hero: true,
+      ),
+      _pairStats(
+        'BMI',
+        'Not recorded',
+        'Measurements',
+        'Not recorded',
+        MemberTheme.muted,
+        MemberTheme.muted,
+      ),
+      _note(
+        'Body Intelligence',
+        'Composition and circumference values need dated assessment records',
+        Icons.monitor_weight_rounded,
+      ),
+    ]),
+    1 => _page([
+      _pairStats(
+        'Current weight',
+        member.bodyWeight,
+        'Composition records',
+        'Not recorded',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _historyCard(
+        'Composition indicators',
+        'BMI, body fat, muscle mass and visceral-fat values are not recorded',
+        Icons.health_and_safety_rounded,
+      ),
+      _note(
+        'Body insights not connected',
+        'Only verified measurements can be used to calculate personal indicators',
+        Icons.insights_rounded,
+      ),
+    ]),
+    2 => _page([
+      _pairStats(
+        'Latest recorded weight',
+        member.bodyWeight,
+        'Weight goal',
+        'Not set',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _trendChart(
+        'Weight & body trend',
+        'Weight (kg) · illustrative layout only',
+        const [66, 67, 67.5, 68.2, 69.5, 69.2, 69.5],
+        MemberTheme.green,
+        unit: 'kg',
+        minimum: 60,
+        maximum: 76,
+      ),
+      _note(
+        'Weight trend preview',
+        'A real trend requires multiple dated measurements',
+        Icons.timeline_rounded,
+      ),
+    ]),
+    3 => _page([
+      _pairStats(
+        'Body weight',
+        member.bodyWeight,
+        'Measurements',
+        'Not recorded',
+        MemberTheme.green,
+        palette.accent,
+      ),
+      _historyCard(
+        'Body measurements',
+        'Chest, waist, arms and hips have not been recorded yet',
+        Icons.straighten_rounded,
+      ),
+      _note(
+        'Measurement history',
+        'Add a dated assessment to compare current values with a baseline',
+        Icons.monitor_weight_rounded,
+      ),
+    ]),
+    4 => GymStoreDiscovery(compact: compact, palette: palette),
+    5 => _page([
+      _goal('Weight target', 'Set a personal target first', 0, palette.accent),
+      _goal(
+        'Body composition',
+        'Add a baseline assessment',
+        0,
+        MemberTheme.green,
+      ),
+      _goal(
+        'Measurement milestone',
+        'Add dated circumference records',
+        0,
+        MemberTheme.amber,
+      ),
+      _assetFeature(
+        'Transformation gallery',
+        'Before / after photo space',
+        'No member photos have been added',
+        '01_member_bodybuilder.webp',
+        MemberTheme.lavender,
+      ),
+      _note(
+        'Set a body goal',
+        'Progress goals are not inferred from the sample member record',
+        Icons.flag_rounded,
+      ),
+    ]),
+    _ => const SizedBox.shrink(),
+  };
 
   String get _rangeLabel => switch (_range) {
-        _PreviewRange.week => '7 days',
-        _PreviewRange.month => '30 days',
-        _PreviewRange.quarter => '90 days',
-        _PreviewRange.year => '12 months',
-      };
+    _PreviewRange.week => '7 days',
+    _PreviewRange.month => '30 days',
+    _PreviewRange.quarter => '90 days',
+    _PreviewRange.year => '12 months',
+  };
 
   List<double> _rangeValues(List<double> source) {
     final count = switch (_range) {
@@ -479,51 +801,79 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       _PreviewRange.year => 12,
     };
     if (count == source.length) return source;
-    return List<double>.generate(count,
-        (index) => source[(index * source.length / count).floor()]);
+    return List<double>.generate(
+      count,
+      (index) => source[(index * source.length / count).floor()],
+    );
   }
 
   List<String> _rangeLabels() => switch (_range) {
-        _PreviewRange.week => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
-        _PreviewRange.month => const ['1', '5', '9', '13', '17', '21', '25', '30'],
-        _PreviewRange.quarter => const ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9', 'W10'],
-        _PreviewRange.year => const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-      };
+    _PreviewRange.week => const ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+    _PreviewRange.month => const ['1', '5', '9', '13', '17', '21', '25', '30'],
+    _PreviewRange.quarter => const [
+      'W1',
+      'W2',
+      'W3',
+      'W4',
+      'W5',
+      'W6',
+      'W7',
+      'W8',
+      'W9',
+      'W10',
+    ],
+    _PreviewRange.year => const [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ],
+  };
 
   String _rangeKey(_PreviewRange range) => switch (range) {
-        _PreviewRange.week => '7D',
-        _PreviewRange.month => '30D',
-        _PreviewRange.quarter => '90D',
-        _PreviewRange.year => '12M',
-      };
+    _PreviewRange.week => '7D',
+    _PreviewRange.month => '30D',
+    _PreviewRange.quarter => '90D',
+    _PreviewRange.year => '12M',
+  };
 
   Widget _periodFilter() => Wrap(
-        spacing: compact ? 1 : 2,
-        runSpacing: compact ? 1 : 2,
-        children: [
-          for (final range in _PreviewRange.values)
-            ChoiceChip(
-              key: ValueKey(_rangeKey(range)),
-              label: Text(_rangeKey(range)),
-              selected: _range == range,
-              onSelected: (_) => setState(() => _range = range),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
-              padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
-              side: BorderSide(color: _range == range
-                  ? palette.accent.withOpacity(0.35)
-                  : MemberTheme.glassEdge),
-              backgroundColor: Colors.white,
-              selectedColor: MemberTheme.lavender,
-              labelStyle: TextStyle(
-                color: _range == range ? palette.accent : MemberTheme.muted,
-                fontSize: compact ? 7 : 8,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-        ],
-      );
+    spacing: compact ? 1 : 2,
+    runSpacing: compact ? 1 : 2,
+    children: [
+      for (final range in _PreviewRange.values)
+        ChoiceChip(
+          key: ValueKey(_rangeKey(range)),
+          label: Text(_rangeKey(range)),
+          selected: _range == range,
+          onSelected: (_) => setState(() => _range = range),
+          visualDensity: VisualDensity.compact,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
+          padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
+          side: BorderSide(
+            color: _range == range
+                ? palette.accent.withOpacity(0.35)
+                : MemberTheme.glassEdge,
+          ),
+          backgroundColor: Colors.white,
+          selectedColor: MemberTheme.lavender,
+          labelStyle: TextStyle(
+            color: _range == range ? palette.accent : MemberTheme.muted,
+            fontSize: compact ? 7 : 8,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+    ],
+  );
 
   Widget _trendChart(
     String title,
@@ -537,13 +887,24 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   }) {
     final rangeValues = _rangeValues(values);
     final labels = _rangeLabels();
-    final chartMaximum = maximum ??
-        (rangeValues.isEmpty ? 1 : rangeValues.reduce((a, b) => a > b ? a : b) * 1.2);
+    final chartMaximum =
+        maximum ??
+        (rangeValues.isEmpty
+            ? 1
+            : rangeValues.reduce((a, b) => a > b ? a : b) * 1.2);
     final chart = bars
-        ? GlassBarChart(values: rangeValues, color: tint, maxY: chartMaximum,
-            highlightIndex: rangeValues.length - 1)
-        : GlassLineChart(series: [rangeValues], colors: [tint],
-            minY: minimum, maxY: chartMaximum);
+        ? GlassBarChart(
+            values: rangeValues,
+            color: tint,
+            maxY: chartMaximum,
+            highlightIndex: rangeValues.length - 1,
+          )
+        : GlassLineChart(
+            series: [rangeValues],
+            colors: [tint],
+            minY: minimum,
+            maxY: chartMaximum,
+          );
 
     return Expanded(
       child: GlassChartFrame(
@@ -559,9 +920,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                   for (final label in labels)
                     Expanded(
                       child: Center(
-                        child: Text(label, maxLines: 1,
-                            style: const TextStyle(color: MemberTheme.muted,
-                                fontSize: 7, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: 7,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -571,11 +938,17 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             Row(
               children: [
                 Expanded(
-                  child: Text('Illustrative preview · $unit',
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: MemberTheme.muted,
-                          fontSize: compact ? 6.5 : 7.5, height: 1,
-                          fontWeight: FontWeight.w700)),
+                  child: Text(
+                    'Illustrative preview · $unit',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: MemberTheme.muted,
+                      fontSize: compact ? 6.5 : 7.5,
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 _periodFilter(),
               ],
@@ -586,9 +959,14 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     );
   }
 
-  Widget _chart(String title, String subtitle, List<double> values, Color tint,
-          {required String unit, bool bars = false}) =>
-      _trendChart(title, subtitle, values, tint, unit: unit, bars: bars);
+  Widget _chart(
+    String title,
+    String subtitle,
+    List<double> values,
+    Color tint, {
+    required String unit,
+    bool bars = false,
+  }) => _trendChart(title, subtitle, values, tint, unit: unit, bars: bars);
 
   Widget _pairStats(
     String labelA,
@@ -599,27 +977,28 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     Color colorB, {
     String? badgeA,
     Color badgeColorA = MemberTheme.emerald,
-  }) =>
-      SizedBox(
-        height: compact ? 44 : 58,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: _metric(
-                labelA,
-                valueA,
-                Icons.insights_rounded,
-                colorA,
-                badge: badgeA,
-                badgeColor: badgeColorA,
-              ),
-            ),
-            SizedBox(width: gap),
-            Expanded(child: _metric(labelB, valueB, Icons.track_changes_rounded, colorB)),
-          ],
+  }) => SizedBox(
+    height: compact ? 44 : 58,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: _metric(
+            labelA,
+            valueA,
+            Icons.insights_rounded,
+            colorA,
+            badge: badgeA,
+            badgeColor: badgeColorA,
+          ),
         ),
-      );
+        SizedBox(width: gap),
+        Expanded(
+          child: _metric(labelB, valueB, Icons.track_changes_rounded, colorB),
+        ),
+      ],
+    ),
+  );
 
   Widget _metric(
     String label,
@@ -628,77 +1007,92 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     Color tint, {
     String? badge,
     Color badgeColor = MemberTheme.emerald,
-  }) =>
-      GlassMetricCard(
-        label: label,
-        value: value,
-        icon: icon,
-        tint: tint,
-        compact: compact,
-        caption: 'Demo / preview',
-        badge: badge,
-        badgeColor: badgeColor,
-      );
+  }) => GlassMetricCard(
+    label: label,
+    value: value,
+    icon: icon,
+    tint: tint,
+    compact: compact,
+    caption: 'Demo / preview',
+    badge: badge,
+    badgeColor: badgeColor,
+  );
 
-  Widget _donutBreakdown(String title, String subtitle, List<double> values,
-          List<Color> colors, List<List<String>> labels) =>
-      Expanded(
-        child: GlassChartFrame(
-          title: title,
-          subtitle: subtitle,
-          child: Row(
+  Widget _donutBreakdown(
+    String title,
+    String subtitle,
+    List<double> values,
+    List<Color> colors,
+    List<List<String>> labels,
+  ) => Expanded(
+    child: GlassChartFrame(
+      title: title,
+      subtitle: subtitle,
+      child: Row(
+        children: [
+          SizedBox(
+            width: compact ? 82 : 98,
+            child: GlassDonutChart(
+              values: values,
+              colors: colors,
+              centerValue: 'Demo',
+              centerLabel: 'sample',
+            ),
+          ),
+          SizedBox(width: gap),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  _legendValue(colors[i], labels[i][0], labels[i][1]),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _historyCard(String title, String message, IconData icon) => Expanded(
+    child: GlassChartFrame(
+      title: title,
+      subtitle: 'Verified records only',
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: compact ? 82 : 98,
-                child: GlassDonutChart(
-                  values: values,
-                  colors: colors,
-                  centerValue: 'Demo',
-                  centerLabel: 'sample',
+              Icon(icon, color: palette.accent, size: compact ? 23 : 28),
+              SizedBox(height: compact ? 4 : 6),
+              Text(
+                'No records synced',
+                style: TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: compact ? 10 : 11,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
-              SizedBox(width: gap),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      _legendValue(colors[i], labels[i][0], labels[i][1]),
-                  ],
+              const SizedBox(height: 3),
+              Text(
+                message,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: MemberTheme.muted,
+                  fontSize: 8,
+                  height: 1.15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
-      );
-
-  Widget _historyCard(String title, String message, IconData icon) =>
-      Expanded(
-        child: GlassChartFrame(
-          title: title,
-          subtitle: 'Verified records only',
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, color: palette.accent, size: compact ? 23 : 28),
-                  SizedBox(height: compact ? 4 : 6),
-                  Text('No records synced',
-                      style: TextStyle(color: MemberTheme.ink,
-                          fontSize: compact ? 10 : 11, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 3),
-                  Text(message, maxLines: 2, textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.muted,
-                          fontSize: 8, height: 1.15, fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 
   Widget _goal(String label, String subtitle, double value, Color tint) =>
       Padding(
@@ -709,12 +1103,25 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             Row(
               children: [
                 Expanded(
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.ink,
-                          fontSize: 10, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: MemberTheme.ink,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-                Text(value > 0 ? '${(value * 100).round()}%' : 'Not set',
-                    style: TextStyle(color: tint, fontSize: 9, fontWeight: FontWeight.w900)),
+                Text(
+                  value > 0 ? '${(value * 100).round()}%' : 'Not set',
+                  style: TextStyle(
+                    color: tint,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 3),
@@ -727,150 +1134,226 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 valueColor: AlwaysStoppedAnimation<Color>(tint),
               ),
             ),
-            Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: MemberTheme.muted,
-                    fontSize: 8, fontWeight: FontWeight.w600)),
+            Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: MemberTheme.muted,
+                fontSize: 8,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       );
 
-  Widget _assetFeature(String title, String subtitle, String caption,
-          String file, Color tint, {bool hero = false}) {
+  Widget _assetFeature(
+    String title,
+    String subtitle,
+    String caption,
+    String file,
+    Color tint, {
+    bool hero = false,
+  }) {
     final assetFile = file;
     return Container(
-        key: ValueKey('campaign-feature-$assetFile'),
-        width: double.infinity,
-        height: hero ? (compact ? 82 : 112) : (compact ? 46 : 60),
-        padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [Colors.white, tint.withOpacity(0.45)]),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: MemberTheme.glassEdge),
+      key: ValueKey('campaign-feature-$assetFile'),
+      width: double.infinity,
+      height: hero ? (compact ? 82 : 112) : (compact ? 46 : 60),
+      padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 8, vertical: 4),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Colors.white, tint.withOpacity(0.45)],
         ),
-        child: Row(
-          children: [
-            ArtworkEntrance(
-              motion: 2,
-              child: Image.asset('assets/material_pack/inbox/PulseVault/$assetFile',
-                  width: hero ? (compact ? 84 : 112) : (compact ? 48 : 62),
-                  height: hero ? (compact ? 68 : 102) : (compact ? 38 : 50),
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: MemberTheme.glassEdge),
+      ),
+      child: Row(
+        children: [
+          ArtworkEntrance(
+            motion: 2,
+            child: Image.asset(
+              'assets/material_pack/inbox/PulseVault/$assetFile',
+              width: hero ? (compact ? 84 : 112) : (compact ? 48 : 62),
+              height: hero ? (compact ? 68 : 102) : (compact ? 38 : 50),
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.high,
             ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: MemberTheme.ink,
-                          fontSize: hero ? (compact ? 11 : 13) : 10,
-                          fontWeight: FontWeight.w800)),
-                  Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.muted,
-                          fontSize: 8, fontWeight: FontWeight.w600)),
-                  Text(caption, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.muted,
-                          fontSize: 7.5, fontWeight: FontWeight.w700)),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0xFF159B52),
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Text(
-                'DEMO',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 7.5,
-                  height: 1,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-  }
-
-  Widget _note(String title, String description, IconData icon) => Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 2 : 7),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFEAF5EF), Colors.white]),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: MemberTheme.glassEdge.withOpacity(0.8)),
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: MemberTheme.emerald, size: compact ? 15 : 17),
-            const SizedBox(width: 6),
-            Expanded(
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.ink,
-                          fontSize: 9, fontWeight: FontWeight.w900)),
-                  Text(description, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: MemberTheme.muted,
-                          fontSize: 7.5, fontWeight: FontWeight.w600)),
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: MemberTheme.ink,
+                      fontSize: hero ? (compact ? 11 : 13) : 10,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: MemberTheme.muted,
+                      fontSize: 8,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: MemberTheme.muted,
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
             ),
-          ],
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: const Color(0xFF159B52),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Text(
+              'DEMO',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 7.5,
+                height: 1,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _note(String title, String description, IconData icon) => Container(
+    width: double.infinity,
+    padding: EdgeInsets.symmetric(horizontal: 8, vertical: compact ? 2 : 7),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFFEAF5EF), Colors.white]),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: MemberTheme.glassEdge.withOpacity(0.8)),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: MemberTheme.emerald, size: compact ? 15 : 17),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              Text(
+                description,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: MemberTheme.muted,
+                  fontSize: 7.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _legend(Color color, String label) => Padding(
-        padding: const EdgeInsets.only(left: 3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 6, height: 6,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 3),
-            Text(label, style: const TextStyle(color: MemberTheme.muted,
-                fontSize: 7, fontWeight: FontWeight.w700)),
-          ],
+    padding: const EdgeInsets.only(left: 3),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-      );
+        const SizedBox(width: 3),
+        Text(
+          label,
+          style: const TextStyle(
+            color: MemberTheme.muted,
+            fontSize: 7,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _legendValue(Color color, String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 1),
-        child: Row(
-          children: [
-            Container(width: 7, height: 7,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-            const SizedBox(width: 4),
-            Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: MemberTheme.ink,
-                      fontSize: 8, fontWeight: FontWeight.w700)),
-            ),
-            Text(value, style: const TextStyle(color: MemberTheme.muted,
-                fontSize: 8, fontWeight: FontWeight.w800)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 1),
+    child: Row(
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
-      );
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: MemberTheme.ink,
+              fontSize: 8,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: MemberTheme.muted,
+            fontSize: 8,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _page(List<Widget> children) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) SizedBox(height: gap),
-            children[i],
-          ],
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      for (var i = 0; i < children.length; i++) ...[
+        if (i > 0) SizedBox(height: gap),
+        children[i],
+      ],
+    ],
+  );
 }

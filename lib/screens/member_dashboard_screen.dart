@@ -1550,7 +1550,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ),
                             const SizedBox(height: 1),
                             Text(
-                              DashboardCampaigns.wheyTop.headline,
+                              'Creatine',
                               maxLines: 1,
                               style: TextStyle(
                                 color: Colors.white,
@@ -1560,7 +1560,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                             Text(
-                              DashboardCampaigns.wheyTop.offer,
+                              'Monohydrate',
                               maxLines: 1,
                               style: TextStyle(
                                 color: const Color(0xFFE6F0FA),

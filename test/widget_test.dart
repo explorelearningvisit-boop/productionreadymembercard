@@ -81,8 +81,8 @@ void main() {
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('Payment Due'), findsOneWidget);
-      expect(find.text('Flipkart'), findsOneWidget);
-      expect(find.text('Big Billion Days'), findsOneWidget);
+      expect(find.text('MUSCLEBLAZE®'), findsOneWidget);
+      expect(find.text('Creatine'), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(find.text('October attendance'), findsOneWidget);
       expect(find.text('Present'), findsOneWidget);
