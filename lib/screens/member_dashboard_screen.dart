@@ -763,8 +763,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final topChromeHeight = (78.0 + 20.0 * compactProgress)
         .clamp(78.0, 98.0)
         .toDouble();
-    final identityHeight = (70.0 + 22.0 * compactProgress)
-        .clamp(70.0, 92.0)
+    final identityHeight = (84.0 + 12.0 * compactProgress)
+        .clamp(84.0, 96.0)
         .toDouble();
     final offerHeight = (56.0 + 18.0 * compactProgress)
         .clamp(56.0, 74.0)
@@ -1223,7 +1223,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       glowColor: const Color(0xFF12B85B),
       radius: 18,
       onTap: () => _showMemberProfile(context),
-      padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 2 : 3),
+      padding: EdgeInsets.symmetric(horizontal: 6, vertical: compact ? 2 : 2.2),
       child: Row(
         children: [
           Container(
@@ -1293,7 +1293,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: compact ? 1.5 : 3),
+                SizedBox(height: compact ? 1.5 : 2),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -1324,7 +1324,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ],
                       ),
                     ),
-                    SizedBox(height: compact ? 2 : 4),
+                    SizedBox(height: compact ? 2 : 2.5),
                     Row(
                       children: [
                         Icon(
@@ -1370,7 +1370,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ],
                 ),
-                SizedBox(height: compact ? 2.5 : 4),
+                SizedBox(height: compact ? 2.5 : 3),
                 Row(
                   children: [
                     Expanded(
