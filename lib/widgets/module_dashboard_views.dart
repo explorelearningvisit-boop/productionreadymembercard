@@ -875,33 +875,37 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     _PreviewRange.year => '12M',
   };
 
-  Widget _periodFilter() => Wrap(
-    spacing: compact ? 1 : 2,
-    runSpacing: compact ? 1 : 2,
+  Widget _periodFilter() => Row(
+    mainAxisSize: MainAxisSize.min,
     children: [
-      for (final range in _PreviewRange.values)
+      for (var i = 0; i < _PreviewRange.values.length; i++) ...[
+        if (i > 0) SizedBox(width: compact ? 1 : 2),
         ChoiceChip(
-          key: ValueKey(_rangeKey(range)),
-          label: Text(_rangeKey(range)),
-          selected: _range == range,
-          onSelected: (_) => setState(() => _range = range),
+          key: ValueKey(_rangeKey(_PreviewRange.values[i])),
+          label: Text(_rangeKey(_PreviewRange.values[i])),
+          selected: _range == _PreviewRange.values[i],
+          onSelected: (_) =>
+              setState(() => _range = _PreviewRange.values[i]),
           visualDensity: VisualDensity.compact,
           materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
           labelPadding: EdgeInsets.symmetric(horizontal: compact ? 2 : 4),
           padding: EdgeInsets.symmetric(horizontal: compact ? 1 : 2),
           side: BorderSide(
-            color: _range == range
+            color: _range == _PreviewRange.values[i]
                 ? palette.accent.withOpacity(0.35)
                 : MemberTheme.glassEdge,
           ),
           backgroundColor: Colors.white,
           selectedColor: MemberTheme.lavender,
           labelStyle: TextStyle(
-            color: _range == range ? palette.accent : MemberTheme.muted,
+            color: _range == _PreviewRange.values[i]
+                ? palette.accent
+                : MemberTheme.muted,
             fontSize: compact ? 7 : 8,
             fontWeight: FontWeight.w800,
           ),
         ),
+      ],
     ],
   );
 
