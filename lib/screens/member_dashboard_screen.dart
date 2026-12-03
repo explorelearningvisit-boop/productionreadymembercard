@@ -1370,7 +1370,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       flex: 12,
                       child: isGoldPlan
                           ? SizedBox(
-                              height: compact ? 20 : 28,
+                              height: compact ? 18 : 26,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -1431,7 +1431,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     Expanded(
                       flex: 10,
                       child: SizedBox(
-                        height: compact ? 20 : 28,
+                        height: compact ? 18 : 26,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [

@@ -124,8 +124,8 @@ void main() {
       expect(gold.frameGradient, diamond.frameGradient);
       expect(gold.canvasGradient, spark.canvasGradient);
       expect(gold.railGradient, diamond.railGradient);
-      expect(gold.frameGradient.first, const Color(0xFFCDE0FC));
-      expect(gold.canvasGradient.last, const Color(0xFFD5E3FE));
+      expect(gold.frameGradient.first, const Color(0xFFC5F4E6));
+      expect(gold.canvasGradient.last, const Color(0xFFDCF6EC));
       expect(gold.railSelected, const Color(0xFFFFFFFF));
       expect(gold.accent, const Color(0xFF0A6632));
       expect(gold.planBadgeGradient, isNot(spark.planBadgeGradient));
@@ -243,11 +243,11 @@ void main() {
       expect(ActivityDemoData.checkInSecond.contextTitle, 'ENTRY SOURCE');
       expect(
         DashboardCampaigns.creatineWorkout.surface,
-        const Color(0xFF4B06A8),
+        const Color(0xFF560AC4),
       );
       expect(
         DashboardCampaigns.creatineWorkout.accent,
-        const Color(0xFF35037A),
+        const Color(0xFF390488),
       );
       expect(DashboardCampaigns.creatineWorkout.accentText, Colors.white);
       expect(
@@ -830,12 +830,16 @@ void main() {
     );
     expect(
       DashboardCampaigns.fatLossBody.asset,
+      endsWith('body_back_pose_cutout.png'),
+    );
+    expect(
+      DashboardCampaigns.fatLossBody.thumbAsset,
       endsWith('oziva_fat_loss_tub_cutout.png'),
     );
   });
 
   test('campaign preview inventory uses distinct ids and advertisers', () {
-    expect(DashboardCampaigns.placements, hasLength(17));
+    expect(DashboardCampaigns.placements, hasLength(19));
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
     expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
