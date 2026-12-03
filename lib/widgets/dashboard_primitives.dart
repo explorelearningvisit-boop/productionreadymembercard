@@ -164,7 +164,7 @@ class DashboardMetricTile extends StatelessWidget {
                   : const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               clipBehavior: Clip.antiAlias,
-              padding: EdgeInsets.fromLTRB(3.0, compact ? 3.0 : 4.5, 3.0, 3.0),
+              padding: EdgeInsets.fromLTRB(3.0, compact ? 2.5 : 3.5, 3.0, 2.5),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: colors,
@@ -265,7 +265,7 @@ class DashboardMetricTile extends StatelessWidget {
                                   maxLines: 1,
                                   style: TextStyle(
                                     color: valueColor,
-                                    fontSize: compact ? 15.5 : 18.5,
+                                    fontSize: compact ? 14.2 : 16.5,
                                     height: 1,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.4,
@@ -305,7 +305,7 @@ class DashboardMetricTile extends StatelessWidget {
                           ),
                         )
                       else ...[
-                        _fit(value, compact ? 15.5 : 18.5, valueColor),
+                        _fit(value, compact ? 14.2 : 16.5, valueColor),
                         if (trend != null) ...[
                           SizedBox(height: compact ? 1 : 2.0),
                           Container(

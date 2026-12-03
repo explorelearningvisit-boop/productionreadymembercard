@@ -28,7 +28,7 @@ class GoldMemberPassFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topOverlapClearance = compact ? 8.5 : 10.0;
+    final topOverlapClearance = compact ? 7.0 : 8.5;
     return Padding(
       padding: EdgeInsets.only(top: topOverlapClearance),
       child: Stack(
@@ -36,7 +36,7 @@ class GoldMemberPassFrame extends StatelessWidget {
         children: [
           Container(
             key: const ValueKey('gold-member-pass-frame'),
-            padding: const EdgeInsets.all(2.4),
+            padding: const EdgeInsets.all(2.0),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
@@ -66,10 +66,10 @@ class GoldMemberPassFrame extends StatelessWidget {
             ),
             child: Container(
               padding: EdgeInsets.fromLTRB(
-                compact ? 6 : 8,
-                compact ? 6 : 7.5,
-                compact ? 6 : 8,
-                compact ? 6 : 7.5,
+                compact ? 5 : 6.5,
+                compact ? 5 : 6,
+                compact ? 5 : 6.5,
+                compact ? 4.5 : 5.5,
               ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -88,8 +88,8 @@ class GoldMemberPassFrame extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: -(compact ? 8.5 : 10.0),
-            right: compact ? 8 : 12,
+            top: -(compact ? 7.0 : 8.5),
+            right: compact ? 8 : 11,
             child: _UpdatesBadgePill(
               count: updatesCount,
               label: updatesLabel,
@@ -256,7 +256,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
       builder: (context, constraints) {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
-        final circleSize = (h * 0.56).clamp(28.0, 42.0);
+        final circleSize = (h * 0.56).clamp(24.0, 38.0);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -692,223 +692,247 @@ class MemberIdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final portraitSize = compact ? 70.0 : 82.0;
     final isActive = member.isActive;
     final statusGradient = isActive
         ? const [Color(0xFF1CC660), Color(0xFF067B33)]
         : const [Color(0xFFF04452), Color(0xFFB81424)];
     final statusIcon = isActive ? Icons.check_rounded : Icons.close_rounded;
 
-    return Row(
-      key: const ValueKey('member-profile-button'),
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Expanded(
-          child: SpringTapCard(
-            onTap: onTapProfile,
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: onTapProfile,
-              borderRadius: BorderRadius.circular(14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: portraitSize,
-                    height: portraitSize,
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fill(
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x3812A852),
-                                  blurRadius: 8,
-                                  offset: Offset(0, 2.5),
-                                ),
-                              ],
-                            ),
-                            child: Image.asset(
-                              'assets/material_pack/inbox/PulseVault/portrait_gold_sunburst_frame.png',
-                              key: const ValueKey(
-                                'member-gold-photo-backplate',
-                              ),
-                              fit: BoxFit.fill,
-                              filterQuality: FilterQuality.high,
-                            ),
-                          ),
-                        ),
-                        // Hero portrait anchored flush to bottom gold rim while letting hair peek cleanly above
-                        Positioned(
-                          left: 2.6,
-                          right: 2.6,
-                          bottom: 2.6,
-                          top: -8,
-                          child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              bottom: Radius.circular(13.5),
-                            ),
-                            child: Transform.translate(
-                              offset: const Offset(0, 3.2),
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomCenter,
-                                filterQuality: FilterQuality.high,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(width: compact ? 7 : 9),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        SizedBox(
-                          width: double.infinity,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              member.name,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: MemberTheme.ink,
-                                fontSize: compact ? 15.0 : 17.5,
-                                height: 1.04,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: -0.35,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: compact ? 1.5 : 2.5),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.badge_outlined,
-                                size: compact ? 10 : 11.5,
-                                color: const Color(0xFF1F293D),
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                member.memberId,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: const Color(0xFF1E293B),
-                                  fontSize: compact ? 9.5 : 10.8,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: compact ? 2 : 3),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.person_rounded,
-                                size: compact ? 10.5 : 12,
-                                color: const Color(0xFF1F293D),
-                              ),
-                              const SizedBox(width: 3),
-                              Text(
-                                member.age,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: compact ? 9.5 : 10.8,
-                                  height: 1,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Container(
-                                width: 1,
-                                height: 11,
-                                color: const Color(0xFFB9C6BE),
-                              ),
-                              const SizedBox(width: 7),
-                              Icon(
-                                Icons.male_rounded,
-                                size: compact ? 10.5 : 12,
-                                color: const Color(0xFF1F293D),
-                              ),
-                              const SizedBox(width: 2.5),
-                              Text(
-                                member.gender,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: compact ? 9.5 : 10.8,
-                                  height: 1,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(height: compact ? 3.5 : 5),
-                        Row(
+    return LayoutBuilder(
+      builder: (context, cardBox) {
+        final h = cardBox.maxHeight.isFinite
+            ? cardBox.maxHeight
+            : (compact ? 66.0 : 78.0);
+        final portraitSize = h.clamp(46.0, 72.0);
+
+        return Row(
+          key: const ValueKey('member-profile-button'),
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: SpringTapCard(
+                onTap: onTapProfile,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  onTap: onTapProfile,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: portraitSize,
+                        height: portraitSize,
+                        child: Stack(
+                          clipBehavior: Clip.none,
                           children: [
-                            Expanded(
-                              flex: 11,
-                              child: _DynamicPill(
-                                key: const ValueKey('member-plan-pill'),
-                                label: member.plan,
-                                gradient: palette.planBadgeGradient,
-                                textColor: palette.planBadgeText,
-                                isCrown: true,
-                                compact: compact,
+                            Positioned.fill(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x3812A852),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 2.5),
+                                    ),
+                                  ],
+                                ),
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/portrait_gold_sunburst_frame.png',
+                                  key: const ValueKey(
+                                    'member-gold-photo-backplate',
+                                  ),
+                                  fit: BoxFit.fill,
+                                  filterQuality: FilterQuality.high,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              flex: 9,
-                              child: _DynamicPill(
-                                key: const ValueKey('member-status-pill'),
-                                label: member.status,
-                                gradient: statusGradient,
-                                textColor: Colors.white,
-                                icon: statusIcon,
-                                compact: compact,
+                            // Hero portrait anchored flush to bottom gold rim while letting hair peek cleanly above
+                            Positioned(
+                              left: 2.6,
+                              right: 2.6,
+                              bottom: 2.6,
+                              top: -7,
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  bottom: Radius.circular(13.5),
+                                ),
+                                child: Transform.translate(
+                                  offset: const Offset(0, 3.0),
+                                  child: Image.asset(
+                                    'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.bottomCenter,
+                                    filterQuality: FilterQuality.high,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                      SizedBox(width: compact ? 6 : 8),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, colBox) {
+                            return FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: SizedBox(
+                                width: colBox.maxWidth,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Text(
+                                          member.name,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: MemberTheme.ink,
+                                            fontSize: compact ? 14.5 : 16.8,
+                                            height: 1.04,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: -0.35,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    SizedBox(height: compact ? 1 : 2),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.badge_outlined,
+                                            size: compact ? 9.5 : 11,
+                                            color: const Color(0xFF1F293D),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            member.memberId,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: const Color(0xFF1E293B),
+                                              fontSize: compact ? 9.0 : 10.4,
+                                              height: 1,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: compact ? 1.5 : 2.5),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.person_rounded,
+                                            size: compact ? 10 : 11.5,
+                                            color: const Color(0xFF1F293D),
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            member.age,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: MemberTheme.ink,
+                                              fontSize: compact ? 9.0 : 10.4,
+                                              height: 1,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Container(
+                                            width: 1,
+                                            height: 10,
+                                            color: const Color(0xFFB9C6BE),
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Icon(
+                                            Icons.male_rounded,
+                                            size: compact ? 10 : 11.5,
+                                            color: const Color(0xFF1F293D),
+                                          ),
+                                          const SizedBox(width: 2.5),
+                                          Text(
+                                            member.gender,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: MemberTheme.ink,
+                                              fontSize: compact ? 9.0 : 10.4,
+                                              height: 1,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: compact ? 2.5 : 4),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          flex: 11,
+                                          child: _DynamicPill(
+                                            key: const ValueKey(
+                                              'member-plan-pill',
+                                            ),
+                                            label: member.plan,
+                                            gradient: palette.planBadgeGradient,
+                                            textColor: palette.planBadgeText,
+                                            isCrown: true,
+                                            compact: compact,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Expanded(
+                                          flex: 9,
+                                          child: _DynamicPill(
+                                            key: const ValueKey(
+                                              'member-status-pill',
+                                            ),
+                                            label: member.status,
+                                            gradient: statusGradient,
+                                            textColor: Colors.white,
+                                            icon: statusIcon,
+                                            compact: compact,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        SizedBox(width: compact ? 4 : 6),
-        HangingPassTag(
-          title: member.passTagTitle,
-          palette: palette,
-          compact: compact,
-          onTap: onTapPassTag,
-        ),
-      ],
+            SizedBox(width: compact ? 4 : 6),
+            HangingPassTag(
+              title: member.passTagTitle,
+              palette: palette,
+              compact: compact,
+              maxHeight: h,
+              onTap: onTapPassTag,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -995,6 +1019,7 @@ class HangingPassTag extends StatelessWidget {
     required this.palette,
     required this.onTap,
     this.compact = false,
+    this.maxHeight,
     super.key,
   });
 
@@ -1002,11 +1027,13 @@ class HangingPassTag extends StatelessWidget {
   final MemberPlanPalette palette;
   final VoidCallback onTap;
   final bool compact;
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
-    final tagW = compact ? 48.0 : 56.0;
-    final tagH = compact ? 64.0 : 74.0;
+    final tagH = (maxHeight != null ? maxHeight! - 4 : (compact ? 54.0 : 66.0))
+        .clamp(42.0, 68.0);
+    final tagW = (tagH * 0.75).clamp(35.0, 52.0);
     final ringGrad = palette.planBadgeGradient;
     final inkColor = palette.planBadgeText;
 
@@ -1023,7 +1050,7 @@ class HangingPassTag extends StatelessWidget {
             angle: -0.075,
             child: SizedBox(
               width: tagW,
-              height: tagH + 10,
+              height: tagH + 6,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.bottomCenter,
@@ -1031,7 +1058,7 @@ class HangingPassTag extends StatelessWidget {
                   Container(
                     width: tagW,
                     height: tagH,
-                    padding: const EdgeInsets.fromLTRB(4, 11, 4, 5),
+                    padding: const EdgeInsets.fromLTRB(3.5, 9, 3.5, 4),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: ringGrad,
@@ -1048,49 +1075,59 @@ class HangingPassTag extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        // Eyelet hole
-                        Container(
-                          width: 7,
-                          height: 7,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF6FBF8),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: inkColor.withOpacity(0.45),
-                              width: 0.9,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: (tagW - 9).clamp(24.0, 44.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Eyelet hole
+                            Container(
+                              width: 6.5,
+                              height: 6.5,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF6FBF8),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: inkColor.withOpacity(0.45),
+                                  width: 0.9,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        CustomPaint(
-                          size: Size(compact ? 11 : 13, compact ? 8 : 9.5),
-                          painter: _VectorCrownPainter(color: inkColor),
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            title,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            style: TextStyle(
-                              color: inkColor,
-                              fontSize: compact ? 7.8 : 8.8,
-                              height: 0.96,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.2,
+                            const SizedBox(height: 2),
+                            CustomPaint(
+                              size: Size(compact ? 11 : 13, compact ? 8 : 9.5),
+                              painter: _VectorCrownPainter(color: inkColor),
                             ),
-                          ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                title,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                style: TextStyle(
+                                  color: inkColor,
+                                  fontSize: compact ? 7.8 : 8.8,
+                                  height: 0.96,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            SizedBox(
+                              width: double.infinity,
+                              height: compact ? 10 : 12,
+                              child: CustomPaint(
+                                painter: _VectorBarcodePainter(color: inkColor),
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(
-                          width: double.infinity,
-                          height: compact ? 11 : 13,
-                          child: CustomPaint(
-                            painter: _VectorBarcodePainter(color: inkColor),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                   // Top metallic split-ring passing through eyelet
@@ -1523,8 +1560,8 @@ class MembershipProgressCard extends StatelessWidget {
     return Container(
       key: const ValueKey('membership-progress'),
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 8 : 10,
-        vertical: compact ? 4 : 5,
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 3 : 4,
       ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -1630,9 +1667,9 @@ class MembershipProgressCard extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: compact ? 3 : 4.5),
+          SizedBox(height: compact ? 2 : 3),
           Container(
-            height: compact ? 8.5 : 10.0,
+            height: compact ? 7.5 : 8.5,
             width: double.infinity,
             decoration: BoxDecoration(
               color: const Color(0xFFE3ECE7),
@@ -1895,7 +1932,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
             ),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 2.5),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -1907,8 +1944,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                       ? Duration.zero
                       : const Duration(milliseconds: 180),
                   margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                  width: _index == i ? 12 : 5,
-                  height: 5,
+                  width: _index == i ? 11 : 4.5,
+                  height: 4.5,
                   decoration: BoxDecoration(
                     color: _index == i
                         ? const Color(0xFF0C8E3E)
@@ -1974,7 +2011,7 @@ class GlassBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final navHeight = compact ? 50.0 : 58.0;
+    final navHeight = compact ? 44.0 : 48.0;
 
     return Container(
       key: const ValueKey('bottom-nav-bar'),

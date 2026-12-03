@@ -57,9 +57,9 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      // Removed labels from owner directive must never appear
+      // Removed top chrome labels must never appear
       expect(find.text('MEMBER PASS'), findsNothing);
-      expect(find.textContaining('blinkit'), findsNothing);
+      expect(find.text('Healthy Nutrition in 10 Mins'), findsNothing);
 
       // Gold frame, overlapping Updates pill, and top split strip
       expect(
@@ -104,7 +104,7 @@ void main() {
 
       // 4 KPI cards (Image 2 product pairing + changed values)
       expect(find.text('ATTENDANCE'), findsOneWidget);
-      expect(find.text('76%'), findsOneWidget);
+      expect(find.text('76%'), findsWidgets);
       expect(find.text('▲ +4%'), findsOneWidget);
       expect(find.text('Whey Boost'), findsOneWidget);
       expect(find.text('Up to 10% OFF'), findsOneWidget);
@@ -124,6 +124,19 @@ void main() {
       expect(find.text('▼ -1.4 kg'), findsOneWidget);
       expect(find.text('OZiva Burn'), findsOneWidget);
       expect(find.text('Up to 20% OFF'), findsOneWidget);
+
+      // Integrated Vertical Rail (Blinkit + Zomato/Swiggy) & Analytics below KPI cards
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(find.byKey(const ValueKey('rail-blinkit-slot')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('rail-zomato-swiggy-slot')),
+        findsOneWidget,
+      );
+      expect(find.text('Attendance Analytics'), findsOneWidget);
+      expect(find.text('Fitness Essentials'), findsOneWidget);
+      expect(find.text('Healthy Meals'), findsOneWidget);
+      expect(find.text('October attendance'), findsOneWidget);
+      expect(find.text('Train More'), findsOneWidget);
 
       // Bottom whey banner + 5-item bottom navigation
       expect(find.text('MUSCLEBLAZE®'), findsOneWidget);
@@ -228,12 +241,19 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    // Tap Attendance KPI -> jumps to Progress tab with Attendance selected
-    await tester.tap(find.byKey(const ValueKey('metric-attendance')));
+    // Tap Workout KPI right on Home Dashboard -> updates integrated Vertical Rail & Analytics
+    expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+    expect(find.text('Attendance Analytics'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('metric-workout')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
+    expect(find.text('Workout Overview'), findsOneWidget);
+
+    // Tap Progress bottom tab -> full-screen Analytics workspace with 4 modules x 6 rail items
+    await tester.tap(find.byKey(const ValueKey('nav-tab-progress')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('tab-view-progress')), findsOneWidget);
     expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-    expect(find.text('Attendance Analytics'), findsOneWidget);
 
     // Switch through all 4 modules inside Progress
     for (final module in DashboardNavigation.modules) {

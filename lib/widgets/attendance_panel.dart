@@ -442,10 +442,10 @@ class AttendancePanel extends StatelessWidget {
       compact: compact,
       palette: palette,
       campaigns: const [
+        DashboardCampaigns.berryCampaign,
         DashboardCampaigns.hydration7up,
         DashboardCampaigns.exclusiveMuscleblazeOffer,
         DashboardCampaigns.gymSquad,
-        DashboardCampaigns.berryCampaign,
         DashboardCampaigns.proteinYogurt,
       ],
     );
@@ -463,12 +463,12 @@ class AttendancePanel extends StatelessWidget {
       compact: compact,
       palette: palette,
       campaigns: const [
+        DashboardCampaigns.wheyRecovery,
         DashboardCampaigns.beautyGrooming,
         DashboardCampaigns.gymIntelligenceShowcase,
         DashboardCampaigns.litchiDrink,
         DashboardCampaigns.proteinYogurt,
         DashboardCampaigns.iceCreamTreat,
-        DashboardCampaigns.wheyRecovery,
       ],
     );
   }

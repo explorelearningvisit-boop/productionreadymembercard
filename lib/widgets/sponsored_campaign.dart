@@ -18,8 +18,8 @@ class CampaignFooterLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pillHeight = compact ? 26.0 : 32.0;
-    final circleSize = compact ? 14.0 : 16.5;
+    final pillHeight = compact ? 21.0 : 25.0;
+    final circleSize = compact ? 13.0 : 15.0;
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
       child: Container(

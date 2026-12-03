@@ -281,6 +281,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       _buildDashboardHome(
                                         compact: compact,
                                         heightProgress: heightProgress,
+                                        railWidth: railWidth,
                                         palette: palette,
                                       ),
                                     DashboardMainTab.workout =>
@@ -342,6 +343,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   Widget _buildDashboardHome({
     required bool compact,
     required double heightProgress,
+    required double railWidth,
     required MemberPlanPalette palette,
   }) {
     final store = GymActivityStore.instance;
@@ -384,26 +386,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
         return LayoutBuilder(
           builder: (context, homeBox) {
-            final availW = homeBox.maxWidth;
             final availH = homeBox.maxHeight;
-            final tallProgress = ((availH - 500.0) / 230.0).clamp(0.0, 1.0);
-            final stripH = (53.0 + 23.0 * tallProgress).clamp(53.0, 76.0);
-            final profileH = (73.0 + 29.0 * tallProgress).clamp(73.0, 102.0);
-            final paymentH = (57.0 + 24.0 * tallProgress).clamp(57.0, 81.0);
-            final innerGap = 4.5 + 5.0 * tallProgress;
-            final sectionGap = 4.5 + 5.5 * tallProgress;
-            final bottomBannerH = (62.0 + 26.0 * tallProgress).clamp(
-              62.0,
-              88.0,
-            );
-            final cardW = ((availW - 13.5) / 4).clamp(64.0, 104.0);
-            final desiredKpiH = (cardW * 2.10).clamp(132.0, 196.0);
+            final t = ((availH - 505.0) / 235.0).clamp(0.0, 1.0);
+            final tightHome = compact || availH < 790;
+            final stripH = (38.0 + 10.0 * t).clamp(38.0, 48.0);
+            final profileH = (52.0 + 14.0 * t).clamp(52.0, 66.0);
+            final paymentH = (40.0 + 10.0 * t).clamp(40.0, 50.0);
+            final innerGap = 2.5 + 1.5 * t;
+            final sectionGap = 3.0 + 2.0 * t;
+            final kpiH = (86.0 + 20.0 * t).clamp(84.0, 108.0);
+            final bottomBannerH = (44.0 + 10.0 * t).clamp(44.0, 54.0);
 
             return Column(
               key: const ValueKey('dashboard-top'),
               children: [
                 GoldMemberPassFrame(
-                  compact: compact,
+                  compact: tightHome,
                   updatesCount: _member.updatesCount,
                   updatesLabel: _member.updatesLabel,
                   onTapUpdates: () => _showNotificationsSheet(context, palette),
@@ -414,7 +412,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         key: const ValueKey('top-chrome'),
                         height: stripH,
                         child: SplitActivityFreezeStrip(
-                          compact: compact,
+                          compact: tightHome,
                           activityTitle: activityTitle,
                           activityTime: activityTime,
                           streakText: _member.streakText,
@@ -454,7 +452,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       SizedBox(
                         height: profileH,
                         child: MemberIdentityCard(
-                          compact: compact,
+                          compact: tightHome,
                           member: _member,
                           palette: palette,
                           onTapProfile: () => _showMemberProfile(context),
@@ -466,10 +464,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       SizedBox(
                         height: paymentH,
                         child: PaymentShakerPromoBanner(
-                          compact: compact,
+                          compact: tightHome,
                           member: _member,
                           onTapPayment: () =>
-                              _openModuleInProgress(DashboardModule.payment),
+                              _selectModule(DashboardModule.payment),
                           onTapPromo: () => CampaignPreviewSheet.show(
                             context,
                             DashboardCampaigns.shakerRenewalPromo,
@@ -479,7 +477,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                       SizedBox(height: innerGap),
                       MembershipProgressCard(
-                        compact: compact,
+                        compact: tightHome,
                         member: _member,
                         palette: palette,
                       ),
@@ -487,20 +485,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ),
                 SizedBox(height: sectionGap),
+                SizedBox(
+                  height: kpiH,
+                  child: _buildKpiRow(compact: tightHome, palette: palette),
+                ),
+                SizedBox(height: sectionGap),
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.center,
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: desiredKpiH),
-                      child: _buildKpiRow(compact: compact, palette: palette),
-                    ),
+                  child: _expandedWorkspace(
+                    railWidth: railWidth,
+                    showShowcaseToggle: false,
                   ),
                 ),
                 SizedBox(height: sectionGap),
                 SizedBox(
                   height: bottomBannerH,
                   child: WheyCarouselPromoBanner(
-                    compact: compact,
+                    compact: tightHome,
                     slides: DashboardCampaigns.bottomPromoSlides,
                     onTapSlide: (slide) => CampaignPreviewSheet.show(
                       context,
@@ -551,10 +551,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   gradientColors: const [Color(0xFFFFFFFF), Color(0xFFDDFCE8)],
                   asset: DashboardCampaigns.protinexAttendance.asset,
                   campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: palette.accent,
-                  selected: false,
-                  onTap: () =>
-                      _openModuleInProgress(DashboardModule.attendance),
+                  selectionColor: const Color(0xFF0A8A3E),
+                  selected: _activeModule == DashboardModule.attendance,
+                  onTap: () => _selectModule(DashboardModule.attendance),
                 ),
               ),
               const SizedBox(width: 4.5),
@@ -577,9 +576,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   gradientColors: const [Color(0xFFFCF9FF), Color(0xFFEAD9FF)],
                   asset: DashboardCampaigns.creatineWorkout.asset,
                   campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: palette.accent,
-                  selected: false,
-                  onTap: () => _openModuleInProgress(DashboardModule.workout),
+                  selectionColor: const Color(0xFF560AC4),
+                  selected: _activeModule == DashboardModule.workout,
+                  onTap: () => _selectModule(DashboardModule.workout),
                 ),
               ),
               const SizedBox(width: 4.5),
@@ -600,9 +599,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
                   asset: DashboardCampaigns.sbiPayment.asset,
                   campaign: DashboardCampaigns.sbiPayment,
-                  selectionColor: palette.accent,
-                  selected: false,
-                  onTap: () => _openModuleInProgress(DashboardModule.payment),
+                  selectionColor: const Color(0xFF0E68E6),
+                  selected: _activeModule == DashboardModule.payment,
+                  onTap: () => _selectModule(DashboardModule.payment),
                 ),
               ),
               const SizedBox(width: 4.5),
@@ -625,9 +624,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   gradientColors: const [Color(0xFFF7FFF9), Color(0xFFCBF8DA)],
                   asset: DashboardCampaigns.fatLossBody.asset,
                   campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: palette.accent,
-                  selected: false,
-                  onTap: () => _openModuleInProgress(DashboardModule.body),
+                  selectionColor: const Color(0xFF086A28),
+                  selected: _activeModule == DashboardModule.body,
+                  onTap: () => _selectModule(DashboardModule.body),
                 ),
               ),
             ],
@@ -1476,10 +1475,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
-  Widget _expandedWorkspace({required double railWidth}) => LayoutBuilder(
+  Widget _expandedWorkspace({
+    required double railWidth,
+    bool showShowcaseToggle = true,
+  }) => LayoutBuilder(
     builder: (context, contentBounds) {
       final contentHeight = contentBounds.maxHeight;
-      if (_showcaseMode) {
+      if (showShowcaseToggle && _showcaseMode) {
         return SizedBox(
           height: contentHeight,
           child: _ShowcaseBannersWorkspace(
@@ -1498,7 +1500,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               key: const ValueKey('navigation-rail'),
               width: railWidth,
               height: contentHeight,
-              child: _navigationRail(),
+              child: _navigationRail(showPartnerSlots: true),
             ),
             const SizedBox(width: 5),
             Expanded(
@@ -1515,7 +1517,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   module: _activeModule,
                   sectionIndex: _selectedSubmenu,
                   member: _member,
-                  onToggleShowcase: _toggleShowcaseMode,
+                  onToggleShowcase: showShowcaseToggle
+                      ? _toggleShowcaseMode
+                      : null,
                 ),
               ),
             ),
@@ -1525,7 +1529,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     },
   );
 
-  Widget _navigationRail() {
+  Widget _navigationRail({bool showPartnerSlots = true}) {
     final palette = MemberPlanPalette.forPlan(_member.plan);
     final items = DashboardNavigation.itemsFor(_activeModule);
     return LayoutBuilder(
@@ -1533,16 +1537,129 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final reduceMotion =
             MediaQuery.maybeOf(context)?.disableAnimations ?? false;
         final totalH = constraints.maxHeight;
-        final compactRail = totalH < 300;
-        final navH = (totalH - 12).clamp(120.0, 460.0);
-        final itemHeight = navH / items.length;
-        final tightRail = itemHeight < 36;
-        final iconSize = tightRail
-            ? (itemHeight * 0.34).clamp(10.0, 14.0)
-            : (itemHeight * 0.36).clamp(17.0, 21.0);
-        final labelSize = tightRail
-            ? (itemHeight * 0.22).clamp(7.5, 9.0)
-            : (itemHeight * 0.21).clamp(9.5, 11.5);
+        final innerW = (constraints.maxWidth - 6).clamp(32.0, 80.0);
+        const minUnscaledH = 252.0;
+
+        Widget buildRailColumn(double effectiveH) {
+          final compactRail = effectiveH < 330;
+          final navH = (effectiveH - (showPartnerSlots ? 96 : 12)).clamp(
+            110.0,
+            460.0,
+          );
+          final itemHeight = navH / items.length;
+          final tightRail = itemHeight < 30;
+          final iconSize = tightRail
+              ? (itemHeight * 0.36).clamp(11.0, 15.0)
+              : (itemHeight * 0.36).clamp(16.0, 20.0);
+          final labelSize = tightRail
+              ? (itemHeight * 0.24).clamp(7.2, 8.8)
+              : (itemHeight * 0.21).clamp(9.0, 11.0);
+
+          return Column(
+            children: [
+              if (showPartnerSlots) ...[
+                _RailBlinkitTile(
+                  compact: compactRail,
+                  onTap: () => CampaignPreviewSheet.show(
+                    context,
+                    DashboardCampaigns.bottomGroceryPreview,
+                    accent: palette.accent,
+                  ),
+                ),
+                const SizedBox(height: 3),
+              ],
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          selected: _selectedSubmenu == i,
+                          label:
+                              '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
+                          child: InkWell(
+                            key: ValueKey(
+                              DashboardNavigation.keyFor(_activeModule, i),
+                            ),
+                            borderRadius: BorderRadius.circular(11),
+                            onTap: () => _selectSubmenu(i),
+                            child: AnimatedContainer(
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.symmetric(vertical: 1.0),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _selectedSubmenu == i
+                                    ? palette.railSelected
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(11),
+                                border: _selectedSubmenu == i
+                                    ? Border.all(
+                                        color: const Color(0xFF94ECBA),
+                                        width: 1.2,
+                                      )
+                                    : null,
+                              ),
+                              child: Center(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        items[i].icon,
+                                        color: _selectedSubmenu == i
+                                            ? palette.accent
+                                            : Colors.white,
+                                        size: iconSize,
+                                      ),
+                                      if (!compactRail)
+                                        const SizedBox(height: 1),
+                                      Text(
+                                        items[i].label,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color: _selectedSubmenu == i
+                                              ? MemberTheme.ink
+                                              : Colors.white,
+                                          fontSize: labelSize,
+                                          height: 1.02,
+                                          fontWeight: _selectedSubmenu == i
+                                              ? FontWeight.w800
+                                              : FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (showPartnerSlots) ...[
+                const SizedBox(height: 3),
+                _RailZomatoSwiggyTile(
+                  compact: compactRail,
+                  onTap: () => CampaignPreviewSheet.show(
+                    context,
+                    DashboardCampaigns.wheyRecovery,
+                    accent: palette.accent,
+                  ),
+                ),
+              ],
+            ],
+          );
+        }
 
         return Container(
           clipBehavior: Clip.antiAlias,
@@ -1555,7 +1672,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             borderRadius: BorderRadius.circular(17),
             border: Border.all(
               color: Colors.white.withOpacity(0.95),
-              width: 1.6,
+              width: 1.5,
             ),
             boxShadow: const [
               BoxShadow(
@@ -1567,79 +1684,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: Column(
-              children: [
-                for (var i = 0; i < items.length; i++)
-                  Expanded(
-                    child: Semantics(
-                      button: true,
-                      selected: _selectedSubmenu == i,
-                      label:
-                          '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
-                      child: InkWell(
-                        key: ValueKey(
-                          DashboardNavigation.keyFor(_activeModule, i),
-                        ),
-                        borderRadius: BorderRadius.circular(11),
-                        onTap: () => _selectSubmenu(i),
-                        child: AnimatedContainer(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 180),
-                          curve: Curves.easeOutCubic,
-                          margin: const EdgeInsets.symmetric(vertical: 1.5),
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: _selectedSubmenu == i
-                                ? palette.railSelected
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(11),
-                            border: _selectedSubmenu == i
-                                ? Border.all(
-                                    color: const Color(0xFF94ECBA),
-                                    width: 1.2,
-                                  )
-                                : null,
-                          ),
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    items[i].icon,
-                                    color: _selectedSubmenu == i
-                                        ? palette.accent
-                                        : Colors.white,
-                                    size: iconSize,
-                                  ),
-                                  if (!compactRail) const SizedBox(height: 1.5),
-                                  Text(
-                                    items[i].label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: _selectedSubmenu == i
-                                          ? MemberTheme.ink
-                                          : Colors.white,
-                                      fontSize: labelSize,
-                                      height: 1.05,
-                                      fontWeight: _selectedSubmenu == i
-                                          ? FontWeight.w800
-                                          : FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+            child: totalH < minUnscaledH
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: innerW,
+                      height: minUnscaledH - 8,
+                      child: buildRailColumn(minUnscaledH - 8),
                     ),
-                  ),
-              ],
-            ),
+                  )
+                : buildRailColumn(totalH - 8),
           ),
         );
       },
@@ -2661,6 +2716,181 @@ class _ShowcaseBannersWorkspaceState extends State<_ShowcaseBannersWorkspace> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _RailBlinkitTile extends StatelessWidget {
+  const _RailBlinkitTile({required this.compact, required this.onTap});
+
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('rail-blinkit-slot'),
+      borderRadius: BorderRadius.circular(11),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 3, vertical: compact ? 3 : 4),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFF5BA), Color(0xFFF6CB3B)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.0),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x28000000),
+              blurRadius: 3,
+              offset: Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8CB46),
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(
+                    color: const Color(0xFF0C5F29),
+                    width: 0.7,
+                  ),
+                ),
+                child: const Text(
+                  'blinkit',
+                  style: TextStyle(
+                    color: Color(0xFF0B3D1C),
+                    fontSize: 9.5,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1.5),
+              const Text(
+                'Powered by\nblinkit',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF111827),
+                  fontSize: 7.2,
+                  height: 0.98,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RailZomatoSwiggyTile extends StatelessWidget {
+  const _RailZomatoSwiggyTile({required this.compact, required this.onTap});
+
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const ValueKey('rail-zomato-swiggy-slot'),
+      borderRadius: BorderRadius.circular(11),
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 3, vertical: compact ? 3 : 4),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF5F5)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: Colors.white, width: 1.0),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x24000000),
+              blurRadius: 3,
+              offset: Offset(0, 1.5),
+            ),
+          ],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5,
+                  vertical: 1.5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE23744),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Text(
+                  'zomato',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 8.6,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Icon(
+                    Icons.location_on_rounded,
+                    color: Color(0xFFFC8019),
+                    size: 9.5,
+                  ),
+                  SizedBox(width: 1.5),
+                  Text(
+                    'Swiggy',
+                    style: TextStyle(
+                      color: Color(0xFFEA580C),
+                      fontSize: 7.8,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 1.5),
+              const Text(
+                'Food &\nRecovery\nPartner',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF1E293B),
+                  fontSize: 6.4,
+                  height: 0.96,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
