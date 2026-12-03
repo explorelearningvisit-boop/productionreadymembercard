@@ -402,11 +402,11 @@ void main() {
       await mouse.removePointer();
 
       await tester.pumpWidget(
-        const MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
           child: MaterialApp(
             theme: MemberTheme.light,
-            home: Scaffold(
+            home: const Scaffold(
               body: Center(
                 child: ArtworkEntrance(child: Icon(Icons.fitness_center)),
               ),
