@@ -106,20 +106,24 @@ void main() {
       expect(find.text('ATTENDANCE'), findsOneWidget);
       expect(find.text('76%'), findsOneWidget);
       expect(find.text('▲ +4%'), findsOneWidget);
-      expect(find.text('Whey 10% OFF'), findsOneWidget);
+      expect(find.text('Whey Boost'), findsOneWidget);
+      expect(find.text('Up to 10% OFF'), findsOneWidget);
 
       expect(find.text('WORKOUT'), findsOneWidget);
       expect(find.text('45 min'), findsOneWidget);
       expect(find.text('▲ +8%'), findsOneWidget);
-      expect(find.text('Creatine 25% OFF'), findsOneWidget);
+      expect(find.text('Creatine Pro'), findsOneWidget);
+      expect(find.text('Up to 25% OFF'), findsOneWidget);
 
       expect(find.text('PAYMENT'), findsOneWidget);
-      expect(find.text('UPI 12% Cashback'), findsOneWidget);
+      expect(find.text('Any UPI Pay'), findsOneWidget);
+      expect(find.text('12% Cashback'), findsOneWidget);
 
       expect(find.text('BODY'), findsOneWidget);
       expect(find.text('71.2 kg'), findsOneWidget);
       expect(find.text('▼ -1.4 kg'), findsOneWidget);
-      expect(find.text('OZiva 20% OFF'), findsOneWidget);
+      expect(find.text('OZiva Burn'), findsOneWidget);
+      expect(find.text('Up to 20% OFF'), findsOneWidget);
 
       // Bottom whey banner + 5-item bottom navigation
       expect(find.text('MUSCLEBLAZE®'), findsOneWidget);
@@ -271,6 +275,7 @@ void main() {
       const Size(360, 640),
       const Size(360, 780),
       const Size(390, 844),
+      const Size(393, 873),
       const Size(800, 600),
     ]) {
       setPhoneViewport(tester, size);
@@ -278,6 +283,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
       expect(find.byKey(const ValueKey('bottom-nav-bar')), findsOneWidget);
+      final kpiSize = tester.getSize(
+        find.byKey(const ValueKey('metric-attendance')),
+      );
+      expect(
+        kpiSize.height / kpiSize.width,
+        lessThanOrEqualTo(2.2),
+        reason:
+            'KPI card should stay balanced without vertical stretch at $size',
+      );
       final err = tester.takeException();
       expect(err, isNull, reason: 'Overflow or layout error at $size: $err');
     }

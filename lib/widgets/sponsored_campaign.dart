@@ -18,60 +18,104 @@ class CampaignFooterLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pillHeight = compact ? 26.0 : 32.0;
+    final circleSize = compact ? 15.0 : 18.0;
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: compact ? 18 : 22,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
+        height: pillHeight,
+        padding: EdgeInsets.fromLTRB(
+          compact ? 4 : 5.5,
+          2,
+          compact ? 3.5 : 4.5,
+          2,
+        ),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              Color.lerp(campaign.surface, Colors.white, 0.08)!,
+              Color.lerp(campaign.surface, Colors.white, 0.14)!,
               campaign.surface,
               campaign.accent,
             ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: Colors.white.withOpacity(0.55), width: 0.7),
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: Colors.white.withOpacity(0.75), width: 0.9),
           boxShadow: [
             BoxShadow(
-              color: campaign.accent.withOpacity(0.32),
-              blurRadius: 3.5,
-              offset: const Offset(0, 1.2),
+              color: campaign.accent.withOpacity(0.36),
+              blurRadius: 4.5,
+              offset: const Offset(0, 1.5),
+            ),
+            const BoxShadow(
+              color: Color(0x66FFFFFF),
+              blurRadius: 1.0,
+              offset: Offset(0, -0.5),
             ),
           ],
         ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  campaign.headline,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: campaign.accentText,
-                    fontSize: compact ? 8.2 : 9.2,
-                    height: 1.0,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
+        child: Row(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      campaign.headline,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: campaign.accentText,
+                        fontSize: compact ? 7.6 : 8.5,
+                        height: 1.0,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      campaign.offer,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: const Color(0xFFFFEE58),
+                        fontSize: compact ? 7.8 : 8.8,
+                        height: 1.0,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 2),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: campaign.accentText,
-                  size: compact ? 10 : 12,
-                ),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(width: 2.5),
+            Container(
+              width: circleSize,
+              height: circleSize,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x28000000),
+                    blurRadius: 2,
+                    offset: Offset(0, 0.8),
+                  ),
+                ],
+              ),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: campaign.accent,
+                size: circleSize * 0.82,
+              ),
+            ),
+          ],
         ),
       ),
     );

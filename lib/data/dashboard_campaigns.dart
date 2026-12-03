@@ -113,15 +113,15 @@ abstract final class DashboardCampaigns {
     id: 'protinex-attendance-10',
     advertiserId: 'protein-partner',
     placementId: 'kpi-attendance-protein',
-    brand: 'MuscleBlaze Whey',
-    headline: 'Whey 10% OFF',
-    offer: '10% OFF',
-    cta: 'Whey 10% OFF >',
+    brand: 'Whey Boost',
+    headline: 'Whey Boost',
+    offer: 'Up to 10% OFF',
+    cta: 'Whey Boost · 10% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
-    surface: Color(0xFF0C963E),
-    accent: Color(0xFF045E24),
+    surface: Color(0xFF0E9F43),
+    accent: Color(0xFF045620),
     accentText: Colors.white,
   );
 
@@ -130,15 +130,15 @@ abstract final class DashboardCampaigns {
     advertiserId: 'creatine-partner',
     placementId: 'kpi-workout-creatine',
     brand: 'Creatine Pro',
-    headline: 'Creatine 25% OFF',
-    offer: '25% OFF',
-    cta: 'Creatine 25% OFF >',
+    headline: 'Creatine Pro',
+    offer: 'Up to 25% OFF',
+    cta: 'Creatine Pro · 25% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_dumbbell_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
-    surface: Color(0xFF6B14DC),
-    accent: Color(0xFF3E0594),
+    surface: Color(0xFF7B1BF0),
+    accent: Color(0xFF3E0494),
     accentText: Colors.white,
   );
 
@@ -146,13 +146,13 @@ abstract final class DashboardCampaigns {
     id: 'sbi-payment-5',
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
-    brand: 'UPI Rewards',
-    headline: 'UPI 12% Cashback',
+    brand: 'Any UPI Pay',
+    headline: 'Any UPI Pay',
     offer: '12% Cashback',
-    cta: 'UPI 12% Cashback >',
+    cta: 'Any UPI Pay · 12% Cashback',
     asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-    surface: Color(0xFF1A7DF5),
-    accent: Color(0xFF084CC2),
+    surface: Color(0xFF1D85FA),
+    accent: Color(0xFF0646BA),
     accentText: Colors.white,
   );
 
@@ -161,14 +161,14 @@ abstract final class DashboardCampaigns {
     advertiserId: 'fat-loss-partner',
     placementId: 'kpi-body-fat-loss',
     brand: 'OZiva Burn',
-    headline: 'OZiva 20% OFF',
-    offer: '20% OFF',
-    cta: 'OZiva 20% OFF >',
+    headline: 'OZiva Burn',
+    offer: 'Up to 20% OFF',
+    cta: 'OZiva Burn · 20% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
-    surface: Color(0xFF0C963E),
-    accent: Color(0xFF045E24),
+    surface: Color(0xFF0E9F43),
+    accent: Color(0xFF045620),
     accentText: Colors.white,
   );
 

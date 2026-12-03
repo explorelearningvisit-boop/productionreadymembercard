@@ -250,21 +250,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ? 54.0
                         : 56.0;
 
+                    final horizPad = bounds.maxWidth < 340 ? 5.0 : 7.0;
+
                     return Align(
                       alignment: Alignment.topCenter,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 420),
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            bounds.maxWidth < 340 ? 5 : 7,
-                            compact ? 2 : 4,
-                            bounds.maxWidth < 340 ? 5 : 7,
-                            compact ? 4 : 6,
-                          ),
-                          child: Column(
-                            key: const ValueKey('dashboard-shell'),
-                            children: [
-                              Expanded(
+                        child: Column(
+                          key: const ValueKey('dashboard-shell'),
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  horizPad,
+                                  compact ? 2 : 4,
+                                  horizPad,
+                                  0,
+                                ),
                                 child: AnimatedSwitcher(
                                   duration: reduceMotion
                                       ? Duration.zero
@@ -301,8 +303,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   },
                                 ),
                               ),
-                              SizedBox(height: compact ? 4 : 6),
-                              GlassBottomNavBar(
+                            ),
+                            SizedBox(height: compact ? 3 : 5),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                3,
+                                0,
+                                3,
+                                compact ? 3 : 5,
+                              ),
+                              child: GlassBottomNavBar(
                                 activeTab: _mainTab,
                                 compact: compact,
                                 onSelectTab: (tab) {
@@ -311,8 +321,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   }
                                 },
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -369,119 +379,136 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             : _member.freezeDateRange;
         final freezeDaysLeft = urgent ? 'VIEW ALERT' : _member.freezeDaysLeft;
 
-        // Carefully balanced vertical proportions across 560dp–820dp phones
-        final stripH = (56.0 + 16.0 * heightProgress).clamp(54.0, 72.0);
-        final profileH = (76.0 + 16.0 * heightProgress).clamp(74.0, 92.0);
-        final paymentH = (60.0 + 16.0 * heightProgress).clamp(58.0, 76.0);
-        final innerGap = 5.0 + 3.0 * heightProgress;
-        final sectionGap = 5.0 + 3.0 * heightProgress;
-        final bottomBannerH = (66.0 + 22.0 * heightProgress).clamp(64.0, 88.0);
+        return LayoutBuilder(
+          builder: (context, homeBox) {
+            final availW = homeBox.maxWidth;
+            final availH = homeBox.maxHeight;
+            final tallProgress = ((availH - 500.0) / 230.0).clamp(0.0, 1.0);
+            final stripH = (53.0 + 23.0 * tallProgress).clamp(53.0, 76.0);
+            final profileH = (73.0 + 29.0 * tallProgress).clamp(73.0, 102.0);
+            final paymentH = (57.0 + 24.0 * tallProgress).clamp(57.0, 81.0);
+            final innerGap = 4.5 + 5.0 * tallProgress;
+            final sectionGap = 4.5 + 5.5 * tallProgress;
+            final bottomBannerH = (62.0 + 26.0 * tallProgress).clamp(
+              62.0,
+              88.0,
+            );
+            final cardW = ((availW - 13.5) / 4).clamp(64.0, 104.0);
+            final desiredKpiH = (cardW * 2.06).clamp(132.0, 194.0);
 
-        return Column(
-          key: const ValueKey('dashboard-top'),
-          children: [
-            GoldMemberPassFrame(
-              compact: compact,
-              updatesCount: _member.updatesCount,
-              updatesLabel: _member.updatesLabel,
-              onTapUpdates: () => _showNotificationsSheet(context, palette),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    key: const ValueKey('top-chrome'),
-                    height: stripH,
-                    child: SplitActivityFreezeStrip(
-                      compact: compact,
-                      activityTitle: activityTitle,
-                      activityTime: activityTime,
-                      streakText: _member.streakText,
-                      freezeTitle: freezeTitle,
-                      freezeSubtitle: _member.freezeSubtitle,
-                      freezeDateRange: freezeDateRange,
-                      freezeDaysLeft: freezeDaysLeft,
-                      isCheckOut: isCheckOut,
-                      isUrgentAlert: urgent,
-                      onTapActivity: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => ActivityCenterScreen(
-                              member: _member,
-                              initialTabIndex: urgent ? 2 : 0,
-                            ),
-                          ),
-                        );
-                      },
-                      onTapFreeze: () {
-                        if (urgent) {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ActivityCenterScreen(
-                                member: _member,
-                                initialTabIndex: 2,
+            return Column(
+              key: const ValueKey('dashboard-top'),
+              children: [
+                GoldMemberPassFrame(
+                  compact: compact,
+                  updatesCount: _member.updatesCount,
+                  updatesLabel: _member.updatesLabel,
+                  onTapUpdates: () => _showNotificationsSheet(context, palette),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        key: const ValueKey('top-chrome'),
+                        height: stripH,
+                        child: SplitActivityFreezeStrip(
+                          compact: compact,
+                          activityTitle: activityTitle,
+                          activityTime: activityTime,
+                          streakText: _member.streakText,
+                          freezeTitle: freezeTitle,
+                          freezeSubtitle: _member.freezeSubtitle,
+                          freezeDateRange: freezeDateRange,
+                          freezeDaysLeft: freezeDaysLeft,
+                          isCheckOut: isCheckOut,
+                          isUrgentAlert: urgent,
+                          onTapActivity: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ActivityCenterScreen(
+                                  member: _member,
+                                  initialTabIndex: urgent ? 2 : 0,
+                                ),
                               ),
-                            ),
-                          );
-                        } else {
-                          _showFreezeDetails(context);
-                        }
-                      },
-                    ),
-                  ),
-                  SizedBox(height: innerGap),
-                  SizedBox(
-                    height: profileH,
-                    child: MemberIdentityCard(
-                      compact: compact,
-                      member: _member,
-                      palette: palette,
-                      onTapProfile: () => _showMemberProfile(context),
-                      onTapPassTag: () =>
-                          _showMemberPassSheet(context, palette),
-                    ),
-                  ),
-                  SizedBox(height: innerGap),
-                  SizedBox(
-                    height: paymentH,
-                    child: PaymentShakerPromoBanner(
-                      compact: compact,
-                      member: _member,
-                      onTapPayment: () =>
-                          _openModuleInProgress(DashboardModule.payment),
-                      onTapPromo: () => CampaignPreviewSheet.show(
-                        context,
-                        DashboardCampaigns.shakerRenewalPromo,
-                        accent: palette.accent,
+                            );
+                          },
+                          onTapFreeze: () {
+                            if (urgent) {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ActivityCenterScreen(
+                                    member: _member,
+                                    initialTabIndex: 2,
+                                  ),
+                                ),
+                              );
+                            } else {
+                              _showFreezeDetails(context);
+                            }
+                          },
+                        ),
                       ),
+                      SizedBox(height: innerGap),
+                      SizedBox(
+                        height: profileH,
+                        child: MemberIdentityCard(
+                          compact: compact,
+                          member: _member,
+                          palette: palette,
+                          onTapProfile: () => _showMemberProfile(context),
+                          onTapPassTag: () =>
+                              _showMemberPassSheet(context, palette),
+                        ),
+                      ),
+                      SizedBox(height: innerGap),
+                      SizedBox(
+                        height: paymentH,
+                        child: PaymentShakerPromoBanner(
+                          compact: compact,
+                          member: _member,
+                          onTapPayment: () =>
+                              _openModuleInProgress(DashboardModule.payment),
+                          onTapPromo: () => CampaignPreviewSheet.show(
+                            context,
+                            DashboardCampaigns.shakerRenewalPromo,
+                            accent: palette.accent,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: innerGap),
+                      MembershipProgressCard(
+                        compact: compact,
+                        member: _member,
+                        palette: palette,
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: sectionGap),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: desiredKpiH),
+                      child: _buildKpiRow(compact: compact, palette: palette),
                     ),
                   ),
-                  SizedBox(height: innerGap),
-                  MembershipProgressCard(
-                    compact: compact,
-                    member: _member,
-                    palette: palette,
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(height: sectionGap),
-            Expanded(
-              child: _buildKpiRow(compact: compact, palette: palette),
-            ),
-            SizedBox(height: sectionGap),
-            SizedBox(
-              height: bottomBannerH,
-              child: WheyCarouselPromoBanner(
-                compact: compact,
-                slides: DashboardCampaigns.bottomPromoSlides,
-                onTapSlide: (slide) => CampaignPreviewSheet.show(
-                  context,
-                  slide.campaign,
-                  accent: palette.accent,
                 ),
-              ),
-            ),
-          ],
+                SizedBox(height: sectionGap),
+                SizedBox(
+                  height: bottomBannerH,
+                  child: WheyCarouselPromoBanner(
+                    compact: compact,
+                    slides: DashboardCampaigns.bottomPromoSlides,
+                    onTapSlide: (slide) => CampaignPreviewSheet.show(
+                      context,
+                      slide.campaign,
+                      accent: palette.accent,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         );
       },
     );

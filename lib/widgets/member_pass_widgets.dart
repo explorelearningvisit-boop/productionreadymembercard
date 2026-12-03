@@ -267,12 +267,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                 filterQuality: FilterQuality.high,
               ),
             ),
-            // Glowing ECG waveform along bottom of left emerald wing
+            // Glowing ECG waveform along bottom-right of left emerald wing (clear of streak pill)
             Positioned(
-              left: w * 0.14,
-              bottom: h * 0.08,
-              width: w * 0.28,
-              height: h * 0.30,
+              left: w * 0.30,
+              bottom: h * 0.10,
+              width: w * 0.145,
+              height: h * 0.28,
               child: IgnorePointer(
                 child: CustomPaint(
                   painter: _EcgGlowPainter(
@@ -303,7 +303,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(
                         compact ? 7 : 9,
                         compact ? 4 : 5,
-                        compact ? 10 : 14,
+                        compact ? 30 : 36,
                         compact ? 4 : 5,
                       ),
                       child: Row(
@@ -347,53 +347,22 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Text(
-                                          activityTitle,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: compact ? 12.0 : 13.8,
-                                            height: 1.0,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: -0.2,
-                                          ),
-                                        ),
-                                      ),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    activityTitle,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: compact ? 12.0 : 13.8,
+                                      height: 1.0,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: -0.2,
                                     ),
-                                    const SizedBox(width: 3),
-                                    Container(
-                                      width: compact ? 15 : 18,
-                                      height: compact ? 15 : 18,
-                                      decoration: BoxDecoration(
-                                        color: isUrgentAlert
-                                            ? const Color(0xFFEF4444)
-                                            : isCheckOut
-                                            ? const Color(0xFF16A34A)
-                                            : const Color(0xFF22E054),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(
-                                          color: Colors.white,
-                                          width: 1.2,
-                                        ),
-                                      ),
-                                      child: Icon(
-                                        isUrgentAlert
-                                            ? Icons.priority_high_rounded
-                                            : isCheckOut
-                                            ? Icons.north_east_rounded
-                                            : Icons.check_rounded,
-                                        color: Colors.white,
-                                        size: compact ? 10 : 12,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
+                                const SizedBox(height: 1.5),
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
                                   alignment: Alignment.centerLeft,
@@ -463,9 +432,45 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                 ),
               ),
             ),
+            // Upper-right status badge inside the left emerald wing
+            Positioned(
+              left: w * 0.375,
+              top: h * 0.13,
+              child: IgnorePointer(
+                child: Container(
+                  width: compact ? 17 : 21,
+                  height: compact ? 17 : 21,
+                  decoration: BoxDecoration(
+                    color: isUrgentAlert
+                        ? const Color(0xFFEF4444)
+                        : isCheckOut
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF22E054),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.3),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x36000000),
+                        blurRadius: 4,
+                        offset: Offset(0, 1.5),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isUrgentAlert
+                        ? Icons.priority_high_rounded
+                        : isCheckOut
+                        ? Icons.north_east_rounded
+                        : Icons.check_rounded,
+                    color: Colors.white,
+                    size: compact ? 11 : 13,
+                  ),
+                ),
+              ),
+            ),
             // Right interactive Freeze / Context side
             Positioned(
-              left: w * 0.475,
+              left: w * 0.49,
               top: 0,
               right: 0,
               height: h,
@@ -481,7 +486,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     onTap: onTapFreeze,
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
-                        compact ? 11 : 14,
+                        compact ? 12 : 16,
                         compact ? 4 : 5,
                         compact ? 7 : 9,
                         compact ? 4 : 5,
@@ -735,20 +740,18 @@ class MemberIdentityCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // Hero portrait clipped cleanly at bottom rim while letting hair peek slightly above
+                        // Hero portrait anchored flush to bottom gold rim while letting hair peek slightly above
                         Positioned(
-                          left: 3,
-                          right: 3,
-                          bottom: 3,
-                          top: -5,
+                          left: 2.5,
+                          right: 2.5,
+                          bottom: 1.5,
+                          top: -6,
                           child: ClipRRect(
-                            borderRadius: const BorderRadius.vertical(
-                              bottom: Radius.circular(13),
-                            ),
+                            borderRadius: BorderRadius.circular(14),
                             child: Image.asset(
                               'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                              fit: BoxFit.contain,
-                              alignment: Alignment.bottomCenter,
+                              fit: BoxFit.cover,
+                              alignment: Alignment.topCenter,
                               filterQuality: FilterQuality.high,
                             ),
                           ),
@@ -1030,14 +1033,11 @@ class HangingPassTag extends StatelessWidget {
                         end: Alignment.bottomRight,
                       ),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Colors.white.withOpacity(0.9),
-                        width: 1.1,
-                      ),
+                      border: Border.all(color: Colors.white, width: 1.15),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x36000000),
-                          blurRadius: 5,
+                          color: Color(0x480E1E2E),
+                          blurRadius: 6,
                           offset: Offset(1, 2.5),
                         ),
                       ],
@@ -1260,7 +1260,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               left: 0,
               top: 0,
               bottom: 0,
-              width: w * 0.50,
+              width: w * 0.495,
               child: SpringTapCard(
                 onTap: onTapPayment,
                 borderRadius: BorderRadius.circular(16),
@@ -1395,17 +1395,17 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             ),
             // Vertical center separator
             Positioned(
-              left: w * 0.505,
+              left: w * 0.502,
               top: h * 0.18,
               bottom: h * 0.18,
               child: Container(width: 1, color: Colors.white.withOpacity(0.55)),
             ),
             // Right Promo Copy zone (safely left of the MuscleBlaze shaker)
             Positioned(
-              left: w * 0.515,
+              left: w * 0.512,
               top: 0,
               bottom: 0,
-              width: w * 0.26,
+              width: w * 0.235,
               child: SpringTapCard(
                 onTap: onTapPromo,
                 borderRadius: BorderRadius.circular(14),
@@ -1626,12 +1626,12 @@ class MembershipProgressCard extends StatelessWidget {
           ),
           SizedBox(height: compact ? 3 : 4.5),
           Container(
-            height: compact ? 7.5 : 9.0,
+            height: compact ? 8.5 : 10.5,
             width: double.infinity,
             decoration: BoxDecoration(
               color: const Color(0xFFE1EAE5),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFC7D8CF), width: 0.7),
+              border: Border.all(color: const Color(0xFF9DBBAE), width: 0.9),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -1648,20 +1648,16 @@ class MembershipProgressCard extends StatelessWidget {
                 ),
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
+                    gradient: const LinearGradient(
                       colors: [
-                        const Color(0xFF47F57A),
-                        palette.progressGradient.first,
-                        palette.progressGradient.last,
+                        Color(0xFF55F988),
+                        Color(0xFF14C250),
+                        Color(0xFF04752A),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: const Color(0xFF036A24),
-                      width: 0.8,
-                    ),
                   ),
                 ),
               ),
@@ -1749,12 +1745,12 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                               fit: BoxFit.fill,
                               filterQuality: FilterQuality.high,
                             ),
-                            // Left Brand + Headline + Features
+                            // Left Brand + Headline + Features (clear of chocolate splash)
                             Positioned(
-                              left: w * 0.04,
+                              left: w * 0.035,
                               top: h * 0.10,
                               bottom: h * 0.10,
-                              width: w * 0.43,
+                              width: w * 0.39,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -1792,7 +1788,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                         vertical: 2.5,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.black.withOpacity(0.28),
+                                        color: const Color(0xA6062412),
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: const Color(0x66FFE259),
@@ -1860,10 +1856,10 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             ),
                             // Bottom-right white CTA pill text (to the left of baked >)
                             Positioned(
-                              left: w * 0.79,
-                              width: w * 0.14,
-                              bottom: h * 0.08,
-                              height: h * 0.27,
+                              left: w * 0.792,
+                              width: w * 0.125,
+                              bottom: h * 0.085,
+                              height: h * 0.25,
                               child: Center(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -1969,7 +1965,7 @@ class GlassBottomNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final navHeight = compact ? 48.0 : 54.0;
+    final navHeight = compact ? 50.0 : 58.0;
 
     return Container(
       key: const ValueKey('bottom-nav-bar'),
@@ -1981,7 +1977,10 @@ class GlassBottomNavBar extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(24),
+          bottom: Radius.circular(16),
+        ),
         border: Border.all(color: const Color(0xFFFFFFFF), width: 1.4),
         boxShadow: const [
           BoxShadow(
@@ -2046,7 +2045,7 @@ class GlassBottomNavBar extends StatelessWidget {
                               color: activeTab == item.tab
                                   ? Colors.white
                                   : const Color(0xFF232C3B),
-                              size: compact ? 18 : 21,
+                              size: compact ? 19 : 22,
                             ),
                             const SizedBox(height: 1.5),
                             Text(
@@ -2056,7 +2055,7 @@ class GlassBottomNavBar extends StatelessWidget {
                                 color: activeTab == item.tab
                                     ? Colors.white
                                     : const Color(0xFF1E2634),
-                                fontSize: compact ? 8.6 : 9.6,
+                                fontSize: compact ? 9.0 : 10.2,
                                 height: 1,
                                 fontWeight: activeTab == item.tab
                                     ? FontWeight.w800

@@ -164,7 +164,7 @@ class DashboardMetricTile extends StatelessWidget {
                   : const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               clipBehavior: Clip.antiAlias,
-              padding: EdgeInsets.fromLTRB(4, compact ? 2 : 4, 4, 2.5),
+              padding: EdgeInsets.fromLTRB(3.5, compact ? 3.5 : 5.0, 3.5, 3.0),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: colors,
@@ -195,6 +195,15 @@ class DashboardMetricTile extends StatelessWidget {
               ),
               child: Stack(
                 children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _KpiCrystalWavePainter(
+                          accentColor: campaign.surface,
+                        ),
+                      ),
+                    ),
+                  ),
                   if (selected)
                     Positioned(
                       top: 0,
@@ -336,10 +345,10 @@ class DashboardMetricTile extends StatelessWidget {
                       Expanded(
                         child: Padding(
                           padding: EdgeInsets.fromLTRB(
-                            2,
-                            compact ? 2 : 4,
-                            2,
+                            1,
                             compact ? 1 : 2,
+                            1,
+                            0,
                           ),
                           child: AnimatedScale(
                             scale: selected ? 1.055 : 1,
@@ -347,31 +356,25 @@ class DashboardMetricTile extends StatelessWidget {
                                 ? Duration.zero
                                 : const Duration(milliseconds: 220),
                             curve: Curves.easeOutCubic,
-                            child: GroundShadowWrapper(
-                              shadowColor: valueColor,
-                              intensity: 0.22,
-                              backlightColor: selected ? activeGlowColor : null,
-                              child: ArtworkEntrance(
-                                key: ValueKey('artwork-$label'),
-                                motion: label == 'Attendance'
-                                    ? 0
-                                    : label == 'Workout'
-                                    ? 1
-                                    : label == 'Payment'
-                                    ? 2
-                                    : 3,
-                                child: Image.asset(
-                                  asset,
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.bottomCenter,
-                                  filterQuality: FilterQuality.high,
-                                ),
+                            child: ArtworkEntrance(
+                              key: ValueKey('artwork-$label'),
+                              motion: label == 'Attendance'
+                                  ? 0
+                                  : label == 'Workout'
+                                  ? 1
+                                  : label == 'Payment'
+                                  ? 2
+                                  : 3,
+                              child: Image.asset(
+                                asset,
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomCenter,
+                                filterQuality: FilterQuality.high,
                               ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 1.5),
                       CampaignFooterLabel(campaign: campaign, compact: compact),
                     ],
                   ),
@@ -402,6 +405,62 @@ class DashboardMetricTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _KpiCrystalWavePainter extends CustomPainter {
+  const _KpiCrystalWavePainter({required this.accentColor});
+
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final backWave = Path()
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.35, h * 0.45, w * 0.72, h * 0.56)
+      ..quadraticBezierTo(w * 0.88, h * 0.60, w, h * 0.50)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      backWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.10),
+            accentColor.withOpacity(0.28),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56)),
+    );
+
+    final frontWave = Path()
+      ..moveTo(0, h * 0.76)
+      ..quadraticBezierTo(w * 0.28, h * 0.66, w * 0.60, h * 0.74)
+      ..quadraticBezierTo(w * 0.84, h * 0.80, w, h * 0.68)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      frontWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.18),
+            accentColor.withOpacity(0.38),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(Rect.fromLTWH(0, h * 0.64, w, h * 0.36)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _KpiCrystalWavePainter old) =>
+      old.accentColor != accentColor;
 }
 
 class AttendanceLegend extends StatelessWidget {
@@ -522,6 +581,62 @@ class WeekdayLabel extends StatelessWidget {
   }
 }
 
+class _KpiCrystalWavePainter extends CustomPainter {
+  const _KpiCrystalWavePainter({required this.accentColor});
+
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final backWave = Path()
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.35, h * 0.45, w * 0.72, h * 0.56)
+      ..quadraticBezierTo(w * 0.88, h * 0.60, w, h * 0.50)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      backWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.10),
+            accentColor.withOpacity(0.28),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56)),
+    );
+
+    final frontWave = Path()
+      ..moveTo(0, h * 0.76)
+      ..quadraticBezierTo(w * 0.28, h * 0.66, w * 0.60, h * 0.74)
+      ..quadraticBezierTo(w * 0.84, h * 0.80, w, h * 0.68)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      frontWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.18),
+            accentColor.withOpacity(0.38),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(Rect.fromLTWH(0, h * 0.64, w, h * 0.36)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _KpiCrystalWavePainter old) =>
+      old.accentColor != accentColor;
+}
+
 class AttendanceDayCell extends StatelessWidget {
   const AttendanceDayCell(
     this.day, {
@@ -591,4 +706,60 @@ class AttendanceDayCell extends StatelessWidget {
       ),
     );
   }
+}
+
+class _KpiCrystalWavePainter extends CustomPainter {
+  const _KpiCrystalWavePainter({required this.accentColor});
+
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final backWave = Path()
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.35, h * 0.45, w * 0.72, h * 0.56)
+      ..quadraticBezierTo(w * 0.88, h * 0.60, w, h * 0.50)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      backWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.10),
+            accentColor.withOpacity(0.28),
+          ],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56)),
+    );
+
+    final frontWave = Path()
+      ..moveTo(0, h * 0.76)
+      ..quadraticBezierTo(w * 0.28, h * 0.66, w * 0.60, h * 0.74)
+      ..quadraticBezierTo(w * 0.84, h * 0.80, w, h * 0.68)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      frontWave,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            accentColor.withOpacity(0.18),
+            accentColor.withOpacity(0.38),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ).createShader(Rect.fromLTWH(0, h * 0.64, w, h * 0.36)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _KpiCrystalWavePainter old) =>
+      old.accentColor != accentColor;
 }
