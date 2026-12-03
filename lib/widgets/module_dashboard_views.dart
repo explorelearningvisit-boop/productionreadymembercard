@@ -918,6 +918,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     bool bars = false,
     double minimum = 0,
     double? maximum,
+    bool showRangeFilter = true,
   }) {
     final rangeValues = _rangeValues(values);
     final labels = _rangeLabels();
@@ -984,11 +985,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     ),
                   ),
                 ),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: _periodFilter(),
-                ),
+                if (showRangeFilter)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: _periodFilter(),
+                  ),
               ],
             ),
           ],
@@ -1004,7 +1006,18 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     Color tint, {
     required String unit,
     bool bars = false,
-  }) => _trendChart(title, subtitle, values, tint, unit: unit, bars: bars);
+  }) => _trendChart(
+    title,
+    subtitle,
+    values,
+    tint,
+    unit: unit,
+    bars: bars,
+    // Overview shows a fixed 7-day snapshot. Interactive range controls live
+    // only in the dedicated Trend subsection, keeping the compact overview
+    // chart readable and within its vertical allocation.
+    showRangeFilter: false,
+  );
 
   Widget _pairStats(
     String labelA,
