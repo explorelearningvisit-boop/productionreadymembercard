@@ -3,7 +3,7 @@
 ## Product scope
 - Flutter Android Member Intelligence dashboard.
 - Active implementation branch: grok/purple-neon-member-dashboard.
-- DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md are current visual authority; Pink + Pearl and Emerald + Pearl specs are historical where they conflict.
+- DESIGN.md and docs/BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md are the current visual authority; the 2026-12-03 owner references supersede earlier Pink + Pearl and Frosted Ice-Pearl directions.
 - Primary width 360dp. Verify 320/360/390dp and 560–800dp usable heights.
 - Preserve app ID, signing setup and app identity.
 - Follow .agents/skills/unslop/SKILL.md on UI design tasks.
