@@ -961,25 +961,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   color: const Color(0xFFC7E7D6),
                                 ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    _member.memberId,
-                                    style: const TextStyle(
-                                      color: MemberTheme.ink,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: 0.5,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      _member.memberId,
+                                      style: const TextStyle(
+                                        color: MemberTheme.ink,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w800,
+                                        letterSpacing: 0.5,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  const Icon(
-                                    Icons.copy_rounded,
-                                    size: 13,
-                                    color: MemberTheme.muted,
-                                  ),
-                                ],
+                                    const SizedBox(width: 5),
+                                    const Icon(
+                                      Icons.copy_rounded,
+                                      size: 13,
+                                      color: MemberTheme.muted,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1293,67 +1296,70 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   children: [for (final p in plans) _buildPlanTierPill(p)],
                 ),
                 const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.85),
+                Material(
+                  color: Colors.white.withOpacity(0.85),
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD5EADF)),
+                    side: const BorderSide(color: Color(0xFFD5EADF)),
                   ),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        key: const ValueKey('profile-active-switch'),
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          'Status: ${_member.status}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        value: _member.isActive,
-                        onChanged: (val) {
-                          HapticFeedback.selectionClick();
-                          _updateMember(
-                            _member.copyWith(
-                              status: val ? 'Active' : 'Inactive',
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 2,
+                    ),
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          key: const ValueKey('profile-active-switch'),
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(
+                            'Status: ${_member.status}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
                             ),
-                          );
-                        },
-                      ),
-                      const Divider(height: 1, color: Color(0xFFE6F3EC)),
-                      SwitchListTile(
-                        key: const ValueKey('profile-checkin-switch'),
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(
-                          'Activity: ${_member.activityLabel}',
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w800,
                           ),
+                          value: _member.isActive,
+                          onChanged: (val) {
+                            HapticFeedback.selectionClick();
+                            _updateMember(
+                              _member.copyWith(
+                                status: val ? 'Active' : 'Inactive',
+                              ),
+                            );
+                          },
                         ),
-                        value: _member.activityLabel.toLowerCase().contains(
-                          'in',
-                        ),
-                        onChanged: (isIn) {
-                          HapticFeedback.selectionClick();
-                          _updateMember(
-                            _member.copyWith(
-                              activityLabel: isIn ? 'Check-in' : 'Check-out',
-                              activityTime: isIn
-                                  ? 'Today, 6:50 AM'
-                                  : 'Today, 7:45 PM',
+                        const Divider(height: 1, color: Color(0xFFE6F3EC)),
+                        SwitchListTile(
+                          key: const ValueKey('profile-checkin-switch'),
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(
+                            'Activity: ${_member.activityLabel}',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
                             ),
-                          );
-                        },
-                      ),
-                    ],
+                          ),
+                          value: _member.activityLabel.toLowerCase().contains(
+                            'in',
+                          ),
+                          onChanged: (isIn) {
+                            HapticFeedback.selectionClick();
+                            _updateMember(
+                              _member.copyWith(
+                                activityLabel: isIn ? 'Check-in' : 'Check-out',
+                                activityTime: isIn
+                                    ? 'Today, 6:50 AM'
+                                    : 'Today, 7:45 PM',
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
