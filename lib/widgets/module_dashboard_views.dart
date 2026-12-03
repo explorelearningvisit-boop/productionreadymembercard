@@ -980,7 +980,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                     ),
                   ),
                 ),
-                _periodFilter(),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: _periodFilter(),
+                ),
               ],
             ),
           ],
@@ -1088,36 +1092,45 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     child: GlassChartFrame(
       title: title,
       subtitle: 'Verified records only',
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: palette.accent, size: compact ? 23 : 28),
-              SizedBox(height: compact ? 4 : 6),
-              Text(
-                'No records synced',
-                style: TextStyle(
-                  color: MemberTheme.ink,
-                  fontSize: compact ? 10 : 11,
-                  fontWeight: FontWeight.w900,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+                width: constraints.maxWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, color: palette.accent, size: compact ? 20 : 26),
+                    SizedBox(height: compact ? 2 : 4),
+                    Text(
+                      'No records synced',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: compact ? 9 : 10.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      message,
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: MemberTheme.muted,
+                        fontSize: 7.5,
+                        height: 1.1,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 3),
-              Text(
-                message,
-                maxLines: 2,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: MemberTheme.muted,
-                  fontSize: 8,
-                  height: 1.15,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -1475,14 +1488,28 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     ),
   );
 
-  Widget _page(List<Widget> children) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      for (var i = 0; i < children.length; i++) ...[
-        if (i > 0) SizedBox(height: gap),
-        children[i],
-      ],
-    ],
+  Widget _page(List<Widget> children) => LayoutBuilder(
+    builder: (context, constraints) {
+      final hasFlexibleChild = children.any((child) => child is Flexible);
+      final page = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: hasFlexibleChild ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: hasFlexibleChild
+            ? MainAxisAlignment.spaceBetween
+            : MainAxisAlignment.start,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) SizedBox(height: gap),
+            children[i],
+          ],
+        ],
+      );
+      if (hasFlexibleChild) return page;
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: SizedBox(width: constraints.maxWidth, child: page),
+      );
+    },
   );
 }
