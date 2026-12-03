@@ -11,12 +11,12 @@
 ## Unslop workflow
 - Nine passes: spacing, colour, icons, copy, type, layout, details, visuals, motion.
 - Inspect rendered UI where available and audit Unslop signs.
-- Five direction lines live in DESIGN.md. Pink + Pearl has owner approval from the latest owner-uploaded dashboard reference; do not ask again.
+- Five direction lines live in DESIGN.md. Emerald + Pearl has owner approval from the latest owner-uploaded Images 2 and 7; do not revert or ask again.
 - Preserve feature/order; do not invent data or replace art arbitrarily.
 - Navigation/actions must work.
 - Translate web guidance to Flutter. No React/Next/Tailwind/shadcn/Vite/Framer/GSAP/npm runtime.
 - If no real Flutter capture, say so; never claim visual proof from code review/CI.
-- Quiet chrome: satin magenta frame/rail, blush pearl surfaces; emerald is reserved for success/progress and champagne for Gold Plan/selection. Avoid purple shell, rainbow gradients, blanket glow and gradient text.
+- Light chrome: pearl-white / pale-mint canvas and cards, emerald frame/check-in/rail, champagne Gold Plan, semantic rose/blue/lavender accents. Never use a black/dark dashboard canvas. Keep rich glow localized to the approved activity shell, Gold Plan plate and sponsor artwork; avoid blanket glow, rainbow gradients and gradient text.
 - No scrolling at reference size; do not shrink key data to hide overflow.
 - Sponsor art/copy/offer remain paired and Demo until verified.
 - The routine right-hand strip action is Freeze preview; active P0/P1 alerts retain the smart-context override. Freeze never changes membership dates in the local preview.
@@ -41,7 +41,7 @@ Diagnose from logs, make smallest fix + test. Never weaken tests. Never change a
 Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengeance-ui. Native Flutter port only, no web runtime. Check upstream license/free/premium and preserve attribution when source is copied. No paid Animmaster source without license.
 
 ## Cross-chat continuity
-GitHub docs are durable project memory. New chat reads DESIGN.md, Pink + Pearl final visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
+GitHub docs are durable project memory. New chat reads DESIGN.md, Emerald + Pearl final visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
 
 ## Native motion and performance skills
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.
@@ -49,5 +49,5 @@ GitHub docs are durable project memory. New chat reads DESIGN.md, Pink + Pearl f
 - Existing Animmaster, Skiper, Vengeance and Unslop skill documents remain reference sources. They are not app dependencies. Translate interaction concepts to Flutter; do not install React/Three.js/web runtime or paid component source.
 
 
-## Owner override — 2026-11-30
-The second screenshot in the latest three-image upload (1000323408.png) is the final Pink + Pearl dashboard authority. The first is inspiration only and the third is rejected output. Follow the owner override at the top of DESIGN.md and docs/BADGYM_PINK_PEARL_FINAL_VISUAL_SPEC_2026-11-30.md; do not revert to Pink + Pearl.
+## Owner override — 2026-12-03
+The latest approved dashboard references are Image 2 (1000324521.png) for the collapsed summary, Image 7 (1000324473.png) for the showcase state, and Image 8 (1000324472.png) as an asset contact sheet only. The installed screen is Image 1 (1000324520.jpg) and is the implementation to align. Follow DESIGN.md and docs/BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md. The top summary must retain identical component geometry when the detail workspace is collapsed; only the workspace is hidden. Do not use Image 8 or a full screenshot as a runtime background.
