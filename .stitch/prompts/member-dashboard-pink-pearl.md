@@ -1,3 +1,5 @@
+> HISTORICAL / SUPERSEDED — This prompt describes the former Pink + Pearl direction. The current owner-approved prompt is [member-dashboard-emerald-pearl.md](member-dashboard-emerald-pearl.md). Do not use this file as the current visual authority.
+
 # Stitch prompt — BAD GYM member dashboard
 
 Recreate the owner-supplied mobile member dashboard screenshot as a native-app design reference. This is a member self-service screen, not a gym-owner analytics console.
