@@ -325,38 +325,8 @@ void main() {
           findsOneWidget,
         );
       }
-      final layoutException = tester.takeException();
-      if (layoutException != null) {
-        debugPrint('BAD_GYM_LAYOUT_EXCEPTION: ${layoutException.toString()}');
-        void inspectFlex(RenderObject node) {
-          if (node is RenderFlex) {
-            final vertical = node.direction == Axis.vertical;
-            node.visitChildren((child) {
-              final data = child.parentData;
-              if (child is RenderBox && data is FlexParentData) {
-                final end = vertical
-                    ? data.offset.dy + child.size.height
-                    : data.offset.dx + child.size.width;
-                final extent = vertical ? node.size.height : node.size.width;
-                if (end > extent + 0.1) {
-                  debugPrint(
-                    'FLEX_CHILD_OUTSIDE parent=${node.toStringShort()} '
-                    'direction=${node.direction} size=${node.size} '
-                    'child=${child.toStringShort()} offset=${data.offset} '
-                    'childSize=${child.size} end=$end',
-                  );
-                }
-              }
-            });
-          }
-          node.visitChildren(inspectFlex);
-        }
-        inspectFlex(tester.renderObject(find.byKey(
-          const ValueKey('dashboard-shell'),
-        )));
-      }
       expect(
-        layoutException,
+        tester.takeException(),
         isNull,
         reason: 'KPI selection overflow for ${module.name}',
       );
