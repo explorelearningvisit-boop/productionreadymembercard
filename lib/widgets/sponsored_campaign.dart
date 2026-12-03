@@ -23,52 +23,55 @@ class CampaignFooterLabel extends StatelessWidget {
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: compact ? 17 : 20,
+        height: compact ? 18 : 22,
         padding: const EdgeInsets.symmetric(horizontal: 5),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [campaign.surface, campaign.accent],
+            colors: [
+              Color.lerp(campaign.surface, Colors.white, 0.08)!,
+              campaign.surface,
+              campaign.accent,
+            ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: Colors.white.withOpacity(0.55), width: 0.7),
+          boxShadow: [
             BoxShadow(
-              color: Color(0x26080412),
-              blurRadius: 2,
-              offset: Offset(0, 1),
+              color: campaign.accent.withOpacity(0.32),
+              blurRadius: 3.5,
+              offset: const Offset(0, 1.2),
             ),
           ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (campaign.thumbAsset != null) ...[
-              Image.asset(
-                campaign.thumbAsset!,
-                width: compact ? 13 : 16,
-                height: compact ? 13 : 16,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-              ),
-              const SizedBox(width: 3),
-            ],
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
                   campaign.headline,
                   maxLines: 1,
                   style: TextStyle(
                     color: campaign.accentText,
-                    fontSize: compact ? 7.8 : 8.6,
-                    height: 1,
+                    fontSize: compact ? 8.2 : 9.2,
+                    height: 1.0,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
-              ),
+                const SizedBox(width: 2),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: campaign.accentText,
+                  size: compact ? 10 : 12,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

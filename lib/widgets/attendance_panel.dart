@@ -167,7 +167,7 @@ class AttendancePanel extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    '81%',
+                                    member.attendance,
                                     style: TextStyle(
                                       color: MemberTheme.ink,
                                       fontSize: compact ? 16 : 19,
@@ -692,7 +692,10 @@ class AttendancePanel extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               onTap: onToggleShowcase,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 5.5,
+                  vertical: 2,
+                ),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [Color(0xFF14A852), Color(0xFF077333)],

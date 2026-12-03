@@ -701,6 +701,54 @@
       "mime": "image/png",
       "role": "cutout",
       "source": "owner-emerald-pack"
+    },
+    {
+      "name": "emerald_split_activity_shell.png",
+      "mime": "image/png",
+      "role": "shell",
+      "source": "owner-uploaded-2026-12-03"
+    },
+    {
+      "name": "portrait_gold_sunburst_frame.png",
+      "mime": "image/png",
+      "role": "portrait-shell",
+      "source": "owner-uploaded-2026-12-03"
+    },
+    {
+      "name": "payment_due_shaker_banner_shell.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-uploaded-2026-12-03"
+    },
+    {
+      "name": "whey_promo_banner_shell.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-uploaded-2026-12-03"
+    },
+    {
+      "name": "mb_whey_leaves_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "generated-clean-product-cutout-2026-12-03"
+    },
+    {
+      "name": "mb_creatine_dumbbell_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "generated-clean-product-cutout-2026-12-03"
+    },
+    {
+      "name": "upi_phone_coins_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-uploaded-2026-12-03"
+    },
+    {
+      "name": "oziva_fat_loss_cutout_v2.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "generated-clean-product-cutout-2026-12-03"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

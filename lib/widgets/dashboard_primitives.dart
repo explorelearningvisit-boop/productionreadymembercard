@@ -180,9 +180,8 @@ class DashboardMetricTile extends StatelessWidget {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: (selected ? activeGlowColor : valueColor).withOpacity(
-                      selected ? 0.32 : 0.16,
-                    ),
+                    color: (selected ? activeGlowColor : valueColor)
+                        .withOpacity(selected ? 0.32 : 0.16),
                     blurRadius: selected ? 10 : 7,
                     spreadRadius: selected ? 0.6 : 0,
                     offset: Offset(0, selected ? 3.5 : 2.2),
@@ -219,7 +218,7 @@ class DashboardMetricTile extends StatelessWidget {
                             Icon(
                               headerIcon,
                               color: headerIconColor ?? valueColor,
-                              size: compact ? 10 : 12,
+                              size: compact ? 11 : 13,
                             ),
                             const SizedBox(width: 2.5),
                           ],
@@ -232,7 +231,7 @@ class DashboardMetricTile extends StatelessWidget {
                                 softWrap: false,
                                 style: TextStyle(
                                   color: MemberTheme.ink,
-                                  fontSize: compact ? 9.5 : 10.4,
+                                  fontSize: compact ? 8.8 : 9.8,
                                   height: 1,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.2,
@@ -255,42 +254,97 @@ class DashboardMetricTile extends StatelessWidget {
                           ],
                         ],
                       ),
-                      SizedBox(height: compact ? 1 : 2.5),
-                      _fit(value, compact ? 16.5 : 20.0, valueColor),
-                      if (!inlineTrend && trend != null) ...[
-                        SizedBox(height: compact ? 1 : 2.5),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: compact ? 4.5 : 6.5,
-                            vertical: compact ? 1.2 : 1.8,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                trendPillColor ??
-                                (trendColor ?? MemberTheme.green).withOpacity(
-                                  0.14,
-                                ),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: (trendColor ?? MemberTheme.green)
-                                  .withOpacity(0.22),
-                              width: 0.7,
-                            ),
-                          ),
+                      SizedBox(height: compact ? 1.5 : 3.0),
+                      if (inlineTrend && trend != null)
+                        SizedBox(
+                          width: double.infinity,
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
-                            child: Text(
-                              trend!,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: trendColor ?? MemberTheme.green,
-                                fontSize: compact ? 7.6 : 8.5,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  value,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: valueColor,
+                                    fontSize: compact ? 15.5 : 18.5,
+                                    height: 1,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.4,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: compact ? 4 : 5,
+                                    vertical: compact ? 1.5 : 2.0,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color:
+                                        trendPillColor ??
+                                        (trendColor ?? MemberTheme.green)
+                                            .withOpacity(0.14),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: (trendColor ?? MemberTheme.green)
+                                          .withOpacity(0.28),
+                                      width: 0.7,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    trend!,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: trendColor ?? MemberTheme.green,
+                                      fontSize: compact ? 7.4 : 8.2,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else ...[
+                        _fit(value, compact ? 15.5 : 18.5, valueColor),
+                        if (trend != null) ...[
+                          SizedBox(height: compact ? 1 : 2.0),
+                          Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 4.5 : 6.5,
+                              vertical: compact ? 1.2 : 1.8,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  trendPillColor ??
+                                  (trendColor ?? MemberTheme.green).withOpacity(
+                                    0.14,
+                                  ),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: (trendColor ?? MemberTheme.green)
+                                    .withOpacity(0.22),
+                                width: 0.7,
+                              ),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                trend!,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: trendColor ?? MemberTheme.green,
+                                  fontSize: compact ? 7.6 : 8.5,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
                       Expanded(
                         child: Padding(

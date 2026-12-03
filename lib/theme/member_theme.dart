@@ -104,14 +104,14 @@ class MemberPlanPalette {
     final badge = isSpark
         ? const [Color(0xFFDDF5C7), Color(0xFF8ACD79)]
         : isSilver
-        ? const [Color(0xFFF0F4F6), Color(0xFFB9C9D0)]
+        ? const [Color(0xFFF6F9FC), Color(0xFFD0D9E3), Color(0xFFA6B4C4)]
         : isDiamond
         ? const [Color(0xFFE5F5FC), Color(0xFF9CCFE0)]
         : const [Color(0xFFFFE65A), Color(0xFFF5B318)];
     final badgeText = isSpark
         ? const Color(0xFF174D35)
         : isSilver
-        ? const Color(0xFF334C59)
+        ? const Color(0xFF1E2B3A)
         : isDiamond
         ? const Color(0xFF174B62)
         : const Color(0xFF2B1800);
