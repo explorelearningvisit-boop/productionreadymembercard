@@ -197,11 +197,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         data: planTheme,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: const SystemUiOverlayStyle(
-            statusBarColor: Color(0xFF4F5BAF),
+            statusBarColor: MemberTheme.emeraldDeep,
             statusBarIconBrightness: Brightness.light,
-            systemNavigationBarColor: Color(0xFFE4E8F4),
+            systemNavigationBarColor: Color(0xFFEFFFF7),
             systemNavigationBarIconBrightness: Brightness.dark,
-            systemNavigationBarDividerColor: Color(0xFFCFDDF7),
+            systemNavigationBarDividerColor: Color(0xFFD5EADF),
           ),
           child: Scaffold(
             backgroundColor: palette.frameGradient.first,
@@ -267,10 +267,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     : MainAxisSize.min,
                                 children: [
                                   _dashboardTop(
-                                    compact: compact || !_detailsExpanded,
-                                    compactProgress: _detailsExpanded
-                                        ? compactProgress
-                                        : 0.0,
+                                    // Collapsing hides only the detail workspace.
+                                    // The member header and KPI cards keep their
+                                    // exact geometry so the summary never squashes.
+                                    compact: compact,
+                                    compactProgress: compactProgress,
                                   ),
                                   _detailsToggle(),
                                   if (_detailsExpanded)
@@ -773,6 +774,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final sectionGap = 1.5 + 2.0 * compactProgress;
 
     return Column(
+      key: const ValueKey('dashboard-top'),
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
@@ -1808,7 +1810,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-attendance'),
                   label: 'Attendance',
-                  displayLabel: 'Attend.',
+                  displayLabel: 'ATTENDANCE',
                   headerIcon: Icons.calendar_month_rounded,
                   headerIconColor: const Color(0xFF0A8A3E),
                   compact: compact,
@@ -1832,6 +1834,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-workout'),
                   label: 'Workout',
+                  displayLabel: 'WORKOUT',
                   headerIcon: Icons.fitness_center_rounded,
                   headerIconColor: const Color(0xFF560AC4),
                   compact: compact,
@@ -1855,6 +1858,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-payment'),
                   label: 'Payment',
+                  displayLabel: 'PAYMENT',
                   headerIcon: Icons.account_balance_wallet_rounded,
                   headerIconColor: const Color(0xFF0E68E6),
                   compact: compact,
@@ -1882,6 +1886,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-body'),
                   label: 'Body',
+                  displayLabel: 'BODY',
                   headerIcon: Icons.monitor_weight_rounded,
                   headerIconColor: const Color(0xFF086A28),
                   compact: compact,
