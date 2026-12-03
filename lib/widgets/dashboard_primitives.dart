@@ -239,19 +239,6 @@ class DashboardMetricTile extends StatelessWidget {
                               ),
                             ),
                           ),
-                          if (inlineTrend && trend != null) ...[
-                            const SizedBox(width: 2),
-                            Text(
-                              trend!,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: trendColor ?? MemberTheme.green,
-                                fontSize: compact ? 8.5 : 9.5,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                       SizedBox(height: compact ? 1.5 : 3.0),
