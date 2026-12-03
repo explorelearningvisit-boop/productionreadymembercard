@@ -99,8 +99,8 @@ class GlassMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 10,
-        vertical: compact ? 4 : 6,
+        horizontal: compact ? 7 : 9,
+        vertical: compact ? 2.5 : 4.0,
       ),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -113,7 +113,7 @@ class GlassMetricCard extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.4),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: tint.withOpacity(0.18),
@@ -127,92 +127,117 @@ class GlassMetricCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: compact ? 18 : 22,
-                height: compact ? 18 : 22,
-                decoration: BoxDecoration(
-                  color: tint.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(
-                    color: tint.withOpacity(0.28),
-                    width: 0.9,
-                  ),
-                ),
-                child: Icon(icon, size: compact ? 11 : 13, color: tint),
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: MemberTheme.ink.withOpacity(0.75),
-                    fontSize: compact ? 8.2 : 9.4,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Row(
-            children: [
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: compact ? 16 : 19,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ),
-              if (badge != null) ...[
-                const SizedBox(width: 4),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 5 : 7,
-                        vertical: compact ? 1.5 : 2.5,
+      child: LayoutBuilder(
+        builder: (context, constraints) => Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: constraints.maxWidth.isFinite ? constraints.maxWidth : 120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: compact ? 14 : 17,
+                        height: compact ? 14 : 17,
+                        decoration: BoxDecoration(
+                          color: tint.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(5.5),
+                          border: Border.all(
+                            color: tint.withOpacity(0.28),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Icon(icon, size: compact ? 9.5 : 11, color: tint),
                       ),
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        badge!,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: compact ? 8 : 9,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: MemberTheme.ink.withOpacity(0.78),
+                            fontSize: compact ? 8.0 : 9.0,
+                            height: 1.05,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ),
-              ],
-            ],
+                  SizedBox(height: compact ? 1.5 : 2.0),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            value,
+                            style: TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: compact ? 14.5 : 17.5,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (badge != null) ...[
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 5 : 6.5,
+                                vertical: compact ? 1.5 : 2.0,
+                              ),
+                              decoration: BoxDecoration(
+                                color: badgeColor,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                badge!,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: compact ? 7.8 : 8.6,
+                                  height: 1,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (caption != null && !compact) ...[
+                    const SizedBox(height: 1.0),
+                    Text(
+                      caption!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: MemberTheme.muted,
+                        fontSize: 7.6,
+                        height: 1.05,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-          if (caption != null && !compact)
-            Text(caption!, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: MemberTheme.muted, fontSize: compact ? 7 : 8, fontWeight: FontWeight.w600)),
-        ],
+        ),
       ),
     );
   }
