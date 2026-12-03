@@ -303,9 +303,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         compact ? 7 : 9,
-                        compact ? 4 : 5,
+                        h < 44 ? 2.5 : (compact ? 4 : 5),
                         compact ? 30 : 36,
-                        compact ? 4 : 5,
+                        h < 44 ? 2.5 : (compact ? 4 : 5),
                       ),
                       child: Row(
                         children: [
@@ -344,14 +344,15 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           ),
                           SizedBox(width: compact ? 5 : 7),
                           Expanded(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
                                     activityTitle,
                                     maxLines: 1,
                                     style: TextStyle(
@@ -362,12 +363,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                       letterSpacing: -0.2,
                                     ),
                                   ),
-                                ),
-                                const SizedBox(height: 1.5),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
+                                  const SizedBox(height: 1.5),
+                                  Text(
                                     activityTime,
                                     maxLines: 1,
                                     style: TextStyle(
@@ -377,12 +374,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
-                                ),
-                                SizedBox(height: compact ? 2 : 3),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  alignment: Alignment.centerLeft,
-                                  child: Container(
+                                  SizedBox(height: compact ? 2 : 3),
+                                  Container(
                                     padding: EdgeInsets.symmetric(
                                       horizontal: compact ? 5 : 6.5,
                                       vertical: compact ? 1.2 : 1.8,
@@ -422,8 +415,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ],
@@ -488,9 +481,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         compact ? 12 : 16,
-                        compact ? 4 : 6,
+                        h < 44 ? 2.5 : (compact ? 4 : 6),
                         compact ? 9 : 11,
-                        compact ? 4 : 6,
+                        h < 44 ? 2.5 : (compact ? 4 : 6),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
