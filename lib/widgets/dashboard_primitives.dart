@@ -224,16 +224,19 @@ class DashboardMetricTile extends StatelessWidget {
                             const SizedBox(width: 2.5),
                           ],
                           Flexible(
-                            child: Text(
-                              displayLabel ?? label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: MemberTheme.ink,
-                                fontSize: compact ? 9.5 : 10.4,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -0.2,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                displayLabel ?? label,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: TextStyle(
+                                  color: MemberTheme.ink,
+                                  fontSize: compact ? 9.5 : 10.4,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                             ),
                           ),
