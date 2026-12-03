@@ -983,18 +983,38 @@ void main() {
 
       final shell = find.byKey(const ValueKey('dashboard-shell'));
       final top = find.byKey(const ValueKey('dashboard-top'));
+      final header = find.byKey(const ValueKey('top-chrome'));
+      final profile = find.byKey(const ValueKey('member-profile-button'));
+      final offers = find.byKey(const ValueKey('payment-creatine-row'));
       final attendanceTile = find.byKey(const ValueKey('metric-attendance'));
       final membership = find.byKey(const ValueKey('membership-progress'));
       expect(shell, findsOneWidget);
       expect(top, findsOneWidget);
+      expect(header, findsOneWidget);
+      expect(profile, findsOneWidget);
+      expect(offers, findsOneWidget);
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(find.text('ATTENDANCE'), findsOneWidget);
+      expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
+      expect(find.text('28 Yrs'), findsOneWidget);
+      expect(find.text('Male'), findsOneWidget);
 
       final expandedHeight = tester.getSize(shell).height;
       final summarySize = tester.getSize(top);
+      final headerSize = tester.getSize(header);
+      final profileSize = tester.getSize(profile);
+      final offersSize = tester.getSize(offers);
       final attendanceSize = tester.getSize(attendanceTile);
       final membershipSize = tester.getSize(membership);
+
+      // At the owner-reference viewport, use the larger collapsed-summary
+      // proportions rather than the previous compressed 64/58/42/28/76dp set.
+      expect(summarySize.height, greaterThan(460));
+      expect(headerSize.height, greaterThanOrEqualTo(90));
+      expect(profileSize.height, greaterThanOrEqualTo(88));
+      expect(offersSize.height, greaterThanOrEqualTo(70));
+      expect(attendanceSize.height, greaterThanOrEqualTo(160));
 
       await tester.tap(find.byKey(const ValueKey('details-toggle')));
       await tester.pumpAndSettle();
@@ -1010,6 +1030,9 @@ void main() {
       expect(collapsedHeight, lessThan(expandedHeight - 160));
       expect(collapsedHeight, lessThan(500));
       expect(tester.getSize(top), summarySize);
+      expect(tester.getSize(header), headerSize);
+      expect(tester.getSize(profile), profileSize);
+      expect(tester.getSize(offers), offersSize);
       expect(tester.getSize(attendanceTile), attendanceSize);
       expect(tester.getSize(membership), membershipSize);
       expect(tester.takeException(), isNull);
@@ -1018,6 +1041,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getSize(shell).height, greaterThan(collapsedHeight + 160));
       expect(tester.getSize(top), summarySize);
+      expect(tester.getSize(header), headerSize);
+      expect(tester.getSize(profile), profileSize);
+      expect(tester.getSize(offers), offersSize);
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(tester.takeException(), isNull);
