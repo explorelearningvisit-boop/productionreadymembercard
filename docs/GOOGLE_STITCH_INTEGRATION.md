@@ -27,7 +27,7 @@ In Antigravity or another supported agent:
 
 ## Recommended BAD GYM workflow
 
-1. Read `.stitch/DESIGN.md` and `.stitch/prompts/member-dashboard-pink-pearl.md`.
+1. Read `.stitch/DESIGN.md` and `.stitch/prompts/member-dashboard-emerald-pearl.md`.
 2. Upload `assets/material_pack/inbox/PulseVault/09_member_dashboard_reference.png` to the selected Stitch project using the `upload-to-stitch` skill. That upstream skill requires explicit confirmation of the file path, size and type before upload.
 3. Review the generated screen description and suggestions.
 4. Upload `.stitch/DESIGN.md` and create/apply the design system only after the design tokens are confirmed; the upstream skill has an explicit confirmation checkpoint.
@@ -45,6 +45,6 @@ The utility plugin now contains the upstream `site-md`, `taste-design`, and comp
 
 **Important project boundary:** `stitch-loop` is a multi-page **website** workflow. It writes `.stitch/next-prompt.md`, generates HTML, and expects a `site/public/` tree. BAD GYM is a native Flutter Android app. Do not run that website loop for the member dashboard, do not create a website runtime, and do not import generated React/HTML into Flutter. The skill folder is restored for completeness, not selected for this task.
 
-For the current member dashboard, use `.stitch/DESIGN.md` and `.stitch/prompts/member-dashboard-pink-pearl.md` with Stitch screen/design-system workflows, then translate accepted visual changes into native Dart widgets and tests. The owner-approved Pink + Pearl design remains authoritative; generic `taste-design` guidance must not override it.
+For the current member dashboard, use `.stitch/DESIGN.md` and `.stitch/prompts/member-dashboard-emerald-pearl.md` with Stitch screen/design-system workflows, then translate accepted visual changes into native Dart widgets and tests. The owner-approved Emerald + Pearl design remains authoritative; generic `taste-design` guidance must not override it.
 
 The Stitch MCP server is still not connected in this ChatGPT session, so no Stitch project listing, reference upload, or screen generation has been run. The local marketplace manifest exposes the project plugins as available for installation in a compatible workspace; activating them and authenticating Stitch MCP must be completed there.
