@@ -17,12 +17,14 @@ class AttendancePanel extends StatelessWidget {
     required this.module,
     required this.sectionIndex,
     required this.member,
+    this.onToggleShowcase,
     super.key,
   });
 
   final DashboardModule module;
   final int sectionIndex;
   final MemberSample member;
+  final VoidCallback? onToggleShowcase;
 
   @override
   Widget build(BuildContext context) {
@@ -441,6 +443,7 @@ class AttendancePanel extends StatelessWidget {
       palette: palette,
       campaigns: const [
         DashboardCampaigns.hydration7up,
+        DashboardCampaigns.exclusiveMuscleblazeOffer,
         DashboardCampaigns.gymSquad,
         DashboardCampaigns.berryCampaign,
         DashboardCampaigns.proteinYogurt,
@@ -461,6 +464,7 @@ class AttendancePanel extends StatelessWidget {
       palette: palette,
       campaigns: const [
         DashboardCampaigns.beautyGrooming,
+        DashboardCampaigns.gymIntelligenceShowcase,
         DashboardCampaigns.litchiDrink,
         DashboardCampaigns.proteinYogurt,
         DashboardCampaigns.iceCreamTreat,
@@ -682,6 +686,32 @@ class AttendancePanel extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
+          if (onToggleShowcase != null) ...[
+            InkWell(
+              key: const ValueKey('showcase-mode-toggle'),
+              borderRadius: BorderRadius.circular(10),
+              onTap: onToggleShowcase,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 2),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF14A852), Color(0xFF077333)],
+                  ),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Text(
+                  'Offers',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: compact ? 7.8 : 8.8,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+          ],
           InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -1115,7 +1145,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
               child: ArtworkEntrance(
                 motion: 1,
                 child: Image.asset(
-                  campaign.asset,
+                  campaign.thumbAsset ?? campaign.asset,
                   width: widget.compact ? 38 : 48,
                   height: widget.height - 4,
                   fit: BoxFit.contain,

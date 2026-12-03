@@ -40,20 +40,35 @@ class CampaignFooterLabel extends StatelessWidget {
             ),
           ],
         ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              campaign.headline,
-              maxLines: 1,
-              style: TextStyle(
-                color: campaign.accentText,
-                fontSize: compact ? 8 : 8.8,
-                height: 1,
-                fontWeight: FontWeight.w800,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (campaign.thumbAsset != null) ...[
+              Image.asset(
+                campaign.thumbAsset!,
+                width: compact ? 13 : 16,
+                height: compact ? 13 : 16,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+              const SizedBox(width: 3),
+            ],
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  campaign.headline,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: campaign.accentText,
+                    fontSize: compact ? 7.8 : 8.6,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

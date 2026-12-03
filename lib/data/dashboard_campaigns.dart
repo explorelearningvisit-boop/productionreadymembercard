@@ -16,6 +16,7 @@ class DashboardCampaign {
     required this.surface,
     required this.accent,
     required this.accentText,
+    this.thumbAsset,
     this.fallbackIcon,
   });
 
@@ -30,6 +31,7 @@ class DashboardCampaign {
   final Color surface;
   final Color accent;
   final Color accentText;
+  final String? thumbAsset;
   final IconData? fallbackIcon;
 }
 
@@ -87,9 +89,11 @@ abstract final class DashboardCampaigns {
     headline: 'Whey 15% OFF',
     offer: '15% OFF',
     cta: '15% OFF',
-    asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
-    surface: Color(0xFF0A6B29),
-    accent: Color(0xFF074F1E),
+    asset: 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+    thumbAsset:
+        'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
+    surface: Color(0xFF0A7D36),
+    accent: Color(0xFF065222),
     accentText: Colors.white,
   );
 
@@ -101,10 +105,11 @@ abstract final class DashboardCampaigns {
     headline: 'Creatine Pro 20% OFF',
     offer: '20% OFF',
     cta: '20% OFF',
-    asset:
-        'assets/material_pack/inbox/PulseVault/creatine_black_tub_cutout.png',
-    surface: Color(0xFF4B06A8),
-    accent: Color(0xFF35037A),
+    asset: 'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+    thumbAsset:
+        'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
+    surface: Color(0xFF560AC4),
+    accent: Color(0xFF390488),
     accentText: Colors.white,
   );
 
@@ -117,8 +122,8 @@ abstract final class DashboardCampaigns {
     offer: '8% Cashback',
     cta: '8% Cashback >',
     asset: 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png',
-    surface: Color(0xFF0B4DB2),
-    accent: Color(0xFF073682),
+    surface: Color(0xFF1576F4),
+    accent: Color(0xFF0A4EC4),
     accentText: Colors.white,
   );
 
@@ -130,10 +135,11 @@ abstract final class DashboardCampaigns {
     headline: 'OZiva 25% OFF',
     offer: '25% OFF',
     cta: '25% OFF',
-    asset:
+    asset: 'assets/material_pack/inbox/PulseVault/body_back_pose_cutout.png',
+    thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
-    surface: Color(0xFF0B6C2E),
-    accent: Color(0xFF074D20),
+    surface: Color(0xFF0D7D38),
+    accent: Color(0xFF065423),
     accentText: Colors.white,
   );
 
@@ -314,6 +320,38 @@ abstract final class DashboardCampaigns {
     fallbackIcon: Icons.egg_outlined,
   );
 
+  static const gymIntelligenceShowcase = DashboardCampaign(
+    id: 'bad-gym-intelligence-banner',
+    advertiserId: 'bad-gym-intelligence-hub',
+    placementId: 'showcase-intelligence-banner',
+    brand: 'BAD GYM',
+    headline: 'Track • Train • Pay • Transform',
+    offer: 'Member Intelligence',
+    cta: 'EXPLORE',
+    asset:
+        'assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png',
+    surface: Color(0xFF0B8A3E),
+    accent: Color(0xFF065626),
+    accentText: Colors.white,
+  );
+
+  static const exclusiveMuscleblazeOffer = DashboardCampaign(
+    id: 'exclusive-creatine-pro-30',
+    advertiserId: 'exclusive-muscleblaze-partner',
+    placementId: 'showcase-exclusive-offer',
+    brand: 'MUSCLEBLAZE®',
+    headline: 'CREATINE PRO',
+    offer: 'UP TO 30% OFF',
+    cta: 'CLAIM >',
+    asset:
+        'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png',
+    thumbAsset:
+        'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
+    surface: Color(0xFF6A11CB),
+    accent: Color(0xFF420696),
+    accentText: Colors.white,
+  );
+
   static const placements = <DashboardCampaign>[
     wheyTop,
     protinexAttendance,
@@ -332,6 +370,8 @@ abstract final class DashboardCampaigns {
     proteinYogurt,
     beautyGrooming,
     gymSquad,
+    gymIntelligenceShowcase,
+    exclusiveMuscleblazeOffer,
   ];
 
   static bool get hasUniqueCampaignIds =>

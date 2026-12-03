@@ -1208,4 +1208,30 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Emerald-Pearl Showcase banners switch cleanly between Offers and Analytics',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('showcase-mode-toggle')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('showcase-banners-workspace')),
+        findsOneWidget,
+      );
+      expect(find.text('EXCLUSIVE GYM OFFERS'), findsOneWidget);
+      expect(find.text('Track • Train • Pay • Transform'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('back-to-analytics-button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Attendance Analytics'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

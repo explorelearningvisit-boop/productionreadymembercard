@@ -623,6 +623,84 @@
       "mime": "image/png",
       "role": "cutout",
       "source": "owner-reference-pack"
+    },
+    {
+      "name": "top_emerald_activity_shell.png",
+      "mime": "image/png",
+      "role": "shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "hero_green_starburst_portrait.png",
+      "mime": "image/png",
+      "role": "portrait-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "gold_laurel_badge_shell.png",
+      "mime": "image/png",
+      "role": "badge-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "green_active_pill_shell.png",
+      "mime": "image/png",
+      "role": "badge-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "pink_payment_due_shell.png",
+      "mime": "image/png",
+      "role": "card-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "emerald_creatine_offer_shell.png",
+      "mime": "image/png",
+      "role": "card-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "bad_gym_intelligence_banner_bg.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "exclusive_offers_purple_banner_bg.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "ashwani_hero_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "whey_chocolate_tub_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "mb_creatine_tub_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "dumbbell_3d_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-emerald-pack"
+    },
+    {
+      "name": "body_back_pose_cutout.png",
+      "mime": "image/png",
+      "role": "cutout",
+      "source": "owner-emerald-pack"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

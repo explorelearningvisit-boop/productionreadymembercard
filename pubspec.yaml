@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.4+9
+version: 1.0.5+10
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -61,6 +61,19 @@ flutter:
     - assets/material_pack/inbox/PulseVault/gym_athletes_squad_cutout.png
     - assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png
     - assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png
+    - assets/material_pack/inbox/PulseVault/top_emerald_activity_shell.png
+    - assets/material_pack/inbox/PulseVault/hero_green_starburst_portrait.png
+    - assets/material_pack/inbox/PulseVault/gold_laurel_badge_shell.png
+    - assets/material_pack/inbox/PulseVault/green_active_pill_shell.png
+    - assets/material_pack/inbox/PulseVault/pink_payment_due_shell.png
+    - assets/material_pack/inbox/PulseVault/emerald_creatine_offer_shell.png
+    - assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png
+    - assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png
+    - assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png
+    - assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png
+    - assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/body_back_pose_cutout.png
   fonts:
     - family: PlusJakartaSans
       fonts:
