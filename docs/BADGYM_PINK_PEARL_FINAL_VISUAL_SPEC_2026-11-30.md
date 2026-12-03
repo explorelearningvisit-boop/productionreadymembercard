@@ -1,3 +1,5 @@
+> HISTORICAL / SUPERSEDED — This 2026-11-30 Pink + Pearl design was replaced by the owner-approved Emerald + Pearl references uploaded on 2026-12-03. Do not use this file as the current visual authority. See [BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md](BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md).
+
 # BAD GYM — Pink + Pearl Final Dashboard Visual Spec
 Owner authority: second screenshot in the 2026-11-30 three-image upload, 1000323408.png (921×1536px).
 Inspiration only: first screenshot 1000323411.png.
