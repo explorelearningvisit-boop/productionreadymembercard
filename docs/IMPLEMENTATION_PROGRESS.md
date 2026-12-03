@@ -33,6 +33,16 @@ Branch: `grok/purple-neon-member-dashboard`
 - Current branch HEAD at progress update: `e0781006fb522f3cedaf6dc0c36f929b280c2510`.
 - Current workflow run #931, ID `47068912668`, was in progress at the time of this update. Do not claim the new code/test changes are CI-verified until this run completes.
 
+## Latest verification — 2026-12-03, run #944
+
+- Current HEAD: `289c196815af26b97f309a2815f1223bb3be3bee`.
+- PulseVault audit: passed; asset audit report uploaded, original PulseVault source archive uploaded.
+- Dart format: passed.
+- `flutter analyze`: passed.
+- Widget tests with coverage: passed, including the expanded/collapsed summary geometry regression and contextual KPI navigation.
+- Optimized ARM64 QA APK build and APK signature verification: in progress when this note was updated.
+- Firebase Test Lab / App Distribution and physical Xiaomi 11i validation are not yet confirmed.
+
 ## Visual QA and remaining release gates
 
 - No physical Flutter capture/overlay has yet been recorded for the latest Emerald + Pearl owner references; pixel-perfect certification is still pending.
