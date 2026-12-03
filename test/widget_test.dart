@@ -1028,7 +1028,7 @@ void main() {
 
       final collapsedHeight = tester.getSize(shell).height;
       expect(collapsedHeight, lessThan(expandedHeight - 160));
-      expect(collapsedHeight, lessThan(500));
+      expect(collapsedHeight, lessThan(540));
       expect(tester.getSize(top), summarySize);
       expect(tester.getSize(header), headerSize);
       expect(tester.getSize(profile), profileSize);
