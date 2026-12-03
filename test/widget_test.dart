@@ -974,7 +974,7 @@ void main() {
   });
 
   testWidgets(
-    'details toggle collapses the entire shell without blank bordered space',
+    'details toggle hides the workspace but preserves summary card geometry',
     (tester) async {
       setPhoneViewport(tester, const Size(360, 780));
       addViewportReset(tester);
@@ -982,10 +982,19 @@ void main() {
       await tester.pumpAndSettle();
 
       final shell = find.byKey(const ValueKey('dashboard-shell'));
+      final top = find.byKey(const ValueKey('dashboard-top'));
+      final attendanceTile = find.byKey(const ValueKey('metric-attendance'));
+      final membership = find.byKey(const ValueKey('membership-progress'));
       expect(shell, findsOneWidget);
+      expect(top, findsOneWidget);
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
+      expect(find.text('ATTENDANCE'), findsOneWidget);
+
       final expandedHeight = tester.getSize(shell).height;
+      final summarySize = tester.getSize(top);
+      final attendanceSize = tester.getSize(attendanceTile);
+      final membershipSize = tester.getSize(membership);
 
       await tester.tap(find.byKey(const ValueKey('details-toggle')));
       await tester.pumpAndSettle();
@@ -995,14 +1004,20 @@ void main() {
       expect(find.text('Quick view'), findsNothing);
       expect(find.text('Attendance Analytics'), findsNothing);
       expect(find.byKey(const ValueKey('details-toggle')), findsOneWidget);
+      expect(find.text('ATTENDANCE'), findsOneWidget);
+
       final collapsedHeight = tester.getSize(shell).height;
       expect(collapsedHeight, lessThan(expandedHeight - 160));
       expect(collapsedHeight, lessThan(500));
+      expect(tester.getSize(top), summarySize);
+      expect(tester.getSize(attendanceTile), attendanceSize);
+      expect(tester.getSize(membership), membershipSize);
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.byKey(const ValueKey('details-toggle')));
       await tester.pumpAndSettle();
       expect(tester.getSize(shell).height, greaterThan(collapsedHeight + 160));
+      expect(tester.getSize(top), summarySize);
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Attendance Analytics'), findsOneWidget);
       expect(tester.takeException(), isNull);
