@@ -208,7 +208,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             body: SafeArea(
               child: LayoutBuilder(
                 builder: (context, bounds) {
-                  final compact = bounds.maxHeight <= 700;
+                  final compact = bounds.maxHeight <= 640;
                   final compactProgress = ((bounds.maxHeight - 560.0) / 200.0)
                       .clamp(0.0, 1.0);
                   final railWidth = bounds.maxWidth < 340
@@ -758,26 +758,29 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required bool compact,
     required double compactProgress,
   }) {
-    final topChromeHeight = (64.0 + 22.0 * compactProgress)
-        .clamp(64.0, 86.0)
+    // Match the owner-approved taller Pearl dashboard. These values respond
+    // to viewport height only; the expand/collapse toggle never changes them.
+    final topChromeHeight = (78.0 + 20.0 * compactProgress)
+        .clamp(78.0, 98.0)
         .toDouble();
-    final identityHeight = (58.0 + 20.0 * compactProgress)
-        .clamp(58.0, 78.0)
+    final identityHeight = (70.0 + 22.0 * compactProgress)
+        .clamp(70.0, 92.0)
         .toDouble();
-    final offerHeight = (42.0 + 11.0 * compactProgress)
-        .clamp(42.0, 53.0)
+    final offerHeight = (56.0 + 18.0 * compactProgress)
+        .clamp(56.0, 74.0)
         .toDouble();
-    final progressHeight = (28.0 + 8.0 * compactProgress)
-        .clamp(28.0, 36.0)
+    final progressHeight = (38.0 + 8.0 * compactProgress)
+        .clamp(38.0, 46.0)
         .toDouble();
-    final metricsHeight = 76.0 + 50.0 * compactProgress;
-    final sectionGap = 1.5 + 2.0 * compactProgress;
+    final metricsHeight = 142.0 + 32.0 * compactProgress;
+    final sectionGap = 4.0 + 2.0 * compactProgress;
 
     return Column(
       key: const ValueKey('dashboard-top'),
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
+          key: const ValueKey('top-chrome'),
           height: topChromeHeight,
           child: _topCombinedHeaderChrome(compact: compact),
         ),
@@ -1204,7 +1207,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }) {
     final member = widget.member;
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    final portrait = 50.0 + 22.0 * compactProgress;
+    final portrait = 60.0 + 20.0 * compactProgress;
 
     final isGoldPlan = member.plan.toLowerCase().contains('gold');
     return DashboardPanel(
@@ -1291,79 +1294,81 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ),
                 SizedBox(height: compact ? 1.5 : 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_rounded,
-                        size: compact ? 9.5 : 11,
-                        color: const Color(0xFF1E2740),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            size: compact ? 9.5 : 11,
+                            color: const Color(0xFF1E2740),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            member.memberId,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: compact ? 9.5 : 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 3),
-                      Text(
-                        member.memberId,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: compact ? 9.5 : 10.6,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
+                    ),
+                    SizedBox(height: compact ? 2 : 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.person_rounded,
+                          size: compact ? 10.5 : 12,
+                          color: const Color(0xFF1E2740),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      const Text(
-                        '|',
-                        style: TextStyle(
-                          color: Color(0xFF9AA7C4),
-                          fontSize: 10.5,
+                        const SizedBox(width: 3),
+                        Text(
+                          member.age,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: compact ? 9.5 : 11.2,
+                            height: 1,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Icon(
-                        Icons.person_rounded,
-                        size: compact ? 10.5 : 12,
-                        color: const Color(0xFF1E2740),
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        member.age,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: compact ? 9.5 : 10.6,
-                          height: 1,
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(width: 9),
+                        Container(
+                          width: 1,
+                          height: 12,
+                          color: const Color(0xFFB9C8C0),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      const Text(
-                        '|',
-                        style: TextStyle(
-                          color: Color(0xFF9AA7C4),
-                          fontSize: 10.5,
+                        const SizedBox(width: 9),
+                        Icon(
+                          Icons.male_rounded,
+                          size: compact ? 11 : 12.5,
+                          color: const Color(0xFF1E2740),
                         ),
-                      ),
-                      const SizedBox(width: 5),
-                      Icon(
-                        Icons.male_rounded,
-                        size: compact ? 11 : 12.5,
-                        color: const Color(0xFF1E2740),
-                      ),
-                      const SizedBox(width: 2),
-                      Text(
-                        member.gender,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: compact ? 9.5 : 10.6,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
+                        const SizedBox(width: 3),
+                        Text(
+                          member.gender,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: compact ? 9.5 : 11.2,
+                            height: 1,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ),
                 SizedBox(height: compact ? 2.5 : 4),
                 Row(
@@ -1372,7 +1377,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       flex: 12,
                       child: isGoldPlan
                           ? SizedBox(
-                              height: compact ? 18 : 26,
+                              height: compact ? 24 : 30,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
@@ -1433,7 +1438,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     Expanded(
                       flex: 10,
                       child: SizedBox(
-                        height: compact ? 18 : 26,
+                        height: compact ? 24 : 30,
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
@@ -1496,6 +1501,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         : const Color(0xFFA7F5C1);
 
     return Row(
+      key: const ValueKey('payment-creatine-row'),
       children: [
         Expanded(
           flex: 10,
