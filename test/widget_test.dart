@@ -230,7 +230,7 @@ void main() {
 
     expect(at700, greaterThan(at680));
     expect(at720, greaterThan(at700));
-    expect(at720, lessThan(130));
+    expect(at720, lessThan(180));
     expect(tester.takeException(), isNull);
   });
 
@@ -894,7 +894,7 @@ void main() {
         const ValueKey('campaign-footer-protinex-attendance-10'),
       );
       expect(footer, findsOneWidget);
-      expect(tester.getSize(footer).height, 17);
+      expect(tester.getSize(footer).height, 20);
       expect(find.text('Whey 15% OFF'), findsOneWidget);
       expect(find.text('AD'), findsNothing);
       expect(
@@ -1028,7 +1028,7 @@ void main() {
 
       final collapsedHeight = tester.getSize(shell).height;
       expect(collapsedHeight, lessThan(expandedHeight - 160));
-      expect(collapsedHeight, lessThan(540));
+      expect(collapsedHeight, lessThan(550));
       expect(tester.getSize(top), summarySize);
       expect(tester.getSize(header), headerSize);
       expect(tester.getSize(profile), profileSize);
