@@ -325,8 +325,13 @@ void main() {
           findsOneWidget,
         );
       }
+      final layoutException = tester.takeException();
+      if (layoutException != null) {
+        debugPrint('BAD_GYM_LAYOUT_EXCEPTION: ${layoutException.toString()}');
+        debugDumpRenderTree();
+      }
       expect(
-        tester.takeException(),
+        layoutException,
         isNull,
         reason: 'KPI selection overflow for ${module.name}',
       );
