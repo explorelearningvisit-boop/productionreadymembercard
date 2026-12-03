@@ -261,7 +261,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-tab-scan')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('tab-view-scan')), findsOneWidget);
-    expect(find.byKey(const ValueKey('scan-toggle-visit-btn')), findsOneWidget);
+    final gateBtn = find.byKey(const ValueKey('scan-toggle-visit-btn'));
+    expect(gateBtn, findsOneWidget);
+    expect(find.text('READY'), findsOneWidget);
+    await tester.ensureVisible(gateBtn);
+    await tester.pumpAndSettle();
+    await tester.tap(gateBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('IN GYM'), findsOneWidget);
 
     expect(tester.takeException(), isNull);
   });

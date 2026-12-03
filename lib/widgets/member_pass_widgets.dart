@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
@@ -27,7 +28,7 @@ class GoldMemberPassFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topOverlapClearance = compact ? 9.0 : 12.0;
+    final topOverlapClearance = compact ? 8.5 : 10.0;
     return Padding(
       padding: EdgeInsets.only(top: topOverlapClearance),
       child: Stack(
@@ -66,9 +67,9 @@ class GoldMemberPassFrame extends StatelessWidget {
             child: Container(
               padding: EdgeInsets.fromLTRB(
                 compact ? 6 : 8,
-                compact ? 7 : 9,
+                compact ? 6 : 7.5,
                 compact ? 6 : 8,
-                compact ? 6 : 8,
+                compact ? 6 : 7.5,
               ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
@@ -87,7 +88,7 @@ class GoldMemberPassFrame extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: -(compact ? 9.5 : 11.5),
+            top: -(compact ? 8.5 : 10.0),
             right: compact ? 8 : 12,
             child: _UpdatesBadgePill(
               count: updatesCount,
@@ -269,9 +270,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             ),
             // Glowing ECG waveform along bottom-right of left emerald wing (clear of streak pill)
             Positioned(
-              left: w * 0.30,
+              left: w * 0.275,
               bottom: h * 0.10,
-              width: w * 0.145,
+              width: w * 0.16,
               height: h * 0.28,
               child: IgnorePointer(
                 child: CustomPaint(
@@ -434,12 +435,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             ),
             // Upper-right status badge inside the left emerald wing
             Positioned(
-              left: w * 0.375,
-              top: h * 0.13,
+              left: w * 0.378,
+              top: h * 0.18,
               child: IgnorePointer(
                 child: Container(
-                  width: compact ? 17 : 21,
-                  height: compact ? 17 : 21,
+                  width: compact ? 18 : 22,
+                  height: compact ? 18 : 22,
                   decoration: BoxDecoration(
                     color: isUrgentAlert
                         ? const Color(0xFFEF4444)
@@ -447,7 +448,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                         ? const Color(0xFF16A34A)
                         : const Color(0xFF22E054),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.3),
+                    border: Border.all(color: Colors.white, width: 1.4),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x36000000),
@@ -463,7 +464,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                         ? Icons.north_east_rounded
                         : Icons.check_rounded,
                     color: Colors.white,
-                    size: compact ? 11 : 13,
+                    size: compact ? 11.5 : 14,
                   ),
                 ),
               ),
@@ -487,9 +488,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(
                         compact ? 12 : 16,
-                        compact ? 4 : 5,
-                        compact ? 7 : 9,
-                        compact ? 4 : 5,
+                        compact ? 4 : 6,
+                        compact ? 9 : 11,
+                        compact ? 4 : 6,
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -506,7 +507,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                   color: isUrgentAlert
                                       ? const Color(0xFFDC2626)
                                       : const Color(0xFF0A66EA),
-                                  size: compact ? 20 : 24,
+                                  size: compact ? 21 : 26,
                                 ),
                                 SizedBox(width: compact ? 4 : 6),
                                 Expanded(
@@ -740,19 +741,24 @@ class MemberIdentityCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // Hero portrait anchored flush to bottom gold rim while letting hair peek slightly above
+                        // Hero portrait anchored flush to bottom gold rim while letting hair peek cleanly above
                         Positioned(
-                          left: 2.5,
-                          right: 2.5,
-                          bottom: 1.5,
-                          top: -6,
+                          left: 2.6,
+                          right: 2.6,
+                          bottom: 2.6,
+                          top: -8,
                           child: ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: Image.asset(
-                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                              fit: BoxFit.cover,
-                              alignment: Alignment.topCenter,
-                              filterQuality: FilterQuality.high,
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(13.5),
+                            ),
+                            child: Transform.translate(
+                              offset: const Offset(0, 3.2),
+                              child: Image.asset(
+                                'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                fit: BoxFit.contain,
+                                alignment: Alignment.bottomCenter,
+                                filterQuality: FilterQuality.high,
+                              ),
                             ),
                           ),
                         ),
@@ -1014,7 +1020,7 @@ class HangingPassTag extends StatelessWidget {
           key: const ValueKey('hanging-pass-tag'),
           onTap: onTap,
           child: Transform.rotate(
-            angle: -0.10,
+            angle: -0.075,
             child: SizedBox(
               width: tagW,
               height: tagH + 10,
@@ -1626,12 +1632,12 @@ class MembershipProgressCard extends StatelessWidget {
           ),
           SizedBox(height: compact ? 3 : 4.5),
           Container(
-            height: compact ? 8.5 : 10.5,
+            height: compact ? 8.5 : 10.0,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFE1EAE5),
+              color: const Color(0xFFE3ECE7),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF9DBBAE), width: 0.9),
+              border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -1647,17 +1653,20 @@ class MembershipProgressCard extends StatelessWidget {
                   child: child,
                 ),
                 child: Container(
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
                       colors: [
-                        Color(0xFF55F988),
+                        Color(0xFF53FA86),
                         Color(0xFF14C250),
                         Color(0xFF04752A),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                     ),
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.horizontal(
+                      left: Radius.circular(20),
+                      right: Radius.circular(20),
+                    ),
                   ),
                 ),
               ),
@@ -1812,10 +1821,10 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             ),
                             // Yellow Circle Badge text (centered inside baked yellow circle)
                             Positioned(
-                              left: w * 0.725,
+                              left: w * 0.728,
                               width: w * 0.145,
-                              top: h * 0.12,
-                              height: h * 0.62,
+                              top: h * 0.11,
+                              height: h * 0.60,
                               child: Center(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -1856,10 +1865,10 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             ),
                             // Bottom-right white CTA pill text (to the left of baked >)
                             Positioned(
-                              left: w * 0.792,
-                              width: w * 0.125,
-                              bottom: h * 0.085,
-                              height: h * 0.25,
+                              left: w * 0.786,
+                              width: w * 0.130,
+                              bottom: h * 0.088,
+                              height: h * 0.245,
                               child: Center(
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -2002,7 +2011,10 @@ class GlassBottomNavBar extends StatelessWidget {
                 child: InkWell(
                   key: ValueKey(item.keyName),
                   borderRadius: BorderRadius.circular(26),
-                  onTap: () => onSelectTab(item.tab),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onSelectTab(item.tab);
+                  },
                   child: AnimatedContainer(
                     duration: reduceMotion
                         ? Duration.zero

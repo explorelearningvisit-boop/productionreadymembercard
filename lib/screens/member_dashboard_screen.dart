@@ -158,6 +158,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _openModuleInProgress(DashboardModule module) {
+    HapticFeedback.selectionClick();
     setState(() {
       _activeModule = module;
       _selectedSubmenu = 0;
@@ -168,6 +169,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _selectModule(DashboardModule module) {
+    HapticFeedback.selectionClick();
     if (_activeModule != module || _selectedSubmenu != 0 || _showcaseMode) {
       setState(() {
         _activeModule = module;
@@ -179,6 +181,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _selectSubmenu(int index) {
+    HapticFeedback.selectionClick();
     if (_selectedSubmenu != index || _showcaseMode) {
       setState(() {
         _selectedSubmenu = index;
@@ -394,7 +397,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               88.0,
             );
             final cardW = ((availW - 13.5) / 4).clamp(64.0, 104.0);
-            final desiredKpiH = (cardW * 2.06).clamp(132.0, 194.0);
+            final desiredKpiH = (cardW * 2.10).clamp(132.0, 196.0);
 
             return Column(
               key: const ValueKey('dashboard-top'),
@@ -542,7 +545,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   inlineTrend: true,
                   trendColor: const Color(0xFF0A662E),
                   trendPillColor: const Color(0xFFD5F9E2),
-                  valueColor: const Color(0xFF066E2D),
+                  valueColor: const Color(0xFF045824),
                   note: 'Protein',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFFFFFFF), Color(0xFFDDFCE8)],
@@ -591,7 +594,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
                   note: 'UPI',
                   valueColor: paymentIsDue
-                      ? const Color(0xFFDC162C)
+                      ? const Color(0xFFE01028)
                       : MemberTheme.green,
                   color: MemberTheme.sky,
                   gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
@@ -613,10 +616,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
-                  inlineTrend: true,
+                  inlineTrend: false,
                   trendColor: const Color(0xFF086A28),
                   trendPillColor: const Color(0xFFD5F9E2),
-                  valueColor: const Color(0xFF086A28),
+                  valueColor: const Color(0xFF065620),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFF7FFF9), Color(0xFFCBF8DA)],
@@ -657,6 +660,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required MemberPlanPalette palette,
   }) {
     final items = DashboardNavigation.itemsFor(DashboardModule.workout);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Column(
       key: const ValueKey('tab-view-workout'),
       children: [
@@ -665,21 +669,81 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           subtitle: '${_member.name} · ${_member.workout}',
           icon: Icons.fitness_center_rounded,
           accent: const Color(0xFF560AC4),
-          onBack: () => setState(() => _mainTab = DashboardMainTab.dashboard),
+          onBack: () {
+            HapticFeedback.selectionClick();
+            setState(() => _mainTab = DashboardMainTab.dashboard);
+          },
         ),
         const SizedBox(height: 6),
         SizedBox(
-          height: 32,
+          height: 34,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(width: 6),
             itemBuilder: (context, i) {
               final selected = _workoutSubmenu == i;
-              return ChoiceChip(
-                label: Text(items[i].label),
+              return Semantics(
+                button: true,
                 selected: selected,
-                onSelected: (_) => setState(() => _workoutSubmenu = i),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _workoutSubmenu = i);
+                  },
+                  child: AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: selected
+                          ? const LinearGradient(
+                              colors: [Color(0xFF6B21A8), Color(0xFF4C1D95)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : const LinearGradient(
+                              colors: [Color(0xFFFFFFFF), Color(0xFFF3EEFF)],
+                            ),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFF9333EA)
+                            : const Color(0xFFDCD0F8),
+                        width: 1.1,
+                      ),
+                      boxShadow: selected
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x33560AC4),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Center(
+                      child: Text(
+                        items[i].label,
+                        style: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF2E1065),
+                          fontSize: 11.5,
+                          fontWeight: selected
+                              ? FontWeight.w800
+                              : FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               );
             },
           ),
@@ -710,7 +774,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       animation: store,
       builder: (context, _) {
         final activeVisit = store.currentVisitFor(_member.memberId);
+        final isInGym = activeVisit != null;
         return SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -719,12 +785,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 subtitle: _member.memberId,
                 icon: Icons.qr_code_scanner_rounded,
                 accent: palette.accent,
-                onBack: () =>
-                    setState(() => _mainTab = DashboardMainTab.dashboard),
+                onBack: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _mainTab = DashboardMainTab.dashboard);
+                },
               ),
               const SizedBox(height: 10),
               GlassSpecularSurface(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(15),
                 colors: const [Color(0xFFFFFFFF), Color(0xFFE8FAF0)],
                 borderColor: Colors.white,
                 shadowColor: const Color(0xFF0A8A3C),
@@ -733,18 +801,31 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     Row(
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 48,
+                          height: 48,
+                          padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: palette.planBadgeGradient,
+                            borderRadius: BorderRadius.circular(14),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFF4AE), Color(0xFFD5920A)],
                             ),
-                            borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            Icons.qr_code_2_rounded,
-                            color: palette.planBadgeText,
-                            size: 28,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/portrait_gold_sunburst_frame.png',
+                                  fit: BoxFit.cover,
+                                ),
+                                Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomCenter,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -754,56 +835,158 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             children: [
                               Text(
                                 _member.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: MemberTheme.ink,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w900,
                                 ),
                               ),
+                              const SizedBox(height: 2),
                               Text(
                                 '${_member.plan} · ${_member.status}',
                                 style: TextStyle(
                                   color: _member.isActive
                                       ? MemberTheme.emeraldDeep
                                       : const Color(0xFFB81424),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ],
                           ),
                         ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isInGym
+                                ? const Color(0xFFD5F9E2)
+                                : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isInGym
+                                  ? const Color(0xFF16A34A)
+                                  : const Color(0xFFCBD5E1),
+                            ),
+                          ),
+                          child: Text(
+                            isInGym ? 'IN GYM' : 'READY',
+                            style: TextStyle(
+                              color: isInGym
+                                  ? const Color(0xFF065F29)
+                                  : const Color(0xFF475569),
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.all(18),
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFCDE9DA)),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFF6FCF9)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: const Color(0xFFC2E7D3),
+                          width: 1.3,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x140A8A3C),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
                       ),
                       child: Column(
                         children: [
-                          const Icon(
-                            Icons.qr_code_2_rounded,
-                            size: 132,
-                            color: MemberTheme.ink,
+                          CustomPaint(
+                            painter: _ScannerReticlePainter(
+                              color: isInGym
+                                  ? MemberTheme.emerald
+                                  : palette.accent,
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: SizedBox(
+                                width: 136,
+                                height: 136,
+                                child: CustomPaint(
+                                  painter: _MemberQrPainter(
+                                    seed: _member.memberId,
+                                    foreground: MemberTheme.ink,
+                                    accent: isInGym
+                                        ? MemberTheme.emeraldDeep
+                                        : const Color(0xFF103028),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _member.memberId,
-                            style: const TextStyle(
-                              color: MemberTheme.muted,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.6,
+                          const SizedBox(height: 10),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () {
+                              Clipboard.setData(
+                                ClipboardData(text: _member.memberId),
+                              );
+                              HapticFeedback.selectionClick();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Copied ID: ${_member.memberId}',
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEDF8F2),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFC7E7D6),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    _member.memberId,
+                                    style: const TextStyle(
+                                      color: MemberTheme.ink,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  const Icon(
+                                    Icons.copy_rounded,
+                                    size: 13,
+                                    color: MemberTheme.muted,
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),
                           SizedBox(
-                            width: 180,
-                            height: 28,
+                            width: 196,
+                            height: 26,
                             child: CustomPaint(
                               painter: _ScanBarcodePainter(
                                 color: MemberTheme.ink,
@@ -820,14 +1003,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           child: FilledButton.icon(
                             key: const ValueKey('scan-toggle-visit-btn'),
                             style: FilledButton.styleFrom(
-                              backgroundColor: activeVisit == null
-                                  ? MemberTheme.emerald
-                                  : const Color(0xFFDC162C),
+                              backgroundColor: isInGym
+                                  ? const Color(0xFFDC162C)
+                                  : MemberTheme.emerald,
                               foregroundColor: Colors.white,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             onPressed: () {
-                              if (activeVisit == null) {
+                              HapticFeedback.lightImpact();
+                              if (!isInGym) {
                                 store.startVisit(
                                   memberId: _member.memberId,
                                   memberName: _member.name,
@@ -838,6 +1022,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     activityLabel: 'Check-in',
                                     activityTime: 'Just now',
                                     status: 'Active',
+                                  ),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Demo Gate Check-in recorded',
+                                    ),
                                   ),
                                 );
                               } else {
@@ -852,17 +1043,24 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     activityTime: 'Just now',
                                   ),
                                 );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Demo Gate Check-out recorded',
+                                    ),
+                                  ),
+                                );
                               }
                             },
                             icon: Icon(
-                              activeVisit == null
-                                  ? Icons.login_rounded
-                                  : Icons.logout_rounded,
+                              isInGym
+                                  ? Icons.logout_rounded
+                                  : Icons.login_rounded,
                             ),
                             label: Text(
-                              activeVisit == null
-                                  ? 'Demo Gate Check-in'
-                                  : 'Demo Gate Check-out',
+                              isInGym
+                                  ? 'Demo Gate Check-out'
+                                  : 'Demo Gate Check-in',
                             ),
                           ),
                         ),
@@ -874,6 +1072,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       child: OutlinedButton.icon(
                         key: const ValueKey('open-activity-center-btn'),
                         onPressed: () {
+                          HapticFeedback.selectionClick();
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
                               builder: (_) =>
@@ -900,6 +1099,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required double railWidth,
     required MemberPlanPalette palette,
   }) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Column(
       key: const ValueKey('tab-view-progress'),
       children: [
@@ -908,7 +1108,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           subtitle: 'Attendance · Workout · Payment · Body',
           icon: Icons.bar_chart_rounded,
           accent: palette.accent,
-          onBack: () => setState(() => _mainTab = DashboardMainTab.dashboard),
+          onBack: () {
+            HapticFeedback.selectionClick();
+            setState(() => _mainTab = DashboardMainTab.dashboard);
+          },
         ),
         const SizedBox(height: 6),
         Row(
@@ -919,20 +1122,46 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: InkWell(
                     key: ValueKey('metric-${module.name}-menu'),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(11),
                     onTap: () => _selectModule(module),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(vertical: 7),
                       decoration: BoxDecoration(
-                        color: _activeModule == module
-                            ? palette.accent
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
+                        gradient: _activeModule == module
+                            ? LinearGradient(
+                                colors: [
+                                  Color.lerp(
+                                    palette.accent,
+                                    Colors.white,
+                                    0.12,
+                                  )!,
+                                  palette.accent,
+                                ],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              )
+                            : const LinearGradient(
+                                colors: [Colors.white, Color(0xFFF3FBF7)],
+                              ),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(
                           color: _activeModule == module
                               ? palette.accent
-                              : const Color(0xFFD0E7DA),
+                              : const Color(0xFFCDE5D7),
                         ),
+                        boxShadow: _activeModule == module
+                            ? [
+                                BoxShadow(
+                                  color: palette.accent.withOpacity(0.28),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ]
+                            : null,
                       ),
                       child: Center(
                         child: FittedBox(
@@ -968,6 +1197,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     final plans = ['Silver Plan', 'Gold Plan', 'Spark Plan', 'Diamond Plan'];
     return SingleChildScrollView(
       key: const ValueKey('tab-view-profile'),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -976,7 +1206,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             subtitle: 'Test dynamic programmatic updates',
             icon: Icons.person_rounded,
             accent: palette.accent,
-            onBack: () => setState(() => _mainTab = DashboardMainTab.dashboard),
+            onBack: () {
+              HapticFeedback.selectionClick();
+              setState(() => _mainTab = DashboardMainTab.dashboard);
+            },
           ),
           const SizedBox(height: 8),
           GlassSpecularSurface(
@@ -987,21 +1220,62 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  _member.name,
-                  style: const TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Text(
-                  '${_member.memberId} · ${_member.age} · ${_member.gender}',
-                  style: const TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(15),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFF4AE), Color(0xFFD5920A)],
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Image.asset(
+                              'assets/material_pack/inbox/PulseVault/portrait_gold_sunburst_frame.png',
+                              fit: BoxFit.cover,
+                            ),
+                            Image.asset(
+                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                              fit: BoxFit.contain,
+                              alignment: Alignment.bottomCenter,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _member.name,
+                            style: const TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_member.memberId} · ${_member.age} · ${_member.gender}',
+                            style: const TextStyle(
+                              color: MemberTheme.muted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 const Text(
@@ -1016,29 +1290,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
-                  children: [
-                    for (final p in plans)
-                      ChoiceChip(
-                        key: ValueKey('profile-plan-$p'),
-                        label: Text(p),
-                        selected: _member.plan == p,
-                        onSelected: (_) {
-                          final short = p.split(' ').first.toUpperCase();
-                          _updateMember(
-                            _member.copyWith(
-                              plan: p,
-                              passTagTitle: '$short\nPASS',
-                            ),
-                          );
-                        },
-                      ),
-                  ],
+                  children: [for (final p in plans) _buildPlanTierPill(p)],
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SwitchListTile(
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.85),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFD5EADF)),
+                  ),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
                         key: const ValueKey('profile-active-switch'),
                         contentPadding: EdgeInsets.zero,
                         dense: true,
@@ -1050,17 +1317,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                         ),
                         value: _member.isActive,
-                        onChanged: (val) => _updateMember(
-                          _member.copyWith(status: val ? 'Active' : 'Inactive'),
-                        ),
+                        onChanged: (val) {
+                          HapticFeedback.selectionClick();
+                          _updateMember(
+                            _member.copyWith(
+                              status: val ? 'Active' : 'Inactive',
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: SwitchListTile(
+                      const Divider(height: 1, color: Color(0xFFE6F3EC)),
+                      SwitchListTile(
                         key: const ValueKey('profile-checkin-switch'),
                         contentPadding: EdgeInsets.zero,
                         dense: true,
@@ -1074,19 +1341,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         value: _member.activityLabel.toLowerCase().contains(
                           'in',
                         ),
-                        onChanged: (isIn) => _updateMember(
-                          _member.copyWith(
-                            activityLabel: isIn ? 'Check-in' : 'Check-out',
-                            activityTime: isIn
-                                ? 'Today, 6:50 AM'
-                                : 'Today, 7:45 PM',
-                          ),
-                        ),
+                        onChanged: (isIn) {
+                          HapticFeedback.selectionClick();
+                          _updateMember(
+                            _member.copyWith(
+                              activityLabel: isIn ? 'Check-in' : 'Check-out',
+                              activityTime: isIn
+                                  ? 'Today, 6:50 AM'
+                                  : 'Today, 7:45 PM',
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 10),
                 Text(
                   'Membership Days: ${_member.membershipDays} / ${_member.membershipTotalDays} (${(_member.membershipProgress * 100).round()}%)',
                   style: const TextStyle(
@@ -1116,7 +1386,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _showFreezeDetails(context),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          _showFreezeDetails(context);
+                        },
                         icon: const Icon(Icons.ac_unit_rounded, size: 17),
                         label: const Text('Freeze Preview'),
                       ),
@@ -1124,9 +1397,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton.icon(
-                        onPressed: () => setState(
-                          () => _mainTab = DashboardMainTab.dashboard,
-                        ),
+                        onPressed: () {
+                          HapticFeedback.selectionClick();
+                          setState(() => _mainTab = DashboardMainTab.dashboard);
+                        },
                         icon: const Icon(Icons.visibility_rounded, size: 17),
                         label: const Text('View Dashboard'),
                       ),
@@ -1137,6 +1411,61 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildPlanTierPill(String planName) {
+    final tierPalette = MemberPlanPalette.forPlan(planName);
+    final selected = _member.plan == planName;
+    return InkWell(
+      key: ValueKey('profile-plan-$planName'),
+      borderRadius: BorderRadius.circular(18),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        final short = planName.split(' ').first.toUpperCase();
+        _updateMember(
+          _member.copyWith(plan: planName, passTagTitle: '$short\nPASS'),
+        );
+      },
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: selected
+              ? LinearGradient(
+                  colors: tierPalette.planBadgeGradient,
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : const LinearGradient(colors: [Colors.white, Color(0xFFF3F8F5)]),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected
+                ? tierPalette.planBadgeText.withOpacity(0.45)
+                : const Color(0xFFD2E5DA),
+            width: selected ? 1.4 : 1.0,
+          ),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x240E1E2E),
+                    blurRadius: 5,
+                    offset: Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Text(
+          planName,
+          style: TextStyle(
+            color: selected ? tierPalette.planBadgeText : MemberTheme.ink,
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
@@ -1315,6 +1644,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     BuildContext context,
     MemberPlanPalette palette,
   ) {
+    HapticFeedback.selectionClick();
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -1322,59 +1652,158 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
         key: const ValueKey('notifications-preview-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
         decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: palette.panelEdge),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.notifications_active_rounded, color: palette.accent),
-                const SizedBox(width: 8),
-                Text(
-                  '${_member.updatesLabel} (${_member.updatesCount})',
-                  style: const TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Payment reminder: ${_member.paymentDue} due in ${_member.daysRemaining} days.',
-              style: const TextStyle(color: MemberTheme.ink, fontSize: 13),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_member.freezeTitle}: ${_member.freezeDateRange} (${_member.freezeDaysLeft}).',
-              style: const TextStyle(color: MemberTheme.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: palette.accent,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: const Text('Close'),
-              ),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          border: Border.all(color: Colors.white, width: 1.5),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x280A7E3C),
+              blurRadius: 16,
+              offset: Offset(0, -4),
             ),
           ],
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: palette.accentSoft,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_rounded,
+                      color: palette.accent,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 9),
+                  Text(
+                    '${_member.updatesLabel} (${_member.updatesCount})',
+                    style: const TextStyle(
+                      color: MemberTheme.ink,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _openModuleInProgress(DashboardModule.payment);
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFF6D2D8)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        color: Color(0xFFDC162C),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          'Payment reminder: ${_member.paymentDue} due in ${_member.daysRemaining} days.',
+                          style: const TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: MemberTheme.muted,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _showFreezeDetails(context);
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFCDE6F8)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.ac_unit_rounded,
+                        color: Color(0xFF0A66EA),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          '${_member.freezeTitle}: ${_member.freezeDateRange} (${_member.freezeDaysLeft}).',
+                          style: const TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: MemberTheme.muted,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.accent,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(42),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Close'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void _showFreezeDetails(BuildContext context) {
+    HapticFeedback.selectionClick();
     final palette = MemberPlanPalette.forPlan(_member.plan);
     showModalBottomSheet<void>(
       context: context,
@@ -1383,63 +1812,112 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return Container(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
           decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(color: palette.panelEdge),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Image.asset(
-                    key: const ValueKey('freeze-snowflake-artwork'),
-                    'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
-                    width: 30,
-                    height: 30,
-                    fit: BoxFit.contain,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    _member.freezeTitle,
-                    style: TextStyle(
-                      color: palette.accent,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Freeze request preview',
-                style: TextStyle(
-                  color: MemberTheme.ink,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Demo preview only. No freeze request has been submitted and no membership dates have changed.',
-                style: TextStyle(color: MemberTheme.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: palette.accent,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Close preview'),
-                ),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFFFFFF), Color(0xFFEDF7FF)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border.all(color: Colors.white, width: 1.5),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x280A66EA),
+                blurRadius: 16,
+                offset: Offset(0, -4),
               ),
             ],
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Image.asset(
+                      key: const ValueKey('freeze-snowflake-artwork'),
+                      'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
+                      width: 32,
+                      height: 32,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        _member.freezeTitle,
+                        style: TextStyle(
+                          color: palette.accent,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF7B2AD6), Color(0xFF560AC4)],
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        _member.freezeDaysLeft,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Freeze request preview',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${_member.freezeSubtitle} · ${_member.freezeDateRange}',
+                  style: const TextStyle(
+                    color: Color(0xFF1E3A5F),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Demo preview only. No freeze request has been submitted and no membership dates have changed.',
+                  style: TextStyle(
+                    color: MemberTheme.muted,
+                    fontSize: 12.5,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: palette.accent,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(42),
+                    ),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    child: const Text('Close preview'),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -1447,6 +1925,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _showMemberProfile(BuildContext context) {
+    HapticFeedback.selectionClick();
     final palette = MemberPlanPalette.forPlan(_member.plan);
     showModalBottomSheet<void>(
       context: context,
@@ -1455,67 +1934,133 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
         key: const ValueKey('member-profile-preview'),
-        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
         decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          border: Border.all(color: palette.panelEdge),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          border: Border.all(color: Colors.white, width: 1.5),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _member.name,
-              style: const TextStyle(
-                color: MemberTheme.ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFF4AE), Color(0xFFD5920A)],
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Image.asset(
+                            'assets/material_pack/inbox/PulseVault/portrait_gold_sunburst_frame.png',
+                            fit: BoxFit.cover,
+                          ),
+                          Image.asset(
+                            'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _member.name,
+                          style: const TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          '${_member.memberId} · ${_member.age} · ${_member.gender}',
+                          style: const TextStyle(
+                            color: MemberTheme.muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              '${_member.memberId} · ${_member.age} · ${_member.gender}',
-              style: const TextStyle(color: MemberTheme.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_member.plan} · ${_member.status}',
-              style: TextStyle(
-                color: palette.accent,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                key: const ValueKey('member-freeze-preview'),
-                onPressed: () => _showFreezeDetails(sheetContext),
-                icon: const Icon(Icons.ac_unit_rounded, size: 16),
-                label: const Text('Preview plan freeze'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: MemberTheme.iceInk,
-                  side: const BorderSide(color: MemberTheme.glassEdge),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: palette.planBadgeGradient),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.white),
+                ),
+                child: Text(
+                  '${_member.plan} · ${_member.status}',
+                  style: TextStyle(
+                    color: palette.planBadgeText,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 4),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: const Text('Close profile'),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('member-freeze-preview'),
+                  onPressed: () => _showFreezeDetails(sheetContext),
+                  icon: const Icon(Icons.ac_unit_rounded, size: 16),
+                  label: const Text('Preview plan freeze'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: MemberTheme.iceInk,
+                    side: const BorderSide(color: MemberTheme.glassEdge),
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.accent,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(42),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Close profile'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   void _showMemberPassSheet(BuildContext context, MemberPlanPalette palette) {
+    HapticFeedback.selectionClick();
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -1523,51 +2068,98 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => Container(
         key: const ValueKey('member-pass-sheet'),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
         decoration: BoxDecoration(
-          color: palette.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border.all(color: palette.panelEdge),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F1)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+          border: Border.all(color: Colors.white, width: 1.5),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              _member.passTagTitle.replaceAll('\n', ' '),
-              style: const TextStyle(
-                color: MemberTheme.ink,
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: palette.planBadgeGradient),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.white),
+                ),
+                child: Text(
+                  _member.passTagTitle.replaceAll('\n', ' '),
+                  style: TextStyle(
+                    color: palette.planBadgeText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_member.name} · ${_member.memberId}',
-              style: const TextStyle(color: MemberTheme.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            const Icon(
-              Icons.qr_code_2_rounded,
-              size: 120,
-              color: MemberTheme.ink,
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: 200,
-              height: 30,
-              child: CustomPaint(
-                painter: _ScanBarcodePainter(color: MemberTheme.ink),
+              const SizedBox(height: 6),
+              Text(
+                '${_member.name} · ${_member.memberId}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: MemberTheme.muted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(sheetContext).pop(),
-                child: const Text('Done'),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFCDE5D8)),
+                ),
+                child: CustomPaint(
+                  painter: _ScannerReticlePainter(color: palette.accent),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: SizedBox(
+                      width: 118,
+                      height: 118,
+                      child: CustomPaint(
+                        painter: _MemberQrPainter(
+                          seed: _member.memberId,
+                          foreground: MemberTheme.ink,
+                          accent: palette.accent,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 10),
+              SizedBox(
+                width: 200,
+                height: 28,
+                child: CustomPaint(
+                  painter: _ScanBarcodePainter(color: MemberTheme.ink),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.accent,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size.fromHeight(42),
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Done'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1591,13 +2183,13 @@ class _SubTabHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GlassSpecularSurface(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD2E9DC)),
-      ),
+      radius: 15,
+      colors: const [Color(0xFFFFFFFF), Color(0xFFEEF9F3)],
+      borderColor: Colors.white,
+      shadowColor: accent,
+      shadowOpacity: 0.14,
       child: Row(
         children: [
           InkWell(
@@ -1640,11 +2232,174 @@ class _SubTabHeader extends StatelessWidget {
               ],
             ),
           ),
-          Icon(icon, color: accent, size: 20),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: accent.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accent, size: 18),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Deterministic crisp 21x21 gate-pass QR matrix seeded by member ID.
+class _MemberQrPainter extends CustomPainter {
+  const _MemberQrPainter({
+    required this.seed,
+    required this.foreground,
+    required this.accent,
+  });
+
+  final String seed;
+  final Color foreground;
+  final Color accent;
+
+  bool _inFinder(int r, int c) {
+    final topLeft = r < 7 && c < 7;
+    final topRight = r < 7 && c >= 14;
+    final bottomLeft = r >= 14 && c < 7;
+    return topLeft || topRight || bottomLeft;
+  }
+
+  void _drawFinder(Canvas canvas, double cell, int originR, int originC) {
+    final x = originC * cell;
+    final y = originR * cell;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x, y, cell * 7, cell * 7),
+        Radius.circular(cell * 1.1),
+      ),
+      Paint()..color = foreground,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x + cell, y + cell, cell * 5, cell * 5),
+        Radius.circular(cell * 0.6),
+      ),
+      Paint()..color = Colors.white,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(x + cell * 2, y + cell * 2, cell * 3, cell * 3),
+        Radius.circular(cell * 0.5),
+      ),
+      Paint()..color = accent,
+    );
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const n = 21;
+    final cell = size.shortestSide / n;
+    final darkPaint = Paint()..color = foreground;
+    var hash = 2166136261;
+    for (final code in seed.codeUnits) {
+      hash ^= code;
+      hash = (hash * 16777619) & 0x7fffffff;
+    }
+
+    _drawFinder(canvas, cell, 0, 0);
+    _drawFinder(canvas, cell, 0, 14);
+    _drawFinder(canvas, cell, 14, 0);
+
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (_inFinder(r, c)) continue;
+        // Clear center emblem zone
+        if (r >= 9 && r <= 11 && c >= 9 && c <= 11) continue;
+        final bitSeed = (hash ^ ((r * 31 + c * 17) * 2654435761)) & 0xFF;
+        if ((bitSeed % 11) < 5 ||
+            (r == 6 && c % 2 == 0) ||
+            (c == 6 && r % 2 == 0)) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(
+                c * cell + cell * 0.08,
+                r * cell + cell * 0.08,
+                cell * 0.84,
+                cell * 0.84,
+              ),
+              Radius.circular(cell * 0.22),
+            ),
+            darkPaint,
+          );
+        }
+      }
+    }
+
+    canvas.drawCircle(
+      Offset(size.width / 2, size.height / 2),
+      cell * 1.15,
+      Paint()..color = accent,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _MemberQrPainter old) =>
+      old.seed != seed || old.foreground != foreground || old.accent != accent;
+}
+
+class _ScannerReticlePainter extends CustomPainter {
+  const _ScannerReticlePainter({required this.color});
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.6
+      ..strokeCap = StrokeCap.round;
+    const arm = 18.0;
+    const r = 10.0;
+    final w = size.width;
+    final h = size.height;
+
+    // Top-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, arm)
+        ..lineTo(0, r)
+        ..quadraticBezierTo(0, 0, r, 0)
+        ..lineTo(arm, 0),
+      p,
+    );
+    // Top-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - arm, 0)
+        ..lineTo(w - r, 0)
+        ..quadraticBezierTo(w, 0, w, r)
+        ..lineTo(w, arm),
+      p,
+    );
+    // Bottom-left
+    canvas.drawPath(
+      Path()
+        ..moveTo(0, h - arm)
+        ..lineTo(0, h - r)
+        ..quadraticBezierTo(0, h, r, h)
+        ..lineTo(arm, h),
+      p,
+    );
+    // Bottom-right
+    canvas.drawPath(
+      Path()
+        ..moveTo(w - arm, h)
+        ..lineTo(w - r, h)
+        ..quadraticBezierTo(w, h, w, h - r)
+        ..lineTo(w, h - arm),
+      p,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScannerReticlePainter old) =>
+      old.color != color;
 }
 
 class _ScanBarcodePainter extends CustomPainter {

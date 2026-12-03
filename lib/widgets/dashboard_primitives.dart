@@ -164,7 +164,7 @@ class DashboardMetricTile extends StatelessWidget {
                   : const Duration(milliseconds: 200),
               curve: Curves.easeOutCubic,
               clipBehavior: Clip.antiAlias,
-              padding: EdgeInsets.fromLTRB(3.5, compact ? 3.5 : 5.0, 3.5, 3.0),
+              padding: EdgeInsets.fromLTRB(3.0, compact ? 3.0 : 4.5, 3.0, 3.0),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: colors,
@@ -418,9 +418,9 @@ class _KpiCrystalWavePainter extends CustomPainter {
     final h = size.height;
 
     final backWave = Path()
-      ..moveTo(0, h * 0.62)
-      ..quadraticBezierTo(w * 0.35, h * 0.45, w * 0.72, h * 0.56)
-      ..quadraticBezierTo(w * 0.88, h * 0.60, w, h * 0.50)
+      ..moveTo(0, h * 0.60)
+      ..quadraticBezierTo(w * 0.35, h * 0.43, w * 0.72, h * 0.54)
+      ..quadraticBezierTo(w * 0.88, h * 0.59, w, h * 0.48)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -429,18 +429,26 @@ class _KpiCrystalWavePainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            accentColor.withOpacity(0.10),
-            accentColor.withOpacity(0.28),
+            accentColor.withOpacity(0.16),
+            accentColor.withOpacity(0.38),
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-        ).createShader(Rect.fromLTWH(0, h * 0.44, w, h * 0.56)),
+        ).createShader(Rect.fromLTWH(0, h * 0.42, w, h * 0.58)),
     );
 
+    final radialGlow = Paint()
+      ..shader = RadialGradient(
+        colors: [Colors.white.withOpacity(0.75), accentColor.withOpacity(0.0)],
+        radius: 0.62,
+        center: const Alignment(0, 0.25),
+      ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.70));
+    canvas.drawRect(Rect.fromLTWH(0, h * 0.25, w, h * 0.70), radialGlow);
+
     final frontWave = Path()
-      ..moveTo(0, h * 0.76)
-      ..quadraticBezierTo(w * 0.28, h * 0.66, w * 0.60, h * 0.74)
-      ..quadraticBezierTo(w * 0.84, h * 0.80, w, h * 0.68)
+      ..moveTo(0, h * 0.75)
+      ..quadraticBezierTo(w * 0.28, h * 0.64, w * 0.60, h * 0.73)
+      ..quadraticBezierTo(w * 0.84, h * 0.79, w, h * 0.66)
       ..lineTo(w, h)
       ..lineTo(0, h)
       ..close();
@@ -449,12 +457,24 @@ class _KpiCrystalWavePainter extends CustomPainter {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            accentColor.withOpacity(0.18),
-            accentColor.withOpacity(0.38),
+            accentColor.withOpacity(0.24),
+            accentColor.withOpacity(0.50),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-        ).createShader(Rect.fromLTWH(0, h * 0.64, w, h * 0.36)),
+        ).createShader(Rect.fromLTWH(0, h * 0.62, w, h * 0.38)),
+    );
+
+    final crest = Path()
+      ..moveTo(0, h * 0.75)
+      ..quadraticBezierTo(w * 0.28, h * 0.64, w * 0.60, h * 0.73)
+      ..quadraticBezierTo(w * 0.84, h * 0.79, w, h * 0.66);
+    canvas.drawPath(
+      crest,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = Colors.white.withOpacity(0.55),
     );
   }
 

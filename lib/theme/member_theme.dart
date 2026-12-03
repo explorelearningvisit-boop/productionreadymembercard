@@ -52,6 +52,59 @@ abstract final class MemberTheme {
       scaffoldBackgroundColor: canvas,
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          side: const BorderSide(color: Color(0xFFBFDFCE), width: 1.2),
+          textStyle: const TextStyle(
+            fontFamily: 'PlusJakartaSans',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: const Color(0xFF0A3622),
+        contentTextStyle: const TextStyle(
+          fontFamily: 'PlusJakartaSans',
+          color: Colors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      sliderTheme: SliderThemeData(
+        activeTrackColor: emerald,
+        inactiveTrackColor: const Color(0xFFD5EADF),
+        thumbColor: emeraldDeep,
+        overlayColor: emerald.withOpacity(0.14),
+        trackHeight: 5,
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? Colors.white
+              : const Color(0xFF64748B);
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          return states.contains(WidgetState.selected)
+              ? emerald
+              : const Color(0xFFE2E8F0);
+        }),
+      ),
       textTheme: Typography.material2021().black.apply(
         fontFamily: 'PlusJakartaSans',
         bodyColor: ink,
@@ -104,7 +157,12 @@ class MemberPlanPalette {
     final badge = isSpark
         ? const [Color(0xFFDDF5C7), Color(0xFF8ACD79)]
         : isSilver
-        ? const [Color(0xFFFFFFFF), Color(0xFFDCE5EF), Color(0xFF9FB0C4)]
+        ? const [
+            Color(0xFFFFFFFF),
+            Color(0xFFE7EEF5),
+            Color(0xFFBAC8D8),
+            Color(0xFF94A6BC),
+          ]
         : isDiamond
         ? const [Color(0xFFE5F5FC), Color(0xFF9CCFE0)]
         : const [Color(0xFFFFE65A), Color(0xFFF5B318)];
