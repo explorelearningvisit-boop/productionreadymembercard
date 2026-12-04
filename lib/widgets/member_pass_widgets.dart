@@ -1546,10 +1546,10 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             ),
             // Right Promo Copy zone (safely left of the MuscleBlaze shaker)
             Positioned(
-              left: w * 0.512,
+              left: w * 0.505,
               top: 0,
               bottom: 0,
-              width: w * 0.235,
+              width: w * 0.215,
               child: SpringTapCard(
                 onTap: onTapPromo,
                 borderRadius: BorderRadius.circular(14),
@@ -1576,6 +1576,13 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                   height: 1,
                                   fontWeight: FontWeight.w800,
                                   fontStyle: FontStyle.italic,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Color(0xCC4A0010),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1.5),
+                                    ),
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 2.5),
@@ -1621,6 +1628,13 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                   height: 1,
                                   fontWeight: FontWeight.w800,
                                   fontStyle: FontStyle.italic,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Color(0xCC4A0010),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1.5),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],

@@ -1509,7 +1509,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             size: 16,
                           ),
                           label: Text(
-                            isInGym ? 'Gate Check-out' : 'Gate Check-in',
+                            isInGym ? 'Check-out' : 'Check-in',
+                            maxLines: 1,
                           ),
                         ),
                       ),

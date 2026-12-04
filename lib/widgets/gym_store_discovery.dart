@@ -328,15 +328,29 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         ),
                       ),
                     )
-                  : ListView.separated(
-                      key: const ValueKey('gym-store-product-carousel'),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: campaigns.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 5.5),
-                      itemBuilder: (context, index) => _productCard(
-                        campaigns[index],
-                        compact,
-                        tight: tightLayout,
+                  : ShaderMask(
+                      shaderCallback: (rect) => const LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: [
+                          Colors.white,
+                          Colors.white,
+                          Colors.transparent,
+                        ],
+                        stops: [0.0, 0.94, 1.0],
+                      ).createShader(rect),
+                      blendMode: BlendMode.dstIn,
+                      child: ListView.separated(
+                        key: const ValueKey('gym-store-product-carousel'),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: campaigns.length,
+                        separatorBuilder: (_, __) =>
+                            const SizedBox(width: 5.5),
+                        itemBuilder: (context, index) => _productCard(
+                          campaigns[index],
+                          compact,
+                          tight: tightLayout,
+                        ),
                       ),
                     ),
             ),
@@ -457,19 +471,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
               const SizedBox(height: 2),
-              Text(
-                category.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
-                  fontSize: tight
-                      ? 7.8
-                      : compact
-                      ? 8.8
-                      : 9.6,
-                  height: 1,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  category.label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF065E2A)
+                        : MemberTheme.ink,
+                    fontSize: tight
+                        ? 7.8
+                        : compact
+                        ? 8.8
+                        : 9.6,
+                    height: 1,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -607,7 +626,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 116 : 128,
+        width: compact ? 132 : 148,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
@@ -648,7 +667,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: 10.0,
+                      fontSize: 9.4,
                       height: 1,
                       fontWeight: FontWeight.w800,
                     ),
@@ -659,7 +678,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: campaign.accent,
-                      fontSize: 9.8,
+                      fontSize: 9.2,
                       height: 1,
                       fontWeight: FontWeight.w900,
                     ),
