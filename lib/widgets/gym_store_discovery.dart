@@ -29,18 +29,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   static const _categories = <_StoreCategory>[
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
     _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
-    _StoreCategory('creatine', 'Creatine', Icons.fitness_center_rounded),
-    _StoreCategory('pre-workout', 'Drinks', Icons.bolt_rounded),
-    _StoreCategory(
-      'accessories',
-      'Accessories',
-      Icons.sports_gymnastics_rounded,
-    ),
-    _StoreCategory(
-      'training-gear',
-      'Training',
-      Icons.sports_martial_arts_rounded,
-    ),
+    _StoreCategory('creatine', 'Creatine', Icons.science_outlined),
+    _StoreCategory('pre-workout', 'Drinks', Icons.liquor_outlined),
+    _StoreCategory('accessories', 'Accessories', Icons.eco_outlined),
+    _StoreCategory('training-gear', 'Training', Icons.fitness_center_rounded),
     _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
   ];
 
