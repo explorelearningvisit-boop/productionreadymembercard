@@ -1497,37 +1497,39 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
 
   Widget _pageMessage(IconData icon, String title, String detail) => ListView(
         padding: const EdgeInsets.all(16),
-        children: [
-          _surface(
-            child: Column(
-              children: [
-                Icon(icon, color: MemberTheme.muted, size: 26),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        children: [_messageCard(icon, title, detail)],
       );
 
-  Widget _emptyState(IconData icon, String title, String detail) =>
-      _pageMessage(icon, title, detail);
+  Widget _emptyState(IconData icon, String title, String detail) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: _messageCard(icon, title, detail),
+      );
+
+  Widget _messageCard(IconData icon, String title, String detail) => _surface(
+        child: Column(
+          children: [
+            Icon(icon, color: MemberTheme.muted, size: 26),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              style: const TextStyle(
+                color: MemberTheme.ink,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              detail,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: MemberTheme.muted,
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      );
 
   IconData _incidentIcon(IncidentStatus status) {
     switch (status) {

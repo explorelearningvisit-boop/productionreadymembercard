@@ -143,7 +143,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         final tightLayout =
             constraints.hasBoundedHeight && constraints.maxHeight < 230;
         final compact = widget.compact || tightLayout;
-        return Column(
+        final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -333,8 +333,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       scrollDirection: Axis.horizontal,
                       itemCount: campaigns.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 5.5),
-                      itemBuilder: (context, index) =>
-                          _productCard(campaigns[index], compact),
+                      itemBuilder: (context, index) => _productCard(
+                        campaigns[index],
+                        compact,
+                        tight: tightLayout,
+                      ),
                     ),
             ),
             SizedBox(
@@ -394,6 +397,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
           ],
         );
+        return tightLayout
+            ? SingleChildScrollView(child: content)
+            : content;
       },
     );
   }
@@ -591,7 +597,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     );
   }
 
-  Widget _productCard(DashboardCampaign campaign, bool compact) {
+  Widget _productCard(
+    DashboardCampaign campaign,
+    bool compact, {
+    bool tight = false,
+  }) {
     return InkWell(
       key: ValueKey('gym-store-product-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
@@ -617,7 +627,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               Image.asset(
                 campaign.asset,
                 width: compact ? 31 : 36,
-                height: compact ? 42 : 48,
+                height: tight ? 34 : (compact ? 42 : 48),
                 fit: BoxFit.contain,
               )
             else
@@ -639,6 +649,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     style: const TextStyle(
                       color: MemberTheme.ink,
                       fontSize: 10.0,
+                      height: 1,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -649,6 +660,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     style: TextStyle(
                       color: campaign.accent,
                       fontSize: 9.8,
+                      height: 1,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
@@ -657,6 +669,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     style: TextStyle(
                       color: MemberTheme.muted,
                       fontSize: 8.5,
+                      height: 1,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

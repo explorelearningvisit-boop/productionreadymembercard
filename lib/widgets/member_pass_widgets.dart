@@ -934,26 +934,30 @@ class MemberIdentityCard extends StatelessWidget {
             ),
             SizedBox(width: compact ? 4 : 6),
             if (onTapUpdates != null)
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  UpdatesBellBadge(
-                    count: member.updatesCount,
-                    label: member.updatesLabel,
-                    compact: compact,
-                    showLabel: false,
-                    onTap: onTapUpdates!,
-                  ),
-                  SizedBox(height: compact ? 1.5 : 2.5),
-                  HangingPassTag(
-                    title: member.passTagTitle,
-                    palette: palette,
-                    compact: compact,
-                    maxHeight: (h - (compact ? 22 : 25)).clamp(36.0, 56.0),
-                    onTap: onTapPassTag,
-                  ),
-                ],
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    UpdatesBellBadge(
+                      count: member.updatesCount,
+                      label: member.updatesLabel,
+                      compact: compact,
+                      showLabel: false,
+                      onTap: onTapUpdates!,
+                    ),
+                    SizedBox(height: compact ? 1.5 : 2.5),
+                    HangingPassTag(
+                      title: member.passTagTitle,
+                      palette: palette,
+                      compact: compact,
+                      maxHeight: (h - (compact ? 26 : 30)).clamp(36.0, 56.0),
+                      onTap: onTapPassTag,
+                    ),
+                  ],
+                ),
               )
             else
               HangingPassTag(
