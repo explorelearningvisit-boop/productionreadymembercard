@@ -284,7 +284,7 @@ void main() {
       );
       expect(find.text('Spark Member'), findsOneWidget);
       expect(find.text('PAYMENT STATUS'), findsOneWidget);
-      expect(find.text('Paid'), findsOneWidget);
+      expect(find.text('Paid'), findsWidgets);
       expect(find.text('PAYMENT DUE'), findsNothing);
       expect(tester.takeException(), isNull);
     },

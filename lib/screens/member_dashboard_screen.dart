@@ -530,19 +530,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     required bool compact,
     required double compactProgress,
   }) {
-    final topActionsHeight = (38.0 + 11.0 * compactProgress)
-        .clamp(38.0, 49.0)
+    final topActionsHeight = (40.0 + 9.0 * compactProgress)
+        .clamp(40.0, 49.0)
         .toDouble();
-    final identityHeight = (58.0 + 20.0 * compactProgress)
-        .clamp(58.0, 78.0)
+    final identityHeight = (62.0 + 16.0 * compactProgress)
+        .clamp(62.0, 78.0)
         .toDouble();
-    final offerHeight = (42.0 + 11.0 * compactProgress)
-        .clamp(42.0, 53.0)
+    final offerHeight = (44.0 + 9.0 * compactProgress)
+        .clamp(44.0, 53.0)
         .toDouble();
-    final progressHeight = (28.0 + 8.0 * compactProgress)
-        .clamp(28.0, 36.0)
+    final progressHeight = (30.0 + 6.0 * compactProgress)
+        .clamp(30.0, 36.0)
         .toDouble();
-    final metricsHeight = 76.0 + 54.0 * compactProgress;
+    final metricsHeight = 78.0 + 52.0 * compactProgress;
     final sectionGap = 2.0 + 2.5 * compactProgress;
 
     return Column(
@@ -808,14 +808,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
                                   urgent ? contextTitle : 'FREEZE',
                                   maxLines: 1,
                                   style: TextStyle(
@@ -825,37 +826,34 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
-                              ),
-                              Text(
-                                urgent
-                                    ? contextDetail
-                                    : 'Stay Cool · Pause ...',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: const Color(0xFF4D3F6D),
-                                  fontSize: compact ? 7.2 : 8.0,
-                                  height: 1.05,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFFE50E2A),
-                                      Color(0xFFB30218),
-                                    ],
+                                Text(
+                                  urgent
+                                      ? contextDetail
+                                      : 'Stay Cool · Pause ...',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: const Color(0xFF4D3F6D),
+                                    fontSize: compact ? 7.2 : 8.0,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
+                                const SizedBox(height: 1),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFFE50E2A),
+                                        Color(0xFFB30218),
+                                      ],
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                   child: Text(
                                     urgent ? 'VIEW ALERT' : 'UP TO 20% OFF',
                                     maxLines: 1,
@@ -867,8 +865,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(width: 2),
@@ -896,7 +894,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }) {
     final member = widget.member;
     final palette = MemberPlanPalette.forPlan(widget.member.plan);
-    final portrait = 54.0 + 20.0 * compactProgress;
+    final portrait = 52.0 + 22.0 * compactProgress;
 
     return Material(
       color: Colors.transparent,
@@ -968,13 +966,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: compact ? 17.5 : 20.5,
+                        fontSize: compact ? 16.5 : 20.5,
                         height: 1.02,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.3,
                       ),
                     ),
-                    SizedBox(height: compact ? 2 : 3),
+                    SizedBox(height: compact ? 1.5 : 3),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -1247,27 +1245,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        DashboardCampaigns.wheyTop.brand,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: const Color(0xFFFFE54F),
-                          fontSize: compact ? 9.5 : 11,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                          fontStyle: FontStyle.italic,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DashboardCampaigns.wheyTop.brand,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: const Color(0xFFFFE54F),
+                            fontSize: compact ? 9.5 : 11,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 1),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
+                        const SizedBox(height: 1),
+                        Text(
                           DashboardCampaigns.wheyTop.headline,
                           maxLines: 1,
                           style: TextStyle(
@@ -1277,8 +1276,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 3),
