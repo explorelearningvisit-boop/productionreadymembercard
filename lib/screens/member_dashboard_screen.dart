@@ -12,10 +12,7 @@ import '../theme/member_theme.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/member_pass_widgets.dart';
-import '../widgets/module_dashboard_views.dart';
-import '../widgets/perspective_tilt.dart';
 import '../widgets/sponsored_campaign.dart';
-import '../widgets/spring_motion.dart';
 import 'activity_center_screen.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
