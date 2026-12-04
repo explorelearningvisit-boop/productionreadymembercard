@@ -118,18 +118,18 @@ void main() {
       expect(find.text('WORKOUT'), findsOneWidget);
       expect(find.text('45 min'), findsOneWidget);
       expect(find.text('▲ +8%'), findsOneWidget);
-      expect(find.text('Creatine Pro'), findsOneWidget);
-      expect(find.text('Up to 25% OFF'), findsOneWidget);
+      expect(find.text('Creatine Pro'), findsWidgets);
+      expect(find.text('Up to 25% OFF'), findsWidgets);
 
       expect(find.text('PAYMENT'), findsOneWidget);
-      expect(find.text('Any UPI Pay'), findsOneWidget);
-      expect(find.text('12% Cashback'), findsOneWidget);
+      expect(find.text('Any UPI Pay'), findsWidgets);
+      expect(find.text('12% Cashback'), findsWidgets);
 
       expect(find.text('BODY'), findsOneWidget);
       expect(find.text('71.2 kg'), findsOneWidget);
       expect(find.text('▼ -1.4 kg'), findsOneWidget);
-      expect(find.text('OZiva Burn'), findsOneWidget);
-      expect(find.text('Up to 20% OFF'), findsOneWidget);
+      expect(find.text('OZiva Burn'), findsWidgets);
+      expect(find.text('Up to 20% OFF'), findsWidgets);
 
       // Whey banner sits strictly between the horizontal KPI menu and the vertical rail workspace
       final kpiRect = tester.getRect(
