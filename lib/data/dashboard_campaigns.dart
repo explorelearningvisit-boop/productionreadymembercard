@@ -292,7 +292,7 @@ abstract final class DashboardCampaigns {
     id: 'glamour-salon-perks',
     advertiserId: 'glamour-salon-partner',
     placementId: 'member-beauty-grooming',
-    brand: 'GLAMOUR STUDIO',
+    brand: 'GLAMO',
     headline: 'Grooming & Spa Perks',
     offer: 'Up to 30% OFF',
     cta: 'PREVIEW',

@@ -60,6 +60,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.wheyRecovery,
   ];
 
+  /// Curated "Current picks" row: the compact three-card strip shown in the
+  /// approved dashboard reference (MORTON, Protein Shake, GLAMO).
+  static const _currentPicks = <DashboardCampaign>[
+    DashboardCampaigns.litchiDrink,
+    DashboardCampaigns.proteinYogurt,
+    DashboardCampaigns.beautyGrooming,
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -138,6 +146,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   Widget build(BuildContext context) {
     final campaigns = _visibleCampaigns;
     final featured = campaigns.isEmpty ? null : campaigns.first;
+    // The default storefront shows the curated three-card picks strip; once a
+    // category or search is active the strip follows the filtered catalogue.
+    final picks = _category == 'All' && _query.trim().isEmpty
+        ? _currentPicks
+        : campaigns;
     return LayoutBuilder(
       builder: (context, constraints) {
         final tightLayout =
@@ -318,7 +331,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : compact
                   ? 52.0
                   : 60.0,
-              child: campaigns.isEmpty
+              child: picks.isEmpty
                   ? const Center(
                       child: Text(
                         'No matching Demo products',
@@ -328,29 +341,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         ),
                       ),
                     )
-                  : ShaderMask(
-                      shaderCallback: (rect) => const LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Colors.white,
-                          Colors.white,
-                          Colors.transparent,
-                        ],
-                        stops: [0.0, 0.94, 1.0],
-                      ).createShader(rect),
-                      blendMode: BlendMode.dstIn,
-                      child: ListView.separated(
-                        key: const ValueKey('gym-store-product-carousel'),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: campaigns.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(width: 5.5),
-                        itemBuilder: (context, index) => _productCard(
-                          campaigns[index],
-                          compact,
-                          tight: tightLayout,
-                        ),
+                  : ListView.separated(
+                      key: const ValueKey('gym-store-product-carousel'),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: picks.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 5.5),
+                      itemBuilder: (context, index) => _productCard(
+                        picks[index],
+                        compact,
+                        tight: tightLayout,
                       ),
                     ),
             ),
@@ -626,8 +625,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 132 : 148,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+        width: compact ? 92 : 100,
+        padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 3),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
           borderRadius: BorderRadius.circular(11),
@@ -645,49 +644,55 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             if (campaign.asset.isNotEmpty)
               Image.asset(
                 campaign.asset,
-                width: compact ? 31 : 36,
-                height: tight ? 34 : (compact ? 42 : 48),
+                width: compact ? 26 : 30,
+                height: tight ? 30 : (compact ? 36 : 42),
                 fit: BoxFit.contain,
               )
             else
               Icon(
                 campaign.fallbackIcon ?? Icons.fitness_center_rounded,
-                size: 24,
+                size: 22,
                 color: campaign.accent,
               ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    campaign.brand,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 9.4,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      campaign.brand,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 8.6,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                  Text(
-                    campaign.offer,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: campaign.accent,
-                      fontSize: 9.2,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      campaign.offer,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: campaign.accent,
+                        fontSize: 8.6,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                   const Text(
                     'Demo',
                     style: TextStyle(
                       color: MemberTheme.muted,
-                      fontSize: 8.5,
+                      fontSize: 7.8,
                       height: 1,
                       fontWeight: FontWeight.w600,
                     ),

@@ -1549,7 +1549,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               left: w * 0.505,
               top: 0,
               bottom: 0,
-              width: w * 0.215,
+              width: w * 0.195,
               child: SpringTapCard(
                 onTap: onTapPromo,
                 borderRadius: BorderRadius.circular(14),
