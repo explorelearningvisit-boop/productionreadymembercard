@@ -3,17 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../data/dashboard_campaigns.dart';
-import '../data/dashboard_navigation.dart';
+import '../data/sample_member.dart';
 import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
-import '../data/sample_member.dart';
+import 'activity_center_screen.dart';
+import '../data/dashboard_navigation.dart';
+import '../data/dashboard_campaigns.dart';
 import '../theme/member_theme.dart';
+import '../widgets/ad_motion.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
-import '../widgets/member_pass_widgets.dart';
 import '../widgets/sponsored_campaign.dart';
-import 'activity_center_screen.dart';
+import '../widgets/perspective_tilt.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
   const MemberDashboardScreen({
@@ -31,19 +32,18 @@ class MemberDashboardScreen extends StatefulWidget {
 
 class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
-  late MemberSample _member;
-  DashboardModule _activeModule = DashboardModule.body;
-  int _selectedSubmenu = 4;
+  bool _detailsExpanded = true;
   int _activityRotationIndex = 0;
   Timer? _activityTimer;
   bool _reduceMotion = false;
   AppLifecycleState _appLifecycleState = AppLifecycleState.resumed;
+  DashboardModule _activeModule = DashboardModule.attendance;
+  int _selectedSubmenu = 0;
   late final AnimationController _moduleProgress;
 
   @override
   void initState() {
     super.initState();
-    _member = widget.member;
     WidgetsBinding.instance.addObserver(this);
     GymActivityStore.instance.addListener(_handleActivityStoreChanged);
     _moduleProgress = AnimationController(
@@ -63,9 +63,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   @override
   void didUpdateWidget(covariant MemberDashboardScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.member != widget.member) {
-      _member = widget.member;
-    }
     if (oldWidget.autoRotateModules != widget.autoRotateModules) {
       _syncModuleCycle();
     }
@@ -151,32 +148,31 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _selectModule(DashboardModule module) {
-    HapticFeedback.selectionClick();
-    final nextSubmenu = module == DashboardModule.body ? 4 : 0;
-    if (_activeModule != module || _selectedSubmenu != nextSubmenu) {
+    if (_activeModule != module || _selectedSubmenu != 0) {
       setState(() {
         _activeModule = module;
-        _selectedSubmenu = nextSubmenu;
+        _selectedSubmenu = 0;
       });
     }
     _restartModuleCycle();
   }
 
   void _selectSubmenu(int index) {
-    HapticFeedback.selectionClick();
     if (_selectedSubmenu != index) {
       setState(() => _selectedSubmenu = index);
     }
     _restartModuleCycle();
   }
 
-  void _updateMember(MemberSample updated) {
-    setState(() => _member = updated);
+  void _toggleDetails() {
+    setState(() => _detailsExpanded = !_detailsExpanded);
   }
 
   @override
   Widget build(BuildContext context) {
-    final palette = MemberPlanPalette.forPlan(_member.plan);
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(member.plan);
+
     final appTheme = Theme.of(context);
     final planTheme = appTheme.copyWith(
       colorScheme: appTheme.colorScheme.copyWith(
@@ -190,66 +186,98 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       child: Theme(
         data: planTheme,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            statusBarColor: MemberTheme.emeraldDeep,
+          value: SystemUiOverlayStyle(
+            statusBarColor: palette.frameGradient.first,
             statusBarIconBrightness: Brightness.light,
-            systemNavigationBarColor: Color(0xFFE9FAF0),
-            systemNavigationBarIconBrightness: Brightness.dark,
-            systemNavigationBarDividerColor: Color(0xFFD0ECDD),
+            systemNavigationBarColor: palette.frameGradient.last,
+            systemNavigationBarIconBrightness: Brightness.light,
+            systemNavigationBarDividerColor: palette.frameRim,
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFFDFF9EB),
-            body: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0xFFCFF7E2),
-                    Color(0xFFECFDF4),
-                    Color(0xFFF6FFFA),
-                    Color(0xFFE5FAEE),
-                  ],
-                  stops: [0.0, 0.25, 0.65, 1.0],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final compact = bounds.maxHeight <= 650;
-                    final heightProgress = ((bounds.maxHeight - 560.0) / 220.0)
-                        .clamp(0.0, 1.0);
-                    final railWidth = bounds.maxWidth < 340
-                        ? 54.0
-                        : bounds.maxWidth < 380
-                        ? 58.0
-                        : 62.0;
+            backgroundColor: palette.frameGradient.first,
+            body: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, bounds) {
+                  final compact = bounds.maxHeight <= 700;
+                  final compactProgress = ((bounds.maxHeight - 560.0) / 200.0)
+                      .clamp(0.0, 1.0);
+                  final railWidth = bounds.maxWidth < 340
+                      ? 50.0
+                      : bounds.maxWidth < 380
+                      ? 54.0
+                      : 56.0;
 
-                    final horizPad = bounds.maxWidth < 340 ? 5.0 : 7.0;
-
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Container(
-                          key: const ValueKey('dashboard-shell'),
-                          padding: EdgeInsets.fromLTRB(
-                            horizPad,
-                            compact ? 3 : 5,
-                            horizPad,
-                            compact ? 3 : 5,
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Container(
+                        margin: const EdgeInsets.all(2),
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: palette.frameGradient,
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          child: _buildDashboardHome(
-                            compact: compact,
-                            heightProgress: heightProgress,
-                            railWidth: railWidth,
-                            palette: palette,
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(
+                            color: palette.frameRim,
+                            width: 2.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x44FFE066),
+                              blurRadius: 8,
+                              spreadRadius: 0.5,
+                            ),
+                          ],
+                        ),
+                        key: const ValueKey('dashboard-shell'),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(21),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: palette.canvasGradient,
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                            ),
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                5,
+                                compact ? 3 : 5,
+                                5,
+                                4,
+                              ),
+                              child: Column(
+                                mainAxisSize: _detailsExpanded
+                                    ? MainAxisSize.max
+                                    : MainAxisSize.min,
+                                children: [
+                                  _dashboardTop(
+                                    compact: compact || !_detailsExpanded,
+                                    compactProgress: _detailsExpanded
+                                        ? compactProgress
+                                        : 0.0,
+                                  ),
+                                  _detailsToggle(),
+                                  if (_detailsExpanded)
+                                    Expanded(
+                                      child: _expandedWorkspace(
+                                        railWidth: railWidth,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -258,365 +286,32 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
-  Widget _buildDashboardHome({
-    required bool compact,
-    required double heightProgress,
-    required double railWidth,
-    required MemberPlanPalette palette,
-  }) {
-    final store = GymActivityStore.instance;
-    return AnimatedBuilder(
-      key: const ValueKey('tab-view-dashboard'),
-      animation: store,
-      builder: (context, _) {
-        final priorityEvent = store.activePriorityIncident == null
-            ? null
-            : store.featuredEventForMember(
-                _member.memberId,
-                rotationIndex: _activityRotationIndex,
-              );
-        final priority = priorityEvent?.priority ?? ActivityPriority.normal;
-        final urgent =
-            priority == ActivityPriority.critical ||
-            priority == ActivityPriority.high;
-        final activeVisit = store.currentVisitFor(_member.memberId);
-        final visitCheckIn =
-            activeVisit != null && activeVisit.events.isNotEmpty
-            ? activeVisit.events.first
-            : null;
-        final event = priorityEvent ?? visitCheckIn;
-        final isCheckOut = urgent
-            ? false
-            : _member.activityLabel.toLowerCase().contains('out');
-        final activityTitle = urgent
-            ? priorityEvent!.title
-            : _member.activityLabel;
-        final activityTime = urgent && event != null
-            ? formatActivityTime(event.occurredAt)
-            : _member.activityTime;
-        final freezeTitle = urgent
-            ? priorityEvent!.contextTitle
-            : _member.freezeTitle;
-        final freezeDateRange = urgent
-            ? priorityEvent!.contextDetail
-            : _member.freezeDateRange;
-        final freezeDaysLeft = urgent ? 'VIEW ALERT' : _member.freezeDaysLeft;
-
-        return LayoutBuilder(
-          builder: (context, homeBox) {
-            final availH = homeBox.maxHeight;
-            final t = ((availH - 500.0) / 250.0).clamp(0.0, 1.0);
-            final tightHome = compact || availH < 700;
-            final stripH = (38.0 + 13.0 * t).clamp(38.0, 51.0);
-            final profileH = (56.0 + 19.0 * t).clamp(56.0, 75.0);
-            final paymentH = (40.0 + 13.0 * t).clamp(40.0, 53.0);
-            final innerGap = 2.5 + 1.5 * t;
-            final sectionGap = 3.5 + 2.0 * t;
-            final kpiH = (90.0 + 38.0 * t).clamp(90.0, 128.0);
-            final promoBannerH = (44.0 + 17.0 * t).clamp(44.0, 61.0);
-
-            return Column(
-              key: const ValueKey('dashboard-top'),
-              children: [
-                GoldMemberPassFrame(
-                  compact: tightHome,
-                  showTopUpdatesPill: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        key: const ValueKey('top-chrome'),
-                        height: stripH,
-                        child: SplitActivityFreezeStrip(
-                          compact: tightHome,
-                          activityTitle: activityTitle,
-                          activityTime: activityTime,
-                          streakText: _member.streakText,
-                          freezeTitle: freezeTitle,
-                          freezeSubtitle: _member.freezeSubtitle,
-                          freezeDateRange: freezeDateRange,
-                          freezeDaysLeft: freezeDaysLeft,
-                          isCheckOut: isCheckOut,
-                          isUrgentAlert: urgent,
-                          onTapActivity: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ActivityCenterScreen(
-                                  member: _member,
-                                  initialTabIndex: urgent ? 2 : 0,
-                                ),
-                              ),
-                            );
-                          },
-                          onTapFreeze: () {
-                            if (urgent) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ActivityCenterScreen(
-                                    member: _member,
-                                    initialTabIndex: 2,
-                                  ),
-                                ),
-                              );
-                            } else {
-                              _showFreezeDetails(context);
-                            }
-                          },
-                        ),
-                      ),
-                      SizedBox(height: innerGap),
-                      SizedBox(
-                        height: profileH,
-                        child: MemberIdentityCard(
-                          compact: tightHome,
-                          member: _member,
-                          palette: palette,
-                          onTapProfile: () => _showMemberProfile(context),
-                          onTapPassTag: () =>
-                              _showMemberPassSheet(context, palette),
-                          onTapUpdates: () =>
-                              _showNotificationsSheet(context, palette),
-                        ),
-                      ),
-                      SizedBox(height: innerGap),
-                      SizedBox(
-                        height: paymentH,
-                        child: PaymentShakerPromoBanner(
-                          compact: tightHome,
-                          member: _member,
-                          onTapPayment: () =>
-                              _selectModule(DashboardModule.payment),
-                          onTapPromo: () => CampaignPreviewSheet.show(
-                            context,
-                            DashboardCampaigns.shakerRenewalPromo,
-                            accent: palette.accent,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: innerGap),
-                      MembershipProgressCard(
-                        compact: tightHome,
-                        member: _member,
-                        palette: palette,
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: sectionGap),
-                SizedBox(
-                  height: kpiH,
-                  child: _buildKpiRow(compact: tightHome, palette: palette),
-                ),
-                SizedBox(height: sectionGap),
-                SizedBox(
-                  height: promoBannerH,
-                  child: WheyCarouselPromoBanner(
-                    compact: tightHome,
-                    slides: DashboardCampaigns.bottomPromoSlides,
-                    onTapSlide: (slide) => CampaignPreviewSheet.show(
-                      context,
-                      slide.campaign,
-                      accent: palette.accent,
-                    ),
-                  ),
-                ),
-                SizedBox(height: sectionGap),
-                Expanded(child: _expandedWorkspace(railWidth: railWidth)),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _buildKpiRow({
-    required bool compact,
-    required MemberPlanPalette palette,
-  }) {
-    final paymentIsDue =
-        (double.tryParse(
-              _member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
-            ) ??
-            1) >
-        0;
-    return Column(
-      children: [
-        Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-attendance'),
-                  label: 'Attendance',
-                  displayLabel: 'ATTENDANCE',
-                  headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFF0A8A3E),
-                  compact: compact,
-                  value: _member.attendance,
-                  trend: _member.attendanceTrend,
-                  inlineTrend: true,
-                  trendColor: const Color(0xFF0A662E),
-                  trendPillColor: const Color(0xFFD5F9E2),
-                  valueColor: const Color(0xFF045824),
-                  note: 'Protein',
-                  color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFFFFFFFF), Color(0xFFDDFCE8)],
-                  asset: DashboardCampaigns.protinexAttendance.asset,
-                  campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: const Color(0xFF0A8A3E),
-                  selected: _activeModule == DashboardModule.attendance,
-                  onTap: () => _selectModule(DashboardModule.attendance),
-                ),
-              ),
-              const SizedBox(width: 4.5),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-workout'),
-                  label: 'Workout',
-                  displayLabel: 'WORKOUT',
-                  headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFF560AC4),
-                  compact: compact,
-                  value: _member.workout,
-                  trend: _member.workoutTrend,
-                  inlineTrend: true,
-                  trendColor: const Color(0xFF096E2A),
-                  trendPillColor: const Color(0xFFD5F9E2),
-                  valueColor: const Color(0xFF430AA3),
-                  note: 'Creatine',
-                  color: MemberTheme.lavender,
-                  gradientColors: const [Color(0xFFFCF9FF), Color(0xFFEAD9FF)],
-                  asset: DashboardCampaigns.creatineWorkout.asset,
-                  campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: const Color(0xFF560AC4),
-                  selected: _activeModule == DashboardModule.workout,
-                  onTap: () => _selectModule(DashboardModule.workout),
-                ),
-              ),
-              const SizedBox(width: 4.5),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-payment'),
-                  label: 'Payment',
-                  displayLabel: 'PAYMENT',
-                  headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF0E68E6),
-                  compact: compact,
-                  value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
-                  note: 'UPI',
-                  valueColor: paymentIsDue
-                      ? const Color(0xFFE01028)
-                      : MemberTheme.green,
-                  color: MemberTheme.sky,
-                  gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
-                  asset: DashboardCampaigns.sbiPayment.asset,
-                  campaign: DashboardCampaigns.sbiPayment,
-                  selectionColor: const Color(0xFF0E68E6),
-                  selected: _activeModule == DashboardModule.payment,
-                  onTap: () => _selectModule(DashboardModule.payment),
-                ),
-              ),
-              const SizedBox(width: 4.5),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-body'),
-                  label: 'Body',
-                  displayLabel: 'BODY',
-                  headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF086A28),
-                  compact: compact,
-                  value: _member.bodyWeight,
-                  trend: _member.bodyTrend,
-                  inlineTrend: true,
-                  trendColor: const Color(0xFF086A28),
-                  trendPillColor: const Color(0xFFD5F9E2),
-                  valueColor: const Color(0xFF065620),
-                  note: 'Fat Loss',
-                  color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFFF7FFF9), Color(0xFFCBF8DA)],
-                  asset: DashboardCampaigns.fatLossBody.asset,
-                  campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: const Color(0xFF086A28),
-                  selected: _activeModule == DashboardModule.body,
-                  onTap: () => _selectModule(DashboardModule.body),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (widget.autoRotateModules) ...[
-          const SizedBox(height: 3),
-          AnimatedBuilder(
-            animation: _moduleProgress,
-            builder: (context, _) => ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                key: const ValueKey('module-cycle-progress'),
-                value: _reduceMotion ? 0 : _moduleProgress.value,
-                minHeight: 2,
-                backgroundColor: MemberTheme.glassEdge.withOpacity(0.7),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  MemberTheme.emerald,
-                ),
+  Widget _detailsToggle() {
+    final label = _detailsExpanded
+        ? 'Hide detailed menu'
+        : 'Show detailed menu';
+    return SizedBox(
+      key: const ValueKey('details-toggle'),
+      height: 11,
+      child: Center(
+        child: Semantics(
+          button: true,
+          toggled: _detailsExpanded,
+          label: label,
+          child: InkWell(
+            onTap: _toggleDetails,
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 54,
+              height: 11,
+              child: Icon(
+                _detailsExpanded
+                    ? Icons.keyboard_arrow_down_rounded
+                    : Icons.keyboard_arrow_up_rounded,
+                color: Colors.white.withOpacity(0.75),
+                size: 13,
               ),
             ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPlanTierPill(String planName, {VoidCallback? onAfterSelect}) {
-    final tierPalette = MemberPlanPalette.forPlan(planName);
-    final selected = _member.plan == planName;
-    return InkWell(
-      key: ValueKey('profile-plan-$planName'),
-      borderRadius: BorderRadius.circular(18),
-      onTap: () {
-        HapticFeedback.selectionClick();
-        final short = planName.split(' ').first.toUpperCase();
-        _updateMember(
-          _member.copyWith(plan: planName, passTagTitle: '$short\nPASS'),
-        );
-        onAfterSelect?.call();
-      },
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        decoration: BoxDecoration(
-          gradient: selected
-              ? LinearGradient(
-                  colors: tierPalette.planBadgeGradient,
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
-              : const LinearGradient(colors: [Colors.white, Color(0xFFF3F8F5)]),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected
-                ? tierPalette.planBadgeText.withOpacity(0.45)
-                : const Color(0xFFD2E5DA),
-            width: selected ? 1.4 : 1.0,
-          ),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x240E1E2E),
-                    blurRadius: 5,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Text(
-          planName,
-          style: TextStyle(
-            color: selected ? tierPalette.planBadgeText : MemberTheme.ink,
-            fontSize: 11.5,
-            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
           ),
         ),
       ),
@@ -637,21 +332,60 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               height: contentHeight,
               child: _navigationRail(),
             ),
-            const SizedBox(width: 5.5),
+            const SizedBox(width: 5),
             Expanded(
               child: AnimatedSwitcher(
                 duration: MediaQuery.of(context).disableAnimations
                     ? Duration.zero
-                    : const Duration(milliseconds: 220),
+                    : const Duration(milliseconds: 240),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  final curved = CurvedAnimation(
+                    parent: animation,
+                    curve: Curves.easeOutCubic,
+                    reverseCurve: Curves.easeInCubic,
+                  );
+                  final position = Tween<Offset>(
+                    begin: const Offset(0, 0.02),
+                    end: Offset.zero,
+                  ).animate(curved);
+                  final scale = Tween<double>(
+                    begin: 0.985,
+                    end: 1,
+                  ).animate(curved);
+                  final rotation = Tween<double>(
+                    begin: 0.025,
+                    end: 0,
+                  ).animate(curved);
+                  return AnimatedBuilder(
+                    animation: curved,
+                    child: child,
+                    builder: (context, child) {
+                      final perspective = Matrix4.identity()
+                        ..setEntry(3, 2, 0.0012)
+                        ..rotateY(rotation.value);
+                      return FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: position,
+                          child: Transform(
+                            alignment: Alignment.center,
+                            transform: perspective,
+                            child: ScaleTransition(scale: scale, child: child),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
                 child: AttendancePanel(
                   key: ValueKey(
                     'detail-${_activeModule.name}-$_selectedSubmenu',
                   ),
                   module: _activeModule,
                   sectionIndex: _selectedSubmenu,
-                  member: _member,
+                  member: widget.member,
                 ),
               ),
             ),
@@ -662,28 +396,42 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   );
 
   Widget _navigationRail() {
-    final palette = MemberPlanPalette.forPlan(_member.plan);
+    final palette = MemberPlanPalette.forPlan(widget.member.plan);
     final items = DashboardNavigation.itemsFor(_activeModule);
     return LayoutBuilder(
       builder: (context, constraints) {
         final reduceMotion =
             MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-        final totalH = constraints.maxHeight;
-        final innerW = (constraints.maxWidth - 6).clamp(36.0, 84.0);
-        const minUnscaledH = 220.0;
-
-        Widget buildRailColumn(double effectiveH) {
-          final navH = (effectiveH - 6).clamp(110.0, 460.0);
-          final itemHeight = navH / items.length;
-          final tightRail = itemHeight < 30;
-          final iconSize = tightRail
-              ? (itemHeight * 0.40).clamp(13.0, 17.0)
-              : (itemHeight * 0.42).clamp(18.0, 23.0);
-          final labelSize = tightRail
-              ? (itemHeight * 0.25).clamp(7.8, 9.4)
-              : (itemHeight * 0.23).clamp(9.6, 11.4);
-
-          return Column(
+        final itemHeight = constraints.maxHeight / items.length;
+        // Very short phones need a denser rail; keep every label visible rather
+        // than letting the icon/label stack overflow its six equal slots.
+        final tightRail = itemHeight < 39;
+        final iconSize = tightRail
+            ? (itemHeight * 0.30).clamp(10.0, 12.0)
+            : (itemHeight * 0.32).clamp(20.0, 24.0);
+        final labelSize = tightRail
+            ? (itemHeight * 0.20).clamp(8.0, 9.0)
+            : (itemHeight * 0.19).clamp(12.5, 14.5);
+        final iconLabelGap = tightRail ? 0.0 : 2.0;
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: palette.railGradient,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x99DFC4FF), width: 1.1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x280A0218),
+                blurRadius: 5,
+                offset: Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Column(
             children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
@@ -697,38 +445,42 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         DashboardNavigation.keyFor(_activeModule, i),
                       ),
                       borderRadius: BorderRadius.circular(12),
+                      mouseCursor: SystemMouseCursors.click,
+                      hoverColor: Colors.white.withOpacity(0.12),
+                      focusColor: Colors.white.withOpacity(0.16),
                       onTap: () => _selectSubmenu(i),
-                      child: AnimatedContainer(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.symmetric(vertical: 1.5),
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          color: _selectedSubmenu == i
-                              ? palette.railSelected
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          border: _selectedSubmenu == i
-                              ? Border.all(
-                                  color: const Color(0xFF94ECBA),
-                                  width: 1.3,
-                                )
-                              : null,
-                          boxShadow: _selectedSubmenu == i
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x22044E20),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1.5),
-                                  ),
-                                ]
-                              : null,
+                      child: PerspectiveTilt(
+                        key: ValueKey(
+                          'perspective-${DashboardNavigation.keyFor(_activeModule, i)}',
                         ),
-                        child: Center(
+                        maxTiltRadians: 0.035,
+                        hoverDepth: 2,
+                        pressedDepth: 4,
+                        child: AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          margin: const EdgeInsets.symmetric(vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: _selectedSubmenu == i
+                                ? palette.railSelected
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: _selectedSubmenu == i
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x2A090216),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1.5),
+                                    ),
+                                  ]
+                                : null,
+                          ),
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
+                            alignment: Alignment.center,
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               mainAxisSize: MainAxisSize.min,
@@ -740,19 +492,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       : Colors.white,
                                   size: iconSize,
                                 ),
-                                const SizedBox(height: 1.5),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: _selectedSubmenu == i
-                                        ? MemberTheme.ink
-                                        : Colors.white,
-                                    fontSize: labelSize,
-                                    height: 1.02,
-                                    fontWeight: _selectedSubmenu == i
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
+                                SizedBox(height: iconLabelGap),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: _selectedSubmenu == i
+                                          ? MemberTheme.ink
+                                          : Colors.white,
+                                      fontSize: labelSize,
+                                      height: 1.05,
+                                      fontWeight: _selectedSubmenu == i
+                                          ? FontWeight.w800
+                                          : FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -764,202 +520,565 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                 ),
             ],
-          );
-        }
-
-        return Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: palette.railGradient,
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(17),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.95),
-              width: 1.5,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x3608783A),
-                blurRadius: 8,
-                offset: Offset(0, 2.5),
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: totalH < minUnscaledH
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: innerW,
-                      height: minUnscaledH - 8,
-                      child: buildRailColumn(minUnscaledH - 8),
-                    ),
-                  )
-                : buildRailColumn(totalH - 8),
           ),
         );
       },
     );
   }
 
-  void _showNotificationsSheet(
-    BuildContext context,
-    MemberPlanPalette palette,
-  ) {
-    HapticFeedback.selectionClick();
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        key: const ValueKey('notifications-preview-sheet'),
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+  Widget _dashboardTop({
+    required bool compact,
+    required double compactProgress,
+  }) {
+    final topActionsHeight = (38.0 + 11.0 * compactProgress)
+        .clamp(38.0, 49.0)
+        .toDouble();
+    final identityHeight = (58.0 + 20.0 * compactProgress)
+        .clamp(58.0, 78.0)
+        .toDouble();
+    final offerHeight = (42.0 + 11.0 * compactProgress)
+        .clamp(42.0, 53.0)
+        .toDouble();
+    final progressHeight = (28.0 + 8.0 * compactProgress)
+        .clamp(28.0, 36.0)
+        .toDouble();
+    final metricsHeight = 76.0 + 54.0 * compactProgress;
+    final sectionGap = 2.0 + 2.5 * compactProgress;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: topActionsHeight,
+          child: _topActions(compact: compact),
+        ),
+        SizedBox(height: sectionGap),
+        SizedBox(
+          height: identityHeight,
+          child: _memberIdentity(
+            compact: compact,
+            compactProgress: compactProgress,
           ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border.all(color: Colors.white, width: 1.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x280A7E3C),
-              blurRadius: 16,
-              offset: Offset(0, -4),
+        ),
+        SizedBox(height: sectionGap),
+        SizedBox(
+          height: offerHeight,
+          child: _paymentAndOffer(compact: compact),
+        ),
+        SizedBox(height: sectionGap),
+        SizedBox(
+          height: progressHeight,
+          child: _membershipProgress(compact: compact),
+        ),
+        SizedBox(height: sectionGap),
+        SizedBox(
+          height: metricsHeight,
+          child: _metrics(compact: compact),
+        ),
+      ],
+    );
+  }
+
+  Widget _topActions({required bool compact}) {
+    final store = GymActivityStore.instance;
+    return AnimatedBuilder(
+      animation: store,
+      builder: (context, _) {
+        final priorityEvent = store.activePriorityIncident == null
+            ? null
+            : store.featuredEventForMember(
+                widget.member.memberId,
+                rotationIndex: _activityRotationIndex,
+              );
+        final activeVisit = store.currentVisitFor(widget.member.memberId);
+        final visitCheckIn =
+            activeVisit != null && activeVisit.events.isNotEmpty
+            ? activeVisit.events.first
+            : null;
+        final event =
+            priorityEvent ??
+            visitCheckIn ??
+            store.featuredEventForMember(
+              widget.member.memberId,
+              rotationIndex: _activityRotationIndex,
+            );
+        final priority = event?.priority ?? ActivityPriority.normal;
+        final urgent =
+            priority == ActivityPriority.critical ||
+            priority == ActivityPriority.high;
+        final eventTitle = event?.title ?? 'CHECK-IN';
+        final isCheckIn =
+            activeVisit != null ||
+            eventTitle.toLowerCase().contains('check-in') ||
+            eventTitle.toLowerCase().contains('check in');
+        final eventTime = event == null
+            ? '07:12 AM'
+            : formatActivityTime(event.occurredAt);
+        final contextTitle = event?.contextTitle ?? 'FREEZE';
+        final contextDetail = event?.contextDetail ?? 'Stay Cool · Pause ...';
+        final targetTab = urgent ? 2 : 0;
+        final palette = MemberPlanPalette.forPlan(widget.member.plan);
+
+        return Row(
+          children: [
+            Expanded(
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(15),
+                child: InkWell(
+                  key: const ValueKey('intelligence-event-card'),
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ActivityCenterScreen(
+                          member: widget.member,
+                          initialTabIndex: targetTab,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(compact ? 5 : 7, 2, 3, 2),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: palette.checkInGradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: const Color(0xFFE7B8FF),
+                        width: 1.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x2C180234),
+                          blurRadius: 5,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: compact ? 26 : 32,
+                          height: compact ? 26 : 32,
+                          decoration: BoxDecoration(
+                            gradient: urgent
+                                ? null
+                                : const LinearGradient(
+                                    colors: [
+                                      Color(0xFF28F468),
+                                      Color(0xFF04A633),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                            color: urgent ? priorityColor(priority) : null,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.9),
+                              width: 1.2,
+                            ),
+                          ),
+                          child: Icon(
+                            urgent
+                                ? Icons.priority_high_rounded
+                                : (isCheckIn
+                                      ? Icons.check_rounded
+                                      : Icons.done_all_rounded),
+                            color: Colors.white,
+                            size: compact ? 16 : 19,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  isCheckIn && !urgent
+                                      ? 'CHECK-IN'
+                                      : eventTitle.toUpperCase(),
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: compact ? 10.5 : 12.2,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  eventTime,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: Colors.white.withOpacity(0.95),
+                                    fontSize: compact ? 9.5 : 11,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.asset(
+                            'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                            width: compact ? 28 : 34,
+                            height: compact ? 34 : 42,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(15),
+                child: InkWell(
+                  key: const ValueKey('intelligence-context-card'),
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: () {
+                    if (urgent) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ActivityCenterScreen(
+                            member: widget.member,
+                            initialTabIndex: 2,
+                          ),
+                        ),
+                      );
+                    } else {
+                      _showFreezeDetails(context);
+                    }
+                  },
+                  child: Container(
+                    padding: EdgeInsets.fromLTRB(compact ? 5 : 7, 2, 3, 2),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFFFFFFF),
+                          Color(0xFFEDF2FF),
+                          Color(0xFFDDE5FA),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: const Color(0xFFD8C6FF),
+                        width: 1.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x22100426),
+                          blurRadius: 4,
+                          offset: Offset(0, 1.5),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          urgent
+                              ? Icons.assignment_late_outlined
+                              : Icons.ac_unit_rounded,
+                          color: urgent
+                              ? priorityColor(priority)
+                              : const Color(0xFF2248E6),
+                          size: compact ? 20 : 24,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  urgent ? contextTitle : 'FREEZE',
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: const Color(0xFF220E4D),
+                                    fontSize: compact ? 10.5 : 12.2,
+                                    height: 1.0,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                urgent
+                                    ? contextDetail
+                                    : 'Stay Cool · Pause ...',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: const Color(0xFF4D3F6D),
+                                  fontSize: compact ? 7.2 : 8.0,
+                                  height: 1.05,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: const LinearGradient(
+                                    colors: [
+                                      Color(0xFFE50E2A),
+                                      Color(0xFFB30218),
+                                    ],
+                                  ),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    urgent ? 'VIEW ALERT' : 'UP TO 20% OFF',
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: compact ? 6.5 : 7.3,
+                                      height: 1,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Image.asset(
+                          'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                          width: compact ? 22 : 27,
+                          height: compact ? 32 : 40,
+                          fit: BoxFit.contain,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ],
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
+        );
+      },
+    );
+  }
+
+  Widget _memberIdentity({
+    required bool compact,
+    required double compactProgress,
+  }) {
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(widget.member.plan);
+    final portrait = 54.0 + 20.0 * compactProgress;
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        key: const ValueKey('member-profile-button'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _showMemberProfile(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: palette.accentSoft,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(
-                      Icons.notifications_active_rounded,
-                      color: palette.accent,
-                      size: 20,
-                    ),
+              Container(
+                width: portrait,
+                height: portrait,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFEB75), Color(0xFFF6A815)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  const SizedBox(width: 9),
-                  Text(
-                    '${_member.updatesLabel} (${_member.updatesCount})',
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(
+                    color: const Color(0xFFFFE268),
+                    width: 2.2,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x44FFE066),
+                      blurRadius: 6,
+                      offset: Offset(0, 1),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _selectModule(DashboardModule.payment);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFF6D2D8)),
-                  ),
-                  child: Row(
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Color(0xFFDC162C),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          'Payment reminder: ${_member.paymentDue} due in ${_member.daysRemaining} days.',
-                          style: const TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
+                      if (member.plan.toLowerCase().contains('gold'))
+                        Image.asset(
+                          'assets/material_pack/inbox/PulseVault/10_gold_photo_backplate.webp',
+                          key: const ValueKey('member-gold-photo-backplate'),
+                          fit: BoxFit.cover,
+                        )
+                      else
+                        ColoredBox(color: palette.accentSoft),
+                      ArtworkEntrance(
+                        motion: 0,
+                        child: Image.asset(
+                          'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
                         ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: MemberTheme.muted,
-                        size: 18,
                       ),
                     ],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _showFreezeDetails(context);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFCDE6F8)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.ac_unit_rounded,
-                        color: Color(0xFF0A66EA),
-                        size: 20,
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      member.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: compact ? 17.5 : 20.5,
+                        height: 1.02,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.3,
                       ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          '${_member.freezeTitle}: ${_member.freezeDateRange} (${_member.freezeDaysLeft}).',
-                          style: const TextStyle(
-                            color: MemberTheme.muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                    ),
+                    SizedBox(height: compact ? 2 : 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_rounded,
+                            size: compact ? 10 : 11.5,
+                            color: const Color(0xFFE8D8FF),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            member.memberId,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 10 : 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            '|',
+                            style: TextStyle(
+                              color: Color(0x99E8D8FF),
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.person_rounded,
+                            size: compact ? 11 : 12.5,
+                            color: const Color(0xFFE8D8FF),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            member.age,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 10 : 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            '|',
+                            style: TextStyle(
+                              color: Color(0x99E8D8FF),
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(
+                            Icons.male_rounded,
+                            size: compact ? 11.5 : 13,
+                            color: const Color(0xFFE8D8FF),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            member.gender,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: compact ? 10 : 11.5,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: compact ? 3 : 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _statusPill(
+                            member.plan,
+                            palette.planBadgeGradient.first,
+                            palette.planBadgeText,
+                            icon: Icons.workspace_premium_rounded,
+                            gradient: palette.planBadgeGradient,
+                            compact: compact,
                           ),
                         ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: MemberTheme.muted,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: palette.accent,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size.fromHeight(42),
-                  ),
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Close'),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _statusPill(
+                            'Active',
+                            MemberTheme.green,
+                            Colors.white,
+                            icon: Icons.check_rounded,
+                            gradient: const [
+                              Color(0xFF28F468),
+                              Color(0xFF04A633),
+                            ],
+                            compact: compact,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -969,9 +1088,519 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     );
   }
 
+  Widget _paymentAndOffer({required bool compact}) {
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(member.plan);
+    final dueValue = double.tryParse(
+      member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
+    );
+    final paymentIsDue = dueValue == null || dueValue > 0;
+    final paymentLabel = paymentIsDue ? 'PAYMENT DUE' : 'PAYMENT STATUS';
+    final paymentValue = paymentIsDue ? '${member.paymentDue} Due' : 'Paid';
+    final paymentGradient = paymentIsDue
+        ? const [Color(0xFFDF1820), Color(0xFFC20208), Color(0xFF9B0105)]
+        : const [Color(0xFF1BB858), Color(0xFF0A8E40)];
+    final paymentBorder = paymentIsDue
+        ? const Color(0xFFFFB4BC)
+        : const Color(0xFFA7F5C1);
+
+    return Row(
+      children: [
+        Expanded(
+          flex: 10,
+          child: DashboardPanel(
+            perspective: true,
+            gradient: LinearGradient(
+              colors: paymentGradient,
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderColor: paymentBorder,
+            radius: 15,
+            onTap: () => _selectModule(DashboardModule.payment),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 6 : 8,
+              vertical: compact ? 2 : 3,
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: compact ? 28 : 34,
+                  height: compact ? 28 : 34,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x28000000),
+                        blurRadius: 3,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: paymentIsDue
+                        ? const Color(0xFFC8060D)
+                        : MemberTheme.green,
+                    size: compact ? 17 : 21,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              paymentLabel,
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: compact ? 8.2 : 9.2,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              paymentIsDue
+                                  ? Icons.warning_rounded
+                                  : Icons.check_circle_rounded,
+                              color: paymentIsDue
+                                  ? const Color(0xFFFFD43B)
+                                  : Colors.white,
+                              size: compact ? 11 : 12.5,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          paymentValue,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: compact ? 15.5 : 18.5,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        if (paymentIsDue)
+                          Text(
+                            '${member.daysRemaining} Days Left',
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white.withOpacity(0.92),
+                              fontSize: compact ? 8.2 : 9.4,
+                              height: 1.05,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          flex: 11,
+          child: DashboardPanel(
+            key: const ValueKey('whey-offer-preview'),
+            perspective: true,
+            gradient: const LinearGradient(
+              colors: [Color(0xFF53039B), Color(0xFF870CD1), Color(0xFFB31DB9)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderColor: const Color(0xFFE5B8FF),
+            radius: 15,
+            onTap: () => CampaignPreviewSheet.show(
+              context,
+              DashboardCampaigns.wheyTop,
+              accent: palette.accent,
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 4 : 6,
+              vertical: compact ? 2 : 3,
+            ),
+            child: Row(
+              children: [
+                ArtworkEntrance(
+                  motion: 1,
+                  child: Image.asset(
+                    DashboardCampaigns.wheyTop.asset,
+                    width: compact ? 34 : 42,
+                    height: compact ? 32 : 42,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        DashboardCampaigns.wheyTop.brand,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFFFFE54F),
+                          fontSize: compact ? 9.5 : 11,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          DashboardCampaigns.wheyTop.headline,
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: compact ? 12 : 14.2,
+                            height: 1,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 6 : 8,
+                    vertical: compact ? 4 : 5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFF52B98), Color(0xFFD21478)],
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.75),
+                      width: 0.9,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        DashboardCampaigns.wheyTop.cta,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 7.8 : 8.8,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white,
+                        size: compact ? 10 : 11,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _membershipProgress({required bool compact}) {
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(member.plan);
+    return SizedBox(
+      key: const ValueKey('membership-progress'),
+      width: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: compact ? 11.5 : 13.5,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 6 : 8,
+                    vertical: compact ? 1.5 : 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE01428), Color(0xFFA80616)],
+                    ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFFFA5B2),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.warning_rounded,
+                        color: Colors.white,
+                        size: compact ? 9 : 10,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${member.daysRemaining} Days Left',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 8.2 : 9.5,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: compact ? 5 : 7),
+                Text(
+                  '${(member.membershipProgress * 100).round()}%',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: compact ? 14 : 16.5,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: compact ? 2 : 3.5),
+            Container(
+              height: compact ? 7.5 : 10,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0x55E5D2FF),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.75),
+                  width: 0.9,
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: member.membershipProgress.clamp(0.0, 1.0).toDouble(),
+                  ),
+                  duration:
+                      MediaQuery.maybeOf(context)?.disableAnimations == true
+                      ? Duration.zero
+                      : const Duration(milliseconds: 360),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, progress, child) => FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: progress,
+                    child: child,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: palette.progressGradient,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _metrics({required bool compact}) {
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(member.plan);
+    final paymentIsDue =
+        (double.tryParse(
+              member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
+            ) ??
+            1) >
+        0;
+    return Column(
+      children: [
+        Expanded(
+          child: Row(
+            children: [
+              Expanded(
+                child: DashboardMetricTile(
+                  key: const ValueKey('metric-attendance'),
+                  label: 'Attendance',
+                  headerIcon: Icons.calendar_month_rounded,
+                  headerIconColor: const Color(0xFF188C2C),
+                  compact: compact,
+                  value: member.attendance,
+                  trend: '+6%',
+                  inlineTrend: true,
+                  trendColor: const Color(0xFF0A8C24),
+                  valueColor: const Color(0xFF148421),
+                  note: 'Protein',
+                  color: MemberTheme.mint,
+                  gradientColors: const [
+                    Color(0xFFFDF07B),
+                    Color(0xFFFFFCEB),
+                    Color(0xFFE9F8EC),
+                  ],
+                  asset: 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+                  campaign: DashboardCampaigns.protinexAttendance,
+                  selectionColor: palette.accent,
+                  selected: _activeModule == DashboardModule.attendance,
+                  onTap: () => _selectModule(DashboardModule.attendance),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: DashboardMetricTile(
+                  key: const ValueKey('metric-workout'),
+                  label: 'Workout',
+                  headerIcon: Icons.fitness_center_rounded,
+                  headerIconColor: const Color(0xFF6A22B8),
+                  compact: compact,
+                  value: member.workout,
+                  trend: '↑ +12%',
+                  trendColor: const Color(0xFF0A8C24),
+                  trendPillColor: const Color(0xFFD8F7E3),
+                  valueColor: const Color(0xFF4D118E),
+                  note: 'Creatine',
+                  color: MemberTheme.lavender,
+                  gradientColors: const [
+                    Color(0xFFF6E7FF),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF4E1FF),
+                  ],
+                  asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+                  campaign: DashboardCampaigns.creatineWorkout,
+                  selectionColor: palette.accent,
+                  selected: _activeModule == DashboardModule.workout,
+                  onTap: () => _selectModule(DashboardModule.workout),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: DashboardMetricTile(
+                  key: const ValueKey('metric-payment'),
+                  label: 'Payment',
+                  headerIcon: Icons.account_balance_wallet_rounded,
+                  headerIconColor: const Color(0xFF136FD6),
+                  compact: compact,
+                  value: paymentIsDue ? '${member.paymentDue} Due' : 'Paid',
+                  note: 'SBI',
+                  trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
+                  trendColor: paymentIsDue
+                      ? const Color(0xFF1055B8)
+                      : MemberTheme.green,
+                  trendPillColor: const Color(0xFFD6E9FA),
+                  valueColor: paymentIsDue
+                      ? const Color(0xFFE01822)
+                      : MemberTheme.green,
+                  color: MemberTheme.sky,
+                  gradientColors: const [
+                    Color(0xFFD9F3FC),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFD9ECFA),
+                  ],
+                  asset: 'assets/material_pack/inbox/PulseVault/29_sbi_payment_card_graphic.webp',
+                  campaign: DashboardCampaigns.sbiPayment,
+                  selectionColor: palette.accent,
+                  selected: _activeModule == DashboardModule.payment,
+                  onTap: () => _selectModule(DashboardModule.payment),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: DashboardMetricTile(
+                  key: const ValueKey('metric-body'),
+                  label: 'Body',
+                  headerIcon: Icons.monitor_weight_rounded,
+                  headerIconColor: const Color(0xFF0B8432),
+                  compact: compact,
+                  value: member.bodyWeight,
+                  trend: '↓ -0.8 kg',
+                  trendColor: const Color(0xFF0A8C24),
+                  trendPillColor: const Color(0xFFD4F4DC),
+                  valueColor: const Color(0xFF0A6A28),
+                  note: 'Fat Loss',
+                  color: MemberTheme.mint,
+                  gradientColors: const [
+                    Color(0xFFD4FCE0),
+                    Color(0xFFF7FFF9),
+                    Color(0xFFCCF6D7),
+                  ],
+                  asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+                  campaign: DashboardCampaigns.fatLossBody,
+                  selectionColor: palette.accent,
+                  selected: _activeModule == DashboardModule.body,
+                  onTap: () => _selectModule(DashboardModule.body),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (widget.autoRotateModules) ...[
+          const SizedBox(height: 2),
+          AnimatedBuilder(
+            animation: _moduleProgress,
+            builder: (context, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                key: const ValueKey('module-cycle-progress'),
+                value: _reduceMotion ? 0 : _moduleProgress.value,
+                minHeight: 2,
+                backgroundColor: MemberTheme.glassEdge.withOpacity(0.7),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  MemberTheme.emerald,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   void _showFreezeDetails(BuildContext context) {
-    HapticFeedback.selectionClick();
-    final palette = MemberPlanPalette.forPlan(_member.plan);
+    final palette = MemberPlanPalette.forPlan(widget.member.plan);
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
@@ -979,112 +1608,63 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return Container(
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFFFFFF), Color(0xFFEDF7FF)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border.all(color: Colors.white, width: 1.5),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x280A66EA),
-                blurRadius: 16,
-                offset: Offset(0, -4),
+            color: palette.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: palette.panelEdge),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Image.asset(
+                    key: const ValueKey('freeze-snowflake-artwork'),
+                    'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
+                    width: 30,
+                    height: 30,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Plan freeze',
+                    style: TextStyle(
+                      color: palette.accent,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Freeze request preview',
+                style: TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Demo preview only. No freeze request has been submitted and no membership dates have changed.',
+                style: TextStyle(color: MemberTheme.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: palette.accent,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: const Text('Close preview'),
+                ),
               ),
             ],
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Image.asset(
-                      key: const ValueKey('freeze-snowflake-artwork'),
-                      'assets/material_pack/inbox/PulseVault/23_freeze_snowflake_graphic.webp',
-                      width: 32,
-                      height: 32,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 9),
-                    Expanded(
-                      child: Text(
-                        _member.freezeTitle,
-                        style: TextStyle(
-                          color: palette.accent,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF7B2AD6), Color(0xFF560AC4)],
-                        ),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        _member.freezeDaysLeft,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  'Freeze request preview',
-                  style: TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${_member.freezeSubtitle} · ${_member.freezeDateRange}',
-                  style: const TextStyle(
-                    color: Color(0xFF1E3A5F),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Demo preview only. No freeze request has been submitted and no membership dates have changed.',
-                  style: TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 12.5,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: palette.accent,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size.fromHeight(42),
-                    ),
-                    onPressed: () => Navigator.of(sheetContext).pop(),
-                    child: const Text('Close preview'),
-                  ),
-                ),
-              ],
-            ),
           ),
         );
       },
@@ -1092,643 +1672,139 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   void _showMemberProfile(BuildContext context) {
-    HapticFeedback.selectionClick();
-    const plans = ['Spark Plan', 'Silver Plan', 'Gold Plan', 'Diamond Plan'];
+    final member = widget.member;
+    final palette = MemberPlanPalette.forPlan(member.plan);
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       showDragHandle: true,
-      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => StatefulBuilder(
-        builder: (sheetContext, setSheetState) {
-          final palette = MemberPlanPalette.forPlan(_member.plan);
-          return Container(
-            key: const ValueKey('member-profile-preview'),
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-              ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
-              ),
-              border: Border.all(color: Colors.white, width: 1.5),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFF4AE), Color(0xFFD5920A)],
-                          ),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              Image.asset(
-                                'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                fit: BoxFit.cover,
-                              ),
-                              Image.asset(
-                                'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomCenter,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _member.name,
-                              style: const TextStyle(
-                                color: MemberTheme.ink,
-                                fontSize: 17,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            Text(
-                              '${_member.memberId} · ${_member.age} · ${_member.gender}',
-                              style: const TextStyle(
-                                color: MemberTheme.muted,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'Switch Plan Tier',
-                    style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final planName in plans)
-                        _buildPlanTierPill(
-                          planName,
-                          onAfterSelect: () => setSheetState(() {}),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Material(
-                    color: Colors.white.withOpacity(0.85),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: Color(0xFFD5EADF)),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 2,
-                      ),
-                      child: Column(
-                        children: [
-                          SwitchListTile(
-                            key: const ValueKey('profile-active-switch'),
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            title: Text(
-                              'Status: ${_member.status}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            value: _member.isActive,
-                            onChanged: (val) {
-                              HapticFeedback.selectionClick();
-                              _updateMember(
-                                _member.copyWith(
-                                  status: val ? 'Active' : 'Inactive',
-                                ),
-                              );
-                              setSheetState(() {});
-                            },
-                          ),
-                          const Divider(height: 1, color: Color(0xFFE6F3EC)),
-                          SwitchListTile(
-                            key: const ValueKey('profile-checkin-switch'),
-                            contentPadding: EdgeInsets.zero,
-                            dense: true,
-                            title: Text(
-                              'Activity: ${_member.activityLabel}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            value: _member.activityLabel.toLowerCase().contains(
-                              'in',
-                            ),
-                            onChanged: (isIn) {
-                              HapticFeedback.selectionClick();
-                              _updateMember(
-                                _member.copyWith(
-                                  activityLabel: isIn
-                                      ? 'Check-in'
-                                      : 'Check-out',
-                                  activityTime: isIn
-                                      ? 'Today, 6:50 AM'
-                                      : 'Today, 7:45 PM',
-                                ),
-                              );
-                              setSheetState(() {});
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Membership Days: ${_member.membershipDays} / ${_member.membershipTotalDays} (${(_member.membershipProgress * 100).round()}%)',
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  Slider(
-                    key: const ValueKey('profile-days-slider'),
-                    value: _member.membershipDays.toDouble(),
-                    min: 0,
-                    max: _member.membershipTotalDays.toDouble(),
-                    divisions: _member.membershipTotalDays,
-                    onChanged: (v) {
-                      final days = v.round();
-                      _updateMember(
-                        _member.copyWith(
-                          membershipDays: days,
-                          daysRemaining: (_member.membershipTotalDays - days)
-                              .clamp(0, 365),
-                        ),
-                      );
-                      setSheetState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('member-freeze-preview'),
-                          onPressed: () => _showFreezeDetails(sheetContext),
-                          icon: const Icon(Icons.ac_unit_rounded, size: 16),
-                          label: const Text('Freeze preview'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: MemberTheme.iceInk,
-                            side: const BorderSide(
-                              color: MemberTheme.glassEdge,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: palette.accent,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(42),
-                          ),
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: const Text('Close profile'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+      builder: (sheetContext) => Container(
+        key: const ValueKey('member-profile-preview'),
+        padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          border: Border.all(color: palette.panelEdge),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              member.name,
+              style: const TextStyle(
+                color: MemberTheme.ink,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
               ),
             ),
-          );
-        },
+            const SizedBox(height: 6),
+            Text(
+              '${member.memberId} · ${member.age} · ${member.gender}',
+              style: const TextStyle(color: MemberTheme.muted, fontSize: 13),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${member.plan} · Active',
+              style: TextStyle(
+                color: palette.accent,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                key: const ValueKey('member-freeze-preview'),
+                onPressed: () => _showFreezeDetails(sheetContext),
+                icon: const Icon(Icons.ac_unit_rounded, size: 16),
+                label: const Text('Preview plan freeze'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: MemberTheme.iceInk,
+                  side: const BorderSide(color: MemberTheme.glassEdge),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.of(sheetContext).pop(),
+                child: const Text('Close profile'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  void _showMemberPassSheet(BuildContext context, MemberPlanPalette palette) {
-    HapticFeedback.selectionClick();
-    final store = GymActivityStore.instance;
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => AnimatedBuilder(
-        animation: store,
-        builder: (sheetContext, _) {
-          final activeVisit = store.currentVisitFor(_member.memberId);
-          final isInGym = activeVisit != null;
-          return Container(
-            key: const ValueKey('member-pass-sheet'),
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F1)],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+  Widget _statusPill(
+    String label,
+    Color color,
+    Color foreground, {
+    IconData? icon,
+    List<Color>? gradient,
+    String? backgroundAsset,
+    bool compact = false,
+  }) {
+    return Container(
+      height: compact ? 18 : 27,
+      width: double.infinity,
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 3, vertical: compact ? 1 : 3),
+      decoration: BoxDecoration(
+        gradient: backgroundAsset == null
+            ? LinearGradient(
+                colors:
+                    gradient ?? [Color.lerp(color, Colors.white, 0.22)!, color],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : null,
+        image: backgroundAsset == null
+            ? null
+            : DecorationImage(
+                image: AssetImage(backgroundAsset),
+                fit: BoxFit.fill,
               ),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(26),
-              ),
-              border: Border.all(color: Colors.white, width: 1.5),
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: palette.planBadgeGradient,
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Colors.white),
-                        ),
-                        child: Text(
-                          _member.passTagTitle.replaceAll('\n', ' '),
-                          style: TextStyle(
-                            color: palette.planBadgeText,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isInGym
-                              ? const Color(0xFFD5F9E2)
-                              : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: isInGym
-                                ? const Color(0xFF16A34A)
-                                : const Color(0xFFCBD5E1),
-                          ),
-                        ),
-                        child: Text(
-                          isInGym ? 'IN GYM' : 'READY',
-                          style: TextStyle(
-                            color: isInGym
-                                ? const Color(0xFF065F29)
-                                : const Color(0xFF475569),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${_member.name} · ${_member.memberId}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFCDE5D8)),
-                    ),
-                    child: CustomPaint(
-                      painter: _ScannerReticlePainter(color: palette.accent),
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: SizedBox(
-                          width: 118,
-                          height: 118,
-                          child: CustomPaint(
-                            painter: _MemberQrPainter(
-                              seed: _member.memberId,
-                              foreground: MemberTheme.ink,
-                              accent: palette.accent,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: 200,
-                    height: 28,
-                    child: CustomPaint(
-                      painter: _ScanBarcodePainter(color: MemberTheme.ink),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          key: const ValueKey('scan-toggle-visit-btn'),
-                          onPressed: () {
-                            HapticFeedback.lightImpact();
-                            if (!isInGym) {
-                              store.startVisit(
-                                memberId: _member.memberId,
-                                memberName: _member.name,
-                                source: 'QR Gate Scan Demo',
-                              );
-                              _updateMember(
-                                _member.copyWith(
-                                  activityLabel: 'Check-in',
-                                  activityTime: 'Just now',
-                                  status: 'Active',
-                                ),
-                              );
-                            } else {
-                              store.checkOutMember(
-                                memberId: _member.memberId,
-                                memberName: _member.name,
-                                source: 'QR Gate Scan Demo',
-                              );
-                              _updateMember(
-                                _member.copyWith(
-                                  activityLabel: 'Check-out',
-                                  activityTime: 'Just now',
-                                ),
-                              );
-                            }
-                          },
-                          icon: Icon(
-                            isInGym
-                                ? Icons.logout_rounded
-                                : Icons.login_rounded,
-                            size: 16,
-                          ),
-                          label: Text(
-                            isInGym ? 'Check-out' : 'Check-in',
-                            maxLines: 1,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: palette.accent,
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(42),
-                          ),
-                          onPressed: () => Navigator.of(sheetContext).pop(),
-                          child: const Text('Done'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Colors.white.withOpacity(0.82), width: 1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x160C0905),
+            blurRadius: 2,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, color: foreground, size: compact ? 11 : 13),
+            const SizedBox(width: 3),
+          ],
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: compact ? 11.5 : 12.5,
+                  height: 1,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
-}
-
-/// Deterministic crisp 21x21 gate-pass QR matrix seeded by member ID.
-class _MemberQrPainter extends CustomPainter {
-  const _MemberQrPainter({
-    required this.seed,
-    required this.foreground,
-    required this.accent,
-  });
-
-  final String seed;
-  final Color foreground;
-  final Color accent;
-
-  bool _inFinder(int r, int c) {
-    final topLeft = r < 7 && c < 7;
-    final topRight = r < 7 && c >= 14;
-    final bottomLeft = r >= 14 && c < 7;
-    return topLeft || topRight || bottomLeft;
-  }
-
-  void _drawFinder(Canvas canvas, double cell, int originR, int originC) {
-    final x = originC * cell;
-    final y = originR * cell;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x, y, cell * 7, cell * 7),
-        Radius.circular(cell * 1.1),
-      ),
-      Paint()..color = foreground,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x + cell, y + cell, cell * 5, cell * 5),
-        Radius.circular(cell * 0.6),
-      ),
-      Paint()..color = Colors.white,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(x + cell * 2, y + cell * 2, cell * 3, cell * 3),
-        Radius.circular(cell * 0.5),
-      ),
-      Paint()..color = accent,
-    );
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const n = 21;
-    final cell = size.shortestSide / n;
-    final darkPaint = Paint()..color = foreground;
-    var hash = 2166136261;
-    for (final code in seed.codeUnits) {
-      hash ^= code;
-      hash = (hash * 16777619) & 0x7fffffff;
-    }
-
-    _drawFinder(canvas, cell, 0, 0);
-    _drawFinder(canvas, cell, 0, 14);
-    _drawFinder(canvas, cell, 14, 0);
-
-    for (var r = 0; r < n; r++) {
-      for (var c = 0; c < n; c++) {
-        if (_inFinder(r, c)) continue;
-        // Clear center emblem zone
-        if (r >= 9 && r <= 11 && c >= 9 && c <= 11) continue;
-        final bitSeed = (hash ^ ((r * 31 + c * 17) * 2654435761)) & 0xFF;
-        if ((bitSeed % 11) < 5 ||
-            (r == 6 && c % 2 == 0) ||
-            (c == 6 && r % 2 == 0)) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(
-                c * cell + cell * 0.08,
-                r * cell + cell * 0.08,
-                cell * 0.84,
-                cell * 0.84,
-              ),
-              Radius.circular(cell * 0.22),
-            ),
-            darkPaint,
-          );
-        }
-      }
-    }
-
-    canvas.drawCircle(
-      Offset(size.width / 2, size.height / 2),
-      cell * 1.15,
-      Paint()..color = accent,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _MemberQrPainter old) =>
-      old.seed != seed || old.foreground != foreground || old.accent != accent;
-}
-
-class _ScannerReticlePainter extends CustomPainter {
-  const _ScannerReticlePainter({required this.color});
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.6
-      ..strokeCap = StrokeCap.round;
-    const arm = 18.0;
-    const r = 10.0;
-    final w = size.width;
-    final h = size.height;
-
-    // Top-left
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, arm)
-        ..lineTo(0, r)
-        ..quadraticBezierTo(0, 0, r, 0)
-        ..lineTo(arm, 0),
-      p,
-    );
-    // Top-right
-    canvas.drawPath(
-      Path()
-        ..moveTo(w - arm, 0)
-        ..lineTo(w - r, 0)
-        ..quadraticBezierTo(w, 0, w, r)
-        ..lineTo(w, arm),
-      p,
-    );
-    // Bottom-left
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, h - arm)
-        ..lineTo(0, h - r)
-        ..quadraticBezierTo(0, h, r, h)
-        ..lineTo(arm, h),
-      p,
-    );
-    // Bottom-right
-    canvas.drawPath(
-      Path()
-        ..moveTo(w - arm, h)
-        ..lineTo(w - r, h)
-        ..quadraticBezierTo(w, h, w, h - r)
-        ..lineTo(w, h - arm),
-      p,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScannerReticlePainter old) =>
-      old.color != color;
-}
-
-class _ScanBarcodePainter extends CustomPainter {
-  const _ScanBarcodePainter({required this.color});
-  final Color color;
-
-  static const _bars = [
-    2.0,
-    1.0,
-    3.0,
-    1.0,
-    1.5,
-    2.5,
-    1.0,
-    2.0,
-    1.0,
-    3.0,
-    1.2,
-    2.0,
-    1.0,
-    2.5,
-    1.5,
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color;
-    final total = _bars.fold<double>(0, (a, b) => a + b) + (_bars.length - 1);
-    final u = size.width / total;
-    var x = 0.0;
-    for (final b in _bars) {
-      final w = b * u;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), p);
-      x += w + u;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _ScanBarcodePainter old) => old.color != color;
 }

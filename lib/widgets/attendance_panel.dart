@@ -10,21 +10,18 @@ import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
 import 'sponsored_campaign.dart';
 import 'ad_motion.dart';
-import 'spring_motion.dart';
 
 class AttendancePanel extends StatelessWidget {
   const AttendancePanel({
     required this.module,
     required this.sectionIndex,
     required this.member,
-    this.onToggleShowcase,
     super.key,
   });
 
   final DashboardModule module;
   final int sectionIndex;
   final MemberSample member;
-  final VoidCallback? onToggleShowcase;
 
   @override
   Widget build(BuildContext context) {
@@ -98,30 +95,30 @@ class AttendancePanel extends StatelessWidget {
         member: member,
       );
     }
-    final headerHeight = compact ? 20.0 : 28.0;
-    final bannerHeight = compact ? 26.0 : 38.0;
-    final chartHeight = compact ? 60.0 : 78.0;
-    final ringSize = compact ? 54.0 : 72.0;
-    final miniStatHeight = compact ? 22.0 : 30.0;
-    final recoveryHeight = compact ? 25.0 : 35.0;
-    final calendarTitleHeight = compact ? 24.0 : 32.0;
-    final cellHeight = compact ? 18.0 : 27.0;
+    final headerHeight = compact ? 22.0 : 28.0;
+    final bannerHeight = compact ? 30.0 : 38.0;
+    final chartHeight = compact ? 64.0 : 80.0;
+    final ringSize = compact ? 58.0 : 72.0;
+    final miniStatHeight = compact ? 22.0 : 28.0;
+    final recoveryHeight = compact ? 26.0 : 34.0;
+    final calendarTitleHeight = compact ? 26.0 : 32.0;
+    final cellHeight = compact ? 20.0 : 27.0;
 
     return Container(
       padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFAFBFD), Color(0xFFE7EFFD)],
+          colors: [Color(0xFFFAF7FF), Color(0xFFF3ECFF)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
+        border: Border.all(color: palette.panelEdge, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x284C7BE8),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Color(0x1E0D0522),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -167,7 +164,7 @@ class AttendancePanel extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    member.attendance,
+                                    '81%',
                                     style: TextStyle(
                                       color: MemberTheme.ink,
                                       fontSize: compact ? 16 : 19,
@@ -237,46 +234,45 @@ class AttendancePanel extends StatelessWidget {
           ),
           SizedBox(
             height: miniStatHeight,
-            child: Row(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.local_fire_department_rounded,
-                    iconColor: const Color(0xFFEE3B24),
-                    value: '5d',
-                    subtitle: 'Current Streak',
-                    valueColor: MemberTheme.ink,
-                    compact: compact,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _CompactStatChip(
+                      icon: Icons.local_fire_department_rounded,
+                      iconColor: const Color(0xFFEE3B24),
+                      value: '5d',
+                      valueColor: MemberTheme.ink,
+                      compact: compact,
+                    ),
+                    _CompactStatChip(
+                      icon: Icons.emoji_events_rounded,
+                      iconColor: MemberTheme.purple,
+                      value: '14d',
+                      valueColor: MemberTheme.ink,
+                      compact: compact,
+                    ),
+                    _CompactStatChip(
+                      icon: Icons.trending_up_rounded,
+                      iconColor: const Color(0xFF0AA63A),
+                      value: '+6%',
+                      valueColor: const Color(0xFF0AA63A),
+                      compact: compact,
+                    ),
+                  ],
                 ),
-                Container(
-                  width: 1,
-                  height: compact ? 16 : 22,
-                  color: const Color(0xFFD6DFEF),
-                ),
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.emoji_events_rounded,
-                    iconColor: MemberTheme.purple,
-                    value: '14d',
-                    subtitle: 'Best Streak',
-                    valueColor: MemberTheme.ink,
-                    compact: compact,
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: compact ? 16 : 22,
-                  color: const Color(0xFFD6DFEF),
-                ),
-                Expanded(
-                  child: _CompactStatChip(
-                    icon: Icons.trending_up_rounded,
-                    iconColor: const Color(0xFF0AA63A),
-                    value: '+6%',
-                    subtitle: 'vs Last Month',
-                    valueColor: const Color(0xFF0AA63A),
-                    compact: compact,
+                const SizedBox(height: 1),
+                Text(
+                  'Sample data • API connection required for live records',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: MemberTheme.muted,
+                    fontSize: compact ? 7.2 : 8.2,
+                    height: 1,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -298,11 +294,7 @@ class AttendancePanel extends StatelessWidget {
             children: [
               WeekdayLabel('Mon', compact: compact),
               WeekdayLabel('Tue', compact: compact),
-              WeekdayLabel(
-                'Wed',
-                compact: compact,
-                textColor: const Color(0xFF1A56DB),
-              ),
+              WeekdayLabel('Wed', compact: compact),
               WeekdayLabel('Thu', compact: compact),
               WeekdayLabel('Fri', compact: compact),
               WeekdayLabel('Sat', compact: compact),
@@ -335,10 +327,10 @@ class AttendancePanel extends StatelessWidget {
               ),
               AttendanceDayCell(
                 '16',
-                color: const Color(0xFFD6FAD9),
-                textColor: const Color(0xFF075920),
+                color: const Color(0xFFE7E2FA),
+                textColor: const Color(0xFF2D0A5E),
                 selected: true,
-                selectedColor: const Color(0xFF0E7A3A),
+                selectedColor: const Color(0xFF4B0B91),
                 height: cellHeight,
                 compact: compact,
               ),
@@ -436,18 +428,107 @@ class AttendancePanel extends StatelessWidget {
     required double height,
     required MemberPlanPalette palette,
   }) {
-    return _SwipeablePromoBanner(
-      key: ValueKey('campaign-banner-${DashboardCampaigns.berryCampaign.id}'),
+    const campaign = DashboardCampaigns.berryCampaign;
+    return SizedBox(
+      key: ValueKey('campaign-banner-${campaign.id}'),
       height: height,
-      compact: compact,
-      palette: palette,
-      campaigns: const [
-        DashboardCampaigns.berryCampaign,
-        DashboardCampaigns.hydration7up,
-        DashboardCampaigns.exclusiveMuscleblazeOffer,
-        DashboardCampaigns.gymSquad,
-        DashboardCampaigns.proteinYogurt,
-      ],
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () => CampaignPreviewSheet.show(
+            context,
+            campaign,
+            accent: palette.accent,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: const Color(0xFFE3D4F8)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0E120528),
+                  blurRadius: 3,
+                  offset: Offset(0, 1),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8CB2E),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    'blinkit',
+                    style: TextStyle(
+                      color: const Color(0xFF14110A),
+                      fontSize: compact ? 8.5 : 9.5,
+                      height: 1,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                ArtworkEntrance(
+                  motion: 1,
+                  child: Image.asset(
+                    campaign.asset,
+                    width: compact ? 24 : 30,
+                    height: height - 6,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        campaign.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: compact ? 9.5 : 10.5,
+                          height: 1.05,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        campaign.offer,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.muted,
+                          fontSize: compact ? 7.8 : 8.6,
+                          height: 1.05,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: palette.accent,
+                  size: compact ? 15 : 18,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -457,19 +538,83 @@ class AttendancePanel extends StatelessWidget {
     required double height,
     required MemberPlanPalette palette,
   }) {
-    return _SwipeablePromoBanner(
-      key: ValueKey('campaign-banner-${DashboardCampaigns.wheyRecovery.id}'),
+    const campaign = DashboardCampaigns.wheyRecovery;
+    return SizedBox(
+      key: ValueKey('campaign-banner-${campaign.id}'),
       height: height,
-      compact: compact,
-      palette: palette,
-      campaigns: const [
-        DashboardCampaigns.wheyRecovery,
-        DashboardCampaigns.beautyGrooming,
-        DashboardCampaigns.gymIntelligenceShowcase,
-        DashboardCampaigns.litchiDrink,
-        DashboardCampaigns.proteinYogurt,
-        DashboardCampaigns.iceCreamTreat,
-      ],
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(11),
+          onTap: () => CampaignPreviewSheet.show(
+            context,
+            campaign,
+            accent: palette.accent,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFCF0FF), Color(0xFFF5DDFB)],
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              ),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: const Color(0xFFE4BCF2)),
+            ),
+            child: Row(
+              children: [
+                ArtworkEntrance(
+                  motion: 2,
+                  child: Image.asset(
+                    campaign.asset,
+                    width: compact ? 28 : 34,
+                    height: height - 4,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        campaign.brand,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: compact ? 9.5 : 10.8,
+                          height: 1.05,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        campaign.headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: const Color(0xFFD40E26),
+                          fontSize: compact ? 8.5 : 9.5,
+                          height: 1.05,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: palette.accent,
+                  size: compact ? 15 : 18,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -487,63 +632,40 @@ class AttendancePanel extends StatelessWidget {
 
     return Container(
       key: ValueKey('member-detail-${module.name}-$sectionIndex'),
-      padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
+      padding: EdgeInsets.fromLTRB(8, compact ? 4 : 6, 8, compact ? 4 : 6),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFEDF9F2)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
+        border: Border.all(color: palette.panelEdge, width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x220A7E3C),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-          BoxShadow(
-            color: Color(0xAAFFFFFF),
-            blurRadius: 1.5,
-            offset: Offset(0, -0.6),
+            color: Color(0x100D0905),
+            blurRadius: 5,
+            offset: Offset(0, 1),
           ),
         ],
       ),
       child: Column(
         children: [
           SizedBox(
-            height: compact ? 25 : 30,
+            height: compact ? 24 : 28,
             child: Row(
               children: [
                 Container(
-                  width: compact ? 23 : 27,
-                  height: compact ? 23 : 27,
+                  width: compact ? 22 : 24,
+                  height: compact ? 22 : 24,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        palette.accent.withOpacity(0.18),
-                        palette.accent.withOpacity(0.08),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: palette.accent.withOpacity(0.32)),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x18000000),
-                        blurRadius: 3,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
+                    color: palette.accentSoft,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: palette.panelEdge),
                   ),
                   child: Icon(
                     item.icon,
                     color: palette.accent,
-                    size: compact ? 14.5 : 16.5,
+                    size: compact ? 14 : 16,
                   ),
                 ),
-                const SizedBox(width: 7),
+                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     item.title,
@@ -551,37 +673,34 @@ class AttendancePanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: compact ? 14.2 : 16.4,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.25,
+                      fontSize: compact ? 14 : 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3.5,
+                    horizontal: 6,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
-                    ),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: palette.accent.withOpacity(0.32)),
+                    color: palette.accentSoft,
+                    borderRadius: BorderRadius.circular(7),
+                    border: Border.all(color: palette.panelEdge),
                   ),
                   child: Text(
                     'Demo',
                     style: TextStyle(
                       color: palette.accent,
-                      fontSize: compact ? 10.2 : 11.4,
-                      fontWeight: FontWeight.w800,
+                      fontSize: compact ? 10.5 : 11.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(height: compact ? 4 : 6),
+          SizedBox(height: compact ? 4 : 7),
           Expanded(
             child: AnimatedSwitcher(
               duration: MediaQuery.maybeOf(context)?.disableAnimations == true
@@ -650,12 +769,24 @@ class AttendancePanel extends StatelessWidget {
       height: height,
       child: Row(
         children: [
-          Icon(
-            Icons.bar_chart_rounded,
-            color: const Color(0xFF0B8450),
-            size: compact ? 17 : 20,
+          Container(
+            width: compact ? 20 : 24,
+            height: compact ? 20 : 24,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF7B1AE3), Color(0xFF4F079B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.trending_up_rounded,
+              color: Colors.white,
+              size: compact ? 13 : 15,
+            ),
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: 6),
           Expanded(
             child: Text(
               'Attendance Analytics',
@@ -680,41 +811,12 @@ class AttendancePanel extends StatelessWidget {
               padding: const EdgeInsets.all(2),
               child: Icon(
                 Icons.notifications_rounded,
-                color: MemberTheme.ink,
-                size: compact ? 15 : 17,
+                color: palette.accent,
+                size: compact ? 15 : 18,
               ),
             ),
           ),
           const SizedBox(width: 4),
-          if (onToggleShowcase != null) ...[
-            InkWell(
-              key: const ValueKey('showcase-mode-toggle'),
-              borderRadius: BorderRadius.circular(10),
-              onTap: onToggleShowcase,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 5.5,
-                  vertical: 2,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF14A852), Color(0xFF077333)],
-                  ),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Text(
-                  'Offers',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 7.8 : 8.8,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-          ],
           InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => ScaffoldMessenger.of(context).showSnackBar(
@@ -726,13 +828,13 @@ class AttendancePanel extends StatelessWidget {
             ),
             child: Container(
               padding: EdgeInsets.symmetric(
-                horizontal: compact ? 6 : 8,
-                vertical: compact ? 2 : 3,
+                horizontal: compact ? 5 : 7,
+                vertical: compact ? 1.5 : 2.5,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF0F3),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF39CA9), width: 1.0),
+                border: Border.all(color: const Color(0xFFE53446), width: 1.1),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -784,7 +886,7 @@ class AttendancePanel extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: MemberTheme.ink,
+                    color: const Color(0xFF3E0880),
                     fontSize: compact ? 11.5 : 13.5,
                     height: 1.05,
                     fontWeight: FontWeight.w900,
@@ -815,25 +917,26 @@ class AttendancePanel extends StatelessWidget {
             ),
             child: Container(
               height: height - 2,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF178440), Color(0xFF0A5C28)],
+                  colors: [Color(0xFF7B13D9), Color(0xFF47058B)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF7AD999), width: 0.9),
+                border: Border.all(color: const Color(0xFFD5A9FF), width: 0.9),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    Icons.fitness_center_rounded,
-                    color: Colors.white,
-                    size: compact ? 14 : 17,
+                  Image.asset(
+                    DashboardCampaigns.trainingGear.asset,
+                    width: compact ? 17 : 21,
+                    height: height - 6,
+                    fit: BoxFit.contain,
                   ),
-                  const SizedBox(width: 5),
+                  const SizedBox(width: 4),
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -875,7 +978,6 @@ class _CompactStatChip extends StatelessWidget {
     required this.icon,
     required this.iconColor,
     required this.value,
-    required this.subtitle,
     required this.valueColor,
     required this.compact,
   });
@@ -883,75 +985,29 @@ class _CompactStatChip extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final String value;
-  final String subtitle;
   final Color valueColor;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: iconColor, size: compact ? 11 : 13),
-              const SizedBox(width: 2),
-              Text(
-                value,
-                maxLines: 1,
-                style: TextStyle(
-                  color: valueColor,
-                  fontSize: compact ? 10 : 11.5,
-                  height: 1,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: iconColor, size: compact ? 12 : 14),
+        const SizedBox(width: 3),
+        Text(
+          value,
+          maxLines: 1,
+          style: TextStyle(
+            color: valueColor,
+            fontSize: compact ? 10 : 11.5,
+            height: 1,
+            fontWeight: FontWeight.w900,
           ),
-          const SizedBox(height: 1),
-          Text(
-            subtitle,
-            maxLines: 1,
-            style: TextStyle(
-              color: MemberTheme.ink,
-              fontSize: compact ? 6.8 : 7.8,
-              height: 1,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
-}
-
-class _AmazonSmilePainter extends CustomPainter {
-  const _AmazonSmilePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFFF9900)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    final path = Path()
-      ..moveTo(1, 1)
-      ..quadraticBezierTo(
-        size.width * 0.5,
-        size.height + 1.5,
-        size.width - 2,
-        1.5,
-      );
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _AmazonSmilePainter oldDelegate) => false;
 }
 
 class _AttendanceRingPainter extends CustomPainter {
@@ -1003,237 +1059,4 @@ class _AttendanceRingPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _AttendanceRingPainter oldDelegate) =>
       oldDelegate.progress != progress;
-}
-
-class _SwipeablePromoBanner extends StatefulWidget {
-  const _SwipeablePromoBanner({
-    required this.height,
-    required this.compact,
-    required this.palette,
-    required this.campaigns,
-    super.key,
-  });
-
-  final double height;
-  final bool compact;
-  final MemberPlanPalette palette;
-  final List<DashboardCampaign> campaigns;
-
-  @override
-  State<_SwipeablePromoBanner> createState() => _SwipeablePromoBannerState();
-}
-
-class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
-  int _index = 0;
-
-  void _cycle(int delta) {
-    setState(() {
-      _index = (_index + delta) % widget.campaigns.length;
-      if (_index < 0) _index += widget.campaigns.length;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final campaign = widget.campaigns[_index];
-    return SizedBox(
-      height: widget.height,
-      child: GestureDetector(
-        onHorizontalDragEnd: (details) {
-          final vx = details.primaryVelocity ?? 0;
-          if (vx < -120) _cycle(1);
-          if (vx > 120) _cycle(-1);
-        },
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(11),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(11),
-            onTap: () => CampaignPreviewSheet.show(
-              context,
-              campaign,
-              accent: widget.palette.accent,
-            ),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: KeyedSubtree(
-                key: ValueKey(campaign.id),
-                child: _styledPartnerCard(campaign),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _styledPartnerCard(DashboardCampaign campaign) {
-    final isAmazon = campaign.id == DashboardCampaigns.berryCampaign.id;
-    return Container(
-      padding: const EdgeInsets.only(right: 4),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            campaign.surface,
-            campaign.accent,
-            Colors.white,
-            campaign.surface.withOpacity(0.11),
-          ],
-          stops: const [0.0, 0.28, 0.37, 1.0],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(
-          color: campaign.surface.withOpacity(0.38),
-          width: 1.1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: campaign.surface.withOpacity(0.14),
-            blurRadius: 4,
-            offset: const Offset(0, 1.5),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          Container(
-            width: widget.compact ? 56 : 68,
-            height: widget.height,
-            padding: const EdgeInsets.only(left: 6, right: 4),
-            alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: isAmazon
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'amazon',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: widget.compact ? 9.5 : 11,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        CustomPaint(
-                          size: Size(widget.compact ? 26 : 32, 4),
-                          painter: const _AmazonSmilePainter(),
-                        ),
-                      ],
-                    )
-                  : Text(
-                      campaign.brand,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: widget.compact ? 8.8 : 10,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-            ),
-          ),
-          const SizedBox(width: 2),
-          SizedBox(
-            width: widget.compact ? 38 : 48,
-            height: widget.height - 2,
-            child: GroundShadowWrapper(
-              shadowColor: campaign.surface,
-              intensity: 0.20,
-              child: ArtworkEntrance(
-                motion: 1,
-                child: Image.asset(
-                  campaign.thumbAsset ?? campaign.asset,
-                  width: widget.compact ? 38 : 48,
-                  height: widget.height - 4,
-                  fit: BoxFit.contain,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 5),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  campaign.headline,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: widget.compact ? 9.5 : 10.6,
-                    height: 1.05,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  campaign.offer,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: campaign.accent,
-                    fontSize: widget.compact ? 8.5 : 9.4,
-                    height: 1.05,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () => _cycle(1),
-                child: Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: campaign.surface.withOpacity(0.14),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: campaign.surface.withOpacity(0.28),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: MemberTheme.ink,
-                    size: widget.compact ? 13 : 16,
-                  ),
-                ),
-              ),
-              if (widget.campaigns.length > 1) ...[
-                const SizedBox(height: 1.5),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < widget.campaigns.length; i++)
-                      Container(
-                        width: i == _index ? 7 : 3,
-                        height: 2.5,
-                        margin: const EdgeInsets.symmetric(horizontal: 0.8),
-                        decoration: BoxDecoration(
-                          color: i == _index
-                              ? campaign.accent
-                              : campaign.surface.withOpacity(0.32),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

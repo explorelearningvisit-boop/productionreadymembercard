@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'gym_activity.dart';
 
 abstract final class ActivityDemoData {
-  static const memberId = 'BG-VNS-000892';
-  static const memberName = 'Ashwani Kumar Vishwakarma';
+  static const memberId = 'BG215';
   static final demoDate = DateTime(2026, 11, 29);
 
   static final checkInFirst = GymActivityEvent(
@@ -19,7 +18,7 @@ abstract final class ActivityDemoData {
     contextDetail: 'Gate A · Demo record',
     memberId: memberId,
     visitId: 'visit-1',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     location: 'Gate A',
     source: 'Access gate',
   );
@@ -36,7 +35,7 @@ abstract final class ActivityDemoData {
     contextDetail: '17 min · No workout recorded',
     memberId: memberId,
     visitId: 'visit-1',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     location: 'Gate A',
     source: 'Access gate',
   );
@@ -113,7 +112,7 @@ abstract final class ActivityDemoData {
     contextDetail: 'Gate A · Visit #2',
     memberId: memberId,
     visitId: 'visit-2',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     location: 'Gate A',
     source: 'Access gate',
   );
@@ -145,7 +144,7 @@ abstract final class ActivityDemoData {
     contextDetail: 'Upper body · Session #1',
     memberId: memberId,
     visitId: 'visit-2',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     source: 'Member app demo',
   );
 
@@ -161,7 +160,7 @@ abstract final class ActivityDemoData {
     contextDetail: '15 min · Completed',
     memberId: memberId,
     visitId: 'visit-2',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     source: 'Member app demo',
   );
 
@@ -177,7 +176,7 @@ abstract final class ActivityDemoData {
     contextDetail: 'Transaction demo-7845 · Successful',
     memberId: memberId,
     visitId: 'visit-2',
-    actor: memberName,
+    actor: 'Ashwani Kumar Singh',
     source: 'UPI demo',
   );
 
@@ -258,7 +257,7 @@ abstract final class ActivityDemoData {
   ];
 
   static GymActivityEvent cleaningFollowup() => cleaningStartedAt0700;
-
+  
   static final List<IncidentRecord> incidents = [
     IncidentRecord(
       id: 'INC-DEMO-104',

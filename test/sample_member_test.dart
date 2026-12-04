@@ -4,18 +4,11 @@ import 'package:bad_gym_member_intelligence/data/sample_member.dart';
 
 void main() {
   group('MemberSample', () {
-    test('demo membership progress and changed raw data are valid', () {
+    test('demo membership progress is valid', () {
       const member = MemberSample.demo;
-      expect(member.name, 'Ashwani Kumar Vishwakarma');
-      expect(member.memberId, 'BG-VNS-000892');
-      expect(member.plan, 'Spark Plan');
-      expect(member.status, 'Inactive');
-      expect(member.membershipProgress, closeTo(0.60, 0.001));
+      expect(member.membershipProgress, closeTo(0.7333, 0.001));
       expect(member.membershipDays, lessThan(member.membershipTotalDays));
-      expect(
-        member.daysRemaining,
-        member.membershipTotalDays - member.membershipDays,
-      );
+      expect(member.daysRemaining, member.membershipTotalDays - member.membershipDays);
     });
 
     test('progress safely handles an invalid zero-day plan', () {

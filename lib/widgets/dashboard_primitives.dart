@@ -5,7 +5,6 @@ import '../data/dashboard_campaigns.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
 import 'perspective_tilt.dart';
-import 'spring_motion.dart';
 
 class DashboardPanel extends StatelessWidget {
   const DashboardPanel({
@@ -13,8 +12,6 @@ class DashboardPanel extends StatelessWidget {
     this.color = MemberTheme.glass,
     this.gradient,
     this.borderColor = MemberTheme.glassEdge,
-    this.borderWidth = 1.4,
-    this.glowColor,
     this.radius = 14,
     this.padding = EdgeInsets.zero,
     this.onTap,
@@ -26,8 +23,6 @@ class DashboardPanel extends StatelessWidget {
   final Color color;
   final Gradient? gradient;
   final Color borderColor;
-  final double borderWidth;
-  final Color? glowColor;
   final double radius;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -35,28 +30,18 @@ class DashboardPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shadowTint = glowColor ?? const Color(0xFF4C7BE8);
     final panel = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: gradient == null ? color : null,
         gradient: gradient,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: borderColor.withOpacity(0.95),
-          width: borderWidth,
-        ),
-        boxShadow: [
+        border: Border.all(color: borderColor.withOpacity(0.92), width: 1.1),
+        boxShadow: const [
           BoxShadow(
-            color: shadowTint.withOpacity(glowColor == null ? 0.16 : 0.34),
-            blurRadius: glowColor == null ? 8 : 10,
-            spreadRadius: glowColor == null ? 0 : 0.4,
-            offset: const Offset(0, 2.5),
-          ),
-          const BoxShadow(
-            color: Color(0x88FFFFFF),
-            blurRadius: 1.5,
-            offset: Offset(0, -0.5),
+            color: Color(0x1E0B0418),
+            blurRadius: 5,
+            offset: Offset(0, 2),
           ),
         ],
       ),
@@ -64,20 +49,16 @@ class DashboardPanel extends StatelessWidget {
     );
     final content = onTap == null
         ? panel
-        : SpringTapCard(
-            onTap: onTap,
+        : Material(
+            color: Colors.transparent,
             borderRadius: BorderRadius.circular(radius),
-            child: Material(
-              color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
               borderRadius: BorderRadius.circular(radius),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(radius),
-                mouseCursor: SystemMouseCursors.click,
-                hoverColor: Colors.white.withOpacity(0.10),
-                focusColor: Colors.white.withOpacity(0.14),
-                child: panel,
-              ),
+              mouseCursor: SystemMouseCursors.click,
+              hoverColor: Colors.white.withOpacity(0.10),
+              focusColor: Colors.white.withOpacity(0.14),
+              child: panel,
             ),
           );
     if (!perspective) return content;
@@ -93,7 +74,6 @@ class DashboardMetricTile extends StatelessWidget {
     required this.color,
     required this.campaign,
     required this.asset,
-    this.displayLabel,
     this.gradientColors,
     this.headerIcon,
     this.headerIconColor,
@@ -110,7 +90,6 @@ class DashboardMetricTile extends StatelessWidget {
   });
 
   final String label;
-  final String? displayLabel;
   final String value;
   final String note;
   final Color color;
@@ -137,348 +116,148 @@ class DashboardMetricTile extends StatelessWidget {
     final colors =
         gradientColors ??
         [Color.lerp(color, Colors.white, 0.35)!, Colors.white, color];
-    final activeGlowColor = label == 'Payment'
-        ? const Color(0xFF1967D2)
-        : label == 'Workout'
-        ? const Color(0xFF6B21D6)
-        : valueColor;
-    final shellAsset = campaign.shellAsset;
-    final metricMotion = label == 'Attendance'
-        ? 0
-        : label == 'Workout'
-        ? 1
-        : label == 'Payment'
-        ? 2
-        : 3;
-
-    Widget buildHeaderRow() => Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (headerIcon != null) ...[
-          Icon(
-            headerIcon,
-            color: headerIconColor ?? valueColor,
-            size: compact ? 12 : 14,
-          ),
-          const SizedBox(width: 2.5),
-        ],
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              displayLabel ?? label,
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                color: MemberTheme.ink,
-                fontSize: compact ? 9.2 : 10.6,
-                height: 1,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.25,
+    return PerspectiveTilt(
+      key: ValueKey('perspective-metric-${label.toLowerCase()}'),
+      maxTiltRadians: 0.055,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          key: ValueKey('metric-${label.toLowerCase()}-menu'),
+          onTap: onTap,
+          borderRadius: radius,
+          mouseCursor: SystemMouseCursors.click,
+          hoverColor: Colors.white.withOpacity(0.10),
+          focusColor: Colors.white.withOpacity(0.14),
+          child: AnimatedContainer(
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            clipBehavior: Clip.antiAlias,
+            padding: EdgeInsets.fromLTRB(4, compact ? 3 : 5, 4, 3),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: colors,
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-            ),
-          ),
-        ),
-      ],
-    );
-
-    Widget buildTrendBadge({required bool isInline}) => Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 4.2 : 5.5,
-        vertical: compact ? 1.4 : 2.0,
-      ),
-      decoration: BoxDecoration(
-        color:
-            trendPillColor ??
-            (trendColor ?? MemberTheme.green).withOpacity(0.14),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: (trendColor ?? MemberTheme.green).withOpacity(0.28),
-          width: 0.7,
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          trend!,
-          maxLines: 1,
-          style: TextStyle(
-            color: trendColor ?? MemberTheme.green,
-            fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.8),
-            height: 1,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-      ),
-    );
-
-    Widget buildValueSection() {
-      if (inlineTrend && trend != null) {
-        return SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: valueColor,
-                    fontSize: compact ? 15.0 : 17.5,
-                    height: 1,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
-                  ),
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? Colors.white : Colors.white.withOpacity(0.88),
+                width: selected ? 1.8 : 1.1,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x220D0520),
+                  blurRadius: 4,
+                  offset: Offset(0, 1.5),
                 ),
-                const SizedBox(width: 3),
-                buildTrendBadge(isInline: true),
               ],
             ),
-          ),
-        );
-      }
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _fit(value, compact ? 15.0 : 17.5, valueColor),
-          if (trend != null) ...[
-            SizedBox(height: compact ? 1 : 2.0),
-            buildTrendBadge(isInline: false),
-          ],
-        ],
-      );
-    }
-
-    return SpringTapCard(
-      onTap: onTap,
-      borderRadius: radius,
-      child: PerspectiveTilt(
-        key: ValueKey('perspective-metric-${label.toLowerCase()}'),
-        maxTiltRadians: 0.055,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
-            key: ValueKey('metric-${label.toLowerCase()}-menu'),
-            onTap: onTap,
-            borderRadius: radius,
-            mouseCursor: SystemMouseCursors.click,
-            hoverColor: Colors.white.withOpacity(0.12),
-            focusColor: Colors.white.withOpacity(0.16),
-            child: shellAsset != null
-                ? AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      boxShadow: [
-                        if (selected)
-                          BoxShadow(
-                            color: activeGlowColor.withOpacity(0.36),
-                            blurRadius: 10,
-                            spreadRadius: 0.5,
-                            offset: const Offset(0, 3),
-                          )
-                        else
-                          BoxShadow(
-                            color: valueColor.withOpacity(0.14),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                      ],
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (headerIcon != null) ...[
+                      Icon(
+                        headerIcon,
+                        color: headerIconColor ?? valueColor,
+                        size: compact ? 10 : 12,
+                      ),
+                      const SizedBox(width: 2),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: compact ? 9.5 : 10.5,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
-                    child: LayoutBuilder(
-                      builder: (context, tileBox) {
-                        final w = tileBox.maxWidth;
-                        final h = tileBox.maxHeight;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: ClipRRect(
-                                borderRadius: radius,
-                                child: AnimatedScale(
-                                  scale: selected ? 1.02 : 1.0,
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 200),
-                                  curve: Curves.easeOutCubic,
-                                  child: ArtworkEntrance(
-                                    key: ValueKey('artwork-$label'),
-                                    motion: metricMotion,
-                                    child: Image.asset(
-                                      shellAsset,
-                                      fit: BoxFit.fill,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (selected)
-                              Positioned(
-                                top: 2,
-                                left: w * 0.22,
-                                right: w * 0.22,
-                                child: Container(
-                                  height: 2.5,
-                                  decoration: BoxDecoration(
-                                    color: activeGlowColor.withOpacity(0.9),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              top: h * 0.052,
-                              left: w * 0.065,
-                              right: w * 0.065,
-                              height: h * 0.30,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  buildHeaderRow(),
-                                  SizedBox(height: compact ? 2.0 : 3.5),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: SizedBox(
-                                        width: w * 0.87,
-                                        child: buildValueSection(),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Positioned(
-                              left: w * 0.065,
-                              right: w * 0.065,
-                              top: h * 0.775,
-                              bottom: h * 0.036,
-                              child: Center(
-                                child: CampaignFooterLabel(
-                                  campaign: campaign,
-                                  compact: compact,
-                                  transparentShell: true,
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  )
-                : AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    clipBehavior: Clip.antiAlias,
-                    padding: EdgeInsets.fromLTRB(
-                      3.0,
-                      compact ? 2.5 : 3.5,
-                      3.0,
-                      2.5,
+                    if (inlineTrend && trend != null) ...[
+                      const SizedBox(width: 2),
+                      Text(
+                        trend!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: trendColor ?? MemberTheme.green,
+                          fontSize: compact ? 8.5 : 9.5,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(height: compact ? 1 : 2),
+                _fit(value, compact ? 17.5 : 20.5, valueColor),
+                if (!inlineTrend && trend != null) ...[
+                  SizedBox(height: compact ? 1 : 2),
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: compact ? 4 : 6,
+                      vertical: compact ? 1 : 1.5,
                     ),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: colors,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: selected
-                            ? activeGlowColor.withOpacity(0.88)
-                            : Colors.white.withOpacity(0.95),
-                        width: selected ? 2.0 : 1.4,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (selected ? activeGlowColor : valueColor)
-                              .withOpacity(selected ? 0.32 : 0.16),
-                          blurRadius: selected ? 10 : 7,
-                          spreadRadius: selected ? 0.6 : 0,
-                          offset: Offset(0, selected ? 3.5 : 2.2),
-                        ),
-                        const BoxShadow(
-                          color: Color(0x99FFFFFF),
-                          blurRadius: 1.5,
-                          offset: Offset(0, -0.6),
-                        ),
-                      ],
+                      color:
+                          trendPillColor ??
+                          (trendColor ?? MemberTheme.green).withOpacity(0.14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: _KpiCrystalWavePainter(
-                                accentColor: campaign.surface,
-                              ),
-                            ),
-                          ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        trend!,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: trendColor ?? MemberTheme.green,
+                          fontSize: compact ? 7.8 : 8.8,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
                         ),
-                        if (selected)
-                          Positioned(
-                            top: 0,
-                            left: 16,
-                            right: 16,
-                            child: Container(
-                              height: 2.2,
-                              decoration: BoxDecoration(
-                                color: activeGlowColor.withOpacity(0.85),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                            ),
-                          ),
-                        Column(
-                          children: [
-                            SizedBox(height: selected ? 2 : 0.5),
-                            buildHeaderRow(),
-                            SizedBox(height: compact ? 1.5 : 3.0),
-                            buildValueSection(),
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  1,
-                                  compact ? 1 : 2,
-                                  1,
-                                  0,
-                                ),
-                                child: AnimatedScale(
-                                  scale: selected ? 1.055 : 1,
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
-                                  child: ArtworkEntrance(
-                                    key: ValueKey('artwork-$label'),
-                                    motion: metricMotion,
-                                    child: Image.asset(
-                                      asset,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomCenter,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            CampaignFooterLabel(
-                              campaign: campaign,
-                              compact: compact,
-                            ),
-                          ],
-                        ),
-                      ],
+                      ),
                     ),
                   ),
+                ],
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: AnimatedScale(
+                      scale: selected ? 1.045 : 1,
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      child: ArtworkEntrance(
+                        key: ValueKey('artwork-$label'),
+                        motion: label == 'Attendance'
+                            ? 0
+                            : label == 'Workout'
+                            ? 1
+                            : label == 'Payment'
+                            ? 2
+                            : 3,
+                        child: Image.asset(
+                          asset,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.bottomCenter,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 1),
+                CampaignFooterLabel(campaign: campaign, compact: compact),
+              ],
+            ),
           ),
         ),
       ),
@@ -503,82 +282,6 @@ class DashboardMetricTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _KpiCrystalWavePainter extends CustomPainter {
-  const _KpiCrystalWavePainter({required this.accentColor});
-
-  final Color accentColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final backWave = Path()
-      ..moveTo(0, h * 0.60)
-      ..quadraticBezierTo(w * 0.35, h * 0.43, w * 0.72, h * 0.54)
-      ..quadraticBezierTo(w * 0.88, h * 0.59, w, h * 0.48)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      backWave,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            accentColor.withOpacity(0.16),
-            accentColor.withOpacity(0.38),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(Rect.fromLTWH(0, h * 0.42, w, h * 0.58)),
-    );
-
-    final radialGlow = Paint()
-      ..shader = RadialGradient(
-        colors: [Colors.white.withOpacity(0.75), accentColor.withOpacity(0.0)],
-        radius: 0.62,
-        center: const Alignment(0, 0.25),
-      ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.70));
-    canvas.drawRect(Rect.fromLTWH(0, h * 0.25, w, h * 0.70), radialGlow);
-
-    final frontWave = Path()
-      ..moveTo(0, h * 0.75)
-      ..quadraticBezierTo(w * 0.28, h * 0.64, w * 0.60, h * 0.73)
-      ..quadraticBezierTo(w * 0.84, h * 0.79, w, h * 0.66)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      frontWave,
-      Paint()
-        ..shader = LinearGradient(
-          colors: [
-            accentColor.withOpacity(0.24),
-            accentColor.withOpacity(0.50),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ).createShader(Rect.fromLTWH(0, h * 0.62, w, h * 0.38)),
-    );
-
-    final crest = Path()
-      ..moveTo(0, h * 0.75)
-      ..quadraticBezierTo(w * 0.28, h * 0.64, w * 0.60, h * 0.73)
-      ..quadraticBezierTo(w * 0.84, h * 0.79, w, h * 0.66);
-    canvas.drawPath(
-      crest,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = Colors.white.withOpacity(0.55),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _KpiCrystalWavePainter old) =>
-      old.accentColor != accentColor;
 }
 
 class AttendanceLegend extends StatelessWidget {
@@ -672,15 +375,9 @@ class AttendanceLegend extends StatelessWidget {
 }
 
 class WeekdayLabel extends StatelessWidget {
-  const WeekdayLabel(
-    this.label, {
-    this.compact = false,
-    this.textColor,
-    super.key,
-  });
+  const WeekdayLabel(this.label, {this.compact = false, super.key});
   final String label;
   final bool compact;
-  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -689,7 +386,7 @@ class WeekdayLabel extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: textColor ?? MemberTheme.muted,
+            color: MemberTheme.muted,
             fontSize: compact ? 9.5 : 10.5,
             fontWeight: FontWeight.w700,
           ),

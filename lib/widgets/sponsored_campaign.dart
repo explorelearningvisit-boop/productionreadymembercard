@@ -10,134 +10,50 @@ class CampaignFooterLabel extends StatelessWidget {
   const CampaignFooterLabel({
     required this.campaign,
     this.compact = false,
-    this.transparentShell = false,
     super.key,
   });
 
   final DashboardCampaign campaign;
   final bool compact;
-  final bool transparentShell;
 
   @override
   Widget build(BuildContext context) {
-    final pillHeight = compact ? 22.0 : 26.0;
-    final circleSize = compact ? 13.5 : 15.5;
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: transparentShell ? null : pillHeight,
-        padding: transparentShell
-            ? EdgeInsets.symmetric(
-                horizontal: compact ? 3.5 : 4.5,
-                vertical: 1.5,
-              )
-            : EdgeInsets.fromLTRB(
-                compact ? 4.5 : 6.0,
-                2,
-                compact ? 3.0 : 4.0,
-                2,
-              ),
-        decoration: transparentShell
-            ? null
-            : BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color.lerp(campaign.surface, Colors.white, 0.14)!,
-                    campaign.surface,
-                    campaign.accent,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.75),
-                  width: 0.9,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: campaign.accent.withOpacity(0.36),
-                    blurRadius: 4.5,
-                    offset: const Offset(0, 1.5),
-                  ),
-                  const BoxShadow(
-                    color: Color(0x66FFFFFF),
-                    blurRadius: 1.0,
-                    offset: Offset(0, -0.5),
-                  ),
-                ],
-              ),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      campaign.headline,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: campaign.accentText,
-                        fontSize: compact ? 8.2 : 9.4,
-                        height: 1.02,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        shadows: transparentShell
-                            ? const [
-                                Shadow(color: Color(0x70000000), blurRadius: 2),
-                              ]
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(height: 1.2),
-                    Text(
-                      campaign.offer,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: const Color(0xFFFFEE58),
-                        fontSize: compact ? 8.4 : 9.6,
-                        height: 1.02,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                        shadows: transparentShell
-                            ? const [
-                                Shadow(color: Color(0x70000000), blurRadius: 2),
-                              ]
-                            : null,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 2.5),
-            Container(
-              width: circleSize,
-              height: circleSize,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x28000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 0.8),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: campaign.accent,
-                size: circleSize * 0.82,
-              ),
+        height: compact ? 17 : 20,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [campaign.surface, campaign.accent],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x26080412),
+              blurRadius: 2,
+              offset: Offset(0, 1),
             ),
           ],
+        ),
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              campaign.headline,
+              maxLines: 1,
+              style: TextStyle(
+                color: campaign.accentText,
+                fontSize: compact ? 8 : 8.8,
+                height: 1,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -246,23 +162,9 @@ abstract final class CampaignPreviewSheet {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFCFDFF), Color(0xFFE6EEFD)],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.95),
-              width: 1.6,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x322E58B8),
-                blurRadius: 16,
-                offset: Offset(0, -4),
-              ),
-            ],
+            color: MemberTheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            border: Border.all(color: MemberTheme.glassEdge),
           ),
           child: SingleChildScrollView(
             child: Column(
