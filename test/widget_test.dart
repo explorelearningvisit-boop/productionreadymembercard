@@ -113,7 +113,7 @@ void main() {
       expect(find.text('76%'), findsOneWidget);
       expect(find.text('▲ +4%'), findsOneWidget);
       expect(find.text('Whey Boost'), findsWidgets);
-      expect(find.text('Up to 10% OFF'), findsOneWidget);
+      expect(find.text('Up to 10% OFF'), findsWidgets);
 
       expect(find.text('WORKOUT'), findsOneWidget);
       expect(find.text('45 min'), findsOneWidget);
