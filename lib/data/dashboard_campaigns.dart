@@ -17,6 +17,7 @@ class DashboardCampaign {
     required this.accent,
     required this.accentText,
     this.thumbAsset,
+    this.shellAsset,
     this.fallbackIcon,
   });
 
@@ -32,6 +33,7 @@ class DashboardCampaign {
   final Color accent;
   final Color accentText;
   final String? thumbAsset;
+  final String? shellAsset;
   final IconData? fallbackIcon;
 }
 
@@ -76,8 +78,7 @@ class BottomPromoSlide {
     required this.badgeBottom,
     required this.ctaLabel,
     required this.campaign,
-    this.backgroundAsset =
-        'assets/material_pack/inbox/PulseVault/whey_promo_banner_shell.png',
+    this.backgroundAsset = 'assets/material_pack/inbox/PulseVault/whey_gold_emerald_banner_shell.png',
   });
 
   final String id;
@@ -118,6 +119,7 @@ abstract final class DashboardCampaigns {
     offer: 'Up to 10% OFF',
     cta: 'Whey Boost · 10% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_whey_glass_card.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
     surface: Color(0xFF0E9F43),
@@ -135,6 +137,8 @@ abstract final class DashboardCampaigns {
     cta: 'Creatine Pro · 25% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_dumbbell_cutout.png',
+    shellAsset:
+        'assets/material_pack/inbox/PulseVault/kpi_creatine_glass_card.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
     surface: Color(0xFF7B1BF0),
@@ -151,6 +155,8 @@ abstract final class DashboardCampaigns {
     offer: '12% Cashback',
     cta: 'Any UPI Pay · 12% Cashback',
     asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+    shellAsset:
+        'assets/material_pack/inbox/PulseVault/kpi_payment_glass_card.png',
     surface: Color(0xFF1D85FA),
     accent: Color(0xFF0646BA),
     accentText: Colors.white,
@@ -165,6 +171,7 @@ abstract final class DashboardCampaigns {
     offer: 'Up to 20% OFF',
     cta: 'OZiva Burn · 20% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png',
+    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_body_glass_card.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
     surface: Color(0xFF0E9F43),

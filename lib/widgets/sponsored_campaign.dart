@@ -10,53 +10,65 @@ class CampaignFooterLabel extends StatelessWidget {
   const CampaignFooterLabel({
     required this.campaign,
     this.compact = false,
+    this.transparentShell = false,
     super.key,
   });
 
   final DashboardCampaign campaign;
   final bool compact;
+  final bool transparentShell;
 
   @override
   Widget build(BuildContext context) {
-    final pillHeight = compact ? 21.0 : 25.0;
-    final circleSize = compact ? 13.0 : 15.0;
+    final pillHeight = compact ? 22.0 : 26.0;
+    final circleSize = compact ? 13.5 : 15.5;
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: pillHeight,
-        padding: EdgeInsets.fromLTRB(
-          compact ? 4.5 : 6.0,
-          2,
-          compact ? 3.0 : 4.0,
-          2,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Color.lerp(campaign.surface, Colors.white, 0.14)!,
-              campaign.surface,
-              campaign.accent,
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: Colors.white.withOpacity(0.75), width: 0.9),
-          boxShadow: [
-            BoxShadow(
-              color: campaign.accent.withOpacity(0.36),
-              blurRadius: 4.5,
-              offset: const Offset(0, 1.5),
-            ),
-            const BoxShadow(
-              color: Color(0x66FFFFFF),
-              blurRadius: 1.0,
-              offset: Offset(0, -0.5),
-            ),
-          ],
-        ),
+        height: transparentShell ? null : pillHeight,
+        padding: transparentShell
+            ? EdgeInsets.symmetric(
+                horizontal: compact ? 3.5 : 4.5,
+                vertical: 1.5,
+              )
+            : EdgeInsets.fromLTRB(
+                compact ? 4.5 : 6.0,
+                2,
+                compact ? 3.0 : 4.0,
+                2,
+              ),
+        decoration: transparentShell
+            ? null
+            : BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color.lerp(campaign.surface, Colors.white, 0.14)!,
+                    campaign.surface,
+                    campaign.accent,
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(13),
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.75),
+                  width: 0.9,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: campaign.accent.withOpacity(0.36),
+                    blurRadius: 4.5,
+                    offset: const Offset(0, 1.5),
+                  ),
+                  const BoxShadow(
+                    color: Color(0x66FFFFFF),
+                    blurRadius: 1.0,
+                    offset: Offset(0, -0.5),
+                  ),
+                ],
+              ),
         child: Row(
           children: [
             Expanded(
@@ -72,22 +84,32 @@ class CampaignFooterLabel extends StatelessWidget {
                       maxLines: 1,
                       style: TextStyle(
                         color: campaign.accentText,
-                        fontSize: compact ? 7.6 : 8.5,
-                        height: 1.0,
+                        fontSize: compact ? 8.2 : 9.4,
+                        height: 1.02,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.2,
+                        shadows: transparentShell
+                            ? const [
+                                Shadow(color: Color(0x70000000), blurRadius: 2),
+                              ]
+                            : null,
                       ),
                     ),
-                    const SizedBox(height: 1),
+                    const SizedBox(height: 1.2),
                     Text(
                       campaign.offer,
                       maxLines: 1,
                       style: TextStyle(
                         color: const Color(0xFFFFEE58),
-                        fontSize: compact ? 7.8 : 8.8,
-                        height: 1.0,
+                        fontSize: compact ? 8.4 : 9.6,
+                        height: 1.02,
                         fontWeight: FontWeight.w900,
                         letterSpacing: -0.2,
+                        shadows: transparentShell
+                            ? const [
+                                Shadow(color: Color(0x70000000), blurRadius: 2),
+                              ]
+                            : null,
                       ),
                     ),
                   ],

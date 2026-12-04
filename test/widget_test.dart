@@ -50,18 +50,25 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
 
 void main() {
   testWidgets(
-    'Final Member Pass dashboard renders updated dynamic data without removed labels',
+    'Two-menu dashboard renders Spark Pass, KPI shells, Whey banner below KPIs, and Nutrition workspace without bottom bar',
     (tester) async {
       setPhoneViewport(tester, const Size(360, 780));
       addViewportReset(tester);
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      // Removed top chrome labels must never appear
+      // Removed top chrome labels, rail stickers, and bottom navigation bar must never appear
       expect(find.text('MEMBER PASS'), findsNothing);
       expect(find.text('Healthy Nutrition in 10 Mins'), findsNothing);
+      expect(find.text('Updates'), findsNothing);
+      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
+      expect(find.byKey(const ValueKey('rail-blinkit-slot')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('rail-zomato-swiggy-slot')),
+        findsNothing,
+      );
 
-      // Gold frame, overlapping Updates pill, and top split strip
+      // Gold frame, compact bell badge, and top split strip
       expect(
         find.byKey(const ValueKey('gold-member-pass-frame')),
         findsOneWidget,
@@ -71,7 +78,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('5'), findsOneWidget);
-      expect(find.text('Updates'), findsOneWidget);
 
       expect(find.text('Check-out'), findsOneWidget);
       expect(find.text('Today, 7:45 PM'), findsOneWidget);
@@ -81,14 +87,14 @@ void main() {
       expect(find.text('20 Dec – 26 Dec'), findsOneWidget);
       expect(find.text('7 Days Left'), findsOneWidget);
 
-      // Updated member identity & dynamic Silver/Inactive state
+      // Updated member identity & dynamic Spark/Inactive state
       expect(find.text('Ashwani Kumar Vishwakarma'), findsOneWidget);
-      expect(find.text('IN-UP-VNS-22110-BG-000892'), findsOneWidget);
+      expect(find.text('BG-VNS-000892'), findsOneWidget);
       expect(find.text('29 Yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
-      expect(find.text('Silver Plan'), findsOneWidget);
+      expect(find.text('Spark Plan'), findsOneWidget);
       expect(find.text('Inactive'), findsOneWidget);
-      expect(find.text('SILVER PASS'), findsOneWidget);
+      expect(find.text('SPARK\nPASS'), findsOneWidget);
 
       // Payment shaker banner
       expect(find.text('Payment Due'), findsOneWidget);
@@ -102,9 +108,9 @@ void main() {
       expect(find.text('Membership 18 / 30 Days'), findsOneWidget);
       expect(find.text('60%'), findsOneWidget);
 
-      // 4 KPI cards (Image 2 product pairing + changed values)
+      // 4 KPI cards
       expect(find.text('ATTENDANCE'), findsOneWidget);
-      expect(find.text('76%'), findsWidgets);
+      expect(find.text('76%'), findsOneWidget);
       expect(find.text('▲ +4%'), findsOneWidget);
       expect(find.text('Whey Boost'), findsOneWidget);
       expect(find.text('Up to 10% OFF'), findsOneWidget);
@@ -125,30 +131,30 @@ void main() {
       expect(find.text('OZiva Burn'), findsOneWidget);
       expect(find.text('Up to 20% OFF'), findsOneWidget);
 
-      // Integrated Vertical Rail (Blinkit + Zomato/Swiggy) & Analytics below KPI cards
-      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-      expect(find.byKey(const ValueKey('rail-blinkit-slot')), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('rail-zomato-swiggy-slot')),
-        findsOneWidget,
+      // Whey banner sits strictly between the horizontal KPI menu and the vertical rail workspace
+      final kpiRect = tester.getRect(
+        find.byKey(const ValueKey('metric-attendance')),
       );
-      expect(find.text('Attendance Analytics'), findsOneWidget);
-      expect(find.text('Fitness Essentials'), findsOneWidget);
-      expect(find.text('Healthy Meals'), findsOneWidget);
-      expect(find.text('October attendance'), findsOneWidget);
-      expect(find.text('Train More'), findsOneWidget);
+      final wheyRect = tester.getRect(
+        find.byKey(const ValueKey('whey-offer-preview')),
+      );
+      final railRect = tester.getRect(
+        find.byKey(const ValueKey('navigation-rail')),
+      );
+      expect(wheyRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
+      expect(wheyRect.bottom, lessThanOrEqualTo(railRect.top + 1));
 
-      // Bottom whey banner + 5-item bottom navigation
-      expect(find.text('MUSCLEBLAZE®'), findsOneWidget);
+      expect(find.text('MUSCLEBLAZE®'), findsWidgets);
       expect(find.text('WHEY PROTEIN'), findsOneWidget);
       expect(find.text('20%'), findsOneWidget);
       expect(find.text('Shop Now'), findsOneWidget);
-      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsOneWidget);
-      expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Workout'), findsOneWidget);
-      expect(find.text('Scan'), findsOneWidget);
-      expect(find.text('Progress'), findsOneWidget);
-      expect(find.text('Profile'), findsOneWidget);
+
+      // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(find.text('Nutrition & Wellness'), findsOneWidget);
+      expect(find.byKey(const ValueKey('gym-store-search')), findsOneWidget);
+      expect(find.text('Shop by category'), findsOneWidget);
+      expect(find.text('Current picks'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -204,7 +210,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Profile tab live editor dynamically mutates the dashboard', (
+  testWidgets('Profile modal live editor dynamically mutates the dashboard', (
     tester,
   ) async {
     setPhoneViewport(tester, const Size(360, 780));
@@ -212,9 +218,12 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('nav-tab-profile')));
+    await tester.tap(find.byKey(const ValueKey('member-profile-button')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-view-profile')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('member-profile-preview')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('profile-plan-Gold Plan')));
     await tester.pumpAndSettle();
@@ -223,7 +232,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('profile-checkin-switch')));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('nav-tab-dashboard')));
+    await tester.tap(find.text('Close profile'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gold Plan'), findsOneWidget);
@@ -232,69 +241,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('All 5 bottom nav tabs and KPI drilldowns render cleanly', (
-    tester,
-  ) async {
-    setPhoneViewport(tester, const Size(360, 780));
-    addViewportReset(tester);
-    GymActivityStore.instance.resetDemoState();
-    await tester.pumpWidget(const BadGymApp());
-    await tester.pumpAndSettle();
-
-    // Tap Workout KPI right on Home Dashboard -> updates integrated Vertical Rail & Analytics
-    expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-    expect(find.text('Attendance Analytics'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('metric-workout')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
-    expect(find.text('Workout Overview'), findsOneWidget);
-
-    // Tap Progress bottom tab -> full-screen Analytics workspace with 4 modules x 6 rail items
-    await tester.tap(find.byKey(const ValueKey('nav-tab-progress')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-view-progress')), findsOneWidget);
-    expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-
-    // Switch through all 4 modules inside Progress
-    for (final module in DashboardNavigation.modules) {
-      await tester.tap(find.byKey(ValueKey('metric-${module.name}-menu')));
+  testWidgets(
+    'All 4 KPI menus, 6 rail sections, and Gate QR pass toggle work cleanly',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+      GymActivityStore.instance.resetDemoState();
+      await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
-      final items = DashboardNavigation.itemsFor(module);
-      for (var i = 0; i < items.length; i++) {
-        await tester.tap(
-          find.byKey(ValueKey(DashboardNavigation.keyFor(module, i))),
-        );
+
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
+      expect(find.text('Nutrition & Wellness'), findsOneWidget);
+
+      // Switch through all 4 KPI modules and their 6 contextual vertical rail tabs
+      for (final module in DashboardNavigation.modules) {
+        await tester.tap(find.byKey(ValueKey('metric-${module.name}')));
         await tester.pumpAndSettle();
-        expect(find.text(items[i].title), findsOneWidget);
+        final items = DashboardNavigation.itemsFor(module);
+        for (var i = 0; i < items.length; i++) {
+          await tester.tap(
+            find.byKey(ValueKey(DashboardNavigation.keyFor(module, i))),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text(items[i].title), findsOneWidget);
+        }
       }
-    }
 
-    // Visit Workout and Scan tabs
-    await tester.tap(find.byKey(const ValueKey('nav-tab-workout')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-view-workout')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('workout-session-controls')),
-      findsOneWidget,
-    );
+      // Tap hanging pass tag -> Gate QR & Check-in/Check-out toggle
+      await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
+      final gateBtn = find.byKey(const ValueKey('scan-toggle-visit-btn'));
+      expect(gateBtn, findsOneWidget);
+      expect(find.text('IN GYM'), findsOneWidget);
+      await tester.ensureVisible(gateBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(gateBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('READY'), findsOneWidget);
+      await tester.tap(gateBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('IN GYM'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('nav-tab-scan')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-view-scan')), findsOneWidget);
-    final gateBtn = find.byKey(const ValueKey('scan-toggle-visit-btn'));
-    expect(gateBtn, findsOneWidget);
-    expect(find.text('IN GYM'), findsOneWidget);
-    await tester.ensureVisible(gateBtn);
-    await tester.pumpAndSettle();
-    await tester.tap(gateBtn);
-    await tester.pumpAndSettle();
-    expect(find.text('READY'), findsOneWidget);
-    await tester.tap(gateBtn);
-    await tester.pumpAndSettle();
-    expect(find.text('IN GYM'), findsOneWidget);
-
-    expect(tester.takeException(), isNull);
-  });
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Dashboard fits all mobile viewports without overflow', (
     tester,
@@ -312,7 +305,7 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
-      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
       final kpiSize = tester.getSize(
         find.byKey(const ValueKey('metric-attendance')),
       );

@@ -487,10 +487,10 @@ class AttendancePanel extends StatelessWidget {
 
     return Container(
       key: ValueKey('member-detail-${module.name}-$sectionIndex'),
-      padding: EdgeInsets.fromLTRB(8, compact ? 4 : 6, 8, compact ? 4 : 6),
+      padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFAFBFD), Color(0xFFE7EFFD)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFEDF9F2)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -498,7 +498,7 @@ class AttendancePanel extends StatelessWidget {
         border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x284C7BE8),
+            color: Color(0x220A7E3C),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -512,12 +512,12 @@ class AttendancePanel extends StatelessWidget {
       child: Column(
         children: [
           SizedBox(
-            height: compact ? 24 : 28,
+            height: compact ? 25 : 30,
             child: Row(
               children: [
                 Container(
-                  width: compact ? 22 : 25,
-                  height: compact ? 22 : 25,
+                  width: compact ? 23 : 27,
+                  height: compact ? 23 : 27,
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -540,7 +540,7 @@ class AttendancePanel extends StatelessWidget {
                   child: Icon(
                     item.icon,
                     color: palette.accent,
-                    size: compact ? 13.5 : 15.5,
+                    size: compact ? 14.5 : 16.5,
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -551,29 +551,29 @@ class AttendancePanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: compact ? 13.5 : 15.5,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
+                      fontSize: compact ? 14.2 : 16.4,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.25,
                     ),
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: 9,
+                    vertical: 3.5,
                   ),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFEAF2FF)],
+                      colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
                     ),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: palette.accent.withOpacity(0.28)),
+                    borderRadius: BorderRadius.circular(11),
+                    border: Border.all(color: palette.accent.withOpacity(0.32)),
                   ),
                   child: Text(
                     'Demo',
                     style: TextStyle(
                       color: palette.accent,
-                      fontSize: compact ? 10.0 : 11.0,
+                      fontSize: compact ? 10.2 : 11.4,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -581,7 +581,7 @@ class AttendancePanel extends StatelessWidget {
               ],
             ),
           ),
-          SizedBox(height: compact ? 4 : 7),
+          SizedBox(height: compact ? 4 : 6),
           Expanded(
             child: AnimatedSwitcher(
               duration: MediaQuery.maybeOf(context)?.disableAnimations == true

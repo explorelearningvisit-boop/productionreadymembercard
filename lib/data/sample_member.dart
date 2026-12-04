@@ -38,12 +38,12 @@ class MemberSample {
   /// from programmatic model data (no baked-in screenshot text).
   static const demo = MemberSample(
     name: 'Ashwani Kumar Vishwakarma',
-    memberId: 'IN-UP-VNS-22110-BG-000892',
+    memberId: 'BG-VNS-000892',
     age: '29 Yrs',
     gender: 'Male',
-    plan: 'Silver Plan',
+    plan: 'Spark Plan',
     status: 'Inactive',
-    passTagTitle: 'SILVER PASS',
+    passTagTitle: 'SPARK\nPASS',
     attendance: '76%',
     attendanceTrend: '▲ +4%',
     workout: '45 min',

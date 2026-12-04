@@ -142,6 +142,116 @@ class DashboardMetricTile extends StatelessWidget {
         : label == 'Workout'
         ? const Color(0xFF6B21D6)
         : valueColor;
+    final shellAsset = campaign.shellAsset;
+    final metricMotion = label == 'Attendance'
+        ? 0
+        : label == 'Workout'
+        ? 1
+        : label == 'Payment'
+        ? 2
+        : 3;
+
+    Widget buildHeaderRow() => Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (headerIcon != null) ...[
+          Icon(
+            headerIcon,
+            color: headerIconColor ?? valueColor,
+            size: compact ? 12 : 14,
+          ),
+          const SizedBox(width: 2.5),
+        ],
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              displayLabel ?? label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: compact ? 9.2 : 10.6,
+                height: 1,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.25,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    Widget buildTrendBadge({required bool isInline}) => Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 4.2 : 5.5,
+        vertical: compact ? 1.4 : 2.0,
+      ),
+      decoration: BoxDecoration(
+        color:
+            trendPillColor ??
+            (trendColor ?? MemberTheme.green).withOpacity(0.14),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: (trendColor ?? MemberTheme.green).withOpacity(0.28),
+          width: 0.7,
+        ),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          trend!,
+          maxLines: 1,
+          style: TextStyle(
+            color: trendColor ?? MemberTheme.green,
+            fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.8),
+            height: 1,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ),
+    );
+
+    Widget buildValueSection() {
+      if (inlineTrend && trend != null) {
+        return SizedBox(
+          width: double.infinity,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: valueColor,
+                    fontSize: compact ? 15.0 : 17.5,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                buildTrendBadge(isInline: true),
+              ],
+            ),
+          ),
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _fit(value, compact ? 15.0 : 17.5, valueColor),
+          if (trend != null) ...[
+            SizedBox(height: compact ? 1 : 2.0),
+            buildTrendBadge(isInline: false),
+          ],
+        ],
+      );
+    }
+
     return SpringTapCard(
       onTap: onTap,
       borderRadius: radius,
@@ -158,229 +268,217 @@ class DashboardMetricTile extends StatelessWidget {
             mouseCursor: SystemMouseCursors.click,
             hoverColor: Colors.white.withOpacity(0.12),
             focusColor: Colors.white.withOpacity(0.16),
-            child: AnimatedContainer(
-              duration: reduceMotion
-                  ? Duration.zero
-                  : const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              clipBehavior: Clip.antiAlias,
-              padding: EdgeInsets.fromLTRB(3.0, compact ? 2.5 : 3.5, 3.0, 2.5),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: colors,
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: radius,
-                border: Border.all(
-                  color: selected
-                      ? activeGlowColor.withOpacity(0.88)
-                      : Colors.white.withOpacity(0.95),
-                  width: selected ? 2.0 : 1.4,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: (selected ? activeGlowColor : valueColor)
-                        .withOpacity(selected ? 0.32 : 0.16),
-                    blurRadius: selected ? 10 : 7,
-                    spreadRadius: selected ? 0.6 : 0,
-                    offset: Offset(0, selected ? 3.5 : 2.2),
-                  ),
-                  const BoxShadow(
-                    color: Color(0x99FFFFFF),
-                    blurRadius: 1.5,
-                    offset: Offset(0, -0.6),
-                  ),
-                ],
-              ),
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _KpiCrystalWavePainter(
-                          accentColor: campaign.surface,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (selected)
-                    Positioned(
-                      top: 0,
-                      left: 16,
-                      right: 16,
-                      child: Container(
-                        height: 2.2,
-                        decoration: BoxDecoration(
-                          color: activeGlowColor.withOpacity(0.85),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                  Column(
-                    children: [
-                      SizedBox(height: selected ? 2 : 0.5),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (headerIcon != null) ...[
-                            Icon(
-                              headerIcon,
-                              color: headerIconColor ?? valueColor,
-                              size: compact ? 11 : 13,
-                            ),
-                            const SizedBox(width: 2.5),
-                          ],
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                displayLabel ?? label,
-                                maxLines: 1,
-                                softWrap: false,
-                                style: TextStyle(
-                                  color: MemberTheme.ink,
-                                  fontSize: compact ? 8.8 : 9.8,
-                                  height: 1,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                            ),
+            child: shellAsset != null
+                ? AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      boxShadow: [
+                        if (selected)
+                          BoxShadow(
+                            color: activeGlowColor.withOpacity(0.36),
+                            blurRadius: 10,
+                            spreadRadius: 0.5,
+                            offset: const Offset(0, 3),
+                          )
+                        else
+                          BoxShadow(
+                            color: valueColor.withOpacity(0.14),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
                           ),
-                        ],
-                      ),
-                      SizedBox(height: compact ? 1.5 : 3.0),
-                      if (inlineTrend && trend != null)
-                        SizedBox(
-                          width: double.infinity,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  value,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: valueColor,
-                                    fontSize: compact ? 14.2 : 16.5,
-                                    height: 1,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -0.4,
-                                  ),
-                                ),
-                                const SizedBox(width: 3),
-                                Container(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: compact ? 4 : 5,
-                                    vertical: compact ? 1.5 : 2.0,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color:
-                                        trendPillColor ??
-                                        (trendColor ?? MemberTheme.green)
-                                            .withOpacity(0.14),
-                                    borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(
-                                      color: (trendColor ?? MemberTheme.green)
-                                          .withOpacity(0.28),
-                                      width: 0.7,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    trend!,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: trendColor ?? MemberTheme.green,
-                                      fontSize: compact ? 7.4 : 8.2,
-                                      height: 1,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      else ...[
-                        _fit(value, compact ? 14.2 : 16.5, valueColor),
-                        if (trend != null) ...[
-                          SizedBox(height: compact ? 1 : 2.0),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: compact ? 4.5 : 6.5,
-                              vertical: compact ? 1.2 : 1.8,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  trendPillColor ??
-                                  (trendColor ?? MemberTheme.green).withOpacity(
-                                    0.14,
-                                  ),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: (trendColor ?? MemberTheme.green)
-                                    .withOpacity(0.22),
-                                width: 0.7,
-                              ),
-                            ),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                trend!,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  color: trendColor ?? MemberTheme.green,
-                                  fontSize: compact ? 7.6 : 8.5,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            1,
-                            compact ? 1 : 2,
-                            1,
-                            0,
-                          ),
-                          child: AnimatedScale(
-                            scale: selected ? 1.055 : 1,
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            child: ArtworkEntrance(
-                              key: ValueKey('artwork-$label'),
-                              motion: label == 'Attendance'
-                                  ? 0
-                                  : label == 'Workout'
-                                  ? 1
-                                  : label == 'Payment'
-                                  ? 2
-                                  : 3,
-                              child: Image.asset(
-                                asset,
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomCenter,
-                                filterQuality: FilterQuality.high,
+                    ),
+                    child: LayoutBuilder(
+                      builder: (context, tileBox) {
+                        final w = tileBox.maxWidth;
+                        final h = tileBox.maxHeight;
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(
+                              child: ClipRRect(
+                                borderRadius: radius,
+                                child: AnimatedScale(
+                                  scale: selected ? 1.02 : 1.0,
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 200),
+                                  curve: Curves.easeOutCubic,
+                                  child: ArtworkEntrance(
+                                    key: ValueKey('artwork-$label'),
+                                    motion: metricMotion,
+                                    child: Image.asset(
+                                      shellAsset,
+                                      fit: BoxFit.fill,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (selected)
+                              Positioned(
+                                top: 2,
+                                left: w * 0.22,
+                                right: w * 0.22,
+                                child: Container(
+                                  height: 2.5,
+                                  decoration: BoxDecoration(
+                                    color: activeGlowColor.withOpacity(0.9),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              top: h * 0.052,
+                              left: w * 0.065,
+                              right: w * 0.065,
+                              height: h * 0.30,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  buildHeaderRow(),
+                                  SizedBox(height: compact ? 2.0 : 3.5),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: SizedBox(
+                                        width: w * 0.87,
+                                        child: buildValueSection(),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Positioned(
+                              left: w * 0.065,
+                              right: w * 0.065,
+                              top: h * 0.775,
+                              bottom: h * 0.036,
+                              child: Center(
+                                child: CampaignFooterLabel(
+                                  campaign: campaign,
+                                  compact: compact,
+                                  transparentShell: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  )
+                : AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    clipBehavior: Clip.antiAlias,
+                    padding: EdgeInsets.fromLTRB(
+                      3.0,
+                      compact ? 2.5 : 3.5,
+                      3.0,
+                      2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: colors,
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: radius,
+                      border: Border.all(
+                        color: selected
+                            ? activeGlowColor.withOpacity(0.88)
+                            : Colors.white.withOpacity(0.95),
+                        width: selected ? 2.0 : 1.4,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (selected ? activeGlowColor : valueColor)
+                              .withOpacity(selected ? 0.32 : 0.16),
+                          blurRadius: selected ? 10 : 7,
+                          spreadRadius: selected ? 0.6 : 0,
+                          offset: Offset(0, selected ? 3.5 : 2.2),
+                        ),
+                        const BoxShadow(
+                          color: Color(0x99FFFFFF),
+                          blurRadius: 1.5,
+                          offset: Offset(0, -0.6),
+                        ),
+                      ],
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: _KpiCrystalWavePainter(
+                                accentColor: campaign.surface,
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      CampaignFooterLabel(campaign: campaign, compact: compact),
-                    ],
+                        if (selected)
+                          Positioned(
+                            top: 0,
+                            left: 16,
+                            right: 16,
+                            child: Container(
+                              height: 2.2,
+                              decoration: BoxDecoration(
+                                color: activeGlowColor.withOpacity(0.85),
+                                borderRadius: BorderRadius.circular(99),
+                              ),
+                            ),
+                          ),
+                        Column(
+                          children: [
+                            SizedBox(height: selected ? 2 : 0.5),
+                            buildHeaderRow(),
+                            SizedBox(height: compact ? 1.5 : 3.0),
+                            buildValueSection(),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  1,
+                                  compact ? 1 : 2,
+                                  1,
+                                  0,
+                                ),
+                                child: AnimatedScale(
+                                  scale: selected ? 1.055 : 1,
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 220),
+                                  curve: Curves.easeOutCubic,
+                                  child: ArtworkEntrance(
+                                    key: ValueKey('artwork-$label'),
+                                    motion: metricMotion,
+                                    child: Image.asset(
+                                      asset,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomCenter,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            CampaignFooterLabel(
+                              campaign: campaign,
+                              compact: compact,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
-            ),
           ),
         ),
       ),

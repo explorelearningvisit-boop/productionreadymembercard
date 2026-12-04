@@ -749,6 +749,54 @@
       "mime": "image/png",
       "role": "cutout",
       "source": "generated-clean-product-cutout-2026-12-03"
+    },
+    {
+      "name": "kpi_whey_glass_card.png",
+      "mime": "image/png",
+      "role": "kpi-card-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "kpi_creatine_glass_card.png",
+      "mime": "image/png",
+      "role": "kpi-card-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "kpi_payment_glass_card.png",
+      "mime": "image/png",
+      "role": "kpi-card-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "kpi_body_glass_card.png",
+      "mime": "image/png",
+      "role": "kpi-card-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "portrait_gold_plate_v2.png",
+      "mime": "image/png",
+      "role": "portrait-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "spark_emerald_pass_tag_shell.png",
+      "mime": "image/png",
+      "role": "pass-tag-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "whey_gold_emerald_banner_shell.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "payment_ruby_shaker_banner_shell.png",
+      "mime": "image/png",
+      "role": "banner-shell",
+      "source": "owner-uploaded-2026-12-04"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

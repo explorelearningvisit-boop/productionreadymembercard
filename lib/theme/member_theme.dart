@@ -155,7 +155,7 @@ class MemberPlanPalette {
     final isDiamond = normalized.contains('diamond');
 
     final badge = isSpark
-        ? const [Color(0xFFDDF5C7), Color(0xFF8ACD79)]
+        ? const [Color(0xFF1CC660), Color(0xFF0A8A3C), Color(0xFF045622)]
         : isSilver
         ? const [
             Color(0xFFFFFFFF),
@@ -167,7 +167,7 @@ class MemberPlanPalette {
         ? const [Color(0xFFE5F5FC), Color(0xFF9CCFE0)]
         : const [Color(0xFFFFE65A), Color(0xFFF5B318)];
     final badgeText = isSpark
-        ? const Color(0xFF174D35)
+        ? Colors.white
         : isSilver
         ? const Color(0xFF14202E)
         : isDiamond

@@ -7,7 +7,8 @@ void main() {
     test('demo membership progress and changed raw data are valid', () {
       const member = MemberSample.demo;
       expect(member.name, 'Ashwani Kumar Vishwakarma');
-      expect(member.plan, 'Silver Plan');
+      expect(member.memberId, 'BG-VNS-000892');
+      expect(member.plan, 'Spark Plan');
       expect(member.status, 'Inactive');
       expect(member.membershipProgress, closeTo(0.60, 0.001));
       expect(member.membershipDays, lessThan(member.membershipTotalDays));
