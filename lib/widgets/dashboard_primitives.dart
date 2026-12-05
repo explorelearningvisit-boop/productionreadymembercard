@@ -216,10 +216,20 @@ class DashboardMetricTile extends StatelessWidget {
     return Stack(
       fit: StackFit.expand,
       children: [
-        Image.asset(
-          cardAsset!,
-          fit: BoxFit.fill,
-          filterQuality: FilterQuality.high,
+        ArtworkEntrance(
+          key: ValueKey('artwork-$label'),
+          motion: label == 'Attendance'
+              ? 0
+              : label == 'Workout'
+              ? 1
+              : label == 'Payment'
+              ? 2
+              : 3,
+          child: Image.asset(
+            cardAsset!,
+            fit: BoxFit.fill,
+            filterQuality: FilterQuality.high,
+          ),
         ),
         IgnorePointer(
           child: DecoratedBox(
