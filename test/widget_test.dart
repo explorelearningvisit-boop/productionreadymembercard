@@ -177,7 +177,8 @@ void main() {
         expect(rect.height, closeTo(kpiRects.first.height, 0.5));
       }
 
-      // Dots sit above the Performance Series banner, and banner sits above the rail
+      // The banner follows the KPI row, with pagination dots below it and
+      // the navigation rail below the whole promo block.
       final kpiRect = kpiRects.first;
       final dotsRect = tester.getRect(
         find.byKey(const ValueKey('promo-carousel-dots')),
@@ -189,7 +190,7 @@ void main() {
         find.byKey(const ValueKey('navigation-rail')),
       );
       expect(dotsRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
-      expect(wheyRect.top, greaterThanOrEqualTo(dotsRect.bottom - 1));
+      expect(wheyRect.bottom, lessThanOrEqualTo(dotsRect.top + 1));
       expect(wheyRect.bottom, lessThanOrEqualTo(railRect.top + 1));
 
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);

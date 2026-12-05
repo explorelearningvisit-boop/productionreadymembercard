@@ -1973,7 +1973,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                               Positioned.fill(
                                 child: Image.asset(
                                   slide.backgroundAsset,
-                                  fit: BoxFit.cover,
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.center,
                                   filterQuality: FilterQuality.high,
                                 ),
                               ),

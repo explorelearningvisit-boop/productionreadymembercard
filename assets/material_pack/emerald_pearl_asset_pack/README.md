@@ -24,4 +24,3 @@ policy and inflate the APK.
 
 See `manifest.json` for the Emerald + Pearl slots and the exact canonical
 PulseVault file used by each component.
-
