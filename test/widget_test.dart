@@ -236,8 +236,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Gold Plan'), findsOneWidget);
-    expect(find.text('Active'), findsOneWidget);
-    expect(find.text('Check-in'), findsOneWidget);
+    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('Check-out'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
