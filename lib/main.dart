@@ -4,7 +4,7 @@ import 'screens/fresh_pixel_dashboard_screen.dart';
 import 'screens/member_dashboard_screen.dart';
 import 'theme/member_theme.dart';
 
-void main() => runApp(const BadGymApp(useFreshPixelDashboard: true));
+void main() => runApp(const BadGymApp());
 
 class BadGymApp extends StatelessWidget {
   const BadGymApp({
