@@ -7,7 +7,6 @@ const _pixelSurface = Color(0xFFF9FFFC);
 const _pixelGreen = Color(0xFF0AA842);
 const _pixelGreenDeep = Color(0xFF06742E);
 const _pixelPurple = Color(0xFF5B16B5);
-const _pixelBlue = Color(0xFF0877D9);
 const _pixelRed = Color(0xFFE01532);
 const _pixelGold = Color(0xFFFFC923);
 const _pixelAsset = 'assets/material_pack/inbox/PulseVault/';
