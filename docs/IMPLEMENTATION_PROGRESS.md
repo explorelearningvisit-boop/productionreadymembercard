@@ -43,6 +43,15 @@ Branch: `grok/purple-neon-member-dashboard`
 - Optimized ARM64 QA APK build and APK signature verification: in progress when this note was updated.
 - Firebase Test Lab / App Distribution and physical Xiaomi 11i validation are not yet confirmed.
 
+## Latest repair — 2026-12-05, Issue #15 Emerald + Pearl pixel-fidelity pass
+
+- Starting HEAD on `grok/purple-neon-member-dashboard`: `77e822683146e3e6a4628ebd1d8a7f266b353183`.
+- Repaired top action/context row into distinct equal-height Emerald `CHECK-IN` (`336:320` flex) and frosted ice-blue `FREEZE` (`04_purple_shaker.webp` + `UP TO 20% OFF`) cards with native ECG glow, fingerprint icon, and `ashwani_hero_cutout.png` (`BoxFit.contain`), retaining P0/P1 alert override and freeze preview modal.
+- Repositioned `UpdatesBellBadge` cleanly beside member name/meta so `HangingPassTag` (`SPARK\nPASS` with `spark_emerald_pass_tag_shell.png`) spans full identity height (`0.75:1`) with zero overlap or duplicate plan label.
+- Replaced cropped `BoxFit.cover` split/banner shells with native 50/50 crimson `PAYMENT DUE` / deep-emerald `Whey Protein 25% OFF` split (`mb_whey_leaves_cutout.png`, `BoxFit.contain`), 4 equal `0.68:1` tinted KPI cards (`Attendance`, `Workout`, `Payment` with `SBI • 5% OFF` and `11_sbi_payment_card_cutout.png`, `Body` with `04_fat_loss_support_tub_cutout.png`), carousel dots positioned above the banner, and a native `MUSCLEBLAZE® PERFORMANCE SERIES` 3-tub banner (`BoxFit.contain`).
+- Aligned `Nutrition & Wellness` workspace header (`Demo` pill + green circle icon), `Pre-Work` category label, featured Whey banner, `Current picks`, and dark-emerald bottom preview bar; added `details-workspace-toggle` preserving `dashboard-top` geometry across expanded/collapsed states.
+- No new image assets were generated; existing quality-audited PulseVault RGBA originals were reused directly (`tools/audit_pulsevault_assets.py`: 83 files audited, 0 missing).
+
 ## Visual QA and remaining release gates
 
 - No physical Flutter capture/overlay has yet been recorded for the latest Emerald + Pearl owner references; pixel-perfect certification is still pending.

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Semantic tokens for BAD GYM's Frosted Ice-Pearl & Lavender-Blue Glass dashboard.
+/// Semantic tokens for BAD GYM's Emerald + Pearl Member Intelligence dashboard.
 abstract final class MemberTheme {
-  static const canvas = Color(0xFFEAEFFA);
+  static const canvas = Color(0xFFE8FFF8);
   static const burgundy = Color(0xFF18084A);
   static const burgundyMid = Color(0xFF2A3B7A);
   static const burgundyBright = Color(0xFFD81A62);
@@ -203,7 +203,7 @@ class MemberPlanPalette {
       panelEdge: const Color(0xFFC6EBDC),
       accent: const Color(0xFF0A6632),
       accentSoft: const Color(0xFFE9F8F1),
-      railSelected: const Color(0xFFFFFFFF),
+      railSelected: const Color(0xFFFAFCEB),
       planBadgeGradient: badge,
       planBadgeText: badgeText,
       surface: MemberTheme.surface,

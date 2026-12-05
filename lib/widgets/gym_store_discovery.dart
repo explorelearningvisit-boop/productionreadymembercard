@@ -30,15 +30,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
     _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
     _StoreCategory('creatine', 'Creatine', Icons.science_outlined),
-    _StoreCategory('pre-workout', 'Drinks', Icons.liquor_outlined),
-    _StoreCategory('accessories', 'Accessories', Icons.eco_outlined),
-    _StoreCategory('training-gear', 'Training', Icons.fitness_center_rounded),
+    _StoreCategory('pre-workout', 'Pre-Work', Icons.bolt_rounded),
+    _StoreCategory('accessories', 'Access...', Icons.fitness_center_outlined),
+    _StoreCategory(
+      'training-gear',
+      'Training...',
+      Icons.directions_run_rounded,
+    ),
     _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
   ];
 
   static const _campaigns = <DashboardCampaign>[
     DashboardCampaigns.wheyTop,
     DashboardCampaigns.creatineWorkout,
+    DashboardCampaigns.gymSquad,
     DashboardCampaigns.protinexAttendance,
     DashboardCampaigns.fatLossBody,
     DashboardCampaigns.hydration7up,
@@ -46,18 +51,16 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.proteinYogurt,
     DashboardCampaigns.beautyGrooming,
     DashboardCampaigns.iceCreamTreat,
-    DashboardCampaigns.gymSquad,
     DashboardCampaigns.shakerAccessories,
     DashboardCampaigns.trainingGear,
     DashboardCampaigns.wheyRecovery,
   ];
 
-  /// Curated "Current picks" row: the compact three-card strip shown in the
-  /// approved dashboard reference (MORTON, Protein Shake, GLAMO).
+  /// Curated "Current picks" row matching Image 5 (Whey Protein, Creatine, Squad PT).
   static const _currentPicks = <DashboardCampaign>[
-    DashboardCampaigns.litchiDrink,
-    DashboardCampaigns.proteinYogurt,
-    DashboardCampaigns.beautyGrooming,
+    DashboardCampaigns.wheyTop,
+    DashboardCampaigns.creatineWorkout,
+    DashboardCampaigns.gymSquad,
   ];
 
   @override
@@ -86,20 +89,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         result = result.where(
           (item) => item.id == DashboardCampaigns.creatineWorkout.id,
         );
-      case 'Drinks':
+      case 'Pre-Work':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.hydration7up.id ||
               item.id == DashboardCampaigns.litchiDrink.id ||
               item.id == DashboardCampaigns.proteinYogurt.id,
         );
-      case 'Accessories':
+      case 'Access...':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.shakerAccessories.id ||
               item.id == DashboardCampaigns.beautyGrooming.id,
         );
-      case 'Training':
+      case 'Training...':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.trainingGear.id ||
@@ -146,7 +149,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final tightLayout =
-            constraints.hasBoundedHeight && constraints.maxHeight < 230;
+            constraints.hasBoundedHeight && constraints.maxHeight < 210;
         final compact = widget.compact || tightLayout;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -154,10 +157,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           children: [
             SizedBox(
               height: tightLayout
-                  ? 25.0
+                  ? 24.0
                   : compact
-                  ? 28.0
-                  : 32.0,
+                  ? 26.0
+                  : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -245,10 +248,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 38.0
+                  ? 36.0
                   : compact
-                  ? 42.0
-                  : 48.0,
+                  ? 40.0
+                  : 44.0,
               child: Row(
                 children: [
                   for (var i = 0; i < _categories.length; i++)
@@ -319,10 +322,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 48.0
+                  ? 42.0
                   : compact
-                  ? 52.0
-                  : 60.0,
+                  ? 46.0
+                  : 52.0,
               child: picks.isEmpty
                   ? const Center(
                       child: Text(
@@ -347,14 +350,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 21.0
+                  ? 20.0
                   : compact
-                  ? 24.0
-                  : 28.0,
+                  ? 22.0
+                  : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0E293D),
-                  borderRadius: BorderRadius.circular(9),
+                  color: const Color(0xFF064E24),
+                  borderRadius: BorderRadius.circular(11),
                 ),
                 child: Row(
                   children: [
@@ -367,7 +370,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     const SizedBox(width: 6),
                     const Expanded(
                       child: Text(
-                        'Demo preview · Checkout not connected',
+                        'Demo previews · Checkout not connected',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -490,26 +493,27 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     bool compact, {
     bool tight = false,
   }) {
+    final isWheyHero = campaign.id == DashboardCampaigns.wheyTop.id;
     return InkWell(
       key: const ValueKey('gym-store-featured-campaign'),
       borderRadius: BorderRadius.circular(13),
       onTap: () => _preview(campaign),
       child: Container(
         height: tight
-            ? 46
+            ? 42
             : compact
-            ? 50
-            : 58,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+            ? 46
+            : 52,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFD6F7E2), Color(0xFF0FA846), Color(0xFF045620)],
-            stops: [0.0, 0.25, 1.0],
+            colors: [Color(0xFF06481E), Color(0xFF0C7B34), Color(0xFF7B4A12)],
+            stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: Colors.white.withOpacity(0.9), width: 1.1),
+          border: Border.all(color: const Color(0xFFD5F3DF), width: 1.0),
           boxShadow: const [
             BoxShadow(
               color: Color(0x28045620),
@@ -520,28 +524,6 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         ),
         child: Row(
           children: [
-            if (campaign.asset.isNotEmpty)
-              Image.asset(
-                campaign.asset,
-                width: tight
-                    ? 36
-                    : compact
-                    ? 42
-                    : 50,
-                height: tight
-                    ? 36
-                    : compact
-                    ? 42
-                    : 50,
-                fit: BoxFit.contain,
-              )
-            else
-              Icon(
-                campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                color: MemberTheme.gold,
-                size: tight ? 24 : 28,
-              ),
-            const SizedBox(width: 7),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -556,26 +538,29 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 9.8,
+                        fontSize: 8.6,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     Text(
-                      campaign.offer,
+                      isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 17.0,
+                        color: Color(0xFFFFDE3B),
+                        fontSize: 15.0,
                         height: 1.02,
                         fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
                         letterSpacing: -0.3,
                       ),
                     ),
-                    const Text(
-                      'Protein  •  BCAA  •  Creatine',
-                      style: TextStyle(
+                    Text(
+                      isWheyHero
+                          ? '24g Protein | 5.5g BCAA | Low Sugar'
+                          : campaign.headline,
+                      style: const TextStyle(
                         color: Color(0xFFE0FAEA),
-                        fontSize: 8.2,
+                        fontSize: 7.8,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
                       ),
@@ -584,9 +569,34 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
             ),
+            const SizedBox(width: 6),
+            if (campaign.asset.isNotEmpty)
+              Image.asset(
+                isWheyHero
+                    ? 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png'
+                    : campaign.asset,
+                width: tight
+                    ? 42
+                    : compact
+                    ? 48
+                    : 58,
+                height: tight
+                    ? 36
+                    : compact
+                    ? 40
+                    : 46,
+                fit: BoxFit.contain,
+              )
+            else
+              Icon(
+                campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                color: MemberTheme.gold,
+                size: tight ? 24 : 28,
+              ),
+            const SizedBox(width: 4),
             Container(
-              width: tight ? 20 : 24,
-              height: tight ? 20 : 24,
+              width: tight ? 19 : 22,
+              height: tight ? 19 : 22,
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
@@ -594,7 +604,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: const Icon(
                 Icons.chevron_right_rounded,
                 color: Color(0xFF065E2A),
-                size: 18,
+                size: 16,
               ),
             ),
           ],
@@ -644,14 +654,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               ),
             const SizedBox(width: 4),
             Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
                       campaign.brand,
                       maxLines: 1,
                       style: const TextStyle(
@@ -661,11 +672,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
+                    const SizedBox(height: 1.5),
+                    Text(
                       campaign.offer,
                       maxLines: 1,
                       style: TextStyle(
@@ -675,17 +683,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                  ),
-                  const Text(
-                    'Demo',
-                    style: TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 7.8,
-                      height: 1,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 1.5),
+                    const Text(
+                      'Demo',
+                      style: TextStyle(
+                        color: MemberTheme.muted,
+                        fontSize: 7.8,
+                        height: 1,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ],

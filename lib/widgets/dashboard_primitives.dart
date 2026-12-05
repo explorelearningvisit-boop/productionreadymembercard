@@ -158,7 +158,7 @@ class DashboardMetricTile extends StatelessWidget {
           Icon(
             headerIcon,
             color: headerIconColor ?? valueColor,
-            size: compact ? 12 : 14,
+            size: compact ? 11.5 : 13.5,
           ),
           const SizedBox(width: 2.5),
         ],
@@ -171,10 +171,10 @@ class DashboardMetricTile extends StatelessWidget {
               softWrap: false,
               style: TextStyle(
                 color: MemberTheme.ink,
-                fontSize: compact ? 9.2 : 10.6,
+                fontSize: compact ? 9.6 : 11.2,
                 height: 1,
-                fontWeight: FontWeight.w900,
-                letterSpacing: -0.25,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.2,
               ),
             ),
           ),
@@ -184,8 +184,8 @@ class DashboardMetricTile extends StatelessWidget {
 
     Widget buildTrendBadge({required bool isInline}) => Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 4.2 : 5.5,
-        vertical: compact ? 1.4 : 2.0,
+        horizontal: compact ? 4.8 : 6.0,
+        vertical: compact ? 1.5 : 2.0,
       ),
       decoration: BoxDecoration(
         color:
@@ -204,7 +204,7 @@ class DashboardMetricTile extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             color: trendColor ?? MemberTheme.green,
-            fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.8),
+            fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.6),
             height: 1,
             fontWeight: FontWeight.w900,
           ),
@@ -243,9 +243,9 @@ class DashboardMetricTile extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(value, compact ? 15.0 : 17.5, valueColor),
+          _fit(value, compact ? 14.8 : 17.6, valueColor),
           if (trend != null) ...[
-            SizedBox(height: compact ? 1 : 2.0),
+            SizedBox(height: compact ? 1.5 : 2.5),
             buildTrendBadge(isInline: false),
           ],
         ],

@@ -34,6 +34,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   late MemberSample _member;
   DashboardModule _activeModule = DashboardModule.body;
   int _selectedSubmenu = 4;
+  bool _detailsExpanded = true;
   int _activityRotationIndex = 0;
   Timer? _activityTimer;
   bool _reduceMotion = false;
@@ -305,123 +306,168 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         return LayoutBuilder(
           builder: (context, homeBox) {
             final availH = homeBox.maxHeight;
-            final t = ((availH - 500.0) / 250.0).clamp(0.0, 1.0);
-            final tightHome = compact || availH < 700;
+            final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
+            final tightHome = compact || availH < 690;
             final stripH = (38.0 + 13.0 * t).clamp(38.0, 51.0);
-            final profileH = (56.0 + 19.0 * t).clamp(56.0, 75.0);
-            final paymentH = (40.0 + 13.0 * t).clamp(40.0, 53.0);
+            final profileH = (56.0 + 14.0 * t).clamp(56.0, 70.0);
+            final paymentH = (42.0 + 11.0 * t).clamp(42.0, 53.0);
             final innerGap = 2.5 + 1.5 * t;
-            final sectionGap = 3.5 + 2.0 * t;
-            final kpiH = (90.0 + 38.0 * t).clamp(90.0, 128.0);
-            final promoBannerH = (44.0 + 17.0 * t).clamp(44.0, 61.0);
+            final sectionGap = 3.5 + 1.5 * t;
+            final kpiH = (92.0 + 30.0 * t).clamp(92.0, 122.0);
+            final promoBannerH = (54.0 + 19.0 * t).clamp(54.0, 73.0);
 
             return Column(
-              key: const ValueKey('dashboard-top'),
               children: [
-                GoldMemberPassFrame(
-                  compact: tightHome,
-                  showTopUpdatesPill: false,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      SizedBox(
-                        key: const ValueKey('top-chrome'),
-                        height: stripH,
-                        child: SplitActivityFreezeStrip(
-                          compact: tightHome,
-                          activityTitle: activityTitle,
-                          activityTime: activityTime,
-                          streakText: _member.streakText,
-                          freezeTitle: freezeTitle,
-                          freezeSubtitle: _member.freezeSubtitle,
-                          freezeDateRange: freezeDateRange,
-                          freezeDaysLeft: freezeDaysLeft,
-                          isCheckOut: isCheckOut,
-                          isUrgentAlert: urgent,
-                          onTapActivity: () {
+                Column(
+                  key: const ValueKey('dashboard-top'),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      key: const ValueKey('top-chrome'),
+                      height: stripH,
+                      child: SplitActivityFreezeStrip(
+                        compact: tightHome,
+                        activityTitle: activityTitle,
+                        activityTime: activityTime,
+                        streakText: _member.streakText,
+                        freezeTitle: freezeTitle,
+                        freezeSubtitle: _member.freezeSubtitle,
+                        freezeDateRange: freezeDateRange,
+                        freezeDaysLeft: freezeDaysLeft,
+                        isCheckOut: isCheckOut,
+                        isUrgentAlert: urgent,
+                        onTapActivity: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => ActivityCenterScreen(
+                                member: _member,
+                                initialTabIndex: urgent ? 2 : 0,
+                              ),
+                            ),
+                          );
+                        },
+                        onTapFreeze: () {
+                          if (urgent) {
                             Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (_) => ActivityCenterScreen(
                                   member: _member,
-                                  initialTabIndex: urgent ? 2 : 0,
+                                  initialTabIndex: 2,
                                 ),
                               ),
                             );
-                          },
-                          onTapFreeze: () {
-                            if (urgent) {
-                              Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                  builder: (_) => ActivityCenterScreen(
-                                    member: _member,
-                                    initialTabIndex: 2,
-                                  ),
-                                ),
-                              );
-                            } else {
-                              _showFreezeDetails(context);
-                            }
-                          },
-                        ),
+                          } else {
+                            _showFreezeDetails(context);
+                          }
+                        },
                       ),
-                      SizedBox(height: innerGap),
-                      SizedBox(
-                        height: profileH,
-                        child: MemberIdentityCard(
-                          compact: tightHome,
-                          member: _member,
-                          palette: palette,
-                          onTapProfile: () => _showMemberProfile(context),
-                          onTapPassTag: () =>
-                              _showMemberPassSheet(context, palette),
-                          onTapUpdates: () =>
-                              _showNotificationsSheet(context, palette),
-                        ),
-                      ),
-                      SizedBox(height: innerGap),
-                      SizedBox(
-                        height: paymentH,
-                        child: PaymentShakerPromoBanner(
-                          compact: tightHome,
-                          member: _member,
-                          onTapPayment: () =>
-                              _selectModule(DashboardModule.payment),
-                          onTapPromo: () => CampaignPreviewSheet.show(
-                            context,
-                            DashboardCampaigns.shakerRenewalPromo,
-                            accent: palette.accent,
+                    ),
+                    SizedBox(height: sectionGap),
+                    GoldMemberPassFrame(
+                      compact: tightHome,
+                      showTopUpdatesPill: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: profileH,
+                            child: MemberIdentityCard(
+                              compact: tightHome,
+                              member: _member,
+                              palette: palette,
+                              onTapProfile: () => _showMemberProfile(context),
+                              onTapPassTag: () =>
+                                  _showMemberPassSheet(context, palette),
+                              onTapUpdates: () =>
+                                  _showNotificationsSheet(context, palette),
+                            ),
                           ),
+                          SizedBox(height: innerGap),
+                          SizedBox(
+                            height: paymentH,
+                            child: PaymentShakerPromoBanner(
+                              compact: tightHome,
+                              member: _member,
+                              onTapPayment: () =>
+                                  _selectModule(DashboardModule.payment),
+                              onTapPromo: () => CampaignPreviewSheet.show(
+                                context,
+                                DashboardCampaigns.wheyTop,
+                                accent: palette.accent,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: innerGap),
+                          MembershipProgressCard(
+                            compact: tightHome,
+                            member: _member,
+                            palette: palette,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: sectionGap),
+                    SizedBox(
+                      height: kpiH,
+                      child: _buildKpiRow(compact: tightHome, palette: palette),
+                    ),
+                    SizedBox(height: sectionGap),
+                    SizedBox(
+                      height: promoBannerH,
+                      child: WheyCarouselPromoBanner(
+                        compact: tightHome,
+                        slides: DashboardCampaigns.bottomPromoSlides,
+                        onTapSlide: (slide) => CampaignPreviewSheet.show(
+                          context,
+                          slide.campaign,
+                          accent: palette.accent,
                         ),
                       ),
-                      SizedBox(height: innerGap),
-                      MembershipProgressCard(
-                        compact: tightHome,
-                        member: _member,
-                        palette: palette,
+                    ),
+                  ],
+                ),
+                SizedBox(height: sectionGap),
+                if (_detailsExpanded)
+                  Expanded(child: _expandedWorkspace(railWidth: railWidth))
+                else
+                  Align(
+                    alignment: Alignment.center,
+                    child: InkWell(
+                      key: const ValueKey('details-workspace-toggle'),
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() => _detailsExpanded = true),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.92),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: palette.panelEdge),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: palette.accent,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Show ${DashboardNavigation.itemsFor(_activeModule)[_selectedSubmenu].title}',
+                              style: TextStyle(
+                                color: palette.accent,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: sectionGap),
-                SizedBox(
-                  height: kpiH,
-                  child: _buildKpiRow(compact: tightHome, palette: palette),
-                ),
-                SizedBox(height: sectionGap),
-                SizedBox(
-                  height: promoBannerH,
-                  child: WheyCarouselPromoBanner(
-                    compact: tightHome,
-                    slides: DashboardCampaigns.bottomPromoSlides,
-                    onTapSlide: (slide) => CampaignPreviewSheet.show(
-                      context,
-                      slide.campaign,
-                      accent: palette.accent,
                     ),
                   ),
-                ),
-                SizedBox(height: sectionGap),
-                Expanded(child: _expandedWorkspace(railWidth: railWidth)),
               ],
             );
           },
@@ -449,13 +495,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-attendance'),
                   label: 'Attendance',
-                  displayLabel: 'ATTENDANCE',
+                  displayLabel: 'Attendance',
                   headerIcon: Icons.calendar_month_rounded,
                   headerIconColor: const Color(0xFF0A8A3E),
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
-                  inlineTrend: true,
+                  inlineTrend: false,
                   trendColor: const Color(0xFF0A662E),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF045824),
@@ -474,13 +520,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-workout'),
                   label: 'Workout',
-                  displayLabel: 'WORKOUT',
+                  displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
                   headerIconColor: const Color(0xFF560AC4),
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
-                  inlineTrend: true,
+                  inlineTrend: false,
                   trendColor: const Color(0xFF096E2A),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF430AA3),
@@ -499,12 +545,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-payment'),
                   label: 'Payment',
-                  displayLabel: 'PAYMENT',
+                  displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
                   headerIconColor: const Color(0xFF0E68E6),
                   compact: compact,
                   value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
-                  note: 'UPI',
+                  trend: 'SBI • 5% OFF',
+                  inlineTrend: false,
+                  trendColor: const Color(0xFF0A57C2),
+                  trendPillColor: const Color(0xFFDCEEFF),
+                  note: 'SBI',
                   valueColor: paymentIsDue
                       ? const Color(0xFFE01028)
                       : MemberTheme.green,
@@ -522,13 +572,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-body'),
                   label: 'Body',
-                  displayLabel: 'BODY',
+                  displayLabel: 'Body',
                   headerIcon: Icons.monitor_weight_rounded,
                   headerIconColor: const Color(0xFF086A28),
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
-                  inlineTrend: true,
+                  inlineTrend: false,
                   trendColor: const Color(0xFF086A28),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF065620),
@@ -575,10 +625,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       borderRadius: BorderRadius.circular(18),
       onTap: () {
         HapticFeedback.selectionClick();
-        final short = planName.split(' ').first.toUpperCase();
-        _updateMember(
-          _member.copyWith(plan: planName, passTagTitle: '$short\nPASS'),
-        );
+        _updateMember(_member.copyWith(plan: planName));
         onAfterSelect?.call();
       },
       child: AnimatedContainer(
@@ -652,6 +699,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   module: _activeModule,
                   sectionIndex: _selectedSubmenu,
                   member: _member,
+                  onToggleShowcase: () =>
+                      setState(() => _detailsExpanded = false),
                 ),
               ),
             ),

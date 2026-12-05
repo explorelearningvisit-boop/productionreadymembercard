@@ -101,29 +101,28 @@ abstract final class DashboardCampaigns {
     advertiserId: 'muscleblaze-partner',
     placementId: 'member-header-muscleblaze',
     brand: 'MUSCLEBLAZE®',
-    headline: 'WHEY PROTEIN',
-    offer: 'FLAT 20% OFF',
-    cta: 'Shop Now',
+    headline: 'Whey Protein',
+    offer: '25% OFF',
+    cta: 'Buy Now',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-    surface: Color(0xFF143C66),
-    accent: Color(0xFFFFDE17),
-    accentText: Color(0xFF101318),
+    surface: Color(0xFF0B6E30),
+    accent: Color(0xFF04461D),
+    accentText: Colors.white,
   );
 
   static const protinexAttendance = DashboardCampaign(
     id: 'protinex-attendance-10',
     advertiserId: 'protein-partner',
     placementId: 'kpi-attendance-protein',
-    brand: 'GNC Hydration',
-    headline: 'GNC Hydration',
-    offer: 'Up to 20% OFF',
-    cta: 'GNC Hydration · 20% OFF',
+    brand: 'MB Whey Protein',
+    headline: 'Whey Protein',
+    offer: 'Protein 10% OFF',
+    cta: 'Protein 10% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_whey_glass_card.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
     surface: Color(0xFF0E9F43),
-    accent: Color(0xFF045620),
+    accent: Color(0xFF046624),
     accentText: Colors.white,
   );
 
@@ -131,18 +130,15 @@ abstract final class DashboardCampaigns {
     id: 'creatine-workout-15',
     advertiserId: 'creatine-partner',
     placementId: 'kpi-workout-creatine',
-    brand: 'Creatine Boost',
-    headline: 'Creatine Boost',
-    offer: 'Up to 30% OFF',
-    cta: 'Creatine Boost · 30% OFF',
-    asset:
-        'assets/material_pack/inbox/PulseVault/mb_creatine_dumbbell_cutout.png',
-    shellAsset:
-        'assets/material_pack/inbox/PulseVault/kpi_creatine_glass_card.png',
+    brand: 'MuscleBlaze Creatine',
+    headline: 'Creatine Monohydrate',
+    offer: 'Creatine 15% OFF',
+    cta: 'Creatine 15% OFF',
+    asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
     surface: Color(0xFF7B1BF0),
-    accent: Color(0xFF3E0494),
+    accent: Color(0xFF4D08B8),
     accentText: Colors.white,
   );
 
@@ -150,15 +146,14 @@ abstract final class DashboardCampaigns {
     id: 'sbi-payment-5',
     advertiserId: 'sbi-bank',
     placementId: 'kpi-payment-sbi',
-    brand: 'Any UPI Payment',
-    headline: 'Any UPI Payment',
-    offer: 'Get 10% Cashback',
-    cta: 'Any UPI Payment · 10% Cashback',
-    asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-    shellAsset:
-        'assets/material_pack/inbox/PulseVault/kpi_payment_glass_card.png',
+    brand: 'SBI Card',
+    headline: 'SBI • 5% OFF',
+    offer: 'Get 5% OFF',
+    cta: 'Get 5% OFF',
+    asset:
+        'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
     surface: Color(0xFF1D85FA),
-    accent: Color(0xFF0646BA),
+    accent: Color(0xFF0756D6),
     accentText: Colors.white,
   );
 
@@ -166,41 +161,55 @@ abstract final class DashboardCampaigns {
     id: 'fat-loss-body-20',
     advertiserId: 'fat-loss-partner',
     placementId: 'kpi-body-fat-loss',
-    brand: 'Manage Weight',
-    headline: 'Manage Weight',
-    offer: 'with Oziva',
-    cta: 'Manage Weight with Oziva',
-    asset: 'assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png',
-    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_body_glass_card.png',
+    brand: 'Fat Loss Support',
+    headline: 'Fat Loss Support',
+    offer: 'Fat Loss 20% OFF',
+    cta: 'Fat Loss 20% OFF',
+    asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
     surface: Color(0xFF0E9F43),
-    accent: Color(0xFF045620),
+    accent: Color(0xFF046624),
+    accentText: Colors.white,
+  );
+
+  static const performanceSeries = DashboardCampaign(
+    id: 'muscleblaze-performance-30',
+    advertiserId: 'mb-performance-series',
+    placementId: 'carousel-performance-series',
+    brand: 'MUSCLEBLAZE®',
+    headline: 'PERFORMANCE SERIES',
+    offer: 'UP TO 30% OFF',
+    cta: 'Shop Now',
+    asset:
+        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+    surface: Color(0xFF0A5C28),
+    accent: Color(0xFF043B18),
     accentText: Colors.white,
   );
 
   static const bottomPromoSlides = <BottomPromoSlide>[
     BottomPromoSlide(
-      id: 'mb-whey-20',
+      id: 'mb-performance-30',
+      brand: 'MUSCLEBLAZE®',
+      title: 'PERFORMANCE SERIES',
+      features: ['Whey Protein', 'Creatine', 'BCAA'],
+      badgeTop: 'UP TO',
+      badgeValue: '30%',
+      badgeBottom: 'OFF',
+      ctaLabel: 'Shop Now',
+      campaign: performanceSeries,
+    ),
+    BottomPromoSlide(
+      id: 'mb-whey-25',
       brand: 'MUSCLEBLAZE®',
       title: 'WHEY PROTEIN',
       features: ['24g Protein', '5.5g BCAA', 'Low Sugar'],
       badgeTop: 'FLAT',
-      badgeValue: '20%',
-      badgeBottom: 'OFF',
-      ctaLabel: 'Shop Now',
-      campaign: wheyTop,
-    ),
-    BottomPromoSlide(
-      id: 'mb-creatine-25',
-      brand: 'MUSCLEBLAZE®',
-      title: 'CREATINE PRO',
-      features: ['3g Creatine', 'Lab Tested', 'Pure Strength'],
-      badgeTop: 'UP TO',
       badgeValue: '25%',
       badgeBottom: 'OFF',
-      ctaLabel: 'Grab Deal',
-      campaign: creatineWorkout,
+      ctaLabel: 'Buy Now',
+      campaign: wheyTop,
     ),
     BottomPromoSlide(
       id: 'oziva-lean-20',
@@ -457,6 +466,7 @@ abstract final class DashboardCampaigns {
     gymSquad,
     gymIntelligenceShowcase,
     exclusiveMuscleblazeOffer,
+    performanceSeries,
   ];
 
   static bool get hasUniqueCampaignIds =>

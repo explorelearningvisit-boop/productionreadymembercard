@@ -77,63 +77,80 @@ void main() {
         find.byKey(const ValueKey('dashboard-notifications-button')),
         findsOneWidget,
       );
-      expect(find.text('3'), findsOneWidget);
+      expect(find.text('5'), findsOneWidget);
 
-      expect(find.text('Check-in'), findsOneWidget);
-      expect(find.text('Today, 6:50 AM'), findsOneWidget);
-      expect(find.text('2 Days Streak'), findsOneWidget);
-      expect(find.text('Freeze Plan Active'), findsOneWidget);
-      expect(find.text('Stay Flexible & More'), findsOneWidget);
-      expect(find.text('12 Dec – 18 Dec'), findsOneWidget);
-      expect(find.text('5 Days Left'), findsOneWidget);
+      expect(find.text('CHECK-IN'), findsOneWidget);
+      expect(find.text('Today, 6:20 AM'), findsOneWidget);
+      expect(find.text('FREEZE'), findsOneWidget);
+      expect(find.text('Stay Cool • Pause Plan'), findsOneWidget);
+      expect(find.text('UP TO 20% OFF'), findsOneWidget);
 
-      // Owner-approved Gold/Active reference state
+      // Owner-approved Gold/Active + Spark Pass credential state
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
       expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
       expect(find.text('28 Yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      expect(find.text('MEMBER\nPASS'), findsOneWidget);
+      expect(find.text('SPARK\nPASS'), findsOneWidget);
 
-      // Payment shaker banner
-      expect(find.text('Payment Due'), findsOneWidget);
+      // Bell and Spark Pass must not overlap horizontally
+      final bellRect = tester.getRect(
+        find.byKey(const ValueKey('dashboard-notifications-button')),
+      );
+      final passRect = tester.getRect(
+        find.byKey(const ValueKey('hanging-pass-tag')),
+      );
+      expect(bellRect.right, lessThanOrEqualTo(passRect.left + 1));
+
+      // Payment + Whey split banner
+      expect(find.text('PAYMENT DUE'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
       expect(find.text('8 Days Left'), findsWidgets);
-      expect(find.text('Pay Now & Get'), findsOneWidget);
-      expect(find.text('10% OFF'), findsOneWidget);
-      expect(find.text('on Next Month'), findsOneWidget);
+      expect(find.text('Whey Protein'), findsOneWidget);
+      expect(find.text('25% OFF'), findsOneWidget);
+      expect(find.text('Buy Now'), findsOneWidget);
 
       // Dynamic membership progress
       expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
       expect(find.text('73%'), findsOneWidget);
 
-      // 4 KPI cards
-      expect(find.text('ATTENDANCE'), findsOneWidget);
+      // 4 equal KPI cards with full labels
+      expect(find.text('Attendance'), findsOneWidget);
       expect(find.text('81%'), findsOneWidget);
       expect(find.text('▲ +6%'), findsOneWidget);
-      expect(find.text('GNC Hydration'), findsWidgets);
-      expect(find.text('Up to 20% OFF'), findsWidgets);
+      expect(find.text('Protein 10% OFF'), findsWidgets);
 
-      expect(find.text('WORKOUT'), findsOneWidget);
+      expect(find.text('Workout'), findsOneWidget);
       expect(find.text('58 min'), findsOneWidget);
       expect(find.text('▲ +12%'), findsOneWidget);
-      expect(find.text('Creatine Boost'), findsWidgets);
-      expect(find.text('Up to 30% OFF'), findsWidgets);
+      expect(find.text('Creatine 15% OFF'), findsWidgets);
 
-      expect(find.text('PAYMENT'), findsOneWidget);
-      expect(find.text('Any UPI Payment'), findsWidgets);
-      expect(find.text('Get 10% Cashback'), findsWidgets);
+      expect(find.text('Payment'), findsOneWidget);
+      expect(find.text('SBI • 5% OFF'), findsOneWidget);
+      expect(find.text('Get 5% OFF'), findsWidgets);
 
-      expect(find.text('BODY'), findsOneWidget);
+      expect(find.text('Body'), findsOneWidget);
       expect(find.text('69.5 kg'), findsOneWidget);
       expect(find.text('▼ -0.8 kg'), findsOneWidget);
-      expect(find.text('Manage Weight'), findsWidgets);
-      expect(find.text('with Oziva'), findsWidgets);
+      expect(find.text('Fat Loss 20% OFF'), findsWidgets);
 
-      // Whey banner sits strictly between the horizontal KPI menu and the vertical rail workspace
-      final kpiRect = tester.getRect(
-        find.byKey(const ValueKey('metric-attendance')),
+      // All 4 KPI cards share equal widths and heights
+      final kpiRects = [
+        tester.getRect(find.byKey(const ValueKey('metric-attendance'))),
+        tester.getRect(find.byKey(const ValueKey('metric-workout'))),
+        tester.getRect(find.byKey(const ValueKey('metric-payment'))),
+        tester.getRect(find.byKey(const ValueKey('metric-body'))),
+      ];
+      for (final rect in kpiRects) {
+        expect(rect.width, closeTo(kpiRects.first.width, 0.5));
+        expect(rect.height, closeTo(kpiRects.first.height, 0.5));
+      }
+
+      // Dots sit above the Performance Series banner, and banner sits above the rail
+      final kpiRect = kpiRects.first;
+      final dotsRect = tester.getRect(
+        find.byKey(const ValueKey('promo-carousel-dots')),
       );
       final wheyRect = tester.getRect(
         find.byKey(const ValueKey('whey-offer-preview')),
@@ -141,12 +158,14 @@ void main() {
       final railRect = tester.getRect(
         find.byKey(const ValueKey('navigation-rail')),
       );
-      expect(wheyRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
+      expect(dotsRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
+      expect(wheyRect.top, greaterThanOrEqualTo(dotsRect.bottom - 1));
       expect(wheyRect.bottom, lessThanOrEqualTo(railRect.top + 1));
 
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);
-      expect(find.text('WHEY PROTEIN'), findsOneWidget);
-      expect(find.text('20%'), findsOneWidget);
+      expect(find.text('PERFORMANCE'), findsOneWidget);
+      expect(find.text('SERIES'), findsOneWidget);
+      expect(find.text('30%'), findsOneWidget);
       expect(find.text('Shop Now'), findsOneWidget);
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
@@ -155,6 +174,25 @@ void main() {
       expect(find.byKey(const ValueKey('gym-store-search')), findsOneWidget);
       expect(find.text('Shop by category'), findsOneWidget);
       expect(find.text('Current picks'), findsOneWidget);
+
+      // Collapse/expand preserves exact top summary geometry
+      final topRectExpanded = tester.getRect(
+        find.byKey(const ValueKey('dashboard-top')),
+      );
+      await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('navigation-rail')), findsNothing);
+      final topRectCollapsed = tester.getRect(
+        find.byKey(const ValueKey('dashboard-top')),
+      );
+      expect(topRectCollapsed.height, closeTo(topRectExpanded.height, 0.2));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('metric-attendance'))).height,
+        closeTo(kpiRect.height, 0.2),
+      );
+      await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -202,7 +240,7 @@ void main() {
     expect(find.text('Rohan Pratap Verma'), findsOneWidget);
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
-    expect(find.text('Check-in'), findsOneWidget);
+    expect(find.text('CHECK-IN'), findsOneWidget);
     expect(find.text('Membership 24 / 30 Days'), findsOneWidget);
     expect(find.text('80%'), findsOneWidget);
     expect(find.text('Paid'), findsWidgets);
@@ -237,7 +275,7 @@ void main() {
 
     expect(find.text('Gold Plan'), findsOneWidget);
     expect(find.text('Inactive'), findsOneWidget);
-    expect(find.text('Check-out'), findsOneWidget);
+    expect(find.text('CHECK-OUT'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
