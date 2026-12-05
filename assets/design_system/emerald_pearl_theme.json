@@ -1,13 +1,13 @@
 {
-  "name": "BAD GYM Pink + Pearl",
-  "version": "3.0.0",
-  "ownerApprovedAt": "2026-11-30",
+  "name": "BAD GYM Emerald + Pearl",
+  "version": "4.0.0",
+  "ownerApprovedAt": "2026-12-03",
   "reference": {
     "sourceCanvasPx": {
-      "width": 864,
+      "width": 691,
       "height": 1536
     },
-    "aspectRatio": 0.5625,
+    "aspectRatio": 0.4499,
     "logicalFullDeviceDp": {
       "width": 360,
       "height": 640
@@ -16,31 +16,31 @@
     "sourceImage": "owner-uploaded dashboard screenshot; not a runtime asset"
   },
   "colors": {
-    "brandMagenta": "#D23F7E",
-    "deepRoseInk": "#8E174B",
-    "railPink": "#C63272",
-    "railDeep": "#861842",
-    "emeraldPrimary": "#0F8457",
-    "emeraldDeep": "#07533E",
-    "pearlBackground": "#F5DDE5",
-    "pearlSurface": "#FFF8FA",
-    "raisedPearl": "#F2D2DE",
-    "edge": "#EAC6D5",
-    "softMint": "#D9EFE3",
-    "mintEdge": "#E8D6D5",
-    "ink": "#211116",
-    "memberNameInk": "#080609",
-    "secondaryInk": "#725C62",
-    "mutedInk": "#96838A",
-    "champagne": "#FDE34F",
+    "brandMagenta": "#0FA958",
+    "deepRoseInk": "#06451F",
+    "railPink": "#0A8541",
+    "railDeep": "#034520",
+    "emeraldPrimary": "#0FA958",
+    "emeraldDeep": "#066E2E",
+    "pearlBackground": "#E8FFF8",
+    "pearlSurface": "#FAFFFC",
+    "raisedPearl": "#DCF6EC",
+    "edge": "#C6EBDC",
+    "softMint": "#D5F9E2",
+    "mintEdge": "#C6EBDC",
+    "ink": "#0D1426",
+    "memberNameInk": "#0D1426",
+    "secondaryInk": "#4B5572",
+    "mutedInk": "#7A85A3",
+    "champagne": "#FFE152",
     "sky": "#EEF0F4",
     "skyInk": "#236C98",
     "lavender": "#F3E3F0",
     "ice": "#F8EDF2",
     "iceInk": "#267CA3",
-    "rose": "#C43E45",
+    "rose": "#DF183E",
     "amber": "#D69A2D",
-    "mutedViolet": "#766899",
+    "mutedViolet": "#7B2AD6",
     "neutralOff": "#E4E8E7"
   },
   "semantic": {
@@ -55,26 +55,27 @@
   },
   "surfaces": {
     "globalShell": [
-      "#EFC9D8",
-      "#E2ADC0",
-      "#F5DCE5"
+      "#C5F4E6",
+      "#E7FFF7",
+      "#B5EAD7"
     ],
     "globalCanvas": [
-      "#F5DDE5",
-      "#F1D3DE",
-      "#FFF8FA"
+      "#E8FFF8",
+      "#F3FFFB",
+      "#DCF6EC"
     ],
     "rail": [
-      "#C63272",
-      "#861842"
+      "#0A8541",
+      "#065E2D",
+      "#034520"
     ],
     "railSelected": [
-      "#FFF4F7",
-      "#FDECF2"
+      "#FAFCEB",
+      "#F3F8D7"
     ],
     "checkIn": [
-      "#3D0B86",
-      "#22005C"
+      "#15C85C",
+      "#077E35"
     ],
     "freeze": [
       "#F8FBFF",
@@ -88,13 +89,13 @@
       "#2BBE79",
       "#0D925D"
     ],
-    "attendanceKpi": "#D9EFE3",
-    "workoutKpi": "#F3E3F0",
+    "attendanceKpi": "#D5F9E2",
+    "workoutKpi": "#F1E8FF",
     "paymentKpi": "#EEF0F4",
-    "bodyKpi": "#D9EFE3",
+    "bodyKpi": "#D5F9E2",
     "paymentPromo": [
-      "#5C021F",
-      "#84032F"
+      "#DF183E",
+      "#9F0A22"
     ],
     "progress": [
       "#37B978",
@@ -108,8 +109,8 @@
     "majorCardRadiusDp": 16,
     "smallControlRadiusDp": 10,
     "spacingGridDp": 4,
-    "outerMarginDp": 4,
-    "innerPaddingDp": 5,
+    "outerMarginDp": 6,
+    "innerPaddingDp": 6,
     "navigationRailWidthDp": 54,
     "railContentGapDp": 4,
     "kpiCount": 4,
@@ -117,7 +118,7 @@
     "noScrollAtReferenceViewport": true
   },
   "typography": {
-    "fontFamily": "Roboto (Android/system)",
+    "fontFamily": "PlusJakartaSans",
     "weights": {
       "regular": 400,
       "medium": 500,
@@ -162,10 +163,10 @@
     "boxFit": "contain",
     "preserveAspectRatio": true,
     "campaignAssets": [
-      "911f33165553cef3f9023193cebed6f8.png",
-      "52cb1dac8969e636c0f01aae7fbc8aae.png",
-      "4b2a51b2e5e9e1743556f01f96041a2e (1).png",
-      "IMG-20260606-WA0006(1).png"
+      "whey_gold_emerald_banner_shell.png",
+      "payment_ruby_shaker_banner_shell.png",
+      "bad_gym_intelligence_banner_bg.png",
+      "exclusive_offers_purple_banner_bg.png"
     ],
     "topActivityShell": "gym_intelligence_top_activity_shell_blank.png",
     "topActivityShellReference": "gym_intelligence_top_activity_shell_reference.png (design-only; not runtime)"

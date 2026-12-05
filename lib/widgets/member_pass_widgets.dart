@@ -1910,35 +1910,6 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Pagination dots sit cleanly above the Performance Series banner
-        SizedBox(
-          key: const ValueKey('promo-carousel-dots'),
-          height: widget.compact ? 8.5 : 10.5,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < widget.slides.length; i++)
-                GestureDetector(
-                  onTap: () => _selectSlide(i),
-                  child: AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                    width: _index == i ? 14 : 5.0,
-                    height: 5.0,
-                    decoration: BoxDecoration(
-                      color: _index == i
-                          ? const Color(0xFF0C8E3E)
-                          : const Color(0xFFAEC8BA),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 2.5),
         Expanded(
           child: GestureDetector(
             onHorizontalDragEnd: (details) {
@@ -2000,25 +1971,18 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             fit: StackFit.expand,
                             children: [
                               Positioned.fill(
-                                child: CustomPaint(
-                                  painter: _PerformanceBannerWavePainter(),
+                                child: Image.asset(
+                                  slide.backgroundAsset,
+                                  fit: BoxFit.cover,
+                                  filterQuality: FilterQuality.high,
                                 ),
                               ),
                               Row(
                                 children: [
-                                  if (isPerformanceSeries)
-                                    SizedBox(
-                                      width: h * 0.92,
-                                      height: h,
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.bottomLeft,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    )
-                                  else
-                                    const SizedBox(width: 10),
+                                  // The approved shell already contains the
+                                  // product focal point. Do not place the
+                                  // member portrait inside this banner.
+                                  const SizedBox(width: 10),
                                   Expanded(
                                     flex: 42,
                                     child: Padding(
@@ -2120,47 +2084,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                   Expanded(
                                     flex: 32,
                                     child: isPerformanceSeries
-                                        ? Stack(
-                                            alignment: Alignment.bottomCenter,
-                                            children: [
-                                              Positioned(
-                                                right: 0,
-                                                bottom: 0,
-                                                top: h * 0.20,
-                                                width: h * 0.72,
-                                                child: Image.asset(
-                                                  'assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp',
-                                                  fit: BoxFit.contain,
-                                                  alignment:
-                                                      Alignment.bottomRight,
-                                                ),
-                                              ),
-                                              Positioned(
-                                                right: h * 0.34,
-                                                bottom: 0,
-                                                top: h * 0.14,
-                                                width: h * 0.76,
-                                                child: Image.asset(
-                                                  'assets/material_pack/inbox/PulseVault/muscleblaze_creatine_tub_cutout.png',
-                                                  fit: BoxFit.contain,
-                                                  alignment:
-                                                      Alignment.bottomCenter,
-                                                ),
-                                              ),
-                                              Positioned(
-                                                left: 0,
-                                                bottom: 0,
-                                                top: 2,
-                                                right: h * 0.35,
-                                                child: Image.asset(
-                                                  'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-                                                  fit: BoxFit.contain,
-                                                  alignment:
-                                                      Alignment.bottomLeft,
-                                                ),
-                                              ),
-                                            ],
-                                          )
+                                        ? const SizedBox.shrink()
                                         : Padding(
                                             padding: const EdgeInsets.symmetric(
                                               vertical: 2,
@@ -2343,41 +2267,35 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
             ),
           ),
         ),
+        const SizedBox(height: 2.5),
+        SizedBox(
+          key: const ValueKey('promo-carousel-dots'),
+          height: widget.compact ? 8.5 : 10.5,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < widget.slides.length; i++)
+                GestureDetector(
+                  onTap: () => _selectSlide(i),
+                  child: AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    width: _index == i ? 14 : 5.0,
+                    height: 5.0,
+                    decoration: BoxDecoration(
+                      color: _index == i
+                          ? const Color(0xFF0C8E3E)
+                          : const Color(0xFFAEC8BA),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ],
     );
   }
-}
-
-class _PerformanceBannerWavePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final glow = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0x66FFD83B),
-          const Color(0x2226D658),
-          Colors.transparent,
-        ],
-        radius: 0.72,
-        center: const Alignment(0.28, 0.1),
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawRect(Rect.fromLTWH(0, 0, w, h), glow);
-
-    final streak = Path()
-      ..moveTo(0, h * 0.85)
-      ..quadraticBezierTo(w * 0.35, h * 0.38, w * 0.70, h * 0.62)
-      ..quadraticBezierTo(w * 0.88, h * 0.72, w, h * 0.25);
-    canvas.drawPath(
-      streak,
-      Paint()
-        ..color = const Color(0x55FFD83B)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 /// Semantic tokens for BAD GYM's Emerald + Pearl Member Intelligence dashboard.
 abstract final class MemberTheme {
   static const canvas = Color(0xFFE8FFF8);
-  static const burgundy = Color(0xFF18084A);
-  static const burgundyMid = Color(0xFF2A3B7A);
-  static const burgundyBright = Color(0xFFD81A62);
+  // Kept as compatibility names for older preview surfaces. The active
+  // dashboard uses Emerald + Pearl rather than the retired purple shell.
+  static const burgundy = emeraldDeep;
+  static const burgundyMid = Color(0xFF0A8541);
+  static const burgundyBright = emerald;
   static const emerald = Color(0xFF0FA958);
   static const emeraldDeep = Color(0xFF066E2E);
-  static const forest = Color(0xFF143D66);
-  static const forestInk = Color(0xFF0F2948);
+  static const forest = Color(0xFF0A6632);
+  static const forestInk = Color(0xFF0D1426);
 
   static const gold = Color(0xFFFFE152);
   static const goldSoft = Color(0xFFFFF4B7);
@@ -24,10 +26,10 @@ abstract final class MemberTheme {
   static const muted = Color(0xFF4B5572);
   static const mutedSoft = Color(0xFF7A85A3);
 
-  static const surface = Color(0xFFFAFBFD);
-  static const glass = Color(0xFFF6F8FF);
-  static const raised = Color(0xFFE8EEF9);
-  static const glassEdge = Color(0xFFCEDDF7);
+  static const surface = Color(0xFFFAFFFC);
+  static const glass = Color(0xFFF3FFFB);
+  static const raised = Color(0xFFE9F7EF);
+  static const glassEdge = Color(0xFFC6EBDC);
 
   static const sky = Color(0xFFE8F5FF);
   static const skyInk = Color(0xFF0A57C2);
@@ -42,7 +44,7 @@ abstract final class MemberTheme {
 
   static ThemeData get light {
     final scheme = ColorScheme.fromSeed(
-      seedColor: skyInk,
+      seedColor: emerald,
       brightness: Brightness.light,
     ).copyWith(primary: skyInk, secondary: gold, surface: surface, error: rose);
     return ThemeData(
