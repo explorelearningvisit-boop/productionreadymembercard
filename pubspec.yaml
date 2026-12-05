@@ -20,10 +20,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp
-    - assets/material_pack/inbox/PulseVault/kpi_whey_glass_card.png
-    - assets/material_pack/inbox/PulseVault/kpi_workout_glass_card.png
-    - assets/material_pack/inbox/PulseVault/kpi_payment_pos_glass_card.png
-    - assets/material_pack/inbox/PulseVault/kpi_body_glass_card.png
     - assets/material_pack/inbox/PulseVault/member_rewards_foreground_art.png
     - assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png
     - assets/material_pack/inbox/PulseVault/03_whey_protein_tub.webp

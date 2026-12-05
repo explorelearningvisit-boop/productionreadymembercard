@@ -85,9 +85,9 @@ class WorkoutSessionRecord {
   final String? trainerName;
 
   Duration? get duration => switch (endedAt) {
-        final end? => end.difference(startedAt) - pausedDuration,
-        null => null,
-      };
+    final end? => end.difference(startedAt) - pausedDuration,
+    null => null,
+  };
 
   WorkoutSessionRecord copyWith({
     DateTime? endedAt,
@@ -133,8 +133,7 @@ class MemberVisitRecord {
   final List<GymActivityEvent> events;
   final List<WorkoutSessionRecord> sessions;
 
-  Duration? get visitDuration =>
-      endedAt?.difference(startedAt);
+  Duration? get visitDuration => endedAt?.difference(startedAt);
 
   MemberVisitRecord copyWith({
     DateTime? endedAt,

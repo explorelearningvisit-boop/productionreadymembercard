@@ -5,9 +5,9 @@ import 'gym_activity.dart';
 
 class GymActivityStore extends ChangeNotifier {
   GymActivityStore._()
-      : _events = List<GymActivityEvent>.of(ActivityDemoData.gymEvents),
-        _visits = List<MemberVisitRecord>.of(ActivityDemoData.memberVisits),
-        _incidents = List<IncidentRecord>.of(ActivityDemoData.incidents);
+    : _events = List<GymActivityEvent>.of(ActivityDemoData.gymEvents),
+      _visits = List<MemberVisitRecord>.of(ActivityDemoData.memberVisits),
+      _incidents = List<IncidentRecord>.of(ActivityDemoData.incidents);
 
   static final GymActivityStore instance = GymActivityStore._();
 
@@ -78,22 +78,23 @@ class GymActivityStore extends ChangeNotifier {
       _categoryEnabled[category] ?? true;
 
   IncidentRecord? get activePriorityIncident {
-    final active = _incidents.where((incident) {
-      final terminal = incident.status == IncidentStatus.resolved ||
-          incident.status == IncidentStatus.closed ||
-          incident.status == IncidentStatus.cancelled;
-      if (terminal || incident.isTrainingScenario) return false;
-      if (incident.priority == ActivityPriority.critical) return true;
-      return incident.priority == ActivityPriority.high &&
-          (incident.status == IncidentStatus.reported ||
-              incident.status == IncidentStatus.reopened);
-    }).toList()
-      ..sort((a, b) {
-        final priorityOrder = a.priority.index.compareTo(b.priority.index);
-        return priorityOrder != 0
-            ? priorityOrder
-            : a.reportedAt.compareTo(b.reportedAt);
-      });
+    final active =
+        _incidents.where((incident) {
+          final terminal =
+              incident.status == IncidentStatus.resolved ||
+              incident.status == IncidentStatus.closed ||
+              incident.status == IncidentStatus.cancelled;
+          if (terminal || incident.isTrainingScenario) return false;
+          if (incident.priority == ActivityPriority.critical) return true;
+          return incident.priority == ActivityPriority.high &&
+              (incident.status == IncidentStatus.reported ||
+                  incident.status == IncidentStatus.reopened);
+        }).toList()..sort((a, b) {
+          final priorityOrder = a.priority.index.compareTo(b.priority.index);
+          return priorityOrder != 0
+              ? priorityOrder
+              : a.reportedAt.compareTo(b.reportedAt);
+        });
     return active.isEmpty ? null : active.first;
   }
 
@@ -102,8 +103,7 @@ class GymActivityStore extends ChangeNotifier {
       return event.memberId == memberId &&
           event.category != ActivityCategory.information &&
           _isVisible(event);
-    }).toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    }).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     return List.unmodifiable(memberEvents);
   }
 
@@ -117,17 +117,19 @@ class GymActivityStore extends ChangeNotifier {
 
     final memberEvents = memberEventsFor(memberId);
     if (memberEvents.isNotEmpty) {
-      final selectedIndex =
-          _normalRotationEnabled ? rotationIndex % memberEvents.length : 0;
+      final selectedIndex = _normalRotationEnabled
+          ? rotationIndex % memberEvents.length
+          : 0;
       return memberEvents[selectedIndex];
     }
     final information = _events.where((event) {
-      return event.category == ActivityCategory.information && _isVisible(event);
-    }).toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+      return event.category == ActivityCategory.information &&
+          _isVisible(event);
+    }).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
     if (information.isEmpty) return null;
-    final selectedIndex =
-        _normalRotationEnabled ? rotationIndex % information.length : 0;
+    final selectedIndex = _normalRotationEnabled
+        ? rotationIndex % information.length
+        : 0;
     return information[selectedIndex];
   }
 
@@ -155,7 +157,8 @@ class GymActivityStore extends ChangeNotifier {
           ? Icons.health_and_safety_rounded
           : Icons.build_circle_outlined,
       contextTitle: incident.title,
-      contextDetail: '${incident.location} · ${incidentStatusLabel(incident.status)}',
+      contextDetail:
+          '${incident.location} · ${incidentStatusLabel(incident.status)}',
       actor: incident.reporter,
       location: incident.location,
       source: 'Incident workflow',
@@ -225,8 +228,9 @@ class GymActivityStore extends ChangeNotifier {
   }
 
   List<MemberVisitRecord> memberVisitsFor(String memberId) {
-    final records = _visits.where((visit) => visit.memberId == memberId).toList()
-      ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    final records =
+        _visits.where((visit) => visit.memberId == memberId).toList()
+          ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
     return List.unmodifiable(records);
   }
 
@@ -235,8 +239,7 @@ class GymActivityStore extends ChangeNotifier {
       return visit.memberId == memberId &&
           !visit.exitConfirmed &&
           visit.endedAt == null;
-    }).toList()
-      ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    }).toList()..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     return records.isEmpty ? null : records.first;
   }
 
@@ -401,8 +404,11 @@ class GymActivityStore extends ChangeNotifier {
       actor: memberName,
       source: source,
     );
-    _updateVisit(visit, events: [...visit.events, event],
-        sessions: [...visit.sessions, session]);
+    _updateVisit(
+      visit,
+      events: [...visit.events, event],
+      sessions: [...visit.sessions, session],
+    );
     _events.insert(0, event);
     notifyListeners();
     return true;
@@ -453,7 +459,8 @@ class GymActivityStore extends ChangeNotifier {
       return false;
     }
     final timestamp = at ?? DateTime.now();
-    final pausedDuration = active.pausedDuration +
+    final pausedDuration =
+        active.pausedDuration +
         (active.pausedAt == null
             ? Duration.zero
             : timestamp.difference(active.pausedAt!));
@@ -660,13 +667,12 @@ class GymActivityStore extends ChangeNotifier {
         detail: current.title,
         category: current.category,
         priority: current.priority,
-        icon: status == IncidentStatus.resolved ||
-                status == IncidentStatus.closed
+        icon:
+            status == IncidentStatus.resolved || status == IncidentStatus.closed
             ? Icons.task_alt_rounded
             : Icons.manage_history_rounded,
         contextTitle: current.title,
-        contextDetail:
-            '${current.location} · ${incidentStatusLabel(status)}',
+        contextDetail: '${current.location} · ${incidentStatusLabel(status)}',
         actor: actor,
         location: current.location,
         source: 'Incident workflow',
@@ -682,16 +688,14 @@ class GymActivityStore extends ChangeNotifier {
         return to == IncidentStatus.acknowledged ||
             to == IncidentStatus.cancelled;
       case IncidentStatus.acknowledged:
-        return to == IncidentStatus.assigned ||
-            to == IncidentStatus.cancelled;
+        return to == IncidentStatus.assigned || to == IncidentStatus.cancelled;
       case IncidentStatus.assigned:
         return to == IncidentStatus.inProgress ||
             to == IncidentStatus.cancelled;
       case IncidentStatus.inProgress:
         return to == IncidentStatus.resolved;
       case IncidentStatus.resolved:
-        return to == IncidentStatus.closed ||
-            to == IncidentStatus.reopened;
+        return to == IncidentStatus.closed || to == IncidentStatus.reopened;
       case IncidentStatus.closed:
       case IncidentStatus.cancelled:
         return to == IncidentStatus.reopened;

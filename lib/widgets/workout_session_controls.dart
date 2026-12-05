@@ -26,14 +26,26 @@ class WorkoutSessionControls extends StatelessWidget {
           key: const ValueKey('workout-session-controls'),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: MemberTheme.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: MemberTheme.glassEdge),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFCFDFF), Color(0xFFEAF1FE)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.95),
+              width: 1.5,
+            ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0A123D2B),
-                blurRadius: 5,
-                offset: Offset(0, 2),
+                color: Color(0x1E3D6AD6),
+                blurRadius: 9,
+                offset: Offset(0, 3),
+              ),
+              BoxShadow(
+                color: Color(0xAAFFFFFF),
+                blurRadius: 1.5,
+                offset: Offset(0, -0.6),
               ),
             ],
           ),
@@ -82,17 +94,17 @@ class WorkoutSessionControls extends StatelessWidget {
                     session == null
                         ? (visit == null ? 'NO ACTIVE VISIT' : 'READY')
                         : isPaused
-                            ? 'PAUSED'
-                            : isActive
-                                ? 'IN PROGRESS'
-                                : 'NOT ACTIVE',
+                        ? 'PAUSED'
+                        : isActive
+                        ? 'IN PROGRESS'
+                        : 'NOT ACTIVE',
                     session == null
                         ? (visit == null
-                            ? MemberTheme.amber
-                            : MemberTheme.emerald)
+                              ? MemberTheme.amber
+                              : MemberTheme.emerald)
                         : isPaused
-                            ? MemberTheme.amber
-                            : MemberTheme.emerald,
+                        ? MemberTheme.amber
+                        : MemberTheme.emerald,
                   ),
                 ],
               ),
@@ -100,10 +112,7 @@ class WorkoutSessionControls extends StatelessWidget {
               if (visit == null) ...[
                 const Text(
                   'Check in to a gym visit before starting a workout. A visit can exist without any workout session.',
-                  style: TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 10,
-                  ),
+                  style: TextStyle(color: MemberTheme.muted, fontSize: 10),
                 ),
               ] else if (session == null) ...[
                 Text(
@@ -120,10 +129,10 @@ class WorkoutSessionControls extends StatelessWidget {
                     key: const ValueKey('start-workout-action'),
                     onPressed: canStart
                         ? () => store.startWorkout(
-                              memberId: member.memberId,
-                              memberName: member.name,
-                              title: 'Self workout · General session',
-                            )
+                            memberId: member.memberId,
+                            memberName: member.name,
+                            title: 'Self workout · General session',
+                          )
                         : null,
                     icon: const Icon(Icons.play_arrow_rounded, size: 17),
                     label: const Text('Start workout'),
@@ -195,19 +204,13 @@ class WorkoutSessionControls extends StatelessWidget {
                 const SizedBox(height: 4),
                 const Text(
                   'Ending a workout does not check the member out of the gym.',
-                  style: TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 9,
-                  ),
+                  style: TextStyle(color: MemberTheme.muted, fontSize: 9),
                 ),
               ],
               const SizedBox(height: 5),
               const Text(
                 'Local demo controls · changes are not synced to a server',
-                style: TextStyle(
-                  color: MemberTheme.mutedSoft,
-                  fontSize: 8,
-                ),
+                style: TextStyle(color: MemberTheme.mutedSoft, fontSize: 8),
               ),
             ],
           ),
@@ -217,18 +220,14 @@ class WorkoutSessionControls extends StatelessWidget {
   }
 
   Widget _statusTag(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: color,
-            fontSize: 8,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.10),
+      borderRadius: BorderRadius.circular(7),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(color: color, fontSize: 8, fontWeight: FontWeight.w700),
+    ),
+  );
 }

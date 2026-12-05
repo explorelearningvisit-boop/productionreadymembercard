@@ -139,30 +139,26 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _demoNotice() => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        color: MemberTheme.raised,
-        child: const Row(
-          children: [
-            Icon(
-              Icons.info_outline_rounded,
-              size: 13,
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+    color: MemberTheme.raised,
+    child: const Row(
+      children: [
+        Icon(Icons.info_outline_rounded, size: 13, color: MemberTheme.muted),
+        SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            'Sample activity data · Live API is not connected',
+            style: TextStyle(
               color: MemberTheme.muted,
+              fontSize: 10,
+              fontWeight: FontWeight.w500,
             ),
-            SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                'Sample activity data · Live API is not connected',
-                style: TextStyle(
-                  color: MemberTheme.muted,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 
   Widget _memberJourney() {
     if (!_store.memberTimelineEnabled) {
@@ -179,9 +175,10 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
       (total, visit) => total + visit.sessions.length,
     );
     final workoutMinutes = visits.fold<int>(0, (total, visit) {
-      return total + visit.sessions.fold<int>(0, (sum, session) {
-        return sum + (session.duration?.inMinutes ?? 0);
-      });
+      return total +
+          visit.sessions.fold<int>(0, (sum, session) {
+            return sum + (session.duration?.inMinutes ?? 0);
+          });
     });
 
     if (visits.isEmpty) {
@@ -270,80 +267,77 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _memberHeader() => _surface(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: MemberTheme.mint,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.person_rounded,
-                color: MemberTheme.emeraldDeep,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.member.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '${widget.member.memberId} · ${widget.member.plan}',
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Text(
-              '29 NOV',
-              style: TextStyle(
-                color: MemberTheme.muted,
-                fontSize: 9,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.all(12),
+    child: Row(
+      children: [
+        Container(
+          width: 42,
+          height: 42,
+          decoration: BoxDecoration(
+            color: MemberTheme.mint,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Icon(
+            Icons.person_rounded,
+            color: MemberTheme.emeraldDeep,
+            size: 22,
+          ),
         ),
-      );
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.member.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                '${widget.member.memberId} · ${widget.member.plan}',
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+        const Text(
+          '29 NOV',
+          style: TextStyle(
+            color: MemberTheme.muted,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _summaryMetric(String value, String label, IconData icon) => _surface(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
-        child: Column(
-          children: [
-            Icon(icon, color: MemberTheme.emerald, size: 16),
-            const SizedBox(height: 4),
-            Text(
-              value,
-              style: const TextStyle(
-                color: MemberTheme.ink,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              label,
-              style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 5),
+    child: Column(
+      children: [
+        Icon(icon, color: MemberTheme.emerald, size: 16),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            color: MemberTheme.ink,
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+          ),
         ),
-      );
+        Text(
+          label,
+          style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+        ),
+      ],
+    ),
+  );
 
   Widget _visitActionCard() {
     final visit = _store.currentVisitFor(widget.member.memberId);
@@ -383,10 +377,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             visit == null
                 ? 'No open visit is recorded for this member.'
                 : 'Visit ${visit.id} · Started ${formatActivityTime(visit.startedAt)}',
-            style: const TextStyle(
-              color: MemberTheme.muted,
-              fontSize: 10,
-            ),
+            style: const TextStyle(color: MemberTheme.muted, fontSize: 10),
           ),
           const SizedBox(height: 8),
           if (visit == null)
@@ -443,10 +434,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           const SizedBox(height: 4),
           const Text(
             'A visit does not create a workout automatically. No exit is inferred from inactivity.',
-            style: TextStyle(
-              color: MemberTheme.mutedSoft,
-              fontSize: 9,
-            ),
+            style: TextStyle(color: MemberTheme.mutedSoft, fontSize: 9),
           ),
         ],
       ),
@@ -531,10 +519,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           const SizedBox(height: 7),
           Text(
             'Visit ID · ${visit.id}',
-            style: const TextStyle(
-              color: MemberTheme.mutedSoft,
-              fontSize: 9,
-            ),
+            style: const TextStyle(color: MemberTheme.mutedSoft, fontSize: 9),
           ),
         ],
       ),
@@ -542,66 +527,60 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _sessionCard(WorkoutSessionRecord session) => Container(
-        padding: const EdgeInsets.all(9),
-        decoration: BoxDecoration(
-          color: MemberTheme.lavender.withOpacity(0.48),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: MemberTheme.glassEdge),
+    padding: const EdgeInsets.all(9),
+    decoration: BoxDecoration(
+      color: MemberTheme.lavender.withOpacity(0.48),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: MemberTheme.glassEdge),
+    ),
+    child: Row(
+      children: [
+        const Icon(
+          Icons.fitness_center_rounded,
+          color: MemberTheme.holiday,
+          size: 18,
         ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.fitness_center_rounded,
-              color: MemberTheme.holiday,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    session.title,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '${formatActivityTime(session.startedAt)} – ${session.endedAt == null ? 'In progress' : formatActivityTime(session.endedAt!)} · ${session.duration?.inMinutes ?? 0} min',
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                  Text(
-                    'Source · ${session.source}',
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                ],
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                session.title,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-            _statusTag(
-              switch (session.status) {
-                WorkoutSessionStatus.active => 'Active',
-                WorkoutSessionStatus.paused => 'Paused',
-                WorkoutSessionStatus.completed => 'Done',
-                WorkoutSessionStatus.interrupted => 'Interrupted',
-              },
-              switch (session.status) {
-                WorkoutSessionStatus.active => MemberTheme.emerald,
-                WorkoutSessionStatus.paused => MemberTheme.amber,
-                WorkoutSessionStatus.completed => MemberTheme.muted,
-                WorkoutSessionStatus.interrupted => MemberTheme.rose,
-              },
-            ),
-          ],
+              Text(
+                '${formatActivityTime(session.startedAt)} – ${session.endedAt == null ? 'In progress' : formatActivityTime(session.endedAt!)} · ${session.duration?.inMinutes ?? 0} min',
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+              ),
+              Text(
+                'Source · ${session.source}',
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+              ),
+            ],
+          ),
         ),
-      );
+        _statusTag(
+          switch (session.status) {
+            WorkoutSessionStatus.active => 'Active',
+            WorkoutSessionStatus.paused => 'Paused',
+            WorkoutSessionStatus.completed => 'Done',
+            WorkoutSessionStatus.interrupted => 'Interrupted',
+          },
+          switch (session.status) {
+            WorkoutSessionStatus.active => MemberTheme.emerald,
+            WorkoutSessionStatus.paused => MemberTheme.amber,
+            WorkoutSessionStatus.completed => MemberTheme.muted,
+            WorkoutSessionStatus.interrupted => MemberTheme.rose,
+          },
+        ),
+      ],
+    ),
+  );
 
   Widget _gymTimeline() {
     if (!_store.gymTimelineEnabled) {
@@ -624,8 +603,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
     final events = _store.events.where((event) {
       final selected = filters[_timelineFilter];
       return selected == null || event.category == selected;
-    }).toList()
-      ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    }).toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
 
     return Column(
       children: [
@@ -678,10 +656,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
               ),
               Text(
                 '${events.length} events',
-                style: const TextStyle(
-                  color: MemberTheme.muted,
-                  fontSize: 10,
-                ),
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 10),
               ),
             ],
           ),
@@ -777,46 +752,43 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
               ],
             ),
           ),
-          _statusTag(
-            activityCategoryLabel(event.category),
-            MemberTheme.muted,
-          ),
+          _statusTag(activityCategoryLabel(event.category), MemberTheme.muted),
         ],
       ),
     );
   }
 
   Widget _incidentPanel() => ListView(
-        key: const ValueKey('activity-incidents-list'),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              key: const ValueKey('report-incident-open'),
-              onPressed: _reportIncident,
-              icon: const Icon(Icons.add_alert_rounded, size: 17),
-              label: const Text('Report an incident'),
-              style: FilledButton.styleFrom(
-                backgroundColor: MemberTheme.emeraldDeep,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 11),
-              ),
-            ),
+    key: const ValueKey('activity-incidents-list'),
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+    children: [
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          key: const ValueKey('report-incident-open'),
+          onPressed: _reportIncident,
+          icon: const Icon(Icons.add_alert_rounded, size: 17),
+          label: const Text('Report an incident'),
+          style: FilledButton.styleFrom(
+            backgroundColor: MemberTheme.emeraldDeep,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 11),
           ),
-          const SizedBox(height: 9),
-          _softNotice(
-            'Acknowledged ≠ Resolved',
-            'A report remains open until an authorized person records a resolution note. Critical alerts stay prominent until resolved.',
-            icon: Icons.info_outline_rounded,
-          ),
-          const SizedBox(height: 10),
-          for (final incident in _store.incidents) ...[
-            _incidentCard(incident),
-            const SizedBox(height: 10),
-          ],
-        ],
-      );
+        ),
+      ),
+      const SizedBox(height: 9),
+      _softNotice(
+        'Acknowledged ≠ Resolved',
+        'A report remains open until an authorized person records a resolution note. Critical alerts stay prominent until resolved.',
+        icon: Icons.info_outline_rounded,
+      ),
+      const SizedBox(height: 10),
+      for (final incident in _store.incidents) ...[
+        _incidentCard(incident),
+        const SizedBox(height: 10),
+      ],
+    ],
+  );
 
   Widget _incidentCard(IncidentRecord incident) {
     final tone = priorityColor(incident.priority);
@@ -844,25 +816,16 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
           const SizedBox(height: 4),
           Text(
             incident.description,
-            style: const TextStyle(
-              color: MemberTheme.muted,
-              fontSize: 10,
-            ),
+            style: const TextStyle(color: MemberTheme.muted, fontSize: 10),
           ),
           const SizedBox(height: 7),
           Text(
             '${incident.location} · ${incident.id}',
-            style: const TextStyle(
-              color: MemberTheme.muted,
-              fontSize: 10,
-            ),
+            style: const TextStyle(color: MemberTheme.muted, fontSize: 10),
           ),
           Text(
             'Reported ${formatActivityTime(incident.reportedAt)} by ${incident.reporter}',
-            style: const TextStyle(
-              color: MemberTheme.muted,
-              fontSize: 9,
-            ),
+            style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
           ),
           if (incident.isTrainingScenario) ...[
             const SizedBox(height: 6),
@@ -901,11 +864,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             ),
           ],
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: _incidentActions(incident),
-          ),
+          Wrap(spacing: 6, runSpacing: 6, children: _incidentActions(incident)),
         ],
       ),
     );
@@ -927,10 +886,10 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
     final priority = draft.type == 'Medical / safety'
         ? ActivityPriority.critical
         : draft.type == 'Machine fault' ||
-                draft.type == 'Facility issue' ||
-                draft.type == 'System issue'
-            ? ActivityPriority.high
-            : ActivityPriority.normal;
+              draft.type == 'Facility issue' ||
+              draft.type == 'System issue'
+        ? ActivityPriority.high
+        : ActivityPriority.normal;
 
     _store.reportIncident(
       title: draft.type,
@@ -1047,10 +1006,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             style: FilledButton.styleFrom(
               foregroundColor: MemberTheme.emeraldDeep,
               backgroundColor: MemberTheme.mint,
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               textStyle: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
@@ -1064,10 +1020,7 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
             style: OutlinedButton.styleFrom(
               foregroundColor: MemberTheme.ink,
               side: const BorderSide(color: MemberTheme.glassEdge),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 7,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               textStyle: const TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w600,
@@ -1108,138 +1061,138 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
   }
 
   Widget _adminPanel() => ListView(
-        key: const ValueKey('activity-admin-list'),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        children: [
-          _softNotice(
-            'Admin controls · local preview',
-            'These switches update this app session only. Backend persistence, authentication and branch policies are not connected.',
-            icon: Icons.tune_rounded,
-          ),
-          const SizedBox(height: 12),
-          _sectionTitle(
-            'Dashboard contexts',
-            'Choose which timelines are available',
-          ),
-          _settingTile(
-            'Member Journey',
-            'Member-specific visit and workout history',
-            _store.memberTimelineEnabled,
-            _store.setMemberTimelineEnabled,
-            settingKey: 'setting-member-timeline',
-          ),
-          _settingTile(
-            'Gym Timeline',
-            'Branch-wide member, staff and system activity',
-            _store.gymTimelineEnabled,
-            _store.setGymTimelineEnabled,
-            settingKey: 'setting-gym-timeline',
-          ),
-          const Divider(height: 18, color: MemberTheme.glassEdge),
-          _sectionTitle(
-            'Event display',
-            'Turning a category off hides it from the strip, not its audit history',
-          ),
-          _settingTile(
-            'Intelligence Strip',
-            'Pause normal events; critical incidents still override',
-            _store.stripEnabled,
-            _store.setStripEnabled,
-            settingKey: 'setting-intelligence-strip',
-          ),
-          for (final item in _categorySettings)
-            _settingTile(
-              item.$1,
-              item.$2,
-              _store.isCategoryEnabled(item.$3),
-              (value) => _store.setCategoryEnabled(item.$3, value),
-              settingKey: 'setting-category-${item.$3.name}',
-              locked: item.$3 == ActivityCategory.safety ||
-                  item.$3 == ActivityCategory.system,
+    key: const ValueKey('activity-admin-list'),
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+    children: [
+      _softNotice(
+        'Admin controls · local preview',
+        'These switches update this app session only. Backend persistence, authentication and branch policies are not connected.',
+        icon: Icons.tune_rounded,
+      ),
+      const SizedBox(height: 12),
+      _sectionTitle(
+        'Dashboard contexts',
+        'Choose which timelines are available',
+      ),
+      _settingTile(
+        'Member Journey',
+        'Member-specific visit and workout history',
+        _store.memberTimelineEnabled,
+        _store.setMemberTimelineEnabled,
+        settingKey: 'setting-member-timeline',
+      ),
+      _settingTile(
+        'Gym Timeline',
+        'Branch-wide member, staff and system activity',
+        _store.gymTimelineEnabled,
+        _store.setGymTimelineEnabled,
+        settingKey: 'setting-gym-timeline',
+      ),
+      const Divider(height: 18, color: MemberTheme.glassEdge),
+      _sectionTitle(
+        'Event display',
+        'Turning a category off hides it from the strip, not its audit history',
+      ),
+      _settingTile(
+        'Intelligence Strip',
+        'Pause normal events; critical incidents still override',
+        _store.stripEnabled,
+        _store.setStripEnabled,
+        settingKey: 'setting-intelligence-strip',
+      ),
+      for (final item in _categorySettings)
+        _settingTile(
+          item.$1,
+          item.$2,
+          _store.isCategoryEnabled(item.$3),
+          (value) => _store.setCategoryEnabled(item.$3, value),
+          settingKey: 'setting-category-${item.$3.name}',
+          locked:
+              item.$3 == ActivityCategory.safety ||
+              item.$3 == ActivityCategory.system,
+        ),
+      const Divider(height: 18, color: MemberTheme.glassEdge),
+      _sectionTitle(
+        'Rotation & advertising',
+        'Ads stay inside the P3 information slot',
+      ),
+      _settingTile(
+        'Rotate normal information',
+        'Low-priority content only; never rotates over active alerts',
+        _store.normalRotationEnabled,
+        _store.setNormalRotationEnabled,
+        settingKey: 'setting-normal-rotation',
+      ),
+      _settingTile(
+        'Sponsored content',
+        'Allowed only as clearly labelled information',
+        _store.sponsoredInfoEnabled,
+        _store.setSponsoredInfoEnabled,
+        settingKey: 'setting-sponsored-info',
+      ),
+      const SizedBox(height: 8),
+      _surface(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Information rotation interval',
+                style: TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-          const Divider(height: 18, color: MemberTheme.glassEdge),
-          _sectionTitle(
-            'Rotation & advertising',
-            'Ads stay inside the P3 information slot',
-          ),
-          _settingTile(
-            'Rotate normal information',
-            'Low-priority content only; never rotates over active alerts',
-            _store.normalRotationEnabled,
-            _store.setNormalRotationEnabled,
-            settingKey: 'setting-normal-rotation',
-          ),
-          _settingTile(
-            'Sponsored content',
-            'Allowed only as clearly labelled information',
-            _store.sponsoredInfoEnabled,
-            _store.setSponsoredInfoEnabled,
-            settingKey: 'setting-sponsored-info',
-          ),
-          const SizedBox(height: 8),
-          _surface(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Information rotation interval',
-                    style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
+            DropdownButton<int>(
+              key: const ValueKey('setting-rotation-interval'),
+              value: _store.rotationSeconds,
+              items: const [5, 10, 15, 20, 30]
+                  .map(
+                    (seconds) => DropdownMenuItem(
+                      value: seconds,
+                      child: Text('$seconds sec'),
                     ),
-                  ),
-                ),
-                DropdownButton<int>(
-                  key: const ValueKey('setting-rotation-interval'),
-                  value: _store.rotationSeconds,
-                  items: const [5, 10, 15, 20, 30]
-                      .map(
-                        (seconds) => DropdownMenuItem(
-                          value: seconds,
-                          child: Text('$seconds sec'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) _store.setRotationSeconds(value);
-                  },
-                ),
-              ],
+                  )
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) _store.setRotationSeconds(value);
+              },
             ),
-          ),
-          const SizedBox(height: 10),
-          _softNotice(
-            'Safety controls are protected',
-            'P0 safety and system monitoring cannot be disabled from this panel. Critical alerts remain prominent until resolved.',
-            icon: Icons.shield_outlined,
-          ),
-          const SizedBox(height: 10),
-          _sectionTitle(
-            'Role policy',
-            'Production permissions must be enforced by the API',
-          ),
-          _ruleTile(
-            Icons.admin_panel_settings_outlined,
-            'Developer / Super Admin',
-            'Platform event schemas and global defaults.',
-          ),
-          _ruleTile(
-            Icons.workspace_premium_outlined,
-            'Owner / Branch Manager',
-            'Gym settings, responders and branch incident operations.',
-          ),
-          _ruleTile(
-            Icons.badge_outlined,
-            'Trainer / Reception / Maintenance',
-            'Only assigned events and actions allowed by role permissions.',
-          ),
-        ],
-      );
+          ],
+        ),
+      ),
+      const SizedBox(height: 10),
+      _softNotice(
+        'Safety controls are protected',
+        'P0 safety and system monitoring cannot be disabled from this panel. Critical alerts remain prominent until resolved.',
+        icon: Icons.shield_outlined,
+      ),
+      const SizedBox(height: 10),
+      _sectionTitle(
+        'Role policy',
+        'Production permissions must be enforced by the API',
+      ),
+      _ruleTile(
+        Icons.admin_panel_settings_outlined,
+        'Developer / Super Admin',
+        'Platform event schemas and global defaults.',
+      ),
+      _ruleTile(
+        Icons.workspace_premium_outlined,
+        'Owner / Branch Manager',
+        'Gym settings, responders and branch incident operations.',
+      ),
+      _ruleTile(
+        Icons.badge_outlined,
+        'Trainer / Reception / Maintenance',
+        'Only assigned events and actions allowed by role permissions.',
+      ),
+    ],
+  );
 
-  static const _categorySettings =
-      <(String, String, ActivityCategory)>[
+  static const _categorySettings = <(String, String, ActivityCategory)>[
     (
       'Member activity',
       'Check-in, check-out and visit presence',
@@ -1312,222 +1265,203 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
       ),
       subtitle: Text(
         locked ? '$subtitle · Locked on' : subtitle,
-        style: const TextStyle(
-          color: MemberTheme.muted,
-          fontSize: 9,
-        ),
+        style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
       ),
     );
   }
 
   Widget _sectionTitle(String title, String subtitle) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: MemberTheme.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: MemberTheme.muted,
-              fontSize: 9,
-            ),
-          ),
-        ],
-      );
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        title,
+        style: const TextStyle(
+          color: MemberTheme.ink,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        subtitle,
+        style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+      ),
+    ],
+  );
 
   Widget _timelineLine(
     IconData icon,
     String title,
     String detail,
     Color color,
-  ) =>
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 15),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  detail,
-                  style: const TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 9,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-
-  Widget _ruleTile(IconData icon, String title, String detail) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
+  ) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, color: color, size: 15),
+      const SizedBox(width: 7),
+      Expanded(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: MemberTheme.emerald, size: 16),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                ],
+            Text(
+              title,
+              style: const TextStyle(
+                color: MemberTheme.ink,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
               ),
+            ),
+            Text(
+              detail,
+              style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
             ),
           ],
         ),
-      );
+      ),
+    ],
+  );
+
+  Widget _ruleTile(IconData icon, String title, String detail) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: MemberTheme.emerald, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                detail,
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _softNotice(
     String title,
     String detail, {
     IconData icon = Icons.info_outline_rounded,
-  }) =>
-      Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: MemberTheme.raised,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: MemberTheme.glassEdge),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: MemberTheme.emeraldDeep, size: 16),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                      color: MemberTheme.muted,
-                      fontSize: 9,
-                    ),
-                  ),
-                ],
+  }) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: MemberTheme.raised,
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: MemberTheme.glassEdge),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: MemberTheme.emeraldDeep, size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _statusTag(String label, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: color.withOpacity(0.18)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: color,
-            fontSize: 8.5,
-            fontWeight: FontWeight.w700,
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                style: const TextStyle(color: MemberTheme.muted, fontSize: 9),
+              ),
+            ],
           ),
         ),
-      );
+      ],
+    ),
+  );
+
+  Widget _statusTag(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+    decoration: BoxDecoration(
+      color: color.withOpacity(0.10),
+      borderRadius: BorderRadius.circular(7),
+      border: Border.all(color: color.withOpacity(0.18)),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontSize: 8.5,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 
   Widget _surface({
     required Widget child,
     EdgeInsets padding = const EdgeInsets.all(10),
     Key? key,
-  }) =>
-      Container(
-        key: key,
-        padding: padding,
-        decoration: BoxDecoration(
-          color: MemberTheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: MemberTheme.glassEdge),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A123D2B),
-              blurRadius: 5,
-              offset: Offset(0, 2),
-            ),
-          ],
+  }) => Container(
+    key: key,
+    padding: padding,
+    decoration: BoxDecoration(
+      color: MemberTheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: MemberTheme.glassEdge),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A123D2B),
+          blurRadius: 5,
+          offset: Offset(0, 2),
         ),
-        child: child,
-      );
+      ],
+    ),
+    child: child,
+  );
 
   Widget _pageMessage(IconData icon, String title, String detail) => ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          _surface(
-            child: Column(
-              children: [
-                Icon(icon, color: MemberTheme.muted, size: 26),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  detail,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: MemberTheme.muted,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
+    padding: const EdgeInsets.all(16),
+    children: [_messageCard(icon, title, detail)],
+  );
 
-  Widget _emptyState(IconData icon, String title, String detail) =>
-      _pageMessage(icon, title, detail);
+  Widget _emptyState(IconData icon, String title, String detail) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: _messageCard(icon, title, detail),
+  );
+
+  Widget _messageCard(IconData icon, String title, String detail) => _surface(
+    child: Column(
+      children: [
+        Icon(icon, color: MemberTheme.muted, size: 26),
+        const SizedBox(height: 8),
+        Text(
+          title,
+          style: const TextStyle(
+            color: MemberTheme.ink,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          detail,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: MemberTheme.muted, fontSize: 10),
+        ),
+      ],
+    ),
+  );
 
   IconData _incidentIcon(IncidentStatus status) {
     switch (status) {
@@ -1550,7 +1484,6 @@ class _ActivityCenterScreenState extends State<ActivityCenterScreen>
     }
   }
 }
-
 
 class _IncidentReportDraft {
   const _IncidentReportDraft({
@@ -1611,24 +1544,25 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
               value: _selectedType,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Incident type'),
-              items: const [
-                'Machine fault',
-                'Medical / safety',
-                'Facility issue',
-                'Member complaint',
-                'System issue',
-              ]
-                  .map(
-                    (value) => DropdownMenuItem(
-                      value: value,
-                      child: Text(
-                        value,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  )
-                  .toList(),
+              items:
+                  const [
+                        'Machine fault',
+                        'Medical / safety',
+                        'Facility issue',
+                        'Member complaint',
+                        'System issue',
+                      ]
+                      .map(
+                        (value) => DropdownMenuItem(
+                          value: value,
+                          child: Text(
+                            value,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
               onChanged: (value) {
                 if (value != null) setState(() => _selectedType = value);
               },
@@ -1656,10 +1590,7 @@ class _IncidentReportDialogState extends State<_IncidentReportDialog> {
             const SizedBox(height: 8),
             const Text(
               'Local demo only. Medical reports are not sent to emergency services.',
-              style: TextStyle(
-                color: MemberTheme.muted,
-                fontSize: 10,
-              ),
+              style: TextStyle(color: MemberTheme.muted, fontSize: 10),
             ),
           ],
         ),
@@ -1730,4 +1661,3 @@ class _IncidentResolutionDialogState extends State<_IncidentResolutionDialog> {
     );
   }
 }
-

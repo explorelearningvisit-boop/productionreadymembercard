@@ -6,11 +6,7 @@ import 'package:flutter/material.dart';
 /// perspective lean on pointer devices; touch uses a brief pressed response.
 /// All motion respects the platform's reduced-animation preference.
 class ArtworkEntrance extends StatefulWidget {
-  const ArtworkEntrance({
-    required this.child,
-    this.motion = 0,
-    super.key,
-  });
+  const ArtworkEntrance({required this.child, this.motion = 0, super.key});
 
   final Widget child;
   final int motion;
@@ -25,7 +21,8 @@ class _ArtworkEntranceState extends State<ArtworkEntrance> {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final reduceMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     return MouseRegion(
       onEnter: (_) {
         if (!_hovered) setState(() => _hovered = true);
@@ -68,10 +65,10 @@ class _ArtworkEntranceState extends State<ArtworkEntrance> {
             final scale = reduceMotion
                 ? 1.0
                 : _pressed
-                    ? 0.975
-                    : _hovered
-                        ? 1.015
-                        : 1.0;
+                ? 0.975
+                : _hovered
+                ? 1.015
+                : 1.0;
 
             return Opacity(
               opacity: progress,

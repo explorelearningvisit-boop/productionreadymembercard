@@ -14,10 +14,10 @@ class PerspectiveTilt extends StatefulWidget {
     this.hoverDepth = 3,
     this.pressedDepth = 7,
     super.key,
-  })  : assert(maxTiltRadians >= 0),
-        assert(perspective > 0),
-        assert(hoverDepth >= 0),
-        assert(pressedDepth >= 0);
+  }) : assert(maxTiltRadians >= 0),
+       assert(perspective > 0),
+       assert(hoverDepth >= 0),
+       assert(pressedDepth >= 0);
 
   final Widget child;
   final bool enabled;
@@ -92,7 +92,8 @@ class _PerspectiveTiltState extends State<PerspectiveTilt> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
-        final canMeasure = size.width.isFinite &&
+        final canMeasure =
+            size.width.isFinite &&
             size.height.isFinite &&
             size.width > 0 &&
             size.height > 0;
@@ -133,8 +134,8 @@ class _PerspectiveTiltState extends State<PerspectiveTilt> {
                 scale: !interactive
                     ? 1
                     : _pressed
-                        ? 0.988
-                        : 1,
+                    ? 0.988
+                    : 1,
                 duration: reduceMotion
                     ? Duration.zero
                     : const Duration(milliseconds: 120),
