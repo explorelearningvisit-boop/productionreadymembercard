@@ -1471,7 +1471,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: member.attendance,
                   trend: '+6%',
-                  inlineTrend: true,
                   trendColor: const Color(0xFF0A8C24),
                   valueColor: const Color(0xFF148421),
                   note: 'Protein',
