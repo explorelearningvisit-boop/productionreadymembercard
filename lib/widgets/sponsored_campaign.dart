@@ -209,6 +209,7 @@ abstract final class CampaignPreviewSheet {
     return showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => SizedBox(

@@ -1024,6 +1024,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {

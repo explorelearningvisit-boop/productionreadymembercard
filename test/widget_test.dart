@@ -429,22 +429,25 @@ void main() {
       find.byKey(const ValueKey('freeze-preview-artwork')),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Close preview'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('member-pass-art-hero')),
-      findsOneWidget,
-    );
+    expect(find.byKey(const ValueKey('member-pass-art-hero')), findsOneWidget);
+    await tester.ensureVisible(find.text('Done'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
     await tester.pumpAndSettle();
     expect(find.text('Sponsored offer preview'), findsOneWidget);
+    await tester.ensureVisible(find.text('Close preview'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
