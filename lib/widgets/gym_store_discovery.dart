@@ -426,62 +426,63 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         onTap: () =>
             setState(() => _category = selected ? 'All' : category.label),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 2),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: tight
-                    ? 22
-                    : compact
-                    ? 26
-                    : 30,
-                height: tight
-                    ? 22
-                    : compact
-                    ? 26
-                    : 30,
-                decoration: BoxDecoration(
-                  color: selected
-                      ? const Color(0xFF0A8A3C)
-                      : const Color(0xFFEAF8F0),
-                  shape: BoxShape.circle,
-                  border: Border.all(
+          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: tight
+                      ? 20
+                      : compact
+                      ? 23
+                      : 27,
+                  height: tight
+                      ? 20
+                      : compact
+                      ? 23
+                      : 27,
+                  decoration: BoxDecoration(
                     color: selected
-                        ? const Color(0xFF045620)
-                        : const Color(0xFFC2E5D2),
+                        ? const Color(0xFF0A8A3C)
+                        : const Color(0xFFEAF8F0),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF045620)
+                          : const Color(0xFFC2E5D2),
+                    ),
+                  ),
+                  child: Icon(
+                    category.icon,
+                    size: tight
+                        ? 12
+                        : compact
+                        ? 14
+                        : 16,
+                    color: selected ? Colors.white : const Color(0xFF066E2E),
                   ),
                 ),
-                child: Icon(
-                  category.icon,
-                  size: tight
-                      ? 13
-                      : compact
-                      ? 15
-                      : 17,
-                  color: selected ? Colors.white : const Color(0xFF066E2E),
-                ),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
+                const SizedBox(height: 1.5),
+                Text(
                   category.label,
                   maxLines: 1,
                   softWrap: false,
                   style: TextStyle(
                     color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
                     fontSize: tight
-                        ? 7.8
+                        ? 7.6
                         : compact
-                        ? 8.8
-                        : 9.6,
+                        ? 8.4
+                        : 9.2,
                     height: 1,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
