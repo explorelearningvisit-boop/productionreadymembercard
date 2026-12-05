@@ -84,6 +84,15 @@ void main() {
       expect(find.text('FREEZE'), findsOneWidget);
       expect(find.text('Stay Cool • Pause Plan'), findsOneWidget);
       expect(find.text('UP TO 20% OFF'), findsOneWidget);
+      final checkInTimeRect = tester.getRect(find.text('Today, 6:20 AM'));
+      final ecgTraceRect = tester.getRect(
+        find.byKey(const ValueKey('checkin-ecg-trace')),
+      );
+      expect(
+        ecgTraceRect.top,
+        greaterThanOrEqualTo(checkInTimeRect.bottom),
+        reason: 'The ECG signature must stay below the check-in timestamp',
+      );
 
       // Owner-approved Gold/Active + Spark Pass credential state
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);

@@ -173,8 +173,7 @@ class DashboardMetricTile extends StatelessWidget {
                 color: MemberTheme.ink,
                 fontSize: compact ? 9.6 : 11.2,
                 height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.2,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -206,7 +205,7 @@ class DashboardMetricTile extends StatelessWidget {
             color: trendColor ?? MemberTheme.green,
             fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.6),
             height: 1,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -229,8 +228,8 @@ class DashboardMetricTile extends StatelessWidget {
                     color: valueColor,
                     fontSize: compact ? 15.0 : 17.5,
                     height: 1,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.4,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
                   ),
                 ),
                 const SizedBox(width: 3),
@@ -276,20 +275,12 @@ class DashboardMetricTile extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                     decoration: BoxDecoration(
                       borderRadius: radius,
-                      boxShadow: [
-                        if (selected)
-                          BoxShadow(
-                            color: activeGlowColor.withOpacity(0.36),
-                            blurRadius: 10,
-                            spreadRadius: 0.5,
-                            offset: const Offset(0, 3),
-                          )
-                        else
-                          BoxShadow(
-                            color: valueColor.withOpacity(0.14),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1A12251B),
+                          blurRadius: 4,
+                          offset: Offset(0, 1.5),
+                        ),
                       ],
                     ),
                     child: LayoutBuilder(
@@ -303,7 +294,7 @@ class DashboardMetricTile extends StatelessWidget {
                               child: ClipRRect(
                                 borderRadius: radius,
                                 child: AnimatedScale(
-                                  scale: selected ? 1.02 : 1.0,
+                                  scale: 1.0,
                                   duration: reduceMotion
                                       ? Duration.zero
                                       : const Duration(milliseconds: 200),
@@ -316,7 +307,7 @@ class DashboardMetricTile extends StatelessWidget {
                                       // Preserve the supplied card artwork ratio.
                                       // The tile is responsive; stretching the shell
                                       // makes bottles and borders look distorted.
-                                      fit: BoxFit.cover,
+                                      fit: BoxFit.contain,
                                       filterQuality: FilterQuality.high,
                                     ),
                                   ),
@@ -403,11 +394,9 @@ class DashboardMetricTile extends StatelessWidget {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: (selected ? activeGlowColor : valueColor)
-                              .withOpacity(selected ? 0.32 : 0.16),
-                          blurRadius: selected ? 10 : 7,
-                          spreadRadius: selected ? 0.6 : 0,
-                          offset: Offset(0, selected ? 3.5 : 2.2),
+                          color: const Color(0x1A12251B),
+                          blurRadius: 4,
+                          offset: const Offset(0, 1.5),
                         ),
                         const BoxShadow(
                           color: Color(0x99FFFFFF),
@@ -500,7 +489,7 @@ class DashboardMetricTile extends StatelessWidget {
             color: color,
             fontSize: size,
             height: 1,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
           ),
         ),
       ),

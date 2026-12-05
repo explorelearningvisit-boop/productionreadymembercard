@@ -308,12 +308,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final stripH = (38.0 + 13.0 * t).clamp(38.0, 51.0);
+            final stripH = (40.0 + 12.0 * t).clamp(40.0, 52.0);
             final profileH = (56.0 + 14.0 * t).clamp(56.0, 70.0);
             final paymentH = (42.0 + 11.0 * t).clamp(42.0, 53.0);
-            final innerGap = 2.5 + 1.5 * t;
-            final sectionGap = 3.5 + 1.5 * t;
-            final kpiH = (92.0 + 30.0 * t).clamp(92.0, 122.0);
+            final innerGap = 4.0;
+            final sectionGap = 4.0 + 2.0 * t;
+            final kpiH = (96.0 + 30.0 * t).clamp(96.0, 126.0);
             final promoBannerH = (54.0 + 19.0 * t).clamp(54.0, 73.0);
 
             return Column(
@@ -515,7 +515,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   onTap: () => _selectModule(DashboardModule.attendance),
                 ),
               ),
-              const SizedBox(width: 4.5),
+              const SizedBox(width: 4),
               Expanded(
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-workout'),
@@ -540,7 +540,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   onTap: () => _selectModule(DashboardModule.workout),
                 ),
               ),
-              const SizedBox(width: 4.5),
+              const SizedBox(width: 4),
               Expanded(
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-payment'),
@@ -567,7 +567,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   onTap: () => _selectModule(DashboardModule.payment),
                 ),
               ),
-              const SizedBox(width: 4.5),
+              const SizedBox(width: 4),
               Expanded(
                 child: DashboardMetricTile(
                   key: const ValueKey('metric-body'),

@@ -309,14 +309,18 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           Positioned(
                             left: 0,
                             right: 0,
-                            bottom: 1,
-                            height: h * 0.28,
+                            bottom: 0,
+                            height: h * 0.15,
                             child: IgnorePointer(
-                              child: CustomPaint(
-                                painter: _EcgGlowPainter(
-                                  glowColor: isUrgentAlert
-                                      ? const Color(0xFFFF6E6E)
-                                      : const Color(0xFF42FF82),
+                              child: SizedBox(
+                                key: const ValueKey('checkin-ecg-trace'),
+                                width: double.infinity,
+                                child: CustomPaint(
+                                  painter: _EcgGlowPainter(
+                                    glowColor: isUrgentAlert
+                                        ? const Color(0xFFFFA8A8)
+                                        : const Color(0xFF9CF3B7),
+                                  ),
                                 ),
                               ),
                             ),
@@ -396,8 +400,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                             color: Colors.white,
                                             fontSize: compact ? 11.5 : 13.5,
                                             height: 1.0,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: -0.2,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -457,7 +460,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(width: compact ? 4.5 : 6.0),
+            SizedBox(width: compact ? 4 : 6),
             // Right Freeze Ice-Pearl Card
             Expanded(
               flex: 320,
@@ -563,8 +566,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 : const Color(0xFF0F2948),
                                             fontSize: compact ? 11.2 : 13.0,
                                             height: 1.0,
-                                            fontWeight: FontWeight.w900,
-                                            letterSpacing: -0.2,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                         const SizedBox(height: 1),
@@ -636,7 +638,7 @@ class _EcgGlowPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final mid = h * 0.72;
+    final mid = h * 0.62;
     final path = Path()
       ..moveTo(0, mid)
       ..lineTo(w * 0.25, mid)
@@ -649,18 +651,17 @@ class _EcgGlowPainter extends CustomPainter {
       ..lineTo(w, mid);
 
     final glowPaint = Paint()
-      ..color = glowColor.withOpacity(0.75)
+      ..color = glowColor.withOpacity(0.30)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2
+      ..strokeWidth = 1.8
       ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5);
+      ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, glowPaint);
 
     final corePaint = Paint()
-      ..color = const Color(0xFFE8FFF0)
+      ..color = const Color(0xFFDBFFE5)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.35
+      ..strokeWidth = 0.9
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, corePaint);
@@ -735,9 +736,9 @@ class MemberIdentityCard extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(16),
                                   boxShadow: const [
                                     BoxShadow(
-                                      color: Color(0x3812A852),
-                                      blurRadius: 8,
-                                      offset: Offset(0, 2.5),
+                                      color: Color(0x1A12251B),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1.5),
                                     ),
                                   ],
                                 ),
@@ -809,8 +810,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                         ? 14.5
                                                         : 17.0,
                                                     height: 1.04,
-                                                    fontWeight: FontWeight.w900,
-                                                    letterSpacing: -0.35,
+                                                    fontWeight: FontWeight.w800,
                                                   ),
                                                 ),
                                               ),
@@ -1041,7 +1041,7 @@ class _DynamicPill extends StatelessWidget {
                   color: textColor,
                   fontSize: compact ? 10.2 : 11.6,
                   height: 1,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               if (trailingIcon != null) ...[
@@ -1482,7 +1482,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                             color: Colors.white,
                                             fontSize: compact ? 8.2 : 9.2,
                                             height: 1,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                         if (paymentIsDue) ...[
