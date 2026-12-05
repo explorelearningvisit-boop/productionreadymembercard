@@ -84,14 +84,18 @@ void main() {
       expect(find.text('FREEZE'), findsOneWidget);
       expect(find.text('Stay Cool • Pause Plan'), findsOneWidget);
       expect(find.text('UP TO 20% OFF'), findsOneWidget);
-      final checkInTimeRect = tester.getRect(find.text('Today, 6:20 AM'));
-      final ecgTraceRect = tester.getRect(
-        find.byKey(const ValueKey('checkin-ecg-trace')),
+      final checkInCardRect = tester.getRect(
+        find.byKey(const ValueKey('intelligence-event-card')),
       );
+      final checkInTimeRect = tester.getRect(
+        find.byKey(const ValueKey('checkin-activity-time')),
+      );
+      expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
+      expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
       expect(
-        ecgTraceRect.top,
-        greaterThanOrEqualTo(checkInTimeRect.bottom),
-        reason: 'The ECG signature must stay below the check-in timestamp',
+        checkInTimeRect.bottom,
+        lessThan(checkInCardRect.top + checkInCardRect.height * 0.78),
+        reason: 'The check-in timestamp must stay above the ECG signature band',
       );
 
       // Owner-approved Gold/Active + Spark Pass credential state
@@ -421,12 +425,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('intelligence-context-card')));
     await tester.pumpAndSettle();
     expect(find.text('Freeze request preview'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('freeze-preview-artwork')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('member-pass-art-hero')),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 

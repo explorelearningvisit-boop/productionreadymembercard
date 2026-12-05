@@ -1093,6 +1093,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ],
                 ),
                 const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(
+                    aspectRatio: 3.05,
+                    child: Image.asset(
+                      'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell_alt.jpg',
+                      key: const ValueKey('freeze-preview-artwork'),
+                      fit: BoxFit.cover,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
                 const Text(
                   'Freeze request preview',
                   style: TextStyle(
@@ -1418,6 +1431,97 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  Container(
+                    key: const ValueKey('member-pass-art-hero'),
+                    height: 92,
+                    padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF062E18),
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: const Color(0xFFD9C46A),
+                        width: 1.1,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x33031F10),
+                          blurRadius: 8,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'MEMBER PASS',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: Color(0xFFFFE48A),
+                                  fontSize: 9.5,
+                                  height: 1,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.9,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  _member.name,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    height: 1.05,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '${_member.plan} · ${_member.memberId}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withOpacity(0.78),
+                                  fontSize: 9.2,
+                                  height: 1,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Semantics(
+                          image: true,
+                          label: 'Member pass artwork',
+                          child: SizedBox(
+                            width: 92,
+                            height: 92,
+                            child: ColorFiltered(
+                              colorFilter: const ColorFilter.mode(
+                                Color(0xFF062E18),
+                                BlendMode.lighten,
+                              ),
+                              child: Image.asset(
+                                'assets/material_pack/inbox/PulseVault/spark_pass_tag_hero.jpg',
+                                fit: BoxFit.contain,
+                                filterQuality: FilterQuality.high,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [

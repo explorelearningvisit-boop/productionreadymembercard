@@ -251,6 +251,10 @@ class SplitActivityFreezeStrip extends StatelessWidget {
         final h = constraints.maxHeight;
         final circleSize = (h * 0.58).clamp(24.0, 36.0);
         final radius = BorderRadius.circular(compact ? 14 : 17);
+        // The owner-supplied biometric and ice shells replace the native
+        // gradient only in the routine state. Alerts keep the semantic red
+        // surfaces and their native icons/ECG so urgency stays unambiguous.
+        final useArtShell = !isUrgentAlert;
 
         return Row(
           children: [
@@ -270,21 +274,23 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isUrgentAlert
-                              ? const [
-                                  Color(0xFFEF4444),
-                                  Color(0xFFB91C1C),
-                                  Color(0xFF7F1D1D),
-                                ]
-                              : const [
-                                  Color(0xFF28E06A),
-                                  Color(0xFF0A8F3D),
-                                  Color(0xFF034E20),
-                                ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        gradient: useArtShell
+                            ? null
+                            : LinearGradient(
+                                colors: isUrgentAlert
+                                    ? const [
+                                        Color(0xFFEF4444),
+                                        Color(0xFFB91C1C),
+                                        Color(0xFF7F1D1D),
+                                      ]
+                                    : const [
+                                        Color(0xFF28E06A),
+                                        Color(0xFF0A8F3D),
+                                        Color(0xFF034E20),
+                                      ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
                         borderRadius: radius,
                         border: Border.all(
                           color: isUrgentAlert
@@ -306,82 +312,102 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                       ),
                       child: Stack(
                         children: [
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: h * 0.15,
-                            child: IgnorePointer(
-                              child: SizedBox(
-                                key: const ValueKey('checkin-ecg-trace'),
-                                width: double.infinity,
-                                child: CustomPaint(
-                                  painter: _EcgGlowPainter(
-                                    glowColor: isUrgentAlert
-                                        ? const Color(0xFFFFA8A8)
-                                        : const Color(0xFF9CF3B7),
+                          if (useArtShell)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_shell.jpg',
+                                  key: const ValueKey('checkin-art-shell'),
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.center,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              ),
+                            ),
+                          if (!useArtShell) ...[
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: h * 0.15,
+                              child: IgnorePointer(
+                                child: SizedBox(
+                                  key: const ValueKey('checkin-ecg-trace'),
+                                  width: double.infinity,
+                                  child: CustomPaint(
+                                    painter: _EcgGlowPainter(
+                                      glowColor: isUrgentAlert
+                                          ? const Color(0xFFFFA8A8)
+                                          : const Color(0xFF9CF3B7),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          Positioned(
-                            right: -2,
-                            bottom: 0,
-                            top: 2,
-                            width: h * 0.85,
-                            child: IgnorePointer(
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomRight,
-                                filterQuality: FilterQuality.high,
+                            Positioned(
+                              right: -2,
+                              bottom: 0,
+                              top: 2,
+                              width: h * 0.85,
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomRight,
+                                  filterQuality: FilterQuality.high,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              compact ? 6 : 8,
+                              useArtShell
+                                  ? (h * 0.88).clamp(36.0, 46.0)
+                                  : (compact ? 6 : 8),
                               compact ? 3 : 4,
-                              (h * 0.72).clamp(24.0, 38.0),
+                              useArtShell
+                                  ? (h * 0.95).clamp(38.0, 50.0)
+                                  : (h * 0.72).clamp(24.0, 38.0),
                               compact ? 3 : 4,
                             ),
                             child: Row(
                               children: [
-                                Container(
-                                  width: circleSize,
-                                  height: circleSize,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: const Color(0x2800FF66),
-                                    border: Border.all(
-                                      color: isUrgentAlert
-                                          ? const Color(0xFFFF8888)
-                                          : const Color(0xFF72FF9C),
-                                      width: 1.6,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color:
-                                            (isUrgentAlert
-                                                    ? const Color(0xFFFF4D4D)
-                                                    : const Color(0xFF1EFF6C))
-                                                .withOpacity(0.55),
-                                        blurRadius: 7,
+                                if (!useArtShell) ...[
+                                  Container(
+                                    width: circleSize,
+                                    height: circleSize,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: const Color(0x2800FF66),
+                                      border: Border.all(
+                                        color: isUrgentAlert
+                                            ? const Color(0xFFFF8888)
+                                            : const Color(0xFF72FF9C),
+                                        width: 1.6,
                                       ),
-                                    ],
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color:
+                                              (isUrgentAlert
+                                                      ? const Color(0xFFFF4D4D)
+                                                      : const Color(0xFF1EFF6C))
+                                                  .withOpacity(0.55),
+                                          blurRadius: 7,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      isUrgentAlert
+                                          ? Icons.health_and_safety_rounded
+                                          : isCheckOut
+                                          ? Icons.logout_rounded
+                                          : Icons.fingerprint_rounded,
+                                      color: Colors.white,
+                                      size: circleSize * 0.60,
+                                    ),
                                   ),
-                                  child: Icon(
-                                    isUrgentAlert
-                                        ? Icons.health_and_safety_rounded
-                                        : isCheckOut
-                                        ? Icons.logout_rounded
-                                        : Icons.fingerprint_rounded,
-                                    color: Colors.white,
-                                    size: circleSize * 0.60,
-                                  ),
-                                ),
-                                SizedBox(width: compact ? 4.5 : 6),
+                                  SizedBox(width: compact ? 4.5 : 6),
+                                ],
                                 Expanded(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
@@ -401,6 +427,15 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                             fontSize: compact ? 11.5 : 13.5,
                                             height: 1.0,
                                             fontWeight: FontWeight.w800,
+                                            shadows: useArtShell
+                                                ? const [
+                                                    Shadow(
+                                                      color: Color(0x6600220C),
+                                                      blurRadius: 2,
+                                                      offset: Offset(0, 1),
+                                                    ),
+                                                  ]
+                                                : null,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -434,6 +469,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                             const SizedBox(width: 3),
                                             Text(
                                               activityTime,
+                                              key: const ValueKey(
+                                                'checkin-activity-time',
+                                              ),
                                               maxLines: 1,
                                               style: TextStyle(
                                                 color: Colors.white.withOpacity(
@@ -442,6 +480,17 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 fontSize: compact ? 7.6 : 8.8,
                                                 height: 1.05,
                                                 fontWeight: FontWeight.w700,
+                                                shadows: useArtShell
+                                                    ? const [
+                                                        Shadow(
+                                                          color: Color(
+                                                            0x6600220C,
+                                                          ),
+                                                          blurRadius: 2,
+                                                          offset: Offset(0, 1),
+                                                        ),
+                                                      ]
+                                                    : null,
                                               ),
                                             ),
                                           ],
@@ -477,21 +526,23 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: isUrgentAlert
-                              ? const [
-                                  Color(0xFFFFF5F5),
-                                  Color(0xFFFEE2E2),
-                                  Color(0xFFFECACA),
-                                ]
-                              : const [
-                                  Color(0xFFF7FBFF),
-                                  Color(0xFFE6F3FF),
-                                  Color(0xFFC4E4FF),
-                                ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
+                        gradient: useArtShell
+                            ? null
+                            : LinearGradient(
+                                colors: isUrgentAlert
+                                    ? const [
+                                        Color(0xFFFFF5F5),
+                                        Color(0xFFFEE2E2),
+                                        Color(0xFFFECACA),
+                                      ]
+                                    : const [
+                                        Color(0xFFF7FBFF),
+                                        Color(0xFFE6F3FF),
+                                        Color(0xFFC4E4FF),
+                                      ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
                         borderRadius: radius,
                         border: Border.all(
                           color: isUrgentAlert
@@ -513,39 +564,58 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                       ),
                       child: Stack(
                         children: [
-                          Positioned(
-                            right: 2,
-                            top: 2,
-                            bottom: 2,
-                            width: h * 0.72,
-                            child: IgnorePointer(
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                fit: BoxFit.contain,
-                                alignment: Alignment.bottomRight,
-                                filterQuality: FilterQuality.high,
+                          if (useArtShell)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell.jpg',
+                                  key: const ValueKey('freeze-art-shell'),
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.center,
+                                  filterQuality: FilterQuality.high,
+                                ),
                               ),
                             ),
-                          ),
+                          if (!useArtShell)
+                            Positioned(
+                              right: 2,
+                              top: 2,
+                              bottom: 2,
+                              width: h * 0.72,
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomRight,
+                                  filterQuality: FilterQuality.high,
+                                ),
+                              ),
+                            ),
                           Padding(
                             padding: EdgeInsets.fromLTRB(
-                              compact ? 6 : 8,
+                              useArtShell
+                                  ? (h * 0.95).clamp(38.0, 50.0)
+                                  : (compact ? 6 : 8),
                               compact ? 3 : 4,
-                              (h * 0.62).clamp(20.0, 34.0),
+                              useArtShell
+                                  ? (h * 1.0).clamp(40.0, 52.0)
+                                  : (h * 0.62).clamp(20.0, 34.0),
                               compact ? 3 : 4,
                             ),
                             child: Row(
                               children: [
-                                Icon(
-                                  isUrgentAlert
-                                      ? Icons.warning_amber_rounded
-                                      : Icons.ac_unit_rounded,
-                                  color: isUrgentAlert
-                                      ? const Color(0xFFDC2626)
-                                      : const Color(0xFF0A66EA),
-                                  size: compact ? 20 : 25,
-                                ),
-                                SizedBox(width: compact ? 4 : 5.5),
+                                if (!useArtShell) ...[
+                                  Icon(
+                                    isUrgentAlert
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.ac_unit_rounded,
+                                    color: isUrgentAlert
+                                        ? const Color(0xFFDC2626)
+                                        : const Color(0xFF0A66EA),
+                                    size: compact ? 20 : 25,
+                                  ),
+                                  SizedBox(width: compact ? 4 : 5.5),
+                                ],
                                 Expanded(
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
@@ -561,12 +631,23 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                           freezeTitle,
                                           maxLines: 1,
                                           style: TextStyle(
-                                            color: isUrgentAlert
+                                            color: useArtShell
+                                                ? Colors.white
+                                                : isUrgentAlert
                                                 ? const Color(0xFF991B1B)
                                                 : const Color(0xFF0F2948),
                                             fontSize: compact ? 11.2 : 13.0,
                                             height: 1.0,
                                             fontWeight: FontWeight.w700,
+                                            shadows: useArtShell
+                                                ? const [
+                                                    Shadow(
+                                                      color: Color(0x66021A44),
+                                                      blurRadius: 2,
+                                                      offset: Offset(0, 1),
+                                                    ),
+                                                  ]
+                                                : null,
                                           ),
                                         ),
                                         const SizedBox(height: 1),
@@ -574,10 +655,21 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                           freezeSubtitle,
                                           maxLines: 1,
                                           style: TextStyle(
-                                            color: const Color(0xFF1F2B47),
+                                            color: useArtShell
+                                                ? const Color(0xF2FFFFFF)
+                                                : const Color(0xFF1F2B47),
                                             fontSize: compact ? 7.2 : 8.2,
                                             height: 1.1,
                                             fontWeight: FontWeight.w700,
+                                            shadows: useArtShell
+                                                ? const [
+                                                    Shadow(
+                                                      color: Color(0x66021A44),
+                                                      blurRadius: 2,
+                                                      offset: Offset(0, 1),
+                                                    ),
+                                                  ]
+                                                : null,
                                           ),
                                         ),
                                         const SizedBox(height: 2.5),

@@ -260,9 +260,32 @@ abstract final class CampaignPreviewSheet {
                   ],
                 ),
                 const SizedBox(height: 12),
+                if (campaign.heroAsset != null &&
+                    campaign.heroAsset!.isNotEmpty) ...[
+                  Semantics(
+                    image: true,
+                    label:
+                        '${campaign.brand} ${campaign.headline} ${campaign.offer}',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: AspectRatio(
+                        aspectRatio: campaign.heroAspectRatio ?? 3.05,
+                        child: Image.asset(
+                          campaign.heroAsset!,
+                          key: ValueKey('campaign-hero-${campaign.id}'),
+                          fit: BoxFit.cover,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 Row(
                   children: [
-                    if (campaign.asset.isNotEmpty)
+                    if ((campaign.heroAsset == null ||
+                            campaign.heroAsset!.isEmpty) &&
+                        campaign.asset.isNotEmpty)
                       ArtworkEntrance(
                         motion: 2,
                         child: Image.asset(
@@ -272,13 +295,16 @@ abstract final class CampaignPreviewSheet {
                           fit: BoxFit.contain,
                         ),
                       )
-                    else
+                    else if (campaign.heroAsset == null ||
+                        campaign.heroAsset!.isEmpty)
                       Icon(
                         campaign.fallbackIcon ?? Icons.local_offer_outlined,
                         size: 54,
                         color: campaign.accent,
                       ),
-                    const SizedBox(width: 10),
+                    if (campaign.heroAsset == null ||
+                        campaign.heroAsset!.isEmpty)
+                      const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

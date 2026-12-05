@@ -442,6 +442,7 @@ class AttendancePanel extends StatelessWidget {
       compact: compact,
       palette: palette,
       campaigns: const [
+        DashboardCampaigns.blinkitAttendancePerk,
         DashboardCampaigns.berryCampaign,
         DashboardCampaigns.hydration7up,
         DashboardCampaigns.exclusiveMuscleblazeOffer,
@@ -1112,6 +1113,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
 
   Widget _styledPartnerCard(DashboardCampaign campaign) {
     final isAmazon = campaign.id == DashboardCampaigns.berryCampaign.id;
+    final badgeSize = (widget.height - 4).clamp(20.0, 42.0);
     return Container(
       padding: const EdgeInsets.only(right: 4),
       decoration: BoxDecoration(
@@ -1147,39 +1149,62 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
             height: widget.height,
             padding: const EdgeInsets.only(left: 6, right: 4),
             alignment: Alignment.center,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: isAmazon
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'amazon',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: widget.compact ? 9.5 : 11,
-                            height: 1,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const SizedBox(height: 1),
-                        CustomPaint(
-                          size: Size(widget.compact ? 26 : 32, 4),
-                          painter: const _AmazonSmilePainter(),
+            child: campaign.badgeAsset != null
+                ? Container(
+                    key: ValueKey('campaign-brand-badge-${campaign.id}'),
+                    width: badgeSize,
+                    height: badgeSize,
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 2,
+                          offset: Offset(0, 1),
                         ),
                       ],
-                    )
-                  : Text(
-                      campaign.brand,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: widget.compact ? 8.8 : 10,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                      ),
                     ),
-            ),
+                    child: Image.asset(
+                      campaign.badgeAsset!,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: isAmazon
+                        ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'amazon',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: widget.compact ? 9.5 : 11,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              CustomPaint(
+                                size: Size(widget.compact ? 26 : 32, 4),
+                                painter: const _AmazonSmilePainter(),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            campaign.brand,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: widget.compact ? 8.8 : 10,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                  ),
           ),
           const SizedBox(width: 2),
           SizedBox(

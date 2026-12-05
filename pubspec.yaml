@@ -90,6 +90,16 @@ flutter:
     - assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png
     - assets/material_pack/inbox/PulseVault/whey_gold_emerald_banner_shell.png
     - assets/material_pack/inbox/PulseVault/payment_ruby_shaker_banner_shell.png
+    - assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_shell.jpg
+    - assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell.jpg
+    - assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell_alt.jpg
+    - assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner.jpg
+    - assets/material_pack/inbox/PulseVault/spark_pass_tag_hero.jpg
+    - assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg
+    - assets/material_pack/inbox/PulseVault/blinkit_attend_badge_owner.png
+    - assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png
+    - assets/material_pack/inbox/PulseVault/zomato_healthy_meals_wide.jpg
+    - assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg
   fonts:
     - family: PlusJakartaSans
       fonts:

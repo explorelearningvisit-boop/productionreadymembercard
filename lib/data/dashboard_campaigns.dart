@@ -18,6 +18,9 @@ class DashboardCampaign {
     required this.accentText,
     this.thumbAsset,
     this.shellAsset,
+    this.heroAsset,
+    this.heroAspectRatio,
+    this.badgeAsset,
     this.fallbackIcon,
   });
 
@@ -34,6 +37,15 @@ class DashboardCampaign {
   final Color accentText;
   final String? thumbAsset;
   final String? shellAsset;
+
+  /// Wide owner-supplied creative used as the hero in the preview sheet.
+  final String? heroAsset;
+
+  /// Optional crop ratio for [heroAsset] (defaults to a 3.05:1 banner).
+  final double? heroAspectRatio;
+
+  /// Square/portrait partner badge used instead of the text brand block.
+  final String? badgeAsset;
   final IconData? fallbackIcon;
 }
 
@@ -105,6 +117,8 @@ abstract final class DashboardCampaigns {
     offer: '25% OFF',
     cta: 'Buy Now',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner.jpg',
     surface: Color(0xFF0B6E30),
     accent: Color(0xFF04461D),
     accentText: Colors.white,
@@ -183,6 +197,8 @@ abstract final class DashboardCampaigns {
     cta: 'Shop Now',
     asset:
         'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner.jpg',
     surface: Color(0xFF0A5C28),
     accent: Color(0xFF043B18),
     accentText: Colors.white,
@@ -381,6 +397,10 @@ abstract final class DashboardCampaigns {
     offer: 'Up to 40% OFF',
     cta: 'PREVIEW',
     asset: 'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/zomato_healthy_meals_wide.jpg',
+    heroAspectRatio: 7.4,
+    badgeAsset: 'assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png',
     surface: Color(0xFFDF2030),
     accent: Color(0xFFD9162C),
     accentText: Colors.white,
@@ -401,6 +421,25 @@ abstract final class DashboardCampaigns {
     fallbackIcon: Icons.egg_outlined,
   );
 
+  static const blinkitAttendancePerk = DashboardCampaign(
+    id: 'blinkit-attendance-perk',
+    advertiserId: 'blinkit-attendance-partner',
+    placementId: 'attendance-blinkit-perk',
+    brand: 'blinkit',
+    headline: 'Attendance Perk',
+    offer: 'Powered by blinkit',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/blinkit_attend_badge_owner.png',
+    thumbAsset:
+        'assets/material_pack/inbox/PulseVault/05_blinkit_grocery_bag.webp',
+    badgeAsset:
+        'assets/material_pack/inbox/PulseVault/blinkit_attend_badge_owner.png',
+    surface: Color(0xFF0B6E30),
+    accent: Color(0xFFE8B400),
+    accentText: Colors.white,
+  );
+
   static const gymIntelligenceShowcase = DashboardCampaign(
     id: 'bad-gym-intelligence-banner',
     advertiserId: 'bad-gym-intelligence-hub',
@@ -410,6 +449,7 @@ abstract final class DashboardCampaigns {
     offer: 'Member Intelligence',
     cta: 'EXPLORE',
     asset: 'assets/material_pack/inbox/PulseVault/bad_gym_intelligence_banner_bg.png',
+    heroAsset: 'assets/material_pack/inbox/PulseVault/intelligence_ecg_glass_shell.jpg',
     surface: Color(0xFF0B8A3E),
     accent: Color(0xFF065626),
     accentText: Colors.white,
@@ -424,6 +464,7 @@ abstract final class DashboardCampaigns {
     offer: 'UP TO 30% OFF',
     cta: 'CLAIM >',
     asset: 'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_banner_bg.png',
+    heroAsset: 'assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
     surface: Color(0xFF6A11CB),
@@ -458,6 +499,7 @@ abstract final class DashboardCampaigns {
     shakerAccessories,
     trainingGear,
     wheyRecovery,
+    blinkitAttendancePerk,
     bottomGroceryPreview,
     hydration7up,
     litchiDrink,

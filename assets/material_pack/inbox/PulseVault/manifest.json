@@ -797,6 +797,169 @@
       "mime": "image/png",
       "role": "banner-shell",
       "source": "owner-uploaded-2026-12-04"
+    },
+    {
+      "name": "checkin_emerald_biometric_shell.jpg",
+      "mime": "image/jpeg",
+      "role": "activity-shell-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000325066_checkin_shell.jpg",
+      "sha256": "c46b22bb747332980e8bb9aa7e863770c55e5ad6989d4699b13cad1d60f9f4b6",
+      "dimensions": [
+        2000,
+        691
+      ],
+      "alpha": false,
+      "composition": "Opaque owner composition; native title/time/streak overlays retained",
+      "intended_slot": "Dashboard check-in card (routine state only)"
+    },
+    {
+      "name": "freeze_ice_mountain_shell.jpg",
+      "mime": "image/jpeg",
+      "role": "activity-shell-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000325065_freeze_shell_a.jpg",
+      "sha256": "69d03d1ffbdf4cc038720b09686658ef99cfecb287a4e11f7943718c893cecd3",
+      "dimensions": [
+        2000,
+        646
+      ],
+      "alpha": false,
+      "composition": "Opaque owner composition; native freeze copy overlays retained",
+      "intended_slot": "Dashboard freeze card (routine state only)"
+    },
+    {
+      "name": "freeze_ice_mountain_shell_alt.jpg",
+      "mime": "image/jpeg",
+      "role": "sheet-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000325064_freeze_shell_b.jpg",
+      "sha256": "94e402e1a06bdc6d45bc6744a35ea14b72d4da27a79af1b3d02f0d1d042d3543",
+      "dimensions": [
+        2000,
+        646
+      ],
+      "alpha": false,
+      "composition": "Opaque owner composition used as a wide sheet hero",
+      "intended_slot": "Freeze request preview sheet hero"
+    },
+    {
+      "name": "whey_athlete_emerald_banner.jpg",
+      "mime": "image/jpeg",
+      "role": "campaign-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000325060_whey_banner.jpg",
+      "sha256": "b434e13ba707519a24e7f9f20e97950ba072025e178b7bb8f1ea290144252dc5",
+      "dimensions": [
+        2000,
+        667
+      ],
+      "alpha": false,
+      "composition": "Opaque owner banner with product photography, no baked offer text",
+      "intended_slot": "Whey campaign preview hero"
+    },
+    {
+      "name": "spark_pass_tag_hero.jpg",
+      "mime": "image/jpeg",
+      "role": "pass-tag-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000325062_pass_tag.jpg",
+      "sha256": "4be3633d8292365a0a266da2f6dd5893f431943f1688237cb234e41ce715f3f0",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "alpha": false,
+      "composition": "Opaque black-background tag render; placed on a deep-emerald plate with a lighten blend so the black field disappears",
+      "intended_slot": "Member Pass sheet art hero"
+    },
+    {
+      "name": "intelligence_ecg_glass_shell.jpg",
+      "mime": "image/jpeg",
+      "role": "campaign-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000324289_intelligence_shell_ecg.jpg",
+      "sha256": "658334957a77ef4b7871afa6b1ae9f038f4acc137a6faf8008ba65f5116a0cb9",
+      "dimensions": [
+        2000,
+        575
+      ],
+      "alpha": false,
+      "composition": "Opaque glass shell with ECG mark and white surround",
+      "intended_slot": "Gym intelligence campaign preview hero"
+    },
+    {
+      "name": "blinkit_attend_badge_owner.png",
+      "mime": "image/png",
+      "role": "partner-badge-cutout",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000324300_blinkit_badge.png",
+      "sha256": "62df959281ba18e6ef9612de665b422601c1b336f5f3401d0885e1f601f53836",
+      "dimensions": [
+        236,
+        361
+      ],
+      "alpha": true,
+      "alpha_bbox": [
+        0,
+        0,
+        236,
+        361
+      ],
+      "composition": "True-alpha owner badge",
+      "intended_slot": "Attendance partner card badge and campaign preview"
+    },
+    {
+      "name": "zomato_swiggy_partner_badge_owner.png",
+      "mime": "image/png",
+      "role": "partner-badge-cutout-derivative",
+      "source": "technical derivative of owner-uploaded-2026-12-06 file",
+      "source_file": "source_2026_12_06/1000324294_zomato_badge.jpg",
+      "parent_sha256": "0892b5ea876b3d7a83cafb53c4f4accd661eb1e9a20f8449dc9a8c8f0d601890",
+      "sha256": "acb8630dc9ba501e981198ca96d72854cf1052250060560974ea9883e44866a7",
+      "dimensions": [
+        250,
+        298
+      ],
+      "alpha": true,
+      "alpha_bbox": [
+        18,
+        0,
+        250,
+        294
+      ],
+      "composition": "Border-flood background removal from the opaque upload, with 1px edge erosion and 0.4px feather; verified over pearl, emerald and white. Not new artwork.",
+      "intended_slot": "Zomato campaign preview badge"
+    },
+    {
+      "name": "zomato_healthy_meals_wide.jpg",
+      "mime": "image/jpeg",
+      "role": "campaign-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000324286_zomato_banner.jpg",
+      "sha256": "1f4ce1dea4527cb8c8d9586a10da2ad32ee3b8dfe3bd49163e0e5dbebad51c28",
+      "dimensions": [
+        2000,
+        255
+      ],
+      "alpha": false,
+      "composition": "Opaque owner banner with baked Zomato Healthy Meals 40% OFF copy",
+      "intended_slot": "Zomato meal campaign preview hero"
+    },
+    {
+      "name": "exclusive_offers_purple_shell.jpg",
+      "mime": "image/jpeg",
+      "role": "campaign-hero-opaque",
+      "source": "owner-uploaded-2026-12-06",
+      "source_file": "source_2026_12_06/1000323985_exclusive_shell.jpg",
+      "sha256": "76fbd98d6e2fe46b14ef47c5af75d48c1234bf3b132869ae824f6d7416c7d638",
+      "dimensions": [
+        2000,
+        604
+      ],
+      "alpha": false,
+      "composition": "Opaque purple glass shell on white; permitted only inside exclusive-offer/sponsor artwork",
+      "intended_slot": "Exclusive MuscleBlaze offer preview hero"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",
@@ -804,5 +967,16 @@
   "optimizedDirectoryStatus": "No optimized derivative binaries are committed. Use originals directly where appropriate.",
   "recoveryNote": "14 original PulseVault source graphics recovered from reference_library/recovered_from_history and restored to this runtime inbox without re-encoding. Original blobs and hashes preserved.",
   "namingConvention": "NN_descriptive_role.ext for ordered source packs; descriptive_slug.ext for campaign and feature artwork. No opaque hashes, device export names or timestamps in active PulseVault filenames.",
-  "assetNamingUpdated": "2026-12-01: owner-uploaded Gym Intelligence header shell/reference assets renamed to semantic filenames by reusing original Git blobs byte-for-byte."
+  "assetNamingUpdated": "2026-12-01: owner-uploaded Gym Intelligence header shell/reference assets renamed to semantic filenames by reusing original Git blobs byte-for-byte.",
+  "ownerUploads20261206": {
+    "source_directory": "source_2026_12_06/",
+    "count": 10,
+    "alphaFiles": [
+      "blinkit_attend_badge_owner.png",
+      "zomato_swiggy_partner_badge_owner.png"
+    ],
+    "derivativeNote": "zomato_swiggy_partner_badge_owner.png is a background-removal technical derivative of the opaque Zomato upload; parent SHA-256 is recorded. It is not new artwork and does not replace the upload in source_2026_12_06/.",
+    "integrationDoc": "docs/ASSET_INTEGRATION_2026_12_06.md",
+    "unusedSourcePolicy": "Every upload is referenced by the runtime; no duplicate binaries or re-encodes were created for the nine opaque sources."
+  }
 }
