@@ -275,7 +275,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
               child: Image.asset(
                 'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
-                fit: BoxFit.fill,
+                // Preserve the source shell ratio on responsive widths.
+                fit: BoxFit.cover,
                 filterQuality: FilterQuality.high,
               ),
             ),
@@ -1395,7 +1396,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               top: -popOut,
               child: Image.asset(
                 'assets/material_pack/inbox/PulseVault/payment_ruby_shaker_banner_shell.png',
-                fit: BoxFit.fill,
+                // Preserve the banner artwork ratio; never non-uniformly scale it.
+                fit: BoxFit.cover,
                 filterQuality: FilterQuality.high,
               ),
             ),
@@ -1903,7 +1905,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                           children: [
                             Image.asset(
                               slide.backgroundAsset,
-                              fit: BoxFit.fill,
+                              // Preserve the campaign background ratio.
+                              fit: BoxFit.cover,
                               filterQuality: FilterQuality.high,
                             ),
                             // Left Brand + Headline + Features (clear of Whey tub & chocolate splash)
