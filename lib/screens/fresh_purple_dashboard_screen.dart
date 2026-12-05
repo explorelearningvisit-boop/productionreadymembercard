@@ -387,7 +387,7 @@ class _MetricCard extends StatelessWidget {
                       label,
                       maxLines: 1,
                       style: TextStyle(
-                        color: _ink,
+                        color: FreshPurpleDashboardScreen._ink,
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
@@ -466,14 +466,16 @@ class _RailItem extends StatelessWidget {
           Text(
             icon,
             style: TextStyle(
-              color: selected ? _purple : Colors.white,
+              color: selected
+                  ? FreshPurpleDashboardScreen._purple
+                  : Colors.white,
               fontSize: 18,
             ),
           ),
           Text(
             label,
             style: TextStyle(
-              color: selected ? _ink : Colors.white,
+              color: selected ? FreshPurpleDashboardScreen._ink : Colors.white,
               fontSize: 9,
               fontWeight: FontWeight.w700,
             ),
@@ -492,7 +494,7 @@ class _AnalyticsPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: _surface,
+        color: FreshPurpleDashboardScreen._surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFDCC8F7), width: 1.5),
       ),
@@ -502,7 +504,7 @@ class _AnalyticsPanel extends StatelessWidget {
           Text(
             'Attendance Analytics',
             style: TextStyle(
-              color: _ink,
+              color: FreshPurpleDashboardScreen._ink,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -516,7 +518,7 @@ class _AnalyticsPanel extends StatelessWidget {
           Text(
             '81%  ·  Present 23  ·  Absent 2  ·  Holiday 4  ·  Late 2',
             style: TextStyle(
-              color: _ink,
+              color: FreshPurpleDashboardScreen._ink,
               fontSize: 10,
               fontWeight: FontWeight.w700,
             ),
@@ -525,7 +527,7 @@ class _AnalyticsPanel extends StatelessWidget {
           Text(
             'October attendance',
             style: TextStyle(
-              color: _purpleDeep,
+              color: FreshPurpleDashboardScreen._purpleDeep,
               fontSize: 16,
               fontWeight: FontWeight.w800,
             ),
@@ -534,7 +536,7 @@ class _AnalyticsPanel extends StatelessWidget {
           Text(
             '13   14   15   16   17   18   19\\n20   21   22   23   24   25',
             style: TextStyle(
-              color: _ink,
+              color: FreshPurpleDashboardScreen._ink,
               fontSize: 14,
               height: 2,
               fontWeight: FontWeight.w700,
@@ -574,7 +576,7 @@ class _OfferRow extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
-              color: _ink,
+              color: FreshPurpleDashboardScreen._ink,
               fontSize: 10,
               fontWeight: FontWeight.w800,
             ),
@@ -583,7 +585,10 @@ class _OfferRow extends StatelessWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _purple, fontSize: 9),
+            style: TextStyle(
+              color: FreshPurpleDashboardScreen._purple,
+              fontSize: 9,
+            ),
           ),
         ],
       ),
