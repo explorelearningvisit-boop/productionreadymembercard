@@ -74,6 +74,7 @@ class DashboardMetricTile extends StatelessWidget {
     required this.color,
     required this.campaign,
     required this.asset,
+    this.cardAsset,
     this.gradientColors,
     this.headerIcon,
     this.headerIconColor,
@@ -97,6 +98,7 @@ class DashboardMetricTile extends StatelessWidget {
   final IconData? headerIcon;
   final Color? headerIconColor;
   final String asset;
+  final String? cardAsset;
   final DashboardCampaign campaign;
   final String? trend;
   final Color? trendColor;
@@ -135,7 +137,9 @@ class DashboardMetricTile extends StatelessWidget {
                 : const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             clipBehavior: Clip.antiAlias,
-            padding: EdgeInsets.fromLTRB(4, compact ? 2 : 5, 4, 2),
+            padding: cardAsset == null
+                ? EdgeInsets.fromLTRB(4, compact ? 2 : 5, 4, 2)
+                : EdgeInsets.zero,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: colors,
@@ -155,109 +159,176 @@ class DashboardMetricTile extends StatelessWidget {
                 ),
               ],
             ),
-            child: Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (headerIcon != null) ...[
-                      Icon(
-                        headerIcon,
-                        color: headerIconColor ?? valueColor,
-                        size: compact ? 10 : 12,
-                      ),
-                      const SizedBox(width: 2),
-                    ],
-                    Flexible(
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: compact ? 9.5 : 10.5,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (inlineTrend && trend != null) ...[
-                      const SizedBox(width: 2),
-                      Text(
-                        trend!,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: trendColor ?? MemberTheme.green,
-                          fontSize: compact ? 8.5 : 9.5,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ],
+            child: cardAsset == null
+                ? _standardBody(reduceMotion)
+                : _cardBody(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _standardBody(bool reduceMotion) {
+    return Column(
+      children: [
+        _headerRow(),
+        SizedBox(height: compact ? 1 : 2),
+        _fit(value, compact ? 16.5 : 20.5, valueColor),
+        if (!inlineTrend && trend != null) ...[
+          SizedBox(height: compact ? 1 : 2),
+          _trendPill(),
+        ],
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: AnimatedScale(
+              scale: selected ? 1.045 : 1,
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: ArtworkEntrance(
+                key: ValueKey('artwork-$label'),
+                motion: label == 'Attendance'
+                    ? 0
+                    : label == 'Workout'
+                    ? 1
+                    : label == 'Payment'
+                    ? 2
+                    : 3,
+                child: Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  filterQuality: FilterQuality.high,
                 ),
-                SizedBox(height: compact ? 1 : 2),
-                _fit(value, compact ? 16.5 : 20.5, valueColor),
-                if (!inlineTrend && trend != null) ...[
-                  SizedBox(height: compact ? 1 : 2),
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: compact ? 4 : 6,
-                      vertical: compact ? 1 : 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color:
-                          trendPillColor ??
-                          (trendColor ?? MemberTheme.green).withOpacity(0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        trend!,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: trendColor ?? MemberTheme.green,
-                          fontSize: compact ? 7.8 : 8.8,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: AnimatedScale(
-                      scale: selected ? 1.045 : 1,
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      child: ArtworkEntrance(
-                        key: ValueKey('artwork-$label'),
-                        motion: label == 'Attendance'
-                            ? 0
-                            : label == 'Workout'
-                            ? 1
-                            : label == 'Payment'
-                            ? 2
-                            : 3,
-                        child: Image.asset(
-                          asset,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomCenter,
-                          filterQuality: FilterQuality.high,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 1),
-                CampaignFooterLabel(campaign: campaign, compact: compact),
-              ],
+              ),
             ),
+          ),
+        ),
+        const SizedBox(height: 1),
+        CampaignFooterLabel(campaign: campaign, compact: compact),
+      ],
+    );
+  }
+
+  Widget _cardBody() {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          cardAsset!,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.high,
+        ),
+        IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.white.withOpacity(0.22),
+                  Colors.white.withOpacity(0),
+                ],
+                stops: const [0, 0.5],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(3, compact ? 3 : 5, 3, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _headerRow(),
+              SizedBox(height: compact ? 1 : 2),
+              _fit(value, compact ? 16.5 : 20.5, valueColor),
+              if (!inlineTrend && trend != null) ...[
+                SizedBox(height: compact ? 1 : 2),
+                _trendPill(),
+              ],
+            ],
+          ),
+        ),
+        Positioned(
+          left: 6,
+          right: 6,
+          bottom: compact ? 2 : 3,
+          child: CampaignFooterLabel(
+            campaign: campaign,
+            compact: compact,
+            bare: true,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _headerRow() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (headerIcon != null) ...[
+          Icon(
+            headerIcon,
+            color: headerIconColor ?? valueColor,
+            size: compact ? 10 : 12,
+          ),
+          const SizedBox(width: 2),
+        ],
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: MemberTheme.ink,
+              fontSize: compact ? 9.5 : 10.5,
+              height: 1,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        if (inlineTrend && trend != null) ...[
+          const SizedBox(width: 2),
+          Text(
+            trend!,
+            maxLines: 1,
+            style: TextStyle(
+              color: trendColor ?? MemberTheme.green,
+              fontSize: compact ? 8.5 : 9.5,
+              height: 1,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _trendPill() {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 4 : 6,
+        vertical: compact ? 1 : 1.5,
+      ),
+      decoration: BoxDecoration(
+        color:
+            trendPillColor ??
+            (trendColor ?? MemberTheme.green).withOpacity(0.14),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          trend!,
+          maxLines: 1,
+          style: TextStyle(
+            color: trendColor ?? MemberTheme.green,
+            fontSize: compact ? 7.8 : 8.8,
+            height: 1,
+            fontWeight: FontWeight.w900,
           ),
         ),
       ),

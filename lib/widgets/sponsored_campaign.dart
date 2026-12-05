@@ -10,52 +10,70 @@ class CampaignFooterLabel extends StatelessWidget {
   const CampaignFooterLabel({
     required this.campaign,
     this.compact = false,
+    this.bare = false,
     super.key,
   });
 
   final DashboardCampaign campaign;
   final bool compact;
+  final bool bare;
 
   @override
   Widget build(BuildContext context) {
+    final label = Text(
+      campaign.headline,
+      maxLines: 1,
+      style: TextStyle(
+        color: campaign.accentText,
+        fontSize: bare ? (compact ? 7.2 : 8) : (compact ? 8 : 8.8),
+        height: 1,
+        fontWeight: FontWeight.w800,
+        shadows: bare
+            ? const [
+                Shadow(
+                  color: Color(0x80000000),
+                  blurRadius: 2,
+                  offset: Offset(0, 1),
+                ),
+              ]
+            : null,
+      ),
+    );
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
-      child: Container(
-        key: ValueKey('campaign-footer-${campaign.id}'),
-        width: double.infinity,
-        height: compact ? 17 : 20,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [campaign.surface, campaign.accent],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: BorderRadius.circular(10),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x26080412),
-              blurRadius: 2,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Center(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              campaign.headline,
-              maxLines: 1,
-              style: TextStyle(
-                color: campaign.accentText,
-                fontSize: compact ? 8 : 8.8,
-                height: 1,
-                fontWeight: FontWeight.w800,
+      child: bare
+          ? SizedBox(
+              key: ValueKey('campaign-footer-${campaign.id}'),
+              width: double.infinity,
+              height: compact ? 17 : 20,
+              child: Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: label),
+              ),
+            )
+          : Container(
+              key: ValueKey('campaign-footer-${campaign.id}'),
+              width: double.infinity,
+              height: compact ? 17 : 20,
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [campaign.surface, campaign.accent],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26080412),
+                    blurRadius: 2,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: label),
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }
