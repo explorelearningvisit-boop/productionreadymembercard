@@ -44,14 +44,14 @@
     "neutralOff": "#E4E8E7"
   },
   "semantic": {
-    "present": "#0F8457",
+    "present": "#0FA958",
     "late": "#D69A2D",
-    "absent": "#C43E45",
+    "absent": "#DF183E",
     "holiday": "#766899",
     "off": "#7A8983",
-    "paymentDue": "#C43E45",
-    "active": "#0F8457",
-    "sampleDemo": "#725C62"
+    "paymentDue": "#DF183E",
+    "active": "#0FA958",
+    "sampleDemo": "#4B5572"
   },
   "surfaces": {
     "globalShell": [
