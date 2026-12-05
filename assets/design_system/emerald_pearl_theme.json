@@ -10,7 +10,7 @@
     "aspectRatio": 0.4499,
     "logicalFullDeviceDp": {
       "width": 360,
-      "height": 640
+      "height": 800
     },
     "safeArea": "Read actual MediaQuery system insets; uploaded screenshot is visual reference only.",
     "sourceImage": "owner-uploaded dashboard screenshot; not a runtime asset"
@@ -104,7 +104,7 @@
   },
   "geometry": {
     "referenceWidthDp": 360,
-    "fullDeviceHeightDp": 640,
+    "fullDeviceHeightDp": 800,
     "outerShellRadiusDp": 26,
     "majorCardRadiusDp": 16,
     "smallControlRadiusDp": 10,
