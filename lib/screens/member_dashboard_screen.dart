@@ -311,7 +311,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final stripH = (40.0 + 12.0 * t).clamp(40.0, 52.0);
             final profileH = (56.0 + 14.0 * t).clamp(56.0, 70.0);
             final paymentH = (42.0 + 11.0 * t).clamp(42.0, 53.0);
-            final innerGap = 4.0;
+            const innerGap = 4.0;
             final sectionGap = 4.0 + 2.0 * t;
             final kpiH = (96.0 + 30.0 * t).clamp(96.0, 126.0);
             final promoBannerH = (54.0 + 19.0 * t).clamp(54.0, 73.0);
