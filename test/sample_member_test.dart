@@ -6,11 +6,11 @@ void main() {
   group('MemberSample', () {
     test('demo membership progress and changed raw data are valid', () {
       const member = MemberSample.demo;
-      expect(member.name, 'Ashwani Kumar Vishwakarma');
-      expect(member.memberId, 'BG-VNS-000892');
-      expect(member.plan, 'Spark Plan');
-      expect(member.status, 'Inactive');
-      expect(member.membershipProgress, closeTo(0.60, 0.001));
+      expect(member.name, 'Ashwani Kumar Singh');
+      expect(member.memberId, 'IN-UP-VNS-22110-BG-000348');
+      expect(member.plan, 'Gold Plan');
+      expect(member.status, 'Active');
+      expect(member.membershipProgress, closeTo(0.733, 0.001));
       expect(member.membershipDays, lessThan(member.membershipTotalDays));
       expect(
         member.daysRemaining,

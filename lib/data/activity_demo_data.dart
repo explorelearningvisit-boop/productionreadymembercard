@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'gym_activity.dart';
 
 abstract final class ActivityDemoData {
-  static const memberId = 'BG-VNS-000892';
-  static const memberName = 'Ashwani Kumar Vishwakarma';
+  static const memberId = 'IN-UP-VNS-22110-BG-000348';
+  static const memberName = 'Ashwani Kumar Singh';
   static final demoDate = DateTime(2026, 11, 29);
 
   static final checkInFirst = GymActivityEvent(

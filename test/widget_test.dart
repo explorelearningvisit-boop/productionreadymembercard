@@ -77,59 +77,59 @@ void main() {
         find.byKey(const ValueKey('dashboard-notifications-button')),
         findsOneWidget,
       );
-      expect(find.text('5'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
 
-      expect(find.text('Check-out'), findsOneWidget);
-      expect(find.text('Today, 7:45 PM'), findsOneWidget);
-      expect(find.text('4 Days Streak'), findsOneWidget);
-      expect(find.text('Plan Paused'), findsOneWidget);
-      expect(find.text('Resume Anytime • 7d'), findsOneWidget);
-      expect(find.text('20 Dec – 26 Dec'), findsOneWidget);
-      expect(find.text('7 Days Left'), findsOneWidget);
+      expect(find.text('Check-in'), findsOneWidget);
+      expect(find.text('Today, 6:50 AM'), findsOneWidget);
+      expect(find.text('2 Days Streak'), findsOneWidget);
+      expect(find.text('Freeze Plan Active'), findsOneWidget);
+      expect(find.text('Stay Flexible & More'), findsOneWidget);
+      expect(find.text('12 Dec – 18 Dec'), findsOneWidget);
+      expect(find.text('5 Days Left'), findsOneWidget);
 
-      // Updated member identity & dynamic Spark/Inactive state
-      expect(find.text('Ashwani Kumar Vishwakarma'), findsOneWidget);
-      expect(find.text('BG-VNS-000892'), findsOneWidget);
-      expect(find.text('29 Yrs'), findsOneWidget);
+      // Owner-approved Gold/Active reference state
+      expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
+      expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
+      expect(find.text('28 Yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
-      expect(find.text('Spark Plan'), findsOneWidget);
-      expect(find.text('Inactive'), findsOneWidget);
-      expect(find.text('SPARK\nPASS'), findsOneWidget);
+      expect(find.text('Gold Plan'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('MEMBER\nPASS'), findsOneWidget);
 
       // Payment shaker banner
       expect(find.text('Payment Due'), findsOneWidget);
-      expect(find.text('₹750 Due'), findsWidgets);
-      expect(find.text('12 Days Left'), findsWidgets);
+      expect(find.text('₹500 Due'), findsWidgets);
+      expect(find.text('8 Days Left'), findsWidgets);
       expect(find.text('Pay Now & Get'), findsOneWidget);
-      expect(find.text('15% OFF'), findsOneWidget);
-      expect(find.text('on Renewal'), findsOneWidget);
+      expect(find.text('10% OFF'), findsOneWidget);
+      expect(find.text('on Next Month'), findsOneWidget);
 
       // Dynamic membership progress
-      expect(find.text('Membership 18 / 30 Days'), findsOneWidget);
-      expect(find.text('60%'), findsOneWidget);
+      expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
+      expect(find.text('73%'), findsOneWidget);
 
       // 4 KPI cards
       expect(find.text('ATTENDANCE'), findsOneWidget);
-      expect(find.text('76%'), findsOneWidget);
-      expect(find.text('▲ +4%'), findsOneWidget);
-      expect(find.text('Whey Boost'), findsWidgets);
-      expect(find.text('Up to 10% OFF'), findsWidgets);
+      expect(find.text('81%'), findsOneWidget);
+      expect(find.text('▲ +6%'), findsOneWidget);
+      expect(find.text('GNC Hydration'), findsWidgets);
+      expect(find.text('Up to 20% OFF'), findsWidgets);
 
       expect(find.text('WORKOUT'), findsOneWidget);
-      expect(find.text('45 min'), findsOneWidget);
-      expect(find.text('▲ +8%'), findsOneWidget);
-      expect(find.text('Creatine Pro'), findsWidgets);
-      expect(find.text('Up to 25% OFF'), findsWidgets);
+      expect(find.text('58 min'), findsOneWidget);
+      expect(find.text('▲ +12%'), findsOneWidget);
+      expect(find.text('Creatine Boost'), findsWidgets);
+      expect(find.text('Up to 30% OFF'), findsWidgets);
 
       expect(find.text('PAYMENT'), findsOneWidget);
-      expect(find.text('Any UPI Pay'), findsWidgets);
-      expect(find.text('12% Cashback'), findsWidgets);
+      expect(find.text('Any UPI Payment'), findsWidgets);
+      expect(find.text('Get 10% Cashback'), findsWidgets);
 
       expect(find.text('BODY'), findsOneWidget);
-      expect(find.text('71.2 kg'), findsOneWidget);
-      expect(find.text('▼ -1.4 kg'), findsOneWidget);
-      expect(find.text('OZiva Burn'), findsWidgets);
-      expect(find.text('Up to 20% OFF'), findsWidgets);
+      expect(find.text('69.5 kg'), findsOneWidget);
+      expect(find.text('▼ -0.8 kg'), findsOneWidget);
+      expect(find.text('Manage Weight'), findsWidgets);
+      expect(find.text('with Oziva'), findsWidgets);
 
       // Whey banner sits strictly between the horizontal KPI menu and the vertical rail workspace
       final kpiRect = tester.getRect(
