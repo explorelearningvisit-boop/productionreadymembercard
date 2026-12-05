@@ -1,7 +1,7 @@
 # BAD GYM — Emerald + Pearl implementation progress
 
-Updated: 2026-12-03  
-Branch: `grok/purple-neon-member-dashboard`
+Updated: 2026-12-05  
+Branch: `fix/emerald-pearl-pixel-fidelity`
 
 ## Current owner-approved visual direction
 
@@ -77,3 +77,17 @@ Branch: `grok/purple-neon-member-dashboard`
   offer badge and CTA remain editable Flutter UI.
 - Pagination dots are rendered below the banner, matching the supplied green
   dashboard composition.
+
+## Measured dashboard polish — 2026-12-05
+
+- Code/test head: `5c7d21d6b8ff0cda69fab7ebfda87d6d3b6ad7cf` on `fix/emerald-pearl-pixel-fidelity`.
+- Changes: confined the ECG signature to the lower check-in edge with a stable `checkin-ecg-trace` key and a regression assertion that keeps it below the check-in timestamp; softened KPI/identity blanket shadows; reduced competing heavy weights in KPI labels, trends, check-in titles and the member name; aligned summary gaps and KPI spacing to the 4dp rhythm; increased the reference strip and KPI heights within the existing responsive interpolation.
+- No assets, data, app identity or navigation behavior were changed.
+
+### Verification
+
+- GitHub Actions run `47556518629` — SUCCESS: PulseVault audit, Dart format, `flutter analyze`, full widget suite with coverage, optimized ARM64 release build, v2 APK signature verification and artifact upload.
+- QA APK SHA-256: `9c857d939db6543f82ed874ae6c3f02d1f60f4ece3e807ab7a70d854450445ec` (artifact `bad-gym-member-card-arm64-release`).
+- Installed the fresh CI APK on the connected Xiaomi `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi) after removing the prior differently-signed QA build. The dashboard launched with no `AndroidRuntime` error and no `RenderFlex` overflow in logcat.
+- Live captures: `/data/user/0/ai.antigem/files/usr/tmp/opencode/bad-gym-emerald-polish-live.png` (392×873dp) and `bad-gym-emerald-polish-360dp.png` (360×800dp, captured with a temporary density override and restored to 440dpi).
+- The supplied owner references are not present in the repository, so no pixel-diff or pixel-perfect certification is claimed. A 360dp visual comparison against Image 2/Image 7 is still required.

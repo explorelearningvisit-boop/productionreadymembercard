@@ -1,8 +1,18 @@
 # BAD GYM — Cross-chat implementation handoff
 
-Updated: 2026-11-29  
+Updated: 2026-12-05  
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
-Working branch: grok/purple-neon-member-dashboard
+Working branch: fix/emerald-pearl-pixel-fidelity
+
+## Latest verified QA pass — 2026-12-05
+
+- Code/test head: `5c7d21d6b8ff0cda69fab7ebfda87d6d3b6ad7cf`.
+- CI run `47556518629` SUCCESS: PulseVault audit, format, `flutter analyze`, widget tests with coverage, ARM64 release build, v2 signature and artifact upload.
+- APK SHA-256 `9c857d939db6543f82ed874ae6c3f02d1f60f4ece3e807ab7a70d854450445ec` (`bad-gym-member-card-arm64-release`).
+- Installed on the connected Xiaomi `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi) and launched cleanly: no AndroidRuntime crash and no RenderFlex overflow.
+- Live captures: `bad-gym-emerald-polish-live.png` (392×873dp) and `bad-gym-emerald-polish-360dp.png` (360×800dp), both under `/data/user/0/ai.antigem/files/usr/tmp/opencode/`.
+- This pass fixed the ECG/timestamp overlap, quieted blanket KPI/identity shadows, reduced competing heavy weights, and aligned summary gaps to the 4dp rhythm. No assets or app identity changed.
+- Owner reference screenshots are not committed, so pixel-perfect comparison against Image 2/Image 7 remains outstanding; the 360dp capture is the current visual evidence.
 
 ## Current verified status — 2026-11-29
 
