@@ -516,22 +516,22 @@ class AttendancePanel extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: compact ? 23 : 27,
-                  height: compact ? 23 : 27,
+                  width: compact ? 24 : 28,
+                  height: compact ? 24 : 28,
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        palette.accent.withOpacity(0.18),
-                        palette.accent.withOpacity(0.08),
-                      ],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF19B658), Color(0xFF077D36)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: palette.accent.withOpacity(0.32)),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.85),
+                      width: 1.0,
+                    ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x18000000),
+                        color: Color(0x24077D36),
                         blurRadius: 3,
                         offset: Offset(0, 1),
                       ),
@@ -539,8 +539,8 @@ class AttendancePanel extends StatelessWidget {
                   ),
                   child: Icon(
                     item.icon,
-                    color: palette.accent,
-                    size: compact ? 14.5 : 16.5,
+                    color: Colors.white,
+                    size: compact ? 13.5 : 15.5,
                   ),
                 ),
                 const SizedBox(width: 7),
@@ -551,33 +551,76 @@ class AttendancePanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: MemberTheme.ink,
-                      fontSize: compact ? 14.2 : 16.4,
+                      fontSize: compact ? 13.8 : 16.0,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.25,
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 3.5,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
+                if (onToggleShowcase != null) ...[
+                  InkWell(
+                    key: const ValueKey('details-workspace-toggle'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: onToggleShowcase,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: palette.accent.withOpacity(0.32),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.play_circle_filled_rounded,
+                            color: const Color(0xFF0E9F43),
+                            size: compact ? 12 : 14,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            'Demo',
+                            style: TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: compact ? 9.8 : 11.0,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: palette.accent.withOpacity(0.32)),
                   ),
-                  child: Text(
-                    'Demo',
-                    style: TextStyle(
-                      color: palette.accent,
-                      fontSize: compact ? 10.2 : 11.4,
-                      fontWeight: FontWeight.w800,
+                ] else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
+                      ),
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: palette.accent.withOpacity(0.32),
+                      ),
+                    ),
+                    child: Text(
+                      'Demo',
+                      style: TextStyle(
+                        color: palette.accent,
+                        fontSize: compact ? 10.2 : 11.4,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),

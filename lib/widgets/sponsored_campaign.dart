@@ -20,8 +20,8 @@ class CampaignFooterLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pillHeight = compact ? 22.0 : 26.0;
-    final circleSize = compact ? 13.5 : 15.5;
+    final pillHeight = compact ? 18.5 : 21.5;
+    final circleSize = compact ? 12.0 : 14.0;
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
       child: Container(
@@ -34,38 +34,33 @@ class CampaignFooterLabel extends StatelessWidget {
                 vertical: 1.5,
               )
             : EdgeInsets.fromLTRB(
-                compact ? 4.5 : 6.0,
-                2,
-                compact ? 3.0 : 4.0,
-                2,
+                compact ? 4.5 : 5.5,
+                1.5,
+                compact ? 2.5 : 3.0,
+                1.5,
               ),
         decoration: transparentShell
             ? null
             : BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color.lerp(campaign.surface, Colors.white, 0.14)!,
+                    Color.lerp(campaign.surface, Colors.white, 0.10)!,
                     campaign.surface,
                     campaign.accent,
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.75),
-                  width: 0.9,
+                  color: Colors.white.withOpacity(0.8),
+                  width: 0.85,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: campaign.accent.withOpacity(0.36),
-                    blurRadius: 4.5,
+                    color: campaign.accent.withOpacity(0.28),
+                    blurRadius: 4,
                     offset: const Offset(0, 1.5),
-                  ),
-                  const BoxShadow(
-                    color: Color(0x66FFFFFF),
-                    blurRadius: 1.0,
-                    offset: Offset(0, -0.5),
                   ),
                 ],
               ),
@@ -74,49 +69,26 @@ class CampaignFooterLabel extends StatelessWidget {
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      campaign.headline,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: campaign.accentText,
-                        fontSize: compact ? 8.2 : 9.4,
-                        height: 1.02,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        shadows: transparentShell
-                            ? const [
-                                Shadow(color: Color(0x70000000), blurRadius: 2),
-                              ]
-                            : null,
-                      ),
-                    ),
-                    const SizedBox(height: 1.2),
-                    Text(
-                      campaign.offer,
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: const Color(0xFFFFEE58),
-                        fontSize: compact ? 8.4 : 9.6,
-                        height: 1.02,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.2,
-                        shadows: transparentShell
-                            ? const [
-                                Shadow(color: Color(0x70000000), blurRadius: 2),
-                              ]
-                            : null,
-                      ),
-                    ),
-                  ],
+                alignment: Alignment.center,
+                child: Text(
+                  campaign.offer,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: compact ? 7.8 : 8.8,
+                    height: 1.0,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.2,
+                    shadows: transparentShell
+                        ? const [
+                            Shadow(color: Color(0x70000000), blurRadius: 2),
+                          ]
+                        : null,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 2.5),
+            const SizedBox(width: 2.0),
             Container(
               width: circleSize,
               height: circleSize,
@@ -134,7 +106,7 @@ class CampaignFooterLabel extends StatelessWidget {
               child: Icon(
                 Icons.chevron_right_rounded,
                 color: campaign.accent,
-                size: circleSize * 0.82,
+                size: circleSize * 0.84,
               ),
             ),
           ],
