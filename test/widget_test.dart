@@ -122,21 +122,45 @@ void main() {
       expect(find.text('73%'), findsOneWidget);
 
       // 4 equal KPI cards with full labels
-      expect(find.text('Attendance'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-attendance')),
+          matching: find.text('Attendance'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('81%'), findsOneWidget);
       expect(find.text('▲ +6%'), findsOneWidget);
       expect(find.text('Protein 10% OFF'), findsWidgets);
 
-      expect(find.text('Workout'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-workout')),
+          matching: find.text('Workout'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('58 min'), findsOneWidget);
       expect(find.text('▲ +12%'), findsOneWidget);
       expect(find.text('Creatine 15% OFF'), findsWidgets);
 
-      expect(find.text('Payment'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-payment')),
+          matching: find.text('Payment'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('SBI • 5% OFF'), findsOneWidget);
       expect(find.text('Get 5% OFF'), findsWidgets);
 
-      expect(find.text('Body'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-body')),
+          matching: find.text('Body'),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('69.5 kg'), findsOneWidget);
       expect(find.text('▼ -0.8 kg'), findsOneWidget);
       expect(find.text('Fat Loss 20% OFF'), findsWidgets);
