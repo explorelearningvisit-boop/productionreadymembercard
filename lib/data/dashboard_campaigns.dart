@@ -144,6 +144,7 @@ abstract final class DashboardCampaigns {
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
+    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_whey_glass_card.png',
     surface: Color(0xFF0E9F43),
     accent: Color(0xFF046624),
     accentText: Colors.white,
@@ -161,6 +162,8 @@ abstract final class DashboardCampaigns {
     asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
+    shellAsset:
+        'assets/material_pack/inbox/PulseVault/kpi_creatine_glass_card.png',
     surface: Color(0xFF7B1BF0),
     accent: Color(0xFF4D08B8),
     accentText: Colors.white,
@@ -176,6 +179,8 @@ abstract final class DashboardCampaigns {
     cta: 'Get 5% OFF',
     asset:
         'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+    shellAsset:
+        'assets/material_pack/inbox/PulseVault/kpi_payment_glass_card.png',
     surface: Color(0xFF1D85FA),
     accent: Color(0xFF0756D6),
     accentText: Colors.white,
@@ -192,6 +197,7 @@ abstract final class DashboardCampaigns {
     asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/oziva_fat_loss_tub_cutout.png',
+    shellAsset: 'assets/material_pack/inbox/PulseVault/kpi_body_glass_card.png',
     surface: Color(0xFF0E9F43),
     accent: Color(0xFF046624),
     accentText: Colors.white,
