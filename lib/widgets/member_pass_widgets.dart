@@ -889,6 +889,28 @@ class MemberIdentityCard extends StatelessWidget {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Check-in/Freeze sits first inside the same bordered member card,
+            // matching the owner reference hierarchy while keeping one card.
+            if (hasActivityFreeze) ...[
+              SizedBox(
+                height: stripHeight,
+                child: SplitActivityFreezeStrip(
+                  compact: compact,
+                  activityTitle: activityTitle!,
+                  activityTime: activityTime!,
+                  streakText: streakText!,
+                  freezeTitle: freezeTitle!,
+                  freezeSubtitle: freezeSubtitle!,
+                  freezeDateRange: freezeDateRange!,
+                  freezeDaysLeft: freezeDaysLeft!,
+                  isCheckOut: isCheckOut,
+                  isUrgentAlert: isUrgentAlert,
+                  onTapActivity: onTapActivity ?? () {},
+                  onTapFreeze: onTapFreeze ?? () {},
+                ),
+              ),
+              SizedBox(height: stripGap),
+            ],
             // Identity section with portrait, name, pills, and pass tag
             SizedBox(
               height: identityHeight,
@@ -1191,27 +1213,6 @@ class MemberIdentityCard extends StatelessWidget {
                 ],
               ),
             ),
-            // Activity/Freeze strip inside the same card area
-            if (hasActivityFreeze) ...[
-              SizedBox(height: stripGap),
-              SizedBox(
-                height: stripHeight,
-                child: SplitActivityFreezeStrip(
-                  compact: compact,
-                  activityTitle: activityTitle!,
-                  activityTime: activityTime!,
-                  streakText: streakText!,
-                  freezeTitle: freezeTitle!,
-                  freezeSubtitle: freezeSubtitle!,
-                  freezeDateRange: freezeDateRange!,
-                  freezeDaysLeft: freezeDaysLeft!,
-                  isCheckOut: isCheckOut,
-                  isUrgentAlert: isUrgentAlert,
-                  onTapActivity: onTapActivity ?? () {},
-                  onTapFreeze: onTapFreeze ?? () {},
-                ),
-              ),
-            ],
           ],
         );
       },
@@ -1841,7 +1842,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                         child: Row(
                           children: [
                             Expanded(
-                              flex: 58,
+                              flex: 52,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -1916,7 +1917,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                             ),
                             const SizedBox(width: 2),
                             Expanded(
-                              flex: 42,
+                              flex: 48,
                               child: Image.asset(
                                 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
                                 fit: BoxFit.contain,
@@ -1924,8 +1925,6 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 filterQuality: FilterQuality.high,
                               ),
                             ),
-                            // Extra space to let the whey graphic breathe at larger height
-                            SizedBox(width: compact ? 4 : 6),
                           ],
                         ),
                       ),

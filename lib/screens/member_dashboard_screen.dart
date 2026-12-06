@@ -192,7 +192,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         data: planTheme,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: const SystemUiOverlayStyle(
-            statusBarColor: MemberTheme.emeraldDeep,
+            // Match the owner reference's deep forest status bar.
+            statusBarColor: Color(0xFF00592D),
             statusBarIconBrightness: Brightness.light,
             systemNavigationBarColor: Color(0xFFE9FAF0),
             systemNavigationBarIconBrightness: Brightness.dark,

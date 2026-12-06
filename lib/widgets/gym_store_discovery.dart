@@ -668,7 +668,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 112 : 120,
+        width: compact ? 128 : 138,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
@@ -687,8 +687,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             if (campaign.asset.isNotEmpty)
               Image.asset(
                 campaign.asset,
-                width: compact ? 34 : 38,
-                height: tight ? 36 : (compact ? 44 : 50),
+                width: compact ? 42 : 48,
+                height: tight ? 40 : (compact ? 48 : 54),
                 fit: BoxFit.contain,
               )
             else
@@ -712,7 +712,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       maxLines: 1,
                       style: const TextStyle(
                         color: MemberTheme.ink,
-                        fontSize: 9.6,
+                        fontSize: 10.8,
                         height: 1,
                         fontWeight: FontWeight.w800,
                       ),
@@ -723,7 +723,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       maxLines: 1,
                       style: const TextStyle(
                         color: MemberTheme.rose,
-                        fontSize: 8.8,
+                        fontSize: 10.0,
                         height: 1,
                         fontWeight: FontWeight.w900,
                       ),
@@ -733,7 +733,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       'Demo',
                       style: TextStyle(
                         color: MemberTheme.muted,
-                        fontSize: 7.8,
+                        fontSize: 8.8,
                         height: 1,
                         fontWeight: FontWeight.w600,
                       ),
