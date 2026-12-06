@@ -242,7 +242,7 @@ class DashboardMetricTile extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(value, compact ? 14.8 : 17.6, valueColor),
+          _fit(value, compact ? 17.0 : 21.5, valueColor),
           if (trend != null) ...[
             SizedBox(height: compact ? 1.5 : 2.5),
             buildTrendBadge(isInline: false),
@@ -392,8 +392,8 @@ class DashboardMetricTile extends StatelessWidget {
                       border: Border.all(
                         color: selected
                             ? activeGlowColor.withOpacity(0.88)
-                            : Colors.white.withOpacity(0.95),
-                        width: selected ? 2.0 : 1.4,
+                            : campaign.surface.withOpacity(0.42),
+                        width: selected ? 2.0 : 1.2,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -441,12 +441,12 @@ class DashboardMetricTile extends StatelessWidget {
                             // behind the offer pill instead of floating as a
                             // small thumbnail above it.
                             Positioned(
-                              left: tileW * 0.04,
-                              right: tileW * 0.04,
-                              top: tileH * 0.38,
-                              bottom: tileH * 0.06,
+                              left: tileW * 0.02,
+                              right: tileW * 0.02,
+                              top: tileH * 0.33,
+                              bottom: tileH * 0.02,
                               child: AnimatedScale(
-                                scale: selected ? 1.06 : 1.02,
+                                scale: selected ? 1.08 : 1.04,
                                 alignment: Alignment.bottomCenter,
                                 duration: reduceMotion
                                     ? Duration.zero
