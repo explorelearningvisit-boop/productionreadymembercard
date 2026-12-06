@@ -554,7 +554,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Row(
                 children: [
                   Expanded(
-                    flex: isWheyHero ? 44 : 100,
+                    flex: isWheyHero ? 40 : 100,
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -600,7 +600,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     ),
                   ),
                   if (isWheyHero)
-                    const Spacer(flex: 56)
+                    const Spacer(flex: 60)
                   else ...[
                     const SizedBox(width: 6),
                     if (campaign.asset.isNotEmpty)

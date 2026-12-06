@@ -2273,7 +2273,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     width: isPerformanceSeries ? w * 0.265 : 10,
                                   ),
                                   Expanded(
-                                    flex: isPerformanceSeries ? 30 : 42,
+                                    flex: isPerformanceSeries ? 26 : 42,
                                     child: Padding(
                                       padding: EdgeInsets.symmetric(
                                         horizontal: widget.compact ? 4 : 6,
@@ -2373,7 +2373,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     ),
                                   ),
                                   if (isPerformanceSeries)
-                                    const Spacer()
+                                    const Spacer(flex: 24)
                                   else
                                     Expanded(
                                       flex: 32,
@@ -2402,7 +2402,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.end,
                                       children: [
-                                        Expanded(
+                                        SizedBox(
+                                          height: (h * 0.6).clamp(30.0, 46.0),
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 6,

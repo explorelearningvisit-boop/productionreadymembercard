@@ -304,10 +304,13 @@ class DashboardMetricTile extends StatelessWidget {
                                     motion: metricMotion,
                                     child: Image.asset(
                                       shellAsset,
-                                      // Preserve the supplied card artwork ratio.
-                                      // The tile is responsive; stretching the shell
-                                      // makes bottles and borders look distorted.
-                                      fit: BoxFit.contain,
+                                      // Fill the tile width so the supplied
+                                      // product art reads at reference size.
+                                      // The shell is taller than the tile, so
+                                      // anchoring the top crops only the base
+                                      // that the native offer pill covers.
+                                      fit: BoxFit.cover,
+                                      alignment: Alignment.topCenter,
                                       filterQuality: FilterQuality.high,
                                     ),
                                   ),
