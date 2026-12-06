@@ -310,12 +310,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final profileH = (96.0 + 8.0 * t).clamp(96.0, 104.0);
+            final profileH = (116.0 + 12.0 * t).clamp(116.0, 128.0);
             final paymentH = (42.0 + 10.0 * t).clamp(42.0, 52.0);
             const innerGap = 2.0;
             final sectionGap = 2.5 + 1.0 * t;
-            final kpiH = (96.0 + 26.0 * t).clamp(96.0, 122.0);
-            final promoBannerH = (60.0 + 40.0 * t).clamp(60.0, 100.0);
+            final kpiH = (92.0 + 6.0 * t).clamp(92.0, 98.0);
+            final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
 
             return Column(
               children: [

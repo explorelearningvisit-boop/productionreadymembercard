@@ -324,6 +324,27 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                 ),
                               ),
                             ),
+                          // Keep the native CHECK-IN copy readable over the
+                          // supplied shell without replacing its artwork: a
+                          // deep emerald scrim fades out toward the athlete.
+                          if (useArtShell)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: const [
+                                        Color(0x8C002E14),
+                                        Color(0x00002E14),
+                                      ],
+                                      stops: const [0.0, 0.66],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (!useArtShell) ...[
                             Positioned(
                               left: 0,
@@ -576,6 +597,27 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                 ),
                               ),
                             ),
+                          // The freeze shell is deliberately brighter; a navy
+                          // scrim keeps "Stay Cool · Pause Plan" and the offer
+                          // pill legible while the ice and shaker stay visible.
+                          if (useArtShell)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: const [
+                                        Color(0x99062A5E),
+                                        Color(0x00062A5E),
+                                      ],
+                                      stops: const [0.0, 0.68],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (!useArtShell)
                             Positioned(
                               right: 2,
@@ -594,11 +636,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               useArtShell
-                                  ? (h * 0.95).clamp(38.0, 50.0)
+                                  ? (h * 0.72).clamp(30.0, 40.0)
                                   : (compact ? 6 : 8),
                               compact ? 3 : 4,
                               useArtShell
-                                  ? (h * 1.0).clamp(40.0, 52.0)
+                                  ? (h * 0.72).clamp(30.0, 40.0)
                                   : (h * 0.62).clamp(20.0, 34.0),
                               compact ? 3 : 4,
                             ),
