@@ -329,6 +329,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     GoldMemberPassFrame(
                       compact: tightHome,
                       showTopUpdatesPill: false,
+                      showTopMemberPassPill: !tightHome,
+                      onTapMemberPass: () =>
+                          _showMemberPassSheet(context, palette),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

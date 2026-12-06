@@ -7,7 +7,8 @@ import 'spring_motion.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
 /// card architecture. Optionally renders a top-right pill when [showTopUpdatesPill]
-/// is true; by default the compact bell badge sits cleanly inside the identity row.
+/// is true. The centered Member Pass header borrows the approved pass hierarchy
+/// without repeating the identity, notification count, or sponsor artwork.
 class GoldMemberPassFrame extends StatelessWidget {
   const GoldMemberPassFrame({
     required this.child,
@@ -15,6 +16,8 @@ class GoldMemberPassFrame extends StatelessWidget {
     this.updatesLabel = 'Updates',
     this.onTapUpdates,
     this.showTopUpdatesPill = false,
+    this.showTopMemberPassPill = false,
+    this.onTapMemberPass,
     this.compact = false,
     super.key,
   });
@@ -23,6 +26,8 @@ class GoldMemberPassFrame extends StatelessWidget {
   final String updatesLabel;
   final VoidCallback? onTapUpdates;
   final bool showTopUpdatesPill;
+  final bool showTopMemberPassPill;
+  final VoidCallback? onTapMemberPass;
   final Widget child;
   final bool compact;
 
@@ -83,7 +88,83 @@ class GoldMemberPassFrame extends StatelessWidget {
                 onTap: onTapUpdates!,
               ),
             ),
+          if (showTopMemberPassPill)
+            Positioned(
+              top: -(compact ? 7.0 : 10.0),
+              left: 0,
+              right: 0,
+              child: Center(
+                child: _MemberPassHeaderPill(
+                  compact: compact,
+                  onTap: onTapMemberPass,
+                ),
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+class _MemberPassHeaderPill extends StatelessWidget {
+  const _MemberPassHeaderPill({required this.compact, this.onTap});
+
+  final bool compact;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Container(
+      key: const ValueKey('member-pass-header-pill'),
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 12 : 16,
+        vertical: compact ? 3 : 4,
+      ),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFF3A4), Color(0xFFFFD52E), Color(0xFFFFB900)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE0A600), width: 1.1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x332B2100),
+            blurRadius: 4,
+            offset: Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.workspace_premium_rounded,
+            color: const Color(0xFF3A2900),
+            size: compact ? 14 : 17,
+          ),
+          SizedBox(width: compact ? 4 : 5),
+          Text(
+            'MEMBER PASS',
+            style: TextStyle(
+              color: const Color(0xFF241A00),
+              fontSize: compact ? 9.5 : 11.5,
+              height: 1,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      label: 'Member pass',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: pill,
       ),
     );
   }
