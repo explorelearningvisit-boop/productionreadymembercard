@@ -4,6 +4,21 @@ Updated: 2026-12-06
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: fix/emerald-pearl-pixel-fidelity
 
+## Latest verified top-only integration — 2026-12-06
+
+- Code/test head: `a796f0c` (`fix/emerald-pearl-pixel-fidelity`).
+- CI run `47685298178` passed Dart format, Flutter analysis, widget tests and
+  ARM64 release APK build.
+- APK SHA-256:
+  `87a6573cb67616f2e1695b2fdce7054787feb493a3bf592512b7f9c8701c2573`.
+- Installed and launched on Xiaomi `21091116I`; no runtime crash or
+  RenderFlex overflow detected in recent logcat.
+- Uses the existing blank Gym Intelligence shell only for the top
+  Check-in/Freeze strip at usable heights ≥720dp. All visible values and taps
+  remain live; compact/urgent layouts and the lower dashboard stay unchanged.
+- Screenshot:
+  `/data/user/0/ai.antigem/files/usr/tmp/opencode/top-composite-a796f0c.png`.
+
 ## Latest local checkpoint — 2026-12-06
 
 - Owner's repeated art examples were checked against the existing

@@ -63,6 +63,19 @@ native timestamp keeps a stable key and must remain in the upper card band. In
 alert states the native ECG painter is still rendered and still sits below the
 timestamp.
 
+## Owner-requested top-only composite — 2026-12-06
+
+- `gym_intelligence_top_activity_shell_blank.png` is used as a unified
+  Check-in/Freeze shell only at usable dashboard heights of 720dp and above.
+- Its finished reference counterpart contains fixed sample dates and a paused
+  plan label, so that baked-copy variant is not used. Runtime brand text,
+  notification count, check-in/freeze values and both tap targets remain live
+  Flutter UI.
+- Compact layouts and P0/P1 alert overrides keep the existing Emerald/alert
+  cards. The rest of the dashboard is unchanged.
+- Physical QA capture:
+  `/data/user/0/ai.antigem/files/usr/tmp/opencode/top-composite-a796f0c.png`.
+
 ## Responsive, motion and accessibility notes
 
 - Check-in/freeze art shells use the existing 40–52 dp responsive strip; the

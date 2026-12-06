@@ -3,6 +3,26 @@
 Updated: 2026-12-06  
 Branch: `fix/emerald-pearl-pixel-fidelity`
 
+## Owner-requested top shell integration — 2026-12-06
+
+- Owner explicitly requested the purple Gym Intelligence composite only in the
+  dashboard's top Check-in/Freeze strip. This is a narrow, top-only exception;
+  the rest of the Emerald + Pearl dashboard remains unchanged.
+- Runtime uses the existing `gym_intelligence_top_activity_shell_blank.png`.
+  Brand label, notification count, check-in/freeze copy, dates/offers and
+  tappable regions stay native Flutter; no sample copy from the finished
+  reference is baked into runtime.
+- At usable heights of 720dp and above the unified shell replaces the split
+  Check-in/Freeze artwork. Compact heights and urgent alert states preserve
+  their existing layouts. The notification action moves from the pass eyelet
+  to the shell's top-right bell in this mode.
+- Code head: `a796f0c`; CI run `47685298178` passed formatting, analyzer,
+  widget tests and ARM64 APK build. APK SHA-256:
+  `87a6573cb67616f2e1695b2fdce7054787feb493a3bf592512b7f9c8701c2573`.
+- Installed on the connected Xiaomi `21091116I`; launched without runtime or
+  RenderFlex errors. Capture:
+  `/data/user/0/ai.antigem/files/usr/tmp/opencode/top-composite-a796f0c.png`.
+
 ## Owner-supplied art reuse review — 2026-12-06
 
 - Re-reviewed the newly attached examples against the checked-in PulseVault
@@ -15,19 +35,15 @@ Branch: `fix/emerald-pearl-pixel-fidelity`
   `source_2026_12_06/1000325066_checkin_shell.jpg`; the routine Freeze artwork
   is already one of the two supplied blue-shell variants. Whey campaign art is
   already paired with native Demo copy in the campaign carousel/preview.
-- Purple UI chrome and full dashboard compositions remain references only:
-  they conflict with the approved Emerald + Pearl direction and must not be
-  flattened into runtime UI. The existing purple exclusive-offer artwork stays
-  limited to its sponsor-preview placement. Red MuscleBlaze shaker art is not
-  assigned to payment-due copy because that would mismatch sponsor context.
+- Purple UI chrome and full dashboard compositions remain references only
+  except for the new owner-requested top-only composite shell. The existing
+  purple exclusive-offer artwork stays limited to its sponsor-preview
+  placement. Red MuscleBlaze shaker art is not assigned to payment-due copy
+  because that would mismatch sponsor context.
 - No new asset, crop, resize, recolor or re-encode was added.
-- A local layout repair sets the Check-in/Freeze row to stretch both sibling
-  cards to the same height and removes the prior non-uniform image scale. It is
-  uncommitted and unverified: Flutter/Android build tooling is unavailable in
-  this workspace; only Dart formatting and `git diff --check` passed.
-- Checkout/branch warning: current branch is `fix/emerald-pearl-pixel-fidelity`;
-  `AGENTS.md` names `grok/purple-neon-member-dashboard`. No branch switch,
-  commit or push was made.
+- The equal-height Check-in/Freeze layout repair and subsequent top-shell
+  integration are committed on `fix/emerald-pearl-pixel-fidelity` and verified
+  by CI; the latest physical capture is recorded above.
 
 ## Current owner-approved visual direction
 
