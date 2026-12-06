@@ -65,10 +65,10 @@ class MemberSample {
     freezeSubtitle: 'Stay Cool • Pause Plan',
     freezeDateRange: '12 Dec – 18 Dec',
     freezeDaysLeft: 'UP TO 20% OFF',
-    paymentDueLabel: 'PAYMENT DUE',
-    paymentOfferLead: 'Whey Protein',
-    paymentOfferHighlight: '25% OFF',
-    paymentOfferTail: 'Buy Now',
+    paymentDueLabel: 'Payment Due',
+    paymentOfferLead: 'Pay Now & Get',
+    paymentOfferHighlight: '10% Cashback',
+    paymentOfferTail: 'Pay Now',
   );
 
   final String name;

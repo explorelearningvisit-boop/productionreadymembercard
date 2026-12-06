@@ -142,8 +142,8 @@ void main() {
       );
       expect(bellRect.top, greaterThanOrEqualTo(passRect.top - 6));
 
-      // Payment + Whey split banner
-      expect(find.text('PAYMENT DUE'), findsOneWidget);
+      // Payment Due + Digital Payment UPI Cashback split banner
+      expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
       final paymentBannerAmount = tester.widget<Text>(
         find.descendant(
@@ -154,15 +154,16 @@ void main() {
       expect(paymentBannerAmount.style?.fontSize, 21.5);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
-      expect(find.text('Whey Protein'), findsWidgets);
+      expect(find.text('Pay Now & Get'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('payment-shaker-offer')),
-          matching: find.text('25% OFF'),
+          matching: find.text('10% Cashback'),
         ),
         findsOneWidget,
       );
-      expect(find.text('Buy Now'), findsOneWidget);
+      expect(find.text('on Digital Payment'), findsOneWidget);
+      expect(find.text('Pay Now'), findsOneWidget);
 
       // Dynamic membership progress
       expect(find.text('Membership 22 / 30 Days'), findsOneWidget);

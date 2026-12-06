@@ -1984,7 +1984,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             children: [
               // Left Payment Due crimson action zone
               Expanded(
-                flex: 50,
+                flex: 44,
                 child: SpringTapCard(
                   onTap: onTapPayment,
                   borderRadius: BorderRadius.horizontal(
@@ -2136,9 +2136,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                 height: h,
                 color: Colors.white.withOpacity(0.6),
               ),
-              // Right Whey Protein emerald offer zone
+              // Right Digital Payment UPI Cashback emerald offer zone
               Expanded(
-                flex: 50,
+                flex: 56,
                 child: SpringTapCard(
                   onTap: onTapPromo,
                   borderRadius: BorderRadius.horizontal(
@@ -2155,8 +2155,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           gradient: LinearGradient(
                             colors: [
                               Color(0xFF0A662E),
-                              Color(0xFF0B7D38),
-                              Color(0xFF04441D),
+                              Color(0xFF087A37),
+                              Color(0xFF033E1A),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -2164,14 +2164,14 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                         ),
                         padding: EdgeInsets.fromLTRB(
                           compact ? 6 : 8,
-                          compact ? 3 : 4,
-                          compact ? 3 : 4,
+                          compact ? 2.5 : 3.5,
+                          compact ? 4 : 5,
                           compact ? 2 : 3,
                         ),
                         child: Row(
                           children: [
                             Expanded(
-                              flex: 52,
+                              flex: 54,
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 alignment: Alignment.centerLeft,
@@ -2183,28 +2183,86 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                       member.paymentOfferLead,
                                       maxLines: 1,
                                       style: TextStyle(
-                                        color: const Color(0xFFBDF75B),
-                                        fontSize: compact ? 9.4 : 10.8,
+                                        color: Colors.white,
+                                        fontSize: compact ? 8.8 : 10.0,
                                         height: 1.0,
-                                        fontWeight: FontWeight.w900,
+                                        fontWeight: FontWeight.w800,
                                         fontStyle: FontStyle.italic,
                                       ),
                                     ),
-                                    const SizedBox(height: 1),
-                                    Text(
-                                      member.paymentOfferHighlight,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: compact ? 13.5 : 15.8,
-                                        height: 1.0,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2.5),
+                                    const SizedBox(height: 1.5),
                                     Container(
                                       padding: EdgeInsets.symmetric(
-                                        horizontal: compact ? 6 : 7.5,
+                                        horizontal: compact ? 5 : 6.5,
+                                        vertical: compact ? 1.5 : 2.0,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFFEA47),
+                                            Color(0xFFFFC814),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        ),
+                                        borderRadius: BorderRadius.circular(5),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x33000000),
+                                            blurRadius: 2.5,
+                                            offset: Offset(0, 1),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Text(
+                                        member.paymentOfferHighlight,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          color: const Color(0xFF10151C),
+                                          fontSize: compact ? 10.8 : 12.6,
+                                          height: 1.0,
+                                          fontWeight: FontWeight.w900,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1.5),
+                                    Text(
+                                      'on Digital Payment',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: Colors.white.withOpacity(0.95),
+                                        fontSize: compact ? 7.6 : 8.6,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            Expanded(
+                              flex: 46,
+                              child: Stack(
+                                fit: StackFit.expand,
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.centerRight,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 0,
+                                    bottom: 1,
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: compact ? 5.5 : 7,
                                         vertical: compact ? 1.8 : 2.2,
                                       ),
                                       decoration: BoxDecoration(
@@ -2212,8 +2270,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(10),
                                         boxShadow: const [
                                           BoxShadow(
-                                            color: Color(0x28000000),
-                                            blurRadius: 2.5,
+                                            color: Color(0x38000000),
+                                            blurRadius: 3,
                                             offset: Offset(0, 1),
                                           ),
                                         ],
@@ -2225,40 +2283,23 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                             member.paymentOfferTail,
                                             maxLines: 1,
                                             style: TextStyle(
-                                              color: const Color(0xFF0A2414),
+                                              color: const Color(0xFF0A1E12),
                                               fontSize: compact ? 7.6 : 8.6,
                                               height: 1,
                                               fontWeight: FontWeight.w900,
                                             ),
                                           ),
-                                          const SizedBox(width: 1.5),
+                                          const SizedBox(width: 1),
                                           Icon(
                                             Icons.chevron_right_rounded,
-                                            color: const Color(0xFF0A2414),
+                                            color: const Color(0xFF0A1E12),
                                             size: compact ? 9.5 : 11,
                                           ),
                                         ],
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Expanded(
-                              flex: 48,
-                              child: Transform.scale(
-                                // The source cut-out carries transparent
-                                // breathing room; scale the visible bottle,
-                                // not the banner, so the offer reads as an ad.
-                                scale: compact ? 1.20 : 1.34,
-                                alignment: Alignment.bottomRight,
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.bottomRight,
-                                  filterQuality: FilterQuality.high,
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],

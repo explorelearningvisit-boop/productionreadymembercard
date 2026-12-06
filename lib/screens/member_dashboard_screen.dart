@@ -391,11 +391,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               member: _member,
                               onTapPayment: () =>
                                   _selectModule(DashboardModule.payment),
-                              onTapPromo: () => CampaignPreviewSheet.show(
-                                context,
-                                DashboardCampaigns.wheyTop,
-                                accent: palette.accent,
-                              ),
+                              onTapPromo: () =>
+                                  _selectModule(DashboardModule.payment),
                             ),
                           ),
                           SizedBox(height: innerGap),
