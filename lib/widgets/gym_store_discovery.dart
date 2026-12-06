@@ -157,9 +157,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           children: [
             SizedBox(
               height: tightLayout
-                  ? 24.0
+                  ? 23.0
                   : compact
-                  ? 26.0
+                  ? 25.0
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -248,9 +248,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 36.0
+                  ? 34.0
                   : compact
-                  ? 40.0
+                  ? 38.0
                   : 44.0,
               child: Row(
                 children: [
@@ -322,9 +322,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 54.0
+                  ? 52.0
                   : compact
-                  ? 60.0
+                  ? 58.0
                   : 68.0,
               child: picks.isEmpty
                   ? const Center(
@@ -350,9 +350,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 20.0
+                  ? 19.0
                   : compact
-                  ? 22.0
+                  ? 21.0
                   : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -508,9 +508,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       onTap: () => _preview(campaign),
       child: Container(
         height: tight
-            ? 56
+            ? 54
             : compact
-            ? 62
+            ? 60
             : 70,
         padding: isWheyHero
             ? EdgeInsets.zero
