@@ -225,3 +225,30 @@ freeze and ad/promo graphics and improving text layout.
   - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-360dp.png`
   - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-320dp.png`
 - Density restored to 440dpi. No visible overflow at the captured widths.
+
+## Artwork ratio and payment-banner repair — 2026-12-06
+
+- Code head: `6e79416` on `fix/emerald-pearl-pixel-fidelity`.
+- Equalized the check-in and freeze shell columns to a true 1:1 grid so their
+  different source ratios no longer create an apparent width mismatch.
+- Rebalanced the member-card split to give the supplied top shells more
+  vertical breathing room, reducing visible crop differences around the
+  fingerprint, athlete, ice and shaker details.
+- Increased the payment offer tub with an in-slot scale (the cut-out remains
+  the original approved RGBA asset and stays clipped to the banner).
+- Increased the payment banner's pale-mint edge contrast so the boundary is
+  readable against the pearl canvas without adding a heavy neon border.
+
+### Verification
+
+- GitHub Actions run `47667787595` — SUCCESS: PulseVault audit, Dart format,
+  `flutter analyze`, full widget suite with coverage, optimized ARM64 release
+  build, v2 APK signature verification and artifact upload.
+- QA APK SHA-256:
+  `b9a151e990d4b0958e62fec323ad8a41884ba5fd9d009bea6596ab2a890d9817`.
+- Fresh APK installed after removing the old package on Xiaomi `21091116I`,
+  restored to portrait, and opened successfully.
+- Live portrait capture:
+  `/data/user/0/ai.antigem/files/usr/tmp/opencode/art-fix-portrait.png`.
+- No new artwork was generated or re-encoded; all changes are native layout,
+  sizing and rendering treatment around approved source art.

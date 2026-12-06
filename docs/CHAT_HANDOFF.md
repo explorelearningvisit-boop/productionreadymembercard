@@ -22,6 +22,22 @@ Working branch: fix/emerald-pearl-pixel-fidelity
   - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-360dp.png`
   - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-320dp.png`
 
+## Latest verified artwork-ratio repair — 2026-12-06
+
+- Code head: `6e79416`.
+- CI run `47667787595` SUCCESS.
+- APK SHA-256:
+  `b9a151e990d4b0958e62fec323ad8a41884ba5fd9d009bea6596ab2a890d9817`.
+- Check-in and Freeze now use equal-width columns with extra vertical
+  breathing room for their unequal native shell ratios.
+- Payment offer tub is visibly enlarged inside its right-hand slot and the
+  banner edge has clearer pale-mint contrast.
+- Fresh APK was installed after uninstalling the previous package and opened
+  in portrait on Xiaomi `21091116I`.
+- Capture:
+  `/data/user/0/ai.antigem/files/usr/tmp/opencode/art-fix-portrait.png`.
+- No source art was altered; this is a layout/rendering-only repair.
+
 ## Latest verified QA pass — 2026-12-06
 
 - Code/test head: `9033d77` on `fix/emerald-pearl-pixel-fidelity`.
