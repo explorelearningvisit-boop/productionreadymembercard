@@ -57,12 +57,12 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      // Unverified sponsor chrome, rail stickers, and bottom navigation bar
-      // must never appear; the approved native Member Pass header is expected.
-      expect(find.text('MEMBER PASS'), findsOneWidget);
+      // Unverified sponsor chrome, the temporary Member Pass example header,
+      // rail stickers, and bottom navigation bar must never appear.
+      expect(find.text('MEMBER PASS'), findsNothing);
       expect(
         find.byKey(const ValueKey('member-pass-header-pill')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Healthy Nutrition in 10 Mins'), findsNothing);
       expect(find.text('Updates'), findsNothing);
@@ -112,14 +112,17 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('SPARK\nPASS'), findsOneWidget);
 
-      // Bell and Spark Pass must not overlap horizontally
+      // Bell is now anchored to the pass eyelet, rather than consuming the
+      // member-name row.
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
       final passRect = tester.getRect(
         find.byKey(const ValueKey('hanging-pass-tag')),
       );
-      expect(bellRect.right, lessThanOrEqualTo(passRect.left + 1));
+      expect(bellRect.center.dx, greaterThan(passRect.left));
+      expect(bellRect.center.dx, lessThan(passRect.right));
+      expect(bellRect.bottom, lessThan(passRect.top + passRect.height * 0.45));
 
       // Payment + Whey split banner
       expect(find.text('PAYMENT DUE'), findsOneWidget);

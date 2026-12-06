@@ -965,7 +965,7 @@ class MemberIdentityCard extends StatelessWidget {
           // identity block so its artwork can read at full size.
           // Give the supplied check-in/freeze shells enough vertical room to
           // retain their fingerprint, ice and athlete details without clipping.
-          identityHeight = h * 0.52;
+          identityHeight = h * 0.48;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1234,16 +1234,6 @@ class MemberIdentityCard extends StatelessWidget {
                                           },
                                         ),
                                       ),
-                                      if (onTapUpdates != null) ...[
-                                        SizedBox(width: compact ? 4 : 6),
-                                        UpdatesBellBadge(
-                                          count: member.updatesCount,
-                                          label: member.updatesLabel,
-                                          compact: compact,
-                                          showLabel: false,
-                                          onTap: onTapUpdates!,
-                                        ),
-                                      ],
                                     ],
                                   ),
                                   SizedBox(height: compact ? 3 : 4.5),
@@ -1267,7 +1257,7 @@ class MemberIdentityCard extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 5),
                                       Expanded(
-                                        flex: 9,
+                                        flex: 8,
                                         child: _DynamicPill(
                                           key: const ValueKey(
                                             'member-status-pill',
@@ -1290,12 +1280,29 @@ class MemberIdentityCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: compact ? 4 : 6),
-                  HangingPassTag(
-                    title: member.passTagTitle,
-                    palette: palette,
-                    compact: compact,
-                    maxHeight: identityHeight,
-                    onTap: onTapPassTag,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      HangingPassTag(
+                        title: member.passTagTitle,
+                        palette: palette,
+                        compact: compact,
+                        maxHeight: identityHeight,
+                        onTap: onTapPassTag,
+                      ),
+                      if (onTapUpdates != null)
+                        Positioned(
+                          top: compact ? -5 : -8,
+                          right: compact ? -5 : -7,
+                          child: UpdatesBellBadge(
+                            count: member.updatesCount,
+                            label: member.updatesLabel,
+                            compact: compact,
+                            showLabel: false,
+                            onTap: onTapUpdates!,
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ),
@@ -1831,7 +1838,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: compact ? 15.0 : 17.8,
+                                        fontSize: compact ? 16.5 : 19.5,
                                         height: 0.98,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.3,
@@ -2006,7 +2013,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 // The source cut-out carries transparent
                                 // breathing room; scale the visible bottle,
                                 // not the banner, so the offer reads as an ad.
-                                scale: compact ? 1.12 : 1.22,
+                                scale: compact ? 1.20 : 1.34,
                                 alignment: Alignment.bottomRight,
                                 child: Image.asset(
                                   'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
@@ -2364,7 +2371,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     width: isPerformanceSeries ? w * 0.265 : 10,
                                   ),
                                   Expanded(
-                                    flex: isPerformanceSeries ? 26 : 42,
+                                    flex: isPerformanceSeries ? 34 : 42,
                                     child: Padding(
                                       padding: EdgeInsets.symmetric(
                                         horizontal: widget.compact ? 4 : 6,
@@ -2464,7 +2471,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     ),
                                   ),
                                   if (isPerformanceSeries)
-                                    const Spacer(flex: 24)
+                                    const Spacer(flex: 12)
                                   else
                                     Expanded(
                                       flex: 32,
@@ -2532,7 +2539,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                     slide.badgeTop,
                                                     style: const TextStyle(
                                                       color: Color(0xFF141108),
-                                                      fontSize: 6.8,
+                                                      fontSize: 7.4,
                                                       height: 0.95,
                                                       fontWeight:
                                                           FontWeight.w900,
@@ -2550,7 +2557,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                           color: Color(
                                                             0xFF141108,
                                                           ),
-                                                          fontSize: 13.5,
+                                                          fontSize: 16.0,
                                                           height: 0.92,
                                                           fontWeight:
                                                               FontWeight.w900,
@@ -2563,7 +2570,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                           color: Color(
                                                             0xFF141108,
                                                           ),
-                                                          fontSize: 6.5,
+                                                          fontSize: 7.2,
                                                           height: 1.0,
                                                           fontWeight:
                                                               FontWeight.w900,

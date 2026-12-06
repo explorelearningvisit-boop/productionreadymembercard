@@ -313,7 +313,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final profileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
+            final profileH = (122.0 + 26.0 * t).clamp(122.0, 148.0);
             final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
             const innerGap = 2.0;
             final sectionGap = 2.5 + 1.0 * t;
@@ -329,9 +329,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     GoldMemberPassFrame(
                       compact: tightHome,
                       showTopUpdatesPill: false,
-                      showTopMemberPassPill: !tightHome,
-                      onTapMemberPass: () =>
-                          _showMemberPassSheet(context, palette),
+                      showTopMemberPassPill: false,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -672,42 +670,68 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   Widget _expandedWorkspace({required double railWidth}) => LayoutBuilder(
     builder: (context, contentBounds) {
       final contentHeight = contentBounds.maxHeight;
+      final workspaceAccent = _workspaceAccent;
       return SizedBox(
         height: contentHeight,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              key: const ValueKey('navigation-rail'),
-              width: railWidth,
-              height: contentHeight,
-              child: _navigationRail(),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.20),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(
+              color: workspaceAccent.withOpacity(0.48),
+              width: 1.2,
             ),
-            const SizedBox(width: 5.5),
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: MediaQuery.of(context).disableAnimations
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
-                child: AttendancePanel(
-                  key: ValueKey(
-                    'detail-${_activeModule.name}-$_selectedSubmenu',
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                key: const ValueKey('navigation-rail'),
+                width: railWidth,
+                height: contentHeight - 8,
+                child: _navigationRail(),
+              ),
+              const SizedBox(width: 5.5),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: MediaQuery.of(context).disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: AttendancePanel(
+                    key: ValueKey(
+                      'detail-${_activeModule.name}-$_selectedSubmenu',
+                    ),
+                    module: _activeModule,
+                    sectionIndex: _selectedSubmenu,
+                    member: _member,
+                    onToggleShowcase: () =>
+                        setState(() => _detailsExpanded = false),
                   ),
-                  module: _activeModule,
-                  sectionIndex: _selectedSubmenu,
-                  member: _member,
-                  onToggleShowcase: () =>
-                      setState(() => _detailsExpanded = false),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     },
   );
+
+  Color get _workspaceAccent {
+    switch (_activeModule) {
+      case DashboardModule.attendance:
+        return const Color(0xFF0B8F43);
+      case DashboardModule.workout:
+        return const Color(0xFF7B1BF0);
+      case DashboardModule.payment:
+        return const Color(0xFF187BE5);
+      case DashboardModule.body:
+        return const Color(0xFF17833F);
+    }
+  }
 
   Widget _navigationRail() {
     final palette = MemberPlanPalette.forPlan(_member.plan);
@@ -833,7 +857,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: palette.railGradient,
+              colors: _railGradientForModule,
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -867,6 +891,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         );
       },
     );
+  }
+
+  List<Color> get _railGradientForModule {
+    switch (_activeModule) {
+      case DashboardModule.attendance:
+        return const [Color(0xFF0A9144), Color(0xFF045D2B)];
+      case DashboardModule.workout:
+        return const [Color(0xFF5A18AE), Color(0xFF2D0B70)];
+      case DashboardModule.payment:
+        return const [Color(0xFF176ED0), Color(0xFF0C397E)];
+      case DashboardModule.body:
+        return const [Color(0xFF188743), Color(0xFF07552A)];
+    }
   }
 
   void _showNotificationsSheet(
