@@ -35,7 +35,7 @@ abstract final class DashboardNavigation {
     DashboardModule.attendance: [
       DashboardMenuItem(
         id: 'attend',
-        label: 'Attend',
+        label: 'Attendance',
         title: 'Attendance Analytics',
         icon: Icons.calendar_month_rounded,
       ),
