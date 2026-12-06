@@ -92,6 +92,11 @@ void main() {
       final checkInCardRect = tester.getRect(
         find.byKey(const ValueKey('intelligence-event-card')),
       );
+      final freezeCardRect = tester.getRect(
+        find.byKey(const ValueKey('intelligence-context-card')),
+      );
+      expect(checkInCardRect.width, closeTo(freezeCardRect.width, 0.5));
+      expect(checkInCardRect.height, closeTo(freezeCardRect.height, 0.5));
       final checkInTimeRect = tester.getRect(
         find.byKey(const ValueKey('checkin-activity-time')),
       );

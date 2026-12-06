@@ -398,12 +398,22 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           if (useArtShell)
                             Positioned.fill(
                               child: IgnorePointer(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_shell.jpg',
-                                  key: const ValueKey('checkin-art-shell'),
-                                  fit: BoxFit.cover,
+                                child: Transform.scale(
+                                  // The opaque JPEG has more built-in
+                                  // top/bottom breathing margin than the
+                                  // Freeze shell. Fill that optical gap
+                                  // inside the card clip without editing or
+                                  // re-encoding the approved source artwork.
+                                  scaleX: 1,
+                                  scaleY: 1.3,
                                   alignment: Alignment.center,
-                                  filterQuality: FilterQuality.high,
+                                  child: Image.asset(
+                                    'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_shell.jpg',
+                                    key: const ValueKey('checkin-art-shell'),
+                                    fit: BoxFit.cover,
+                                    alignment: Alignment.center,
+                                    filterQuality: FilterQuality.high,
+                                  ),
                                 ),
                               ),
                             ),
