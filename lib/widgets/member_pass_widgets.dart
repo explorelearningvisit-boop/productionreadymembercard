@@ -1000,7 +1000,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                   child: Padding(
                     padding: EdgeInsets.only(
                       left: w * 0.17,
-                      top: h * 0.22,
+                      top: h * 0.12,
                       right: w * 0.035,
                     ),
                     child: FittedBox(
