@@ -1292,14 +1292,17 @@ class MemberIdentityCard extends StatelessWidget {
                       ),
                       if (onTapUpdates != null)
                         Positioned(
-                          top: compact ? -5 : -8,
-                          right: compact ? -5 : -7,
-                          child: UpdatesBellBadge(
-                            count: member.updatesCount,
-                            label: member.updatesLabel,
-                            compact: compact,
-                            showLabel: false,
-                            onTap: onTapUpdates!,
+                          top: compact ? -18 : -22,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: UpdatesBellBadge(
+                              count: member.updatesCount,
+                              label: member.updatesLabel,
+                              compact: compact,
+                              showLabel: false,
+                              onTap: onTapUpdates!,
+                            ),
                           ),
                         ),
                     ],

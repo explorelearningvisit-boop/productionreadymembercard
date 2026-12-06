@@ -122,6 +122,10 @@ void main() {
       );
       expect(bellRect.center.dx, greaterThan(passRect.left));
       expect(bellRect.center.dx, lessThan(passRect.right));
+      expect(
+        bellRect.center.dx,
+        closeTo(passRect.center.dx, passRect.width * 0.12),
+      );
       expect(bellRect.bottom, lessThan(passRect.top + passRect.height * 0.45));
 
       // Payment + Whey split banner
