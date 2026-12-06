@@ -1,18 +1,42 @@
 # BAD GYM — Cross-chat implementation handoff
 
-Updated: 2026-12-05  
+Updated: 2026-12-06  
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: fix/emerald-pearl-pixel-fidelity
 
-## Latest verified QA pass — 2026-12-05
+## Latest verified QA pass — 2026-12-06
 
-- Code/test head: `5c7d21d6b8ff0cda69fab7ebfda87d6d3b6ad7cf`.
-- CI run `47556518629` SUCCESS: PulseVault audit, format, `flutter analyze`, widget tests with coverage, ARM64 release build, v2 signature and artifact upload.
-- APK SHA-256 `9c857d939db6543f82ed874ae6c3f02d1f60f4ece3e807ab7a70d854450445ec` (`bad-gym-member-card-arm64-release`).
-- Installed on the connected Xiaomi `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi) and launched cleanly: no AndroidRuntime crash and no RenderFlex overflow.
-- Live captures: `bad-gym-emerald-polish-live.png` (392×873dp) and `bad-gym-emerald-polish-360dp.png` (360×800dp), both under `/data/user/0/ai.antigem/files/usr/tmp/opencode/`.
-- This pass fixed the ECG/timestamp overlap, quieted blanket KPI/identity shadows, reduced competing heavy weights, and aligned summary gaps to the 4dp rhythm. No assets or app identity changed.
-- Owner reference screenshots are not committed, so pixel-perfect comparison against Image 2/Image 7 remains outstanding; the 360dp capture is the current visual evidence.
+- Code/test head: `9033d77` on `fix/emerald-pearl-pixel-fidelity`.
+- CI run `47654701653` SUCCESS: PulseVault audit, Dart format, `flutter analyze`, widget tests with coverage, ARM64 release build, v2 signature and artifact upload.
+- APK SHA-256 `c2c5b07924188116685ba4c2852b5b54c1e5861eb7f71503a5a4ab72dada9f06` (`bad-gym-member-card-arm64-release`).
+- Installed on the connected Xiaomi `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi) and launched cleanly at 320/360/390dp: no AndroidRuntime crash and no RenderFlex overflow in logcat at any density. Density restored to 440dpi after capture.
+- Live captures: `final4-392dp.png`, `final4-360dp.png`, `final4-320dp.png` under `/data/user/0/ai.antigem/files/usr/tmp/opencode/`.
+- This pass matched the owner's second reference (`owner-1`: BG215, 28 yrs, 7 previews, Nutrition & Wellness open): pale pearl-mint canvas, deep forest status bar `Color(0xFF00592D)` sampled at `(0,89,45)`, check-in/freeze strip inside the same bordered identity card above the identity row, identity 116–138dp with enlarged freeze artwork and strip text, KPI row 92–126dp with value at 21.5dp and full tub visible behind the trimmed pill, payment banner 42–54dp with enlarged whey tub (52/48 split, no dead spacer), storefront Whey copy at 40%, tight/compact storefront heights trimmed so no overflow at small viewports.
+- Owner reference screenshots are not committed, so pixel-perfect comparison against `owner-1` remains unclaimed; `1000325365.jpg` owner reference is still absent from disk.
+
+## 2026-12-06 — Target-fidelity pass complete
+
+- Branch: `fix/emerald-pearl-pixel-fidelity`, HEAD `9033d77`
+- CI: run `47654701653` (SUCCESS)
+- APK SHA-256: `c2c5b07924188116685ba4c2852b5b54c1e5861eb7f71503a5a4ab72dada9f06`
+- Device captures (Xiaomi 21091116I):
+  - 392dp: `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-392dp.png`
+  - 360dp: `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-360dp.png`
+  - 320dp: `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-320dp.png`
+
+### What changed (target deltas from owner's second reference)
+
+1. **Canvas/status bar**: pale pearl-mint canvas; status bar `Color(0xFF00592D)` matches target sample `(0,89,45)`.
+2. **Identity**: `BG215` + `28 yrs` via `displayMemberId`/`memberBadge`; canonical `memberId` unchanged; check-in/freeze strip leads inside the same bordered card above identity row.
+3. **Performance banner**: derivative `whey_athlete_emerald_banner_wide.jpg` (athlete + three tubs + right margin); native badge/CTA overlays.
+4. **KPI tiles**: product art fills lower band behind offer pill; row heights 92–126dp; value font 21.5dp; tub lifted below value/trend block.
+5. **Storefront**: Whey featured banner uses owner `whey_promo_banner_shell.png`; category labels `Pre-Work…`/`Access…`/`Training…` with ellipsis; Current picks reads `7 previews` via `shortLabel`/`cardLabel`.
+6. **Colors**: pearl-white Nutrition workspace, warm pearl-mint canvas, gradient category dots, rail active slot grows with gold-bordered selected pill.
+
+### Next (if needed)
+
+- Visual comparison at 360dp against owner's target reference.
+- Owner review: no pixel-perfect claim without rendered diff.
 
 ## Current verified status — 2026-11-29
 

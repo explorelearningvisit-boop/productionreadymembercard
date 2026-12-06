@@ -1,6 +1,6 @@
 # BAD GYM — Emerald + Pearl implementation progress
 
-Updated: 2026-12-05  
+Updated: 2026-12-06  
 Branch: `fix/emerald-pearl-pixel-fidelity`
 
 ## Current owner-approved visual direction
@@ -152,3 +152,48 @@ colours and motion while removing the first reference's shortfalls.
 - The supplied owner references are not present in the repository, so no
   pixel-diff or pixel-perfect certification is claimed. A visual comparison
   against the target reference at 360dp is still required.
+
+## Final owner-comparison pass — 2026-12-06
+
+Owner supplied a second dashboard reference (`owner-1`: BG215, 28 yrs,
+7 previews, Nutrition & Wellness open, pale mint canvas, deep forest status
+bar). Rapidly closed the remaining small differences by enlarging check-in/
+freeze and ad/promo graphics and improving text layout.
+
+### Implemented deltas (this pass)
+
+- Pale pearl-mint canvas (`#E2F5EC → #EDF9F3 → #F6FCF9 → #EAF8F0`) and status
+  bar `Color(0xFF00592D)` so white cards separate without a green tint and the
+  status bar matches the target sample `(0,89,45)` exactly.
+- Identity card: check-in/freeze strip reordered above the identity row inside
+  the same bordered card; `profileH` raised 116–138dp so the freeze artwork
+  reads at reference size; strip text raised to 16/10dp.
+- KPI row raised to 92–126dp so tubs and value text match reference scale; KPI
+  value font raised to 21.5dp; product cut-out lifted below the value/trend
+  block so the full tub cap shows behind the trimmed offer pill.
+- Payment banner raised 42–54dp; whey tub art enlarged (52/48 flex split,
+  dead spacer removed); promo badge made flexible so it cannot overflow short
+  banners.
+- Storefront Whey copy limited to 40% so the tub and chevron stay clear;
+  tight/compact storefront row heights trimmed so the column never overflows
+  at small viewports (320/360/390dp, 560–800dp).
+
+### Verification
+
+- GitHub Actions run `47654701653` — SUCCESS: PulseVault audit, Dart format,
+  `flutter analyze`, full widget suite with coverage, optimized ARM64 release
+  build, v2 APK signature verification and artifact upload.
+- QA APK SHA-256: `c2c5b07924188116685ba4c2852b5b54c1e5861eb7f71503a5a4ab72dada9f06`
+  (artifact `bad-gym-member-card-arm64-release`).
+- Installed the fresh CI APK on the connected Xiaomi `21091116I` (Android 13/
+  API 33, 1080×2400 @ 440dpi) after removing the prior differently-signed
+  QA build. The dashboard launched cleanly with no AndroidRuntime crash and
+  no RenderFlex overflow in logcat at any density.
+- Live captures:
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-392dp.png` (392dp)
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-360dp.png` (360dp)
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/final4-320dp.png` (320dp)
+- Density restored to 440dpi after capture.
+- Status bar sampled `(0,89,45)` matching the target; canvas is pale pearl-mint.
+- No pixel-perfect claim without a rendered diff; `1000325365.jpg` owner
+  reference remains absent from disk.
