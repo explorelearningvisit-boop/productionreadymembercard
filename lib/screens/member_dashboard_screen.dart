@@ -200,17 +200,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             systemNavigationBarDividerColor: Color(0xFFD0ECDD),
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFFE6F7ED),
+            backgroundColor: const Color(0xFFEAF8F1),
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   // The approved canvas is a warm pearl-mint that lifts toward
-                  // the workspace instead of a saturated green wash.
+                  // the workspace instead of a saturated green wash. Keep it
+                  // pale like the owner reference so the white cards separate
+                  // without the page reading as a green tint.
                   colors: [
-                    Color(0xFFD7F0E4),
-                    Color(0xFFE8F8EF),
-                    Color(0xFFF5FCF8),
-                    Color(0xFFE7F8ED),
+                    Color(0xFFE2F5EC),
+                    Color(0xFFEDF9F3),
+                    Color(0xFFF6FCF9),
+                    Color(0xFFEAF8F0),
                   ],
                   stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
@@ -311,11 +313,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final profileH = (116.0 + 12.0 * t).clamp(116.0, 128.0);
-            final paymentH = (42.0 + 10.0 * t).clamp(42.0, 52.0);
+            final profileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
+            final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
             const innerGap = 2.0;
             final sectionGap = 2.5 + 1.0 * t;
-            final kpiH = (92.0 + 6.0 * t).clamp(92.0, 98.0);
+            final kpiH = (92.0 + 34.0 * t).clamp(92.0, 126.0);
             final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
 
             return Column(

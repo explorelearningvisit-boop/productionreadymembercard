@@ -383,13 +383,13 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           Padding(
                             padding: EdgeInsets.fromLTRB(
                               useArtShell
-                                  ? (h * 0.88).clamp(36.0, 46.0)
+                                  ? (h * 0.80).clamp(34.0, 46.0)
                                   : (compact ? 6 : 8),
-                              compact ? 3 : 4,
+                              compact ? 3 : 3.5,
                               useArtShell
-                                  ? (h * 0.95).clamp(38.0, 50.0)
+                                  ? (h * 0.82).clamp(36.0, 48.0)
                                   : (h * 0.72).clamp(24.0, 38.0),
-                              compact ? 3 : 4,
+                              compact ? 3 : 3.5,
                             ),
                             child: Row(
                               children: [
@@ -445,7 +445,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                           maxLines: 1,
                                           style: TextStyle(
                                             color: Colors.white,
-                                            fontSize: compact ? 11.5 : 13.5,
+                                            fontSize: compact ? 12.5 : 16.0,
                                             height: 1.0,
                                             fontWeight: FontWeight.w800,
                                             shadows: useArtShell
@@ -464,8 +464,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
                                             Container(
-                                              width: compact ? 10 : 12,
-                                              height: compact ? 10 : 12,
+                                              width: compact ? 10 : 13,
+                                              height: compact ? 10 : 13,
                                               decoration: BoxDecoration(
                                                 color: isUrgentAlert
                                                     ? const Color(0xFFEF4444)
@@ -498,7 +498,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 color: Colors.white.withOpacity(
                                                   0.95,
                                                 ),
-                                                fontSize: compact ? 7.6 : 8.8,
+                                                fontSize: compact ? 8.4 : 10.2,
                                                 height: 1.05,
                                                 fontWeight: FontWeight.w700,
                                                 shadows: useArtShell
@@ -871,14 +871,16 @@ class MemberIdentityCard extends StatelessWidget {
         // minimums (name + pill row, and the two tappable halves). Reserve the
         // strip minimum explicitly and give the identity the remainder so the
         // in-card composition can never overflow at short heights.
-        final stripGap = compact ? 4.0 : 6.0;
-        const identityMin = 60.0;
-        final stripMin = compact ? 24.0 : 30.0;
+        final stripGap = compact ? 4.0 : 5.0;
+        const identityMin = 58.0;
+        final stripMin = compact ? 24.0 : 28.0;
         var identityHeight = h;
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
-          identityHeight = h * 0.62;
+          // The reference gives the check-in/freeze strip roughly 40% of the
+          // identity block so its artwork can read at full size.
+          identityHeight = h * 0.56;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
