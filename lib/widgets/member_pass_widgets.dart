@@ -998,11 +998,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                   onTap: onTapActivity,
                   borderRadius: BorderRadius.circular(22),
                   child: Padding(
-                    padding: EdgeInsets.only(
-                      left: w * 0.17,
-                      top: h * 0.12,
-                      right: w * 0.035,
-                    ),
+                    padding: EdgeInsets.only(left: w * 0.17, right: w * 0.035),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
