@@ -322,10 +322,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 42.0
+                  ? 54.0
                   : compact
-                  ? 46.0
-                  : 52.0,
+                  ? 60.0
+                  : 68.0,
               child: picks.isEmpty
                   ? const Center(
                       child: Text(
@@ -508,13 +508,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       onTap: () => _preview(campaign),
       child: Container(
         height: tight
-            ? 42
+            ? 56
             : compact
-            ? 46
-            : 52,
+            ? 62
+            : 70,
         padding: isWheyHero
             ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFF06481E), Color(0xFF0C7B34), Color(0xFF7B4A12)],
@@ -549,7 +549,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               ),
             Padding(
               padding: isWheyHero
-                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
+                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4)
                   : EdgeInsets.zero,
               child: Row(
                 children: [
@@ -568,7 +568,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 8.6,
+                              fontSize: 10.0,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -577,7 +577,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                             maxLines: 1,
                             style: const TextStyle(
                               color: Color(0xFFFFDE3B),
-                              fontSize: 15.0,
+                              fontSize: 18.0,
                               height: 1.02,
                               fontWeight: FontWeight.w900,
                               fontStyle: FontStyle.italic,
@@ -590,7 +590,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 : campaign.headline,
                             style: const TextStyle(
                               color: Color(0xFFE0FAEA),
-                              fontSize: 7.8,
+                              fontSize: 9.0,
                               height: 1.05,
                               fontWeight: FontWeight.w600,
                             ),
@@ -607,27 +607,27 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       Image.asset(
                         campaign.asset,
                         width: tight
-                            ? 42
+                            ? 56
                             : compact
-                            ? 48
-                            : 58,
+                            ? 64
+                            : 76,
                         height: tight
-                            ? 36
+                            ? 48
                             : compact
-                            ? 40
-                            : 46,
+                            ? 54
+                            : 62,
                         fit: BoxFit.contain,
                       )
                     else
                       Icon(
                         campaign.fallbackIcon ?? Icons.local_offer_outlined,
                         color: MemberTheme.gold,
-                        size: tight ? 24 : 28,
+                        size: tight ? 28 : 34,
                       ),
                     const SizedBox(width: 4),
                     Container(
-                      width: tight ? 19 : 22,
-                      height: tight ? 19 : 22,
+                      width: tight ? 22 : 26,
+                      height: tight ? 22 : 26,
                       decoration: const BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
@@ -635,7 +635,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       child: const Icon(
                         Icons.chevron_right_rounded,
                         color: Color(0xFF065E2A),
-                        size: 16,
+                        size: 18,
                       ),
                     ),
                   ],
@@ -668,8 +668,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 100 : 108,
-        padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 3),
+        width: compact ? 112 : 120,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
           borderRadius: BorderRadius.circular(11),
@@ -687,17 +687,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             if (campaign.asset.isNotEmpty)
               Image.asset(
                 campaign.asset,
-                width: compact ? 26 : 30,
-                height: tight ? 30 : (compact ? 36 : 42),
+                width: compact ? 34 : 38,
+                height: tight ? 36 : (compact ? 44 : 50),
                 fit: BoxFit.contain,
               )
             else
               Icon(
                 campaign.fallbackIcon ?? Icons.fitness_center_rounded,
-                size: 22,
+                size: 26,
                 color: campaign.accent,
               ),
-            const SizedBox(width: 4),
+            const SizedBox(width: 5),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -712,7 +712,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       maxLines: 1,
                       style: const TextStyle(
                         color: MemberTheme.ink,
-                        fontSize: 8.8,
+                        fontSize: 9.6,
                         height: 1,
                         fontWeight: FontWeight.w800,
                       ),

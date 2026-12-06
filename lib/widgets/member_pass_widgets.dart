@@ -774,6 +774,17 @@ class MemberIdentityCard extends StatelessWidget {
     required this.onTapPassTag,
     this.onTapUpdates,
     this.compact = false,
+    this.activityTitle,
+    this.activityTime,
+    this.streakText,
+    this.freezeTitle,
+    this.freezeSubtitle,
+    this.freezeDateRange,
+    this.freezeDaysLeft,
+    this.isCheckOut = true,
+    this.isUrgentAlert = false,
+    this.onTapActivity,
+    this.onTapFreeze,
     super.key,
   });
 
@@ -783,6 +794,17 @@ class MemberIdentityCard extends StatelessWidget {
   final VoidCallback onTapPassTag;
   final VoidCallback? onTapUpdates;
   final bool compact;
+  final String? activityTitle;
+  final String? activityTime;
+  final String? streakText;
+  final String? freezeTitle;
+  final String? freezeSubtitle;
+  final String? freezeDateRange;
+  final String? freezeDaysLeft;
+  final bool isCheckOut;
+  final bool isUrgentAlert;
+  final VoidCallback? onTapActivity;
+  final VoidCallback? onTapFreeze;
 
   @override
   Widget build(BuildContext context) {
@@ -794,272 +816,344 @@ class MemberIdentityCard extends StatelessWidget {
     final crownColor = palette.planName == 'Spark'
         ? const Color(0xFFFFE152)
         : palette.planBadgeText;
+    final hasActivityFreeze = activityTitle != null && freezeTitle != null;
 
     return LayoutBuilder(
       builder: (context, cardBox) {
         final h = cardBox.maxHeight.isFinite
             ? cardBox.maxHeight
-            : (compact ? 62.0 : 72.0);
-        final portraitSize = (h * 0.96).clamp(48.0, 72.0);
+            : (compact
+                  ? (hasActivityFreeze ? 120.0 : 72.0)
+                  : (hasActivityFreeze ? 150.0 : 92.0));
+        final portraitSize = (h * (hasActivityFreeze ? 0.55 : 0.96)).clamp(
+          48.0,
+          72.0,
+        );
+        final identityHeight = h * (hasActivityFreeze ? 0.6 : 1.0);
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        return Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: SpringTapCard(
-                onTap: onTapProfile,
-                borderRadius: BorderRadius.circular(14),
-                child: InkWell(
-                  key: const ValueKey('member-profile-button'),
-                  onTap: onTapProfile,
-                  borderRadius: BorderRadius.circular(14),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: portraitSize,
-                        height: portraitSize,
-                        child: Stack(
-                          clipBehavior: Clip.none,
+            // Identity section with portrait, name, pills, and pass tag
+            SizedBox(
+              height: identityHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: SpringTapCard(
+                      onTap: onTapProfile,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        key: const ValueKey('member-profile-button'),
+                        onTap: onTapProfile,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  boxShadow: const [
-                                    BoxShadow(
-                                      color: Color(0x1A12251B),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1.5),
+                            SizedBox(
+                              width: portraitSize,
+                              height: portraitSize,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned.fill(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(16),
+                                        boxShadow: const [
+                                          BoxShadow(
+                                            color: Color(0x1A12251B),
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1.5),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Image.asset(
+                                        'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                        key: const ValueKey(
+                                          'member-gold-photo-backplate',
+                                        ),
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                                     ),
-                                  ],
-                                ),
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                  key: const ValueKey(
-                                    'member-gold-photo-backplate',
                                   ),
-                                  fit: BoxFit.contain,
-                                  filterQuality: FilterQuality.high,
-                                ),
+                                  Positioned(
+                                    left: 3.0,
+                                    right: 3.0,
+                                    bottom: 3.0,
+                                    top: -4,
+                                    child: ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(
+                                        bottom: Radius.circular(13.5),
+                                      ),
+                                      child: Transform.translate(
+                                        offset: const Offset(0, 2.0),
+                                        child: Image.asset(
+                                          'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.bottomCenter,
+                                          filterQuality: FilterQuality.high,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Positioned(
-                              left: 3.0,
-                              right: 3.0,
-                              bottom: 3.0,
-                              top: -4,
-                              child: ClipRRect(
-                                borderRadius: const BorderRadius.vertical(
-                                  bottom: Radius.circular(13.5),
-                                ),
-                                child: Transform.translate(
-                                  offset: const Offset(0, 2.0),
-                                  child: Image.asset(
-                                    'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                    fit: BoxFit.contain,
-                                    alignment: Alignment.bottomCenter,
-                                    filterQuality: FilterQuality.high,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(width: compact ? 6 : 8),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: LayoutBuilder(
-                                    builder: (context, infoBox) {
-                                      return FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: SizedBox(
-                                          width: infoBox.maxWidth,
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment: Alignment.centerLeft,
-                                                child: Text(
-                                                  member.name,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: MemberTheme.ink,
-                                                    fontSize: compact
-                                                        ? 14.5
-                                                        : 17.0,
-                                                    height: 1.04,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                height: compact ? 1.0 : 2.0,
-                                              ),
-                                              FittedBox(
-                                                fit: BoxFit.scaleDown,
-                                                alignment: Alignment.centerLeft,
-                                                child: Row(
+                            SizedBox(width: compact ? 6 : 8),
+                            Expanded(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: LayoutBuilder(
+                                          builder: (context, infoBox) {
+                                            return FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: SizedBox(
+                                                width: infoBox.maxWidth,
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
-                                                    Icon(
-                                                      Icons.badge_outlined,
-                                                      size: compact ? 9.5 : 11,
-                                                      color: const Color(
-                                                        0xFF1F293D,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 3),
-                                                    Text(
-                                                      member.memberBadge,
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color: const Color(
-                                                          0xFF1E293B,
+                                                    FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      alignment:
+                                                          Alignment.centerLeft,
+                                                      child: Text(
+                                                        member.name,
+                                                        maxLines: 1,
+                                                        style: TextStyle(
+                                                          color:
+                                                              MemberTheme.ink,
+                                                          fontSize: compact
+                                                              ? 15.5
+                                                              : 18.0,
+                                                          height: 1.04,
+                                                          fontWeight:
+                                                              FontWeight.w800,
                                                         ),
-                                                        fontSize: compact
-                                                            ? 9.2
-                                                            : 10.4,
-                                                        height: 1,
-                                                        fontWeight:
-                                                            FontWeight.w700,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 5),
-                                                    Container(
-                                                      width: 1,
-                                                      height: 9,
-                                                      color: const Color(
-                                                        0xFFB9C6BE,
-                                                      ),
+                                                    SizedBox(
+                                                      height: compact
+                                                          ? 1.0
+                                                          : 2.0,
                                                     ),
-                                                    const SizedBox(width: 5),
-                                                    Icon(
-                                                      Icons.person_rounded,
-                                                      size: compact ? 9.5 : 11,
-                                                      color: const Color(
-                                                        0xFF1F293D,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 2),
-                                                    Text(
-                                                      member.age,
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color: MemberTheme.ink,
-                                                        fontSize: compact
-                                                            ? 9.2
-                                                            : 10.4,
-                                                        height: 1,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 5),
-                                                    Icon(
-                                                      Icons.male_rounded,
-                                                      size: compact ? 9.5 : 11,
-                                                      color: const Color(
-                                                        0xFF1F293D,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 2),
-                                                    Text(
-                                                      member.gender,
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color: MemberTheme.ink,
-                                                        fontSize: compact
-                                                            ? 9.2
-                                                            : 10.4,
-                                                        height: 1,
-                                                        fontWeight:
-                                                            FontWeight.w800,
+                                                    FittedBox(
+                                                      fit: BoxFit.scaleDown,
+                                                      alignment:
+                                                          Alignment.centerLeft,
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Icon(
+                                                            Icons
+                                                                .badge_outlined,
+                                                            size: compact
+                                                                ? 9.5
+                                                                : 11,
+                                                            color: const Color(
+                                                              0xFF1F293D,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 3,
+                                                          ),
+                                                          Text(
+                                                            member.memberBadge,
+                                                            maxLines: 1,
+                                                            style: TextStyle(
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF1E293B,
+                                                                  ),
+                                                              fontSize: compact
+                                                                  ? 9.8
+                                                                  : 11.0,
+                                                              height: 1,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 5,
+                                                          ),
+                                                          Container(
+                                                            width: 1,
+                                                            height: 9,
+                                                            color: const Color(
+                                                              0xFFB9C6BE,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 5,
+                                                          ),
+                                                          Icon(
+                                                            Icons
+                                                                .person_rounded,
+                                                            size: compact
+                                                                ? 9.5
+                                                                : 11,
+                                                            color: const Color(
+                                                              0xFF1F293D,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 2,
+                                                          ),
+                                                          Text(
+                                                            member.age,
+                                                            maxLines: 1,
+                                                            style: TextStyle(
+                                                              color: MemberTheme
+                                                                  .ink,
+                                                              fontSize: compact
+                                                                  ? 9.8
+                                                                  : 11.0,
+                                                              height: 1,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 5,
+                                                          ),
+                                                          Icon(
+                                                            Icons.male_rounded,
+                                                            size: compact
+                                                                ? 9.5
+                                                                : 11,
+                                                            color: const Color(
+                                                              0xFF1F293D,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 2,
+                                                          ),
+                                                          Text(
+                                                            member.gender,
+                                                            maxLines: 1,
+                                                            style: TextStyle(
+                                                              color: MemberTheme
+                                                                  .ink,
+                                                              fontSize: compact
+                                                                  ? 9.8
+                                                                  : 11.0,
+                                                              height: 1,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                            ),
+                                                          ),
+                                                        ],
                                                       ),
                                                     ),
                                                   ],
                                                 ),
                                               ),
-                                            ],
-                                          ),
+                                            );
+                                          },
                                         ),
-                                      );
-                                    },
+                                      ),
+                                      if (onTapUpdates != null) ...[
+                                        SizedBox(width: compact ? 4 : 6),
+                                        UpdatesBellBadge(
+                                          count: member.updatesCount,
+                                          label: member.updatesLabel,
+                                          compact: compact,
+                                          showLabel: false,
+                                          onTap: onTapUpdates!,
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                ),
-                                if (onTapUpdates != null) ...[
-                                  SizedBox(width: compact ? 4 : 6),
-                                  UpdatesBellBadge(
-                                    count: member.updatesCount,
-                                    label: member.updatesLabel,
-                                    compact: compact,
-                                    showLabel: false,
-                                    onTap: onTapUpdates!,
+                                  SizedBox(height: compact ? 3 : 4.5),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        flex: 11,
+                                        child: _DynamicPill(
+                                          key: const ValueKey(
+                                            'member-plan-pill',
+                                          ),
+                                          label: member.plan,
+                                          gradient: palette.planBadgeGradient,
+                                          textColor: palette.planBadgeText,
+                                          crownColor: crownColor,
+                                          isCrown: true,
+                                          trailingIcon:
+                                              Icons.keyboard_arrow_down_rounded,
+                                          compact: compact,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        flex: 9,
+                                        child: _DynamicPill(
+                                          key: const ValueKey(
+                                            'member-status-pill',
+                                          ),
+                                          label: member.status,
+                                          gradient: statusGradient,
+                                          textColor: Colors.white,
+                                          icon: statusIcon,
+                                          compact: compact,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
-                              ],
-                            ),
-                            SizedBox(height: compact ? 3 : 4.5),
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: 11,
-                                  child: _DynamicPill(
-                                    key: const ValueKey('member-plan-pill'),
-                                    label: member.plan,
-                                    gradient: palette.planBadgeGradient,
-                                    textColor: palette.planBadgeText,
-                                    crownColor: crownColor,
-                                    isCrown: true,
-                                    trailingIcon:
-                                        Icons.keyboard_arrow_down_rounded,
-                                    compact: compact,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  flex: 9,
-                                  child: _DynamicPill(
-                                    key: const ValueKey('member-status-pill'),
-                                    label: member.status,
-                                    gradient: statusGradient,
-                                    textColor: Colors.white,
-                                    icon: statusIcon,
-                                    compact: compact,
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ],
+                    ),
                   ),
-                ),
+                  SizedBox(width: compact ? 4 : 6),
+                  HangingPassTag(
+                    title: member.passTagTitle,
+                    palette: palette,
+                    compact: compact,
+                    maxHeight: identityHeight,
+                    onTap: onTapPassTag,
+                  ),
+                ],
               ),
             ),
-            SizedBox(width: compact ? 4 : 6),
-            HangingPassTag(
-              title: member.passTagTitle,
-              palette: palette,
-              compact: compact,
-              maxHeight: h,
-              onTap: onTapPassTag,
-            ),
+            // Activity/Freeze strip inside the same card area
+            if (hasActivityFreeze) ...[
+              SizedBox(height: compact ? 4 : 6),
+              SplitActivityFreezeStrip(
+                compact: compact,
+                activityTitle: activityTitle!,
+                activityTime: activityTime!,
+                streakText: streakText!,
+                freezeTitle: freezeTitle!,
+                freezeSubtitle: freezeSubtitle!,
+                freezeDateRange: freezeDateRange!,
+                freezeDaysLeft: freezeDaysLeft!,
+                isCheckOut: isCheckOut,
+                isUrgentAlert: isUrgentAlert,
+                onTapActivity: onTapActivity ?? () {},
+                onTapFreeze: onTapFreeze ?? () {},
+              ),
+            ],
           ],
         );
       },
@@ -1772,6 +1866,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 filterQuality: FilterQuality.high,
                               ),
                             ),
+                            // Extra space to let the whey graphic breathe at larger height
+                            SizedBox(width: compact ? 4 : 6),
                           ],
                         ),
                       ),

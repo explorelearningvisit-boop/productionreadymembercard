@@ -311,12 +311,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
             final stripH = (40.0 + 11.0 * t).clamp(40.0, 51.0);
-            final profileH = (56.0 + 12.0 * t).clamp(56.0, 68.0);
+            final profileH = (72.0 + 20.0 * t).clamp(72.0, 92.0);
             final paymentH = (42.0 + 10.0 * t).clamp(42.0, 52.0);
-            const innerGap = 4.0;
-            final sectionGap = 3.5 + 1.5 * t;
+            const innerGap = 2.0;
+            final sectionGap = 2.5 + 1.0 * t;
             final kpiH = (96.0 + 26.0 * t).clamp(96.0, 122.0);
-            final promoBannerH = (58.0 + 30.0 * t).clamp(58.0, 88.0);
+            final promoBannerH = (80.0 + 40.0 * t).clamp(80.0, 120.0);
 
             return Column(
               children: [
@@ -324,47 +324,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   key: const ValueKey('dashboard-top'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      key: const ValueKey('top-chrome'),
-                      height: stripH,
-                      child: SplitActivityFreezeStrip(
-                        compact: tightHome,
-                        activityTitle: activityTitle,
-                        activityTime: activityTime,
-                        streakText: _member.streakText,
-                        freezeTitle: freezeTitle,
-                        freezeSubtitle: _member.freezeSubtitle,
-                        freezeDateRange: freezeDateRange,
-                        freezeDaysLeft: freezeDaysLeft,
-                        isCheckOut: isCheckOut,
-                        isUrgentAlert: urgent,
-                        onTapActivity: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ActivityCenterScreen(
-                                member: _member,
-                                initialTabIndex: urgent ? 2 : 0,
-                              ),
-                            ),
-                          );
-                        },
-                        onTapFreeze: () {
-                          if (urgent) {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ActivityCenterScreen(
-                                  member: _member,
-                                  initialTabIndex: 2,
-                                ),
-                              ),
-                            );
-                          } else {
-                            _showFreezeDetails(context);
-                          }
-                        },
-                      ),
-                    ),
-                    SizedBox(height: sectionGap),
                     GoldMemberPassFrame(
                       compact: tightHome,
                       showTopUpdatesPill: false,
@@ -382,6 +341,39 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   _showMemberPassSheet(context, palette),
                               onTapUpdates: () =>
                                   _showNotificationsSheet(context, palette),
+                              activityTitle: activityTitle,
+                              activityTime: activityTime,
+                              streakText: _member.streakText,
+                              freezeTitle: freezeTitle,
+                              freezeSubtitle: _member.freezeSubtitle,
+                              freezeDateRange: freezeDateRange,
+                              freezeDaysLeft: freezeDaysLeft,
+                              isCheckOut: isCheckOut,
+                              isUrgentAlert: urgent,
+                              onTapActivity: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => ActivityCenterScreen(
+                                      member: _member,
+                                      initialTabIndex: urgent ? 2 : 0,
+                                    ),
+                                  ),
+                                );
+                              },
+                              onTapFreeze: () {
+                                if (urgent) {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => ActivityCenterScreen(
+                                        member: _member,
+                                        initialTabIndex: 2,
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  _showFreezeDetails(context);
+                                }
+                              },
                             ),
                           ),
                           SizedBox(height: innerGap),
