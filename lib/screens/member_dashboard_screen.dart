@@ -314,10 +314,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
             final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
-            final profileH = baseProfileH + (tightHome ? 0.0 : 6.0 * t);
+            final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
             final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
             const innerGap = 2.0;
-            final sectionGap = 2.5 + 1.0 * t;
+            const sectionGap = 2.0;
             final kpiH = (92.0 + 34.0 * t).clamp(92.0, 126.0);
             final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
 
