@@ -674,7 +674,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       return SizedBox(
         height: contentHeight,
         child: Container(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(2),
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.20),
@@ -690,7 +690,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               SizedBox(
                 key: const ValueKey('navigation-rail'),
                 width: railWidth,
-                height: contentHeight - 8,
+                height: contentHeight - 4,
                 child: _navigationRail(),
               ),
               const SizedBox(width: 5.5),

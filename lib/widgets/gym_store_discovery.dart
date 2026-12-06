@@ -157,7 +157,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           children: [
             SizedBox(
               height: tightLayout
-                  ? 23.0
+                  ? 22.0
                   : compact
                   ? 25.0
                   : 29.0,
@@ -229,7 +229,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 14.0
+                  ? 13.0
                   : compact
                   ? 16.0
                   : 19.0,
@@ -248,7 +248,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 34.0
+                  ? 32.0
                   : compact
                   ? 38.0
                   : 44.0,
@@ -291,7 +291,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               ),
             SizedBox(
               height: tightLayout
-                  ? 14.0
+                  ? 13.0
                   : compact
                   ? 16.0
                   : 19.0,
@@ -322,7 +322,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 52.0
+                  ? 50.0
                   : compact
                   ? 58.0
                   : 68.0,
@@ -350,7 +350,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 19.0
+                  ? 18.0
                   : compact
                   ? 21.0
                   : 25.0,
@@ -508,7 +508,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       onTap: () => _preview(campaign),
       child: Container(
         height: tight
-            ? 54
+            ? 52
             : compact
             ? 60
             : 70,
