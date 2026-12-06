@@ -830,7 +830,7 @@ class MemberIdentityCard extends StatelessWidget {
         // strip minimum explicitly and give the identity the remainder so the
         // in-card composition can never overflow at short heights.
         final stripGap = compact ? 4.0 : 6.0;
-        final identityMin = 60.0;
+        const identityMin = 60.0;
         final stripMin = compact ? 24.0 : 30.0;
         var identityHeight = h;
         var stripHeight = 0.0;
