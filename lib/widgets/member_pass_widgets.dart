@@ -825,20 +825,23 @@ class MemberIdentityCard extends StatelessWidget {
             : (compact
                   ? (hasActivityFreeze ? 120.0 : 72.0)
                   : (hasActivityFreeze ? 150.0 : 92.0));
-        // The identity block has a fixed intrinsic minimum (name, details,
-        // pill row). Give it that minimum first and let the activity/freeze
-        // strip take whatever remains, so short viewports never overflow.
+        // The identity block and the activity/freeze strip both have intrinsic
+        // minimums (name + pill row, and the two tappable halves). Reserve the
+        // strip minimum explicitly and give the identity the remainder so the
+        // in-card composition can never overflow at short heights.
         final stripGap = compact ? 4.0 : 6.0;
+        final identityMin = 60.0;
+        final stripMin = compact ? 24.0 : 30.0;
         var identityHeight = h;
+        var stripHeight = 0.0;
         if (hasActivityFreeze) {
+          final maxIdentity = h - stripGap - stripMin;
           identityHeight = h * 0.62;
-          if (identityHeight < 60.0) identityHeight = 60.0;
-          final maxIdentity = h - 20.0 - stripGap;
+          if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
+          if (identityHeight < 0) identityHeight = 0;
+          stripHeight = (h - identityHeight - stripGap).clamp(0.0, h);
         }
-        final stripHeight = hasActivityFreeze
-            ? (h - identityHeight - stripGap).clamp(0.0, h)
-            : 0.0;
         final portraitSize = (identityHeight * 0.96).clamp(44.0, 72.0);
 
         return Column(
