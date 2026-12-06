@@ -339,9 +339,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
 
         return Row(
           children: [
-            // Left Check-in Emerald Card (336:320 relative width split)
+            // Keep both supplied shell compositions on the same visual grid.
+            // Their artwork has different native ratios, so equal columns give
+            // the fingerprint and ice treatments the same breathing room.
             Expanded(
-              flex: 336,
+              flex: 1,
               child: SpringTapCard(
                 onTap: onTapActivity,
                 borderRadius: radius,
@@ -614,7 +616,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             SizedBox(width: compact ? 4 : 6),
             // Right Freeze Ice-Pearl Card
             Expanded(
-              flex: 320,
+              flex: 1,
               child: SpringTapCard(
                 onTap: onTapFreeze,
                 borderRadius: radius,
@@ -961,7 +963,9 @@ class MemberIdentityCard extends StatelessWidget {
           final maxIdentity = h - stripGap - stripMin;
           // The reference gives the check-in/freeze strip roughly 40% of the
           // identity block so its artwork can read at full size.
-          identityHeight = h * 0.56;
+          // Give the supplied check-in/freeze shells enough vertical room to
+          // retain their fingerprint, ice and athlete details without clipping.
+          identityHeight = h * 0.52;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1722,10 +1726,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(
-              color: Colors.white.withOpacity(0.9),
-              width: 1.2,
-            ),
+            border: Border.all(color: const Color(0xFFD3F0DF), width: 1.4),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x280A5228),
@@ -2001,11 +2002,18 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                             const SizedBox(width: 2),
                             Expanded(
                               flex: 48,
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-                                fit: BoxFit.contain,
+                              child: Transform.scale(
+                                // The source cut-out carries transparent
+                                // breathing room; scale the visible bottle,
+                                // not the banner, so the offer reads as an ad.
+                                scale: compact ? 1.12 : 1.22,
                                 alignment: Alignment.bottomRight,
-                                filterQuality: FilterQuality.high,
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+                                  fit: BoxFit.contain,
+                                  alignment: Alignment.bottomRight,
+                                  filterQuality: FilterQuality.high,
+                                ),
                               ),
                             ),
                           ],
