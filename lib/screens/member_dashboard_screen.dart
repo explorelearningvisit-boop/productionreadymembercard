@@ -315,7 +315,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             final sectionGap = 2.5 + 1.0 * t;
             final kpiH = (96.0 + 26.0 * t).clamp(96.0, 122.0);
-            final promoBannerH = (64.0 + 40.0 * t).clamp(64.0, 104.0);
+            final promoBannerH = (60.0 + 40.0 * t).clamp(60.0, 100.0);
 
             return Column(
               children: [
