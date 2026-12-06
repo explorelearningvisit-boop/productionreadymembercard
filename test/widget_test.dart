@@ -92,6 +92,10 @@ void main() {
       final checkInCardRect = tester.getRect(
         find.byKey(const ValueKey('intelligence-event-card')),
       );
+      final usesCompositeShell = find
+          .byKey(const ValueKey('gym-intelligence-top-shell'))
+          .evaluate()
+          .isNotEmpty;
       final freezeCardRect = tester.getRect(
         find.byKey(const ValueKey('intelligence-context-card')),
       );
@@ -99,14 +103,21 @@ void main() {
       expect(checkInCardRect.height, closeTo(freezeCardRect.height, 0.5));
       expect(
         checkInCardRect.height,
-        greaterThan(68),
+        greaterThan(usesCompositeShell ? 50 : 68),
         reason: 'The action artwork should use the enlarged shared strip',
       );
       final checkInTimeRect = tester.getRect(
         find.byKey(const ValueKey('checkin-activity-time')),
       );
-      expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
-      expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
+      if (usesCompositeShell) {
+        expect(
+          find.byKey(const ValueKey('gym-intelligence-top-shell')),
+          findsOneWidget,
+        );
+      } else {
+        expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
+        expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
+      }
       expect(
         checkInTimeRect.bottom,
         lessThan(checkInCardRect.top + checkInCardRect.height * 0.78),
@@ -131,18 +142,32 @@ void main() {
         find.byKey(const ValueKey('hanging-pass-tag')),
       );
       expect(passRect.height, greaterThan(64));
-      expect(bellRect.center.dx, greaterThan(passRect.left));
-      expect(bellRect.center.dx, lessThan(passRect.right));
-      expect(
-        bellRect.center.dx,
-        closeTo(passRect.center.dx, passRect.width * 0.12),
-      );
-      expect(
-        bellRect.center.dy,
-        closeTo(passRect.top + passRect.height * 0.22, 3),
-        reason: 'The compact bell should sit on the pass eyelet',
-      );
-      expect(bellRect.bottom, lessThan(passRect.top + passRect.height * 0.45));
+      if (usesCompositeShell) {
+        final shellRect = tester.getRect(
+          find.byKey(const ValueKey('gym-intelligence-top-shell')),
+        );
+        expect(bellRect.top, greaterThanOrEqualTo(shellRect.top));
+        expect(
+          bellRect.bottom,
+          lessThan(shellRect.top + shellRect.height * 0.4),
+        );
+      } else {
+        expect(bellRect.center.dx, greaterThan(passRect.left));
+        expect(bellRect.center.dx, lessThan(passRect.right));
+        expect(
+          bellRect.center.dx,
+          closeTo(passRect.center.dx, passRect.width * 0.12),
+        );
+        expect(
+          bellRect.center.dy,
+          closeTo(passRect.top + passRect.height * 0.22, 3),
+          reason: 'The compact bell should sit on the pass eyelet',
+        );
+        expect(
+          bellRect.bottom,
+          lessThan(passRect.top + passRect.height * 0.45),
+        );
+      }
 
       // Payment + Whey split banner
       expect(find.text('PAYMENT DUE'), findsOneWidget);

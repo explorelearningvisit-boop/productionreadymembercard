@@ -321,6 +321,10 @@ class SplitActivityFreezeStrip extends StatelessWidget {
     this.isCheckOut = true,
     this.isUrgentAlert = false,
     this.compact = false,
+    this.useCompositeActivityShell = false,
+    this.updatesCount = 0,
+    this.updatesLabel = 'Updates',
+    this.onTapUpdates,
     super.key,
   });
 
@@ -336,9 +340,28 @@ class SplitActivityFreezeStrip extends StatelessWidget {
   final bool isCheckOut;
   final bool isUrgentAlert;
   final bool compact;
+  final bool useCompositeActivityShell;
+  final int updatesCount;
+  final String updatesLabel;
+  final VoidCallback? onTapUpdates;
 
   @override
   Widget build(BuildContext context) {
+    if (useCompositeActivityShell && !isUrgentAlert) {
+      return _CompositeActivityFreezeShell(
+        activityTitle: activityTitle,
+        activityTime: activityTime,
+        freezeTitle: freezeTitle,
+        freezeSubtitle: freezeSubtitle,
+        freezeDateRange: freezeDateRange,
+        freezeDaysLeft: freezeDaysLeft,
+        updatesCount: updatesCount,
+        updatesLabel: updatesLabel,
+        onTapActivity: onTapActivity,
+        onTapFreeze: onTapFreeze,
+        onTapUpdates: onTapUpdates,
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final h = constraints.maxHeight;
@@ -859,6 +882,239 @@ class SplitActivityFreezeStrip extends StatelessWidget {
   }
 }
 
+class _CompositeActivityFreezeShell extends StatelessWidget {
+  const _CompositeActivityFreezeShell({
+    required this.activityTitle,
+    required this.activityTime,
+    required this.freezeTitle,
+    required this.freezeSubtitle,
+    required this.freezeDateRange,
+    required this.freezeDaysLeft,
+    required this.updatesCount,
+    required this.updatesLabel,
+    required this.onTapActivity,
+    required this.onTapFreeze,
+    required this.onTapUpdates,
+  });
+
+  final String activityTitle;
+  final String activityTime;
+  final String freezeTitle;
+  final String freezeSubtitle;
+  final String freezeDateRange;
+  final String freezeDaysLeft;
+  final int updatesCount;
+  final String updatesLabel;
+  final VoidCallback onTapActivity;
+  final VoidCallback onTapFreeze;
+  final VoidCallback? onTapUpdates;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        final textScale = (h / 100).clamp(0.72, 1.0);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            IgnorePointer(
+              child: Image.asset(
+                'assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png',
+                key: const ValueKey('gym-intelligence-top-shell'),
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+            Positioned(
+              left: w * 0.115,
+              top: h * 0.07,
+              width: w * 0.52,
+              height: h * 0.29,
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.fitness_center_rounded,
+                      color: const Color(0xFF4D168A),
+                      size: 17 * textScale,
+                    ),
+                    const SizedBox(width: 5),
+                    const Text(
+                      'BAD GYM',
+                      style: TextStyle(
+                        color: Color(0xFF38106C),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    const Text(
+                      'Gym Intelligence',
+                      style: TextStyle(
+                        color: Color(0xFF17213B),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        height: 1,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              right: w * 0.045,
+              top: h * 0.04,
+              width: w * 0.12,
+              height: h * 0.32,
+              child: onTapUpdates == null
+                  ? const Icon(
+                      Icons.notifications_none_rounded,
+                      color: Color(0xFF42167E),
+                    )
+                  : UpdatesBellBadge(
+                      key: const ValueKey('dashboard-notifications-button'),
+                      count: updatesCount,
+                      label: updatesLabel,
+                      compact: true,
+                      showLabel: false,
+                      onTap: onTapUpdates!,
+                    ),
+            ),
+            Positioned(
+              left: 0,
+              top: h * 0.37,
+              width: w * 0.5,
+              height: h * 0.63,
+              child: Semantics(
+                button: true,
+                label: 'Check-in: $activityTime',
+                child: InkWell(
+                  key: const ValueKey('intelligence-event-card'),
+                  onTap: onTapActivity,
+                  borderRadius: BorderRadius.circular(22),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: w * 0.17,
+                      top: h * 0.22,
+                      right: w * 0.035,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            activityTitle,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17 * textScale,
+                              fontWeight: FontWeight.w800,
+                              shadows: const [
+                                Shadow(color: Color(0x66000000), blurRadius: 2),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            activityTime,
+                            key: const ValueKey('checkin-activity-time'),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5 * textScale,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: w * 0.5,
+              top: h * 0.37,
+              right: 0,
+              height: h * 0.63,
+              child: Semantics(
+                button: true,
+                label: 'Freeze plan: $freezeTitle, $freezeDaysLeft',
+                child: InkWell(
+                  key: const ValueKey('intelligence-context-card'),
+                  onTap: onTapFreeze,
+                  borderRadius: BorderRadius.circular(22),
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: w * 0.13,
+                      top: h * 0.18,
+                      right: w * 0.035,
+                    ),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            freezeTitle,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: const Color(0xFF111827),
+                              fontSize: 16 * textScale,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            freezeSubtitle,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: const Color(0xFF17213B),
+                              fontSize: 9.5 * textScale,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            freezeDateRange,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: const Color(0xFF174C9B),
+                              fontSize: 8.5 * textScale,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            freezeDaysLeft,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: const Color(0xFF174C9B),
+                              fontSize: 8.5 * textScale,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _EcgGlowPainter extends CustomPainter {
   const _EcgGlowPainter({required this.glowColor});
 
@@ -921,6 +1177,7 @@ class MemberIdentityCard extends StatelessWidget {
     this.freezeDaysLeft,
     this.isCheckOut = true,
     this.isUrgentAlert = false,
+    this.useCompositeActivityShell = false,
     this.onTapActivity,
     this.onTapFreeze,
     super.key,
@@ -941,6 +1198,7 @@ class MemberIdentityCard extends StatelessWidget {
   final String? freezeDaysLeft;
   final bool isCheckOut;
   final bool isUrgentAlert;
+  final bool useCompositeActivityShell;
   final VoidCallback? onTapActivity;
   final VoidCallback? onTapFreeze;
 
@@ -1002,6 +1260,10 @@ class MemberIdentityCard extends StatelessWidget {
                   freezeDaysLeft: freezeDaysLeft!,
                   isCheckOut: isCheckOut,
                   isUrgentAlert: isUrgentAlert,
+                  useCompositeActivityShell: useCompositeActivityShell,
+                  updatesCount: member.updatesCount,
+                  updatesLabel: member.updatesLabel,
+                  onTapUpdates: onTapUpdates,
                   onTapActivity: onTapActivity ?? () {},
                   onTapFreeze: onTapFreeze ?? () {},
                 ),
@@ -1300,7 +1562,7 @@ class MemberIdentityCard extends StatelessWidget {
                         maxHeight: identityHeight,
                         onTap: onTapPassTag,
                       ),
-                      if (onTapUpdates != null)
+                      if (onTapUpdates != null && !useCompositeActivityShell)
                         Positioned(
                           top: compact ? -3 : 1,
                           left: 0,

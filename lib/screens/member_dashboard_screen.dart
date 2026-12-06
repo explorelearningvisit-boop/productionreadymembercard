@@ -314,7 +314,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
             final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
-            final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
+            final useCompositeActivityShell = availH >= 720;
+            final profileH =
+                baseProfileH +
+                (tightHome ? 0.0 : 3.0 * t) +
+                (useCompositeActivityShell ? 48.0 : 0.0);
             final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
@@ -354,6 +358,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               freezeDaysLeft: freezeDaysLeft,
                               isCheckOut: isCheckOut,
                               isUrgentAlert: urgent,
+                              useCompositeActivityShell:
+                                  useCompositeActivityShell,
                               onTapActivity: () {
                                 Navigator.of(context).push(
                                   MaterialPageRoute<void>(
