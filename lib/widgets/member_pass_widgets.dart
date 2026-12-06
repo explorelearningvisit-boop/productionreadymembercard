@@ -2402,8 +2402,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.end,
                                       children: [
-                                        SizedBox(
-                                          height: (h * 0.6).clamp(30.0, 46.0),
+                                        Flexible(
                                           child: Container(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 6,
