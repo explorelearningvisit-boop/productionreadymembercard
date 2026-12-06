@@ -443,7 +443,7 @@ class DashboardMetricTile extends StatelessWidget {
                             Positioned(
                               left: tileW * 0.02,
                               right: tileW * 0.02,
-                              top: tileH * 0.33,
+                              top: tileH * 0.50,
                               bottom: tileH * 0.02,
                               child: AnimatedScale(
                                 scale: selected ? 1.08 : 1.04,
