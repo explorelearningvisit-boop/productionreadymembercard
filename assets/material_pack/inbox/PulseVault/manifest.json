@@ -992,6 +992,38 @@
       "alpha": false,
       "composition": "Opaque purple glass shell on white; permitted only inside exclusive-offer/sponsor artwork",
       "intended_slot": "Exclusive MuscleBlaze offer preview hero"
+    },
+    {
+      "name": "checkin_emerald_biometric_clean.png",
+      "mime": "image/png",
+      "role": "top-checkin-shell-cutout",
+      "source": "technical derivative (exterior white background removal + trim) of owner-supplied checkin_emerald_biometric_shell.jpg; not new creative artwork",
+      "parent_file": "checkin_emerald_biometric_shell.jpg",
+      "parent_sha256": "c46b22bb747332980e8bb9aa7e863770c55e5ad6989d4699b13cad1d60f9f4b6",
+      "sha256": "f2b7fa2a80de69ac2cc9e6612d90ea45553dba6c6580351205a1ddd4cf1d50aa",
+      "dimensions": [
+        1936,
+        534
+      ],
+      "alpha": true,
+      "composition": "Trimmed RGBA emerald check-in capsule with glowing fingerprint, ECG and athlete portrait",
+      "intended_slot": "Top split Check-in action card (~175x54dp at 360dp)"
+    },
+    {
+      "name": "freeze_ice_mountain_clean.png",
+      "mime": "image/png",
+      "role": "top-freeze-shell-cutout",
+      "source": "technical derivative (exterior white background removal + trim) of owner-supplied freeze_ice_mountain_shell.jpg; not new creative artwork",
+      "parent_file": "freeze_ice_mountain_shell.jpg",
+      "parent_sha256": "69d03d1ffbdf4cc038720b09686658ef99cfecb287a4e11f7943718c893cecd3",
+      "sha256": "42456db8eab9737bf2b3c75e13a36083a6d0e449fe18f24f77e3b3e0273447b4",
+      "dimensions": [
+        1938,
+        575
+      ],
+      "alpha": true,
+      "composition": "Trimmed RGBA frosted ice-blue freeze capsule with snowflake, snowy ridge, ice cubes and purple shaker",
+      "intended_slot": "Top split Freeze action card (~175x54dp at 360dp)"
     }
   ],
   "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md",

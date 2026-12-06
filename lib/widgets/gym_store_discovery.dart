@@ -391,12 +391,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       onPressed: featured == null
                           ? null
                           : () => _preview(featured),
-                      child: const Text(
-                        'Preview',
-                        style: TextStyle(
-                          fontSize: 10.2,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Preview',
+                            style: TextStyle(
+                              fontSize: 10.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(width: 1),
+                          Icon(Icons.chevron_right_rounded, size: 13),
+                        ],
                       ),
                     ),
                   ],
@@ -512,9 +519,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             : compact
             ? 60
             : 70,
-        padding: isWheyHero
-            ? EdgeInsets.zero
-            : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFF06481E), Color(0xFF0C7B34), Color(0xFF7B4A12)],
@@ -532,114 +537,110 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
           ],
         ),
-        child: Stack(
-          fit: StackFit.expand,
+        child: Row(
           children: [
-            if (isWheyHero)
-              // The owner shell already carries the whey tub, the gold
-              // splash, the glow and the round chevron; keeping it whole
-              // matches the approved storefront banner proportions.
-              ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Image.asset(
-                  'assets/material_pack/inbox/PulseVault/whey_promo_banner_shell.png',
-                  fit: BoxFit.fill,
-                  filterQuality: FilterQuality.high,
-                ),
-              ),
-            Padding(
-              padding: isWheyHero
-                  ? const EdgeInsets.symmetric(horizontal: 12, vertical: 4)
-                  : EdgeInsets.zero,
-              child: Row(
-                children: [
-                  Expanded(
-                    flex: isWheyHero ? 40 : 100,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            campaign.brand,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.0,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
-                            maxLines: 1,
-                            style: const TextStyle(
-                              color: Color(0xFFFFDE3B),
-                              fontSize: 18.0,
-                              height: 1.02,
-                              fontWeight: FontWeight.w900,
-                              fontStyle: FontStyle.italic,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          Text(
-                            isWheyHero
-                                ? '24g Protein | 5.5g BCAA | Low Sugar'
-                                : campaign.headline,
-                            style: const TextStyle(
-                              color: Color(0xFFE0FAEA),
-                              fontSize: 9.0,
-                              height: 1.05,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      campaign.brand,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.0,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  if (isWheyHero)
-                    const Spacer(flex: 60)
-                  else ...[
-                    const SizedBox(width: 6),
-                    if (campaign.asset.isNotEmpty)
-                      Image.asset(
-                        campaign.asset,
-                        width: tight
-                            ? 56
-                            : compact
-                            ? 64
-                            : 76,
-                        height: tight
-                            ? 48
-                            : compact
-                            ? 54
-                            : 62,
-                        fit: BoxFit.contain,
-                      )
-                    else
-                      Icon(
-                        campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                        color: MemberTheme.gold,
-                        size: tight ? 28 : 34,
+                    Text(
+                      isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: Color(0xFFFFDE3B),
+                        fontSize: 18.0,
+                        height: 1.02,
+                        fontWeight: FontWeight.w900,
+                        fontStyle: FontStyle.italic,
+                        letterSpacing: -0.3,
                       ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: tight ? 22 : 26,
-                      height: tight ? 22 : 26,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.chevron_right_rounded,
-                        color: Color(0xFF065E2A),
-                        size: 18,
+                    ),
+                    Text(
+                      isWheyHero
+                          ? '24g Protein | 5.5g BCAA | Low Sugar'
+                          : campaign.headline,
+                      style: const TextStyle(
+                        color: Color(0xFFE0FAEA),
+                        fontSize: 9.0,
+                        height: 1.05,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            if (isWheyHero)
+              Image.asset(
+                'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+                width: tight
+                    ? 84
+                    : compact
+                    ? 98
+                    : 112,
+                height: tight
+                    ? 46
+                    : compact
+                    ? 54
+                    : 64,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              )
+            else if (campaign.asset.isNotEmpty)
+              Image.asset(
+                campaign.asset,
+                width: tight
+                    ? 56
+                    : compact
+                    ? 64
+                    : 76,
+                height: tight
+                    ? 48
+                    : compact
+                    ? 54
+                    : 62,
+                fit: BoxFit.contain,
+              )
+            else
+              Icon(
+                campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                color: MemberTheme.gold,
+                size: tight ? 28 : 34,
+              ),
+            const SizedBox(width: 4),
+            Container(
+              width: tight ? 22 : 26,
+              height: tight ? 22 : 26,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x28000000),
+                    blurRadius: 3,
+                    offset: Offset(0, 1),
+                  ),
                 ],
+              ),
+              child: const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFF065E2A),
+                size: 18,
               ),
             ),
           ],
@@ -668,8 +669,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 128 : 138,
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        width: tight ? 96 : (compact ? 104 : 112),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
           borderRadius: BorderRadius.circular(11),
@@ -687,8 +688,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             if (campaign.asset.isNotEmpty)
               Image.asset(
                 campaign.asset,
-                width: compact ? 42 : 48,
-                height: tight ? 40 : (compact ? 48 : 54),
+                width: compact ? 36 : 42,
+                height: tight ? 38 : (compact ? 46 : 52),
                 fit: BoxFit.contain,
               )
             else
@@ -697,7 +698,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 size: 26,
                 color: campaign.accent,
               ),
-            const SizedBox(width: 5),
+            const SizedBox(width: 4),
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,

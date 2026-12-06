@@ -390,126 +390,114 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     key: const ValueKey('intelligence-event-card'),
                     borderRadius: radius,
                     onTap: onTapActivity,
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        gradient: useArtShell
-                            ? null
-                            : LinearGradient(
-                                colors: isUrgentAlert
-                                    ? const [
-                                        Color(0xFFEF4444),
-                                        Color(0xFFB91C1C),
-                                        Color(0xFF7F1D1D),
-                                      ]
-                                    : const [
-                                        Color(0xFF28E06A),
-                                        Color(0xFF0A8F3D),
-                                        Color(0xFF034E20),
-                                      ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        borderRadius: radius,
-                        border: Border.all(
-                          color: isUrgentAlert
-                              ? const Color(0xFFFFB4B4)
-                              : const Color(0xFFA7F7C3),
-                          width: 1.3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (isUrgentAlert
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFF0A8A3C))
-                                    .withOpacity(0.28),
-                            blurRadius: 7,
-                            offset: const Offset(0, 2.5),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          if (useArtShell)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_shell.jpg',
-                                  key: const ValueKey('checkin-art-shell'),
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  filterQuality: FilterQuality.high,
+                    child: LayoutBuilder(
+                      builder: (context, cardBox) {
+                        final cw = cardBox.maxWidth;
+                        final ch = cardBox.maxHeight;
+                        return Container(
+                          clipBehavior: useArtShell
+                              ? Clip.none
+                              : Clip.antiAlias,
+                          decoration: useArtShell
+                              ? null
+                              : BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isUrgentAlert
+                                        ? const [
+                                            Color(0xFFEF4444),
+                                            Color(0xFFB91C1C),
+                                            Color(0xFF7F1D1D),
+                                          ]
+                                        : const [
+                                            Color(0xFF28E06A),
+                                            Color(0xFF0A8F3D),
+                                            Color(0xFF034E20),
+                                          ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: radius,
+                                  border: Border.all(
+                                    color: isUrgentAlert
+                                        ? const Color(0xFFFFB4B4)
+                                        : const Color(0xFFA7F7C3),
+                                    width: 1.3,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          (isUrgentAlert
+                                                  ? const Color(0xFFDC2626)
+                                                  : const Color(0xFF0A8A3C))
+                                              .withOpacity(0.28),
+                                      blurRadius: 7,
+                                      offset: const Offset(0, 2.5),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ),
-                          // Keep the native CHECK-IN copy readable over the
-                          // supplied shell without replacing its artwork: a
-                          // deep emerald scrim fades out toward the athlete.
-                          if (useArtShell)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: const [
-                                        Color(0x8C002E14),
-                                        Color(0x00002E14),
-                                      ],
-                                      stops: const [0.0, 0.66],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              if (useArtShell)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+                                      key: const ValueKey('checkin-art-shell'),
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.center,
+                                      filterQuality: FilterQuality.high,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          if (!useArtShell) ...[
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              bottom: 0,
-                              height: h * 0.15,
-                              child: IgnorePointer(
-                                child: SizedBox(
-                                  key: const ValueKey('checkin-ecg-trace'),
-                                  width: double.infinity,
-                                  child: CustomPaint(
-                                    painter: _EcgGlowPainter(
-                                      glowColor: isUrgentAlert
-                                          ? const Color(0xFFFFA8A8)
-                                          : const Color(0xFF9CF3B7),
+                              if (!useArtShell) ...[
+                                Positioned(
+                                  left: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  height: h * 0.15,
+                                  child: IgnorePointer(
+                                    child: SizedBox(
+                                      key: const ValueKey('checkin-ecg-trace'),
+                                      width: double.infinity,
+                                      child: CustomPaint(
+                                        painter: _EcgGlowPainter(
+                                          glowColor: isUrgentAlert
+                                              ? const Color(0xFFFFA8A8)
+                                              : const Color(0xFF9CF3B7),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                            Positioned(
-                              right: -2,
-                              bottom: 0,
-                              top: 2,
-                              width: h * 0.85,
-                              child: IgnorePointer(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.bottomRight,
-                                  filterQuality: FilterQuality.high,
+                                Positioned(
+                                  right: -2,
+                                  bottom: 0,
+                                  top: 2,
+                                  width: h * 0.85,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              useArtShell
-                                  ? (h * 0.80).clamp(34.0, 46.0)
-                                  : (compact ? 6 : 8),
-                              compact ? 3 : 3.5,
-                              useArtShell
-                                  ? (h * 0.82).clamp(36.0, 48.0)
-                                  : (h * 0.72).clamp(24.0, 38.0),
-                              compact ? 3 : 3.5,
-                            ),
+                              ],
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  useArtShell
+                                      ? cw * 0.28
+                                      : (compact ? 6 : 8),
+                                  useArtShell ? ch * 0.14 : (compact ? 3 : 3.5),
+                                  useArtShell
+                                      ? cw * 0.27
+                                      : (h * 0.72).clamp(24.0, 38.0),
+                                  useArtShell
+                                      ? ch * 0.26
+                                      : (compact ? 3 : 3.5),
+                                ),
                             child: Row(
                               children: [
                                 if (!useArtShell) ...[
@@ -663,106 +651,92 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                     key: const ValueKey('intelligence-context-card'),
                     borderRadius: radius,
                     onTap: onTapFreeze,
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        gradient: useArtShell
-                            ? null
-                            : LinearGradient(
-                                colors: isUrgentAlert
-                                    ? const [
-                                        Color(0xFFFFF5F5),
-                                        Color(0xFFFEE2E2),
-                                        Color(0xFFFECACA),
-                                      ]
-                                    : const [
-                                        Color(0xFFF7FBFF),
-                                        Color(0xFFE6F3FF),
-                                        Color(0xFFC4E4FF),
-                                      ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        borderRadius: radius,
-                        border: Border.all(
-                          color: isUrgentAlert
-                              ? const Color(0xFFFCA5A5)
-                              : Colors.white.withOpacity(0.95),
-                          width: 1.3,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color:
-                                (isUrgentAlert
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFF0E68E6))
-                                    .withOpacity(0.18),
-                            blurRadius: 7,
-                            offset: const Offset(0, 2.5),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          if (useArtShell)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_shell.jpg',
-                                  key: const ValueKey('freeze-art-shell'),
-                                  fit: BoxFit.cover,
-                                  alignment: Alignment.center,
-                                  filterQuality: FilterQuality.high,
+                    child: LayoutBuilder(
+                      builder: (context, freezeBox) {
+                        final fw = freezeBox.maxWidth;
+                        final fh = freezeBox.maxHeight;
+                        return Container(
+                          clipBehavior: useArtShell
+                              ? Clip.none
+                              : Clip.antiAlias,
+                          decoration: useArtShell
+                              ? null
+                              : BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isUrgentAlert
+                                        ? const [
+                                            Color(0xFFFFF5F5),
+                                            Color(0xFFFEE2E2),
+                                            Color(0xFFFECACA),
+                                          ]
+                                        : const [
+                                            Color(0xFFF7FBFF),
+                                            Color(0xFFE6F3FF),
+                                            Color(0xFFC4E4FF),
+                                          ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  borderRadius: radius,
+                                  border: Border.all(
+                                    color: isUrgentAlert
+                                        ? const Color(0xFFFCA5A5)
+                                        : Colors.white.withOpacity(0.95),
+                                    width: 1.3,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          (isUrgentAlert
+                                                  ? const Color(0xFFDC2626)
+                                                  : const Color(0xFF0E68E6))
+                                              .withOpacity(0.18),
+                                      blurRadius: 7,
+                                      offset: const Offset(0, 2.5),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ),
-                          // The freeze shell is deliberately brighter; a navy
-                          // scrim keeps "Stay Cool · Pause Plan" and the offer
-                          // pill legible while the ice and shaker stay visible.
-                          if (useArtShell)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: const [
-                                        Color(0x99062A5E),
-                                        Color(0x00062A5E),
-                                      ],
-                                      stops: const [0.0, 0.68],
-                                      begin: Alignment.centerLeft,
-                                      end: Alignment.centerRight,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              if (useArtShell)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+                                      key: const ValueKey('freeze-art-shell'),
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.center,
+                                      filterQuality: FilterQuality.high,
                                     ),
                                   ),
                                 ),
-                              ),
-                            ),
-                          if (!useArtShell)
-                            Positioned(
-                              right: 2,
-                              top: 2,
-                              bottom: 2,
-                              width: h * 0.72,
-                              child: IgnorePointer(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.bottomRight,
-                                  filterQuality: FilterQuality.high,
+                              if (!useArtShell)
+                                Positioned(
+                                  right: 2,
+                                  top: 2,
+                                  bottom: 2,
+                                  width: h * 0.72,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(
-                              useArtShell
-                                  ? (h * 0.72).clamp(30.0, 40.0)
-                                  : (compact ? 6 : 8),
-                              compact ? 3 : 4,
-                              useArtShell
-                                  ? (h * 0.72).clamp(30.0, 40.0)
-                                  : (h * 0.62).clamp(20.0, 34.0),
-                              compact ? 3 : 4,
-                            ),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  useArtShell
+                                      ? fw * 0.28
+                                      : (compact ? 6 : 8),
+                                  useArtShell ? fh * 0.12 : (compact ? 3 : 4),
+                                  useArtShell
+                                      ? fw * 0.295
+                                      : (h * 0.62).clamp(20.0, 34.0),
+                                  useArtShell ? fh * 0.12 : (compact ? 3 : 4),
+                                ),
                             child: Row(
                               children: [
                                 if (!useArtShell) ...[
@@ -870,6 +844,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           ),
                         ],
                       ),
+                    );
+                      },
                     ),
                   ),
                 ),
@@ -1226,9 +1202,9 @@ class MemberIdentityCard extends StatelessWidget {
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
-          // Keep the identity row just under half of the shell; the remainder
-          // makes the sibling action graphics taller without distorting them.
-          identityHeight = h * 0.47;
+          // Match target 360dp proportions: ~56dp top action capsules above
+          // ~76dp member identity row with crisp 68dp portrait and pass tag.
+          identityHeight = h * 0.56;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1501,6 +1477,18 @@ class MemberIdentityCard extends StatelessWidget {
                                           },
                                         ),
                                       ),
+                                      if (onTapUpdates != null &&
+                                          !useCompositeActivityShell) ...[
+                                        const SizedBox(width: 4),
+                                        UpdatesBellBadge(
+                                          count: member.updatesCount,
+                                          label: member.updatesLabel,
+                                          compact: compact,
+                                          passEyelet: true,
+                                          showLabel: false,
+                                          onTap: onTapUpdates!,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                   SizedBox(height: compact ? 3 : 4.5),
@@ -1547,33 +1535,12 @@ class MemberIdentityCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: compact ? 4 : 6),
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      HangingPassTag(
-                        title: member.passTagTitle,
-                        palette: palette,
-                        compact: compact,
-                        maxHeight: identityHeight,
-                        onTap: onTapPassTag,
-                      ),
-                      if (onTapUpdates != null && !useCompositeActivityShell)
-                        Positioned(
-                          top: compact ? -3 : 1,
-                          left: 0,
-                          right: 0,
-                          child: Center(
-                            child: UpdatesBellBadge(
-                              count: member.updatesCount,
-                              label: member.updatesLabel,
-                              compact: compact,
-                              passEyelet: true,
-                              showLabel: false,
-                              onTap: onTapUpdates!,
-                            ),
-                          ),
-                        ),
-                    ],
+                  HangingPassTag(
+                    title: member.passTagTitle,
+                    palette: palette,
+                    compact: compact,
+                    maxHeight: identityHeight,
+                    onTap: onTapPassTag,
                   ),
                 ],
               ),
@@ -2630,6 +2597,25 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                   filterQuality: FilterQuality.high,
                                 ),
                               ),
+                              if (isPerformanceSeries)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: const [
+                                            Color(0x00063817),
+                                            Color(0xEC06421B),
+                                            Color(0xFF063817),
+                                          ],
+                                          stops: const [0.68, 0.78, 1.0],
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Row(
                                 children: [
                                   // The performance creative carries the
@@ -2637,7 +2623,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                   // clear of him. Other slides use the plain
                                   // shell and start their copy at the margin.
                                   SizedBox(
-                                    width: isPerformanceSeries ? w * 0.265 : 10,
+                                    width: isPerformanceSeries ? w * 0.255 : 10,
                                   ),
                                   Expanded(
                                     flex: isPerformanceSeries ? 34 : 42,

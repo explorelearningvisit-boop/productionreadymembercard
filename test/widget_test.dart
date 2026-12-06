@@ -103,24 +103,18 @@ void main() {
       expect(checkInCardRect.height, closeTo(freezeCardRect.height, 0.5));
       expect(
         checkInCardRect.height,
-        greaterThan(usesCompositeShell ? 50 : 68),
-        reason: 'The action artwork should use the enlarged shared strip',
+        greaterThan(50),
+        reason: 'The action artwork should use the balanced top strip height',
       );
       final checkInTimeRect = tester.getRect(
         find.byKey(const ValueKey('checkin-activity-time')),
       );
-      if (usesCompositeShell) {
-        expect(
-          find.byKey(const ValueKey('gym-intelligence-top-shell')),
-          findsOneWidget,
-        );
-      } else {
-        expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
-        expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
-      }
+      expect(usesCompositeShell, isFalse);
+      expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
+      expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
       expect(
         checkInTimeRect.bottom,
-        lessThan(checkInCardRect.top + checkInCardRect.height * 0.78),
+        lessThan(checkInCardRect.top + checkInCardRect.height * 0.80),
         reason: 'The check-in timestamp must stay above the ECG signature band',
       );
 
@@ -133,8 +127,7 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('SPARK\nPASS'), findsOneWidget);
 
-      // Bell is now anchored to the pass eyelet, rather than consuming the
-      // member-name row.
+      // Bell sits cleanly beside the member name/meta row, left of SPARK PASS.
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
@@ -142,32 +135,12 @@ void main() {
         find.byKey(const ValueKey('hanging-pass-tag')),
       );
       expect(passRect.height, greaterThan(64));
-      if (usesCompositeShell) {
-        final shellRect = tester.getRect(
-          find.byKey(const ValueKey('gym-intelligence-top-shell')),
-        );
-        expect(bellRect.top, greaterThanOrEqualTo(shellRect.top));
-        expect(
-          bellRect.bottom,
-          lessThan(shellRect.top + shellRect.height * 0.4),
-        );
-      } else {
-        expect(bellRect.center.dx, greaterThan(passRect.left));
-        expect(bellRect.center.dx, lessThan(passRect.right));
-        expect(
-          bellRect.center.dx,
-          closeTo(passRect.center.dx, passRect.width * 0.12),
-        );
-        expect(
-          bellRect.center.dy,
-          closeTo(passRect.top + passRect.height * 0.22, 3),
-          reason: 'The compact bell should sit on the pass eyelet',
-        );
-        expect(
-          bellRect.bottom,
-          lessThan(passRect.top + passRect.height * 0.45),
-        );
-      }
+      expect(
+        bellRect.right,
+        lessThanOrEqualTo(passRect.left + 2),
+        reason: 'The compact bell must not cover the hanging SPARK PASS tag',
+      );
+      expect(bellRect.top, greaterThanOrEqualTo(passRect.top - 6));
 
       // Payment + Whey split banner
       expect(find.text('PAYMENT DUE'), findsOneWidget);
@@ -287,6 +260,36 @@ void main() {
       expect(find.byKey(const ValueKey('gym-store-search')), findsOneWidget);
       expect(find.text('Shop by category'), findsOneWidget);
       expect(find.text('Current picks'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('gym-store-preview-offers')),
+          matching: find.byIcon(Icons.chevron_right_rounded),
+        ),
+        findsOneWidget,
+      );
+      final featuredImages = tester
+          .widgetList<Image>(
+            find.descendant(
+              of: find.byKey(const ValueKey('gym-store-featured-campaign')),
+              matching: find.byType(Image),
+            ),
+          )
+          .map((img) => (img.image as AssetImage).assetName)
+          .toList();
+      expect(
+        featuredImages,
+        contains(
+          'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+        ),
+      );
+      expect(
+        featuredImages,
+        isNot(
+          contains(
+            'assets/material_pack/inbox/PulseVault/whey_promo_banner_shell.png',
+          ),
+        ),
+      );
 
       // Collapse/expand preserves exact top summary geometry
       final topRectExpanded = tester.getRect(

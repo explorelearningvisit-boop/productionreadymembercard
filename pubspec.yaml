@@ -102,6 +102,8 @@ flutter:
     - assets/material_pack/inbox/PulseVault/zomato_swiggy_partner_badge_owner.png
     - assets/material_pack/inbox/PulseVault/zomato_healthy_meals_wide.jpg
     - assets/material_pack/inbox/PulseVault/exclusive_offers_purple_shell.jpg
+    - assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png
+    - assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png
   fonts:
     - family: PlusJakartaSans
       fonts:
