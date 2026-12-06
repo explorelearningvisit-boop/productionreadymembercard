@@ -4,6 +4,25 @@ Updated: 2026-12-06
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: fix/emerald-pearl-pixel-fidelity
 
+## Latest local checkpoint — 2026-12-06
+
+- Owner's repeated art examples were checked against the existing
+  `ASSET_INTEGRATION_2026_12_06.md` mapping. Suitable Emerald/gold, check-in,
+  Freeze, pass-tag and Whey artwork already has runtime uses; no duplicate
+  binaries or new derivatives were added.
+- Purple dashboard/header shells are references from the retired direction,
+  not runtime assets. The red MuscleBlaze shaker was not paired with the
+  payment-due copy to avoid a sponsor/product mismatch.
+- Local uncommitted code change: `SplitActivityFreezeStrip` now stretches both
+  cards to the same row height; removed non-uniform `scaleY` on check-in art.
+- Dart format and `git diff --check` passed. Flutter, analyzer, tests and APK
+  build were not run because Flutter tooling/setup is absent (`flutter=no`,
+  `flutter-release=no`).
+- Do not claim visual verification. Current checkout is
+  `fix/emerald-pearl-pixel-fidelity`, while `AGENTS.md` names
+  `grok/purple-neon-member-dashboard`; no switch, commit or push was made.
+- Next: validate on the intended branch/environment before install or release.
+
 ## Latest verified reference-variety pass — 2026-12-06
 
 - Code/test head: `5039a70`.

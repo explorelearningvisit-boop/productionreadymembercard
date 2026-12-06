@@ -3,6 +3,32 @@
 Updated: 2026-12-06  
 Branch: `fix/emerald-pearl-pixel-fidelity`
 
+## Owner-supplied art reuse review — 2026-12-06
+
+- Re-reviewed the newly attached examples against the checked-in PulseVault
+  originals and `docs/ASSET_INTEGRATION_2026_12_06.md`.
+- Emerald/gold starburst frame is already used behind the member portrait via
+  `portrait_gold_plate_v2.png`; the member-pass tag uses the transparent
+  `spark_emerald_pass_tag_shell.png` instead of the supplied opaque black-field
+  hero, keeping its label editable and avoiding a black rectangle.
+- Check-in artwork is byte-identical to
+  `source_2026_12_06/1000325066_checkin_shell.jpg`; the routine Freeze artwork
+  is already one of the two supplied blue-shell variants. Whey campaign art is
+  already paired with native Demo copy in the campaign carousel/preview.
+- Purple UI chrome and full dashboard compositions remain references only:
+  they conflict with the approved Emerald + Pearl direction and must not be
+  flattened into runtime UI. The existing purple exclusive-offer artwork stays
+  limited to its sponsor-preview placement. Red MuscleBlaze shaker art is not
+  assigned to payment-due copy because that would mismatch sponsor context.
+- No new asset, crop, resize, recolor or re-encode was added.
+- A local layout repair sets the Check-in/Freeze row to stretch both sibling
+  cards to the same height and removes the prior non-uniform image scale. It is
+  uncommitted and unverified: Flutter/Android build tooling is unavailable in
+  this workspace; only Dart formatting and `git diff --check` passed.
+- Checkout/branch warning: current branch is `fix/emerald-pearl-pixel-fidelity`;
+  `AGENTS.md` names `grok/purple-neon-member-dashboard`. No branch switch,
+  commit or push was made.
+
 ## Current owner-approved visual direction
 
 - Current visual authority: `DESIGN.md` and `docs/BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md`.
