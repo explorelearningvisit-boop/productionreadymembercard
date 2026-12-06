@@ -1292,7 +1292,7 @@ class MemberIdentityCard extends StatelessWidget {
                       ),
                       if (onTapUpdates != null)
                         Positioned(
-                          top: 0,
+                          top: compact ? -5 : -8,
                           left: 0,
                           right: 0,
                           child: Center(
