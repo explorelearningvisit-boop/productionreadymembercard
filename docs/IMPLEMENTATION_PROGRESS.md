@@ -133,3 +133,22 @@ colours and motion while removing the first reference's shortfalls.
 - Local Flutter SDK is unavailable; validation is via GitHub Actions on
   `.github/workflows/android-build.yml`. A rendered 360/392 dp comparison is
   still required before any pixel-perfect claim.
+
+### Verification — 2026-12-06 target-fidelity pass
+
+- GitHub Actions run `47625514845` — SUCCESS: PulseVault audit, Dart format,
+  `flutter analyze`, full widget suite with coverage, optimized ARM64 release
+  build, v2 APK signature verification and artifact upload.
+- QA APK SHA-256: `3cecabaf5cc773afd2a88e0b6b349e291fd408e7fc77480d4ea3c701aa99ffe6`
+  (artifact `bad-gym-member-card-arm64-release`).
+- Installed the fresh CI APK on the connected Xiaomi `21091116I` (Android 13/API 33,
+  1080×2400 @ 440dpi) after removing the prior differently-signed QA build. The
+  dashboard launched with no `AndroidRuntime` error and no `RenderFlex` overflow
+  in logcat.
+- Live captures:
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/cap-392dp.png` (392×873dp)
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/cap-360dp.png` (360×800dp)
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/cap-320dp.png` (320×711dp)
+- The supplied owner references are not present in the repository, so no
+  pixel-diff or pixel-perfect certification is claimed. A visual comparison
+  against the target reference at 360dp is still required.
