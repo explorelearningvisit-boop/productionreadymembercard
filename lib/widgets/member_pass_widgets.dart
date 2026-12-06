@@ -177,6 +177,7 @@ class UpdatesBellBadge extends StatelessWidget {
     required this.compact,
     required this.onTap,
     this.showLabel = false,
+    this.passEyelet = false,
     super.key,
   });
 
@@ -184,6 +185,7 @@ class UpdatesBellBadge extends StatelessWidget {
   final String label;
   final bool compact;
   final bool showLabel;
+  final bool passEyelet;
   final VoidCallback onTap;
 
   @override
@@ -207,7 +209,13 @@ class UpdatesBellBadge extends StatelessWidget {
                       horizontal: compact ? 8 : 10,
                       vertical: compact ? 3 : 4.5,
                     )
-                  : EdgeInsets.all(compact ? 6.0 : 7.0),
+                  : EdgeInsets.all(
+                      passEyelet
+                          ? 5.0
+                          : compact
+                          ? 6.0
+                          : 7.0,
+                    ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xFFFFFFFF), Color(0xFFF0F8F4)],
@@ -234,7 +242,11 @@ class UpdatesBellBadge extends StatelessWidget {
                       Icon(
                         Icons.notifications_none_rounded,
                         color: MemberTheme.ink,
-                        size: compact ? 15.5 : 17.5,
+                        size: passEyelet
+                            ? 15.5
+                            : compact
+                            ? 15.5
+                            : 17.5,
                       ),
                       if (count > 0)
                         Positioned(
@@ -951,10 +963,9 @@ class MemberIdentityCard extends StatelessWidget {
             : (compact
                   ? (hasActivityFreeze ? 120.0 : 72.0)
                   : (hasActivityFreeze ? 150.0 : 92.0));
-        // The identity block and the activity/freeze strip both have intrinsic
-        // minimums (name + pill row, and the two tappable halves). Reserve the
-        // strip minimum explicitly and give the identity the remainder so the
-        // in-card composition can never overflow at short heights.
+        // Reserve explicit minimums for the identity controls and both action
+        // cards. The slightly shorter identity share gives the supplied
+        // Check-in/Freeze shells more of the integrated card height.
         final stripGap = compact ? 4.0 : 5.0;
         const identityMin = 58.0;
         final stripMin = compact ? 24.0 : 28.0;
@@ -962,11 +973,9 @@ class MemberIdentityCard extends StatelessWidget {
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
-          // The reference gives the check-in/freeze strip roughly 40% of the
-          // identity block so its artwork can read at full size.
-          // Give the supplied check-in/freeze shells enough vertical room to
-          // retain their fingerprint, ice and athlete details without clipping.
-          identityHeight = h * 0.48;
+          // Keep the identity row just under half of the shell; the remainder
+          // makes the sibling action graphics taller without distorting them.
+          identityHeight = h * 0.47;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1293,7 +1302,7 @@ class MemberIdentityCard extends StatelessWidget {
                       ),
                       if (onTapUpdates != null)
                         Positioned(
-                          top: compact ? -5 : -8,
+                          top: compact ? -3 : 1,
                           left: 0,
                           right: 0,
                           child: Center(
@@ -1301,6 +1310,7 @@ class MemberIdentityCard extends StatelessWidget {
                               count: member.updatesCount,
                               label: member.updatesLabel,
                               compact: compact,
+                              passEyelet: true,
                               showLabel: false,
                               onTap: onTapUpdates!,
                             ),
@@ -1420,9 +1430,7 @@ class HangingPassTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tagH =
-        ((maxHeight != null ? maxHeight! : (compact ? 56.0 : 70.0)) * 0.92)
-            .clamp(46.0, 68.0);
+    final tagH = (maxHeight ?? (compact ? 56.0 : 70.0)).clamp(48.0, 72.0);
     final useEmeraldShell =
         palette.planName == 'Spark' || title.toUpperCase().contains('SPARK');
     final tagW = (tagH * (useEmeraldShell ? 0.72 : 0.75)).clamp(36.0, 56.0);
@@ -1842,7 +1850,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: compact ? 16.5 : 19.5,
+                                        fontSize: compact ? 18.0 : 21.5,
                                         height: 0.98,
                                         fontWeight: FontWeight.w900,
                                         letterSpacing: -0.3,

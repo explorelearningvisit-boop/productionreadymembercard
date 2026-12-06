@@ -173,7 +173,9 @@ class DashboardMetricTile extends StatelessWidget {
                 color: MemberTheme.ink,
                 fontSize: compact ? 9.6 : 11.2,
                 height: 1,
-                fontWeight: FontWeight.w700,
+                fontWeight: label == 'Payment'
+                    ? FontWeight.w800
+                    : FontWeight.w700,
               ),
             ),
           ),
@@ -242,7 +244,17 @@ class DashboardMetricTile extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(value, compact ? 17.0 : 21.5, valueColor),
+          _fit(
+            value,
+            label == 'Payment'
+                ? compact
+                      ? 18.0
+                      : 22.5
+                : compact
+                ? 17.0
+                : 21.5,
+            valueColor,
+          ),
           if (trend != null) ...[
             SizedBox(height: compact ? 1.5 : 2.5),
             buildTrendBadge(isInline: false),
@@ -500,7 +512,7 @@ class DashboardMetricTile extends StatelessWidget {
             color: color,
             fontSize: size,
             height: 1,
-            fontWeight: FontWeight.w800,
+            fontWeight: label == 'Payment' ? FontWeight.w900 : FontWeight.w800,
           ),
         ),
       ),

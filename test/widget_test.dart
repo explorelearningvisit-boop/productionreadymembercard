@@ -97,6 +97,11 @@ void main() {
       );
       expect(checkInCardRect.width, closeTo(freezeCardRect.width, 0.5));
       expect(checkInCardRect.height, closeTo(freezeCardRect.height, 0.5));
+      expect(
+        checkInCardRect.height,
+        greaterThan(68),
+        reason: 'The action artwork should use the enlarged shared strip',
+      );
       final checkInTimeRect = tester.getRect(
         find.byKey(const ValueKey('checkin-activity-time')),
       );
@@ -125,17 +130,31 @@ void main() {
       final passRect = tester.getRect(
         find.byKey(const ValueKey('hanging-pass-tag')),
       );
+      expect(passRect.height, greaterThan(64));
       expect(bellRect.center.dx, greaterThan(passRect.left));
       expect(bellRect.center.dx, lessThan(passRect.right));
       expect(
         bellRect.center.dx,
         closeTo(passRect.center.dx, passRect.width * 0.12),
       );
+      expect(
+        bellRect.center.dy,
+        closeTo(passRect.top + passRect.height * 0.22, 3),
+        reason: 'The compact bell should sit on the pass eyelet',
+      );
       expect(bellRect.bottom, lessThan(passRect.top + passRect.height * 0.45));
 
       // Payment + Whey split banner
       expect(find.text('PAYMENT DUE'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
+      final paymentBannerAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('payment-due-action')),
+          matching: find.text('₹500 Due'),
+        ),
+      );
+      expect(paymentBannerAmount.style?.fontSize, 21.5);
+      expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
       expect(find.text('Whey Protein'), findsWidgets);
       expect(
@@ -181,6 +200,14 @@ void main() {
         ),
         findsOneWidget,
       );
+      final paymentKpiAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-payment')),
+          matching: find.text('₹500 Due'),
+        ),
+      );
+      expect(paymentKpiAmount.style?.fontSize, 22.5);
+      expect(paymentKpiAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('SBI • 5% OFF'), findsOneWidget);
       expect(find.text('Get 5% OFF'), findsWidgets);
 
