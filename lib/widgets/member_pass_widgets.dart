@@ -832,7 +832,7 @@ class MemberIdentityCard extends StatelessWidget {
         var identityHeight = h;
         if (hasActivityFreeze) {
           identityHeight = h * 0.62;
-          if (identityHeight < 56.0) identityHeight = 56.0;
+          if (identityHeight < 60.0) identityHeight = 60.0;
           final maxIdentity = h - 20.0 - stripGap;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
         }
@@ -1199,7 +1199,7 @@ class _DynamicPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: compact ? 22 : 25,
+      height: compact ? 20 : 24,
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: LinearGradient(
