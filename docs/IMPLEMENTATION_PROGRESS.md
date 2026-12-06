@@ -197,3 +197,31 @@ freeze and ad/promo graphics and improving text layout.
 - Status bar sampled `(0,89,45)` matching the target; canvas is pale pearl-mint.
 - No pixel-perfect claim without a rendered diff; `1000325365.jpg` owner
   reference remains absent from disk.
+
+## Reference-variety integration — 2026-12-06
+
+- Code head: `5039a70` on `fix/emerald-pearl-pixel-fidelity`.
+- Added a native, tappable champagne `MEMBER PASS` header pill to the outer
+  member card, borrowing the strongest hierarchy cue from the supplied
+  Member Pass references without turning a screenshot/contact sheet into
+  runtime background art.
+- Existing Spark Pass tag, notification bell, canonical member data, current
+  check-in/freeze strip, KPI/product campaigns and carousel remain intact;
+  no duplicate sponsor claims or unverified partner chrome were introduced.
+- Responsive rule: header pill is shown at normal heights and hidden in tight
+  mode (320dp) to preserve the approved strip and identity geometry.
+
+### Verification
+
+- GitHub Actions run `47666600853` — SUCCESS: PulseVault audit, Dart format,
+  `flutter analyze`, full widget suite with coverage, optimized ARM64 release
+  build, v2 APK signature verification and artifact upload.
+- QA APK SHA-256:
+  `a36ceefa39372cf289cd328b375d5b62688110174e8cdd1a20e866ec55eb68d2`.
+- Fresh APK installed after uninstalling the prior package on Xiaomi
+  `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi), opened successfully.
+- Captures:
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-current.png`
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-360dp.png`
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-320dp.png`
+- Density restored to 440dpi. No visible overflow at the captured widths.

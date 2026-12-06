@@ -4,6 +4,24 @@ Updated: 2026-12-06
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: fix/emerald-pearl-pixel-fidelity
 
+## Latest verified reference-variety pass — 2026-12-06
+
+- Code/test head: `5039a70`.
+- CI run `47666600853` SUCCESS; APK SHA-256:
+  `a36ceefa39372cf289cd328b375d5b62688110174e8cdd1a20e866ec55eb68d2`.
+- Installed fresh APK after uninstalling the old package on Xiaomi
+  `21091116I`; app opened successfully.
+- Added a native tappable champagne `MEMBER PASS` header pill based on the
+  supplied alternate references. It is shown at normal heights and hidden in
+  tight 320dp mode to protect the check-in/freeze and identity geometry.
+- No contact sheet or screenshot is used as a runtime background. Existing
+  approved PulseVault art and campaign carousel remain paired with native
+  text/actions; no unverified sponsor strip was added.
+- Captures:
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-current.png`
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-360dp.png`
+  - `/data/user/0/ai.antigem/files/usr/tmp/opencode/member-pass-320dp.png`
+
 ## Latest verified QA pass — 2026-12-06
 
 - Code/test head: `9033d77` on `fix/emerald-pearl-pixel-fidelity`.
