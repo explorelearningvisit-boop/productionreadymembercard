@@ -57,8 +57,13 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pumpAndSettle();
 
-      // Removed top chrome labels, rail stickers, and bottom navigation bar must never appear
-      expect(find.text('MEMBER PASS'), findsNothing);
+      // Unverified sponsor chrome, rail stickers, and bottom navigation bar
+      // must never appear; the approved native Member Pass header is expected.
+      expect(find.text('MEMBER PASS'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('member-pass-header-pill')),
+        findsOneWidget,
+      );
       expect(find.text('Healthy Nutrition in 10 Mins'), findsNothing);
       expect(find.text('Updates'), findsNothing);
       expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
