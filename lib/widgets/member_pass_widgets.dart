@@ -632,6 +632,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           ),
                         ],
                       ),
+                    );
+                      },
                     ),
                   ),
                 ),
