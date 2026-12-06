@@ -978,7 +978,6 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                       color: Color(0xFF42167E),
                     )
                   : UpdatesBellBadge(
-                      key: const ValueKey('dashboard-notifications-button'),
                       count: updatesCount,
                       label: updatesLabel,
                       compact: true,
@@ -1012,7 +1011,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            activityTitle,
+                            activityTitle.toUpperCase(),
                             maxLines: 1,
                             style: TextStyle(
                               color: Colors.white,
