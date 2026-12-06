@@ -925,7 +925,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                     ),
                                                     const SizedBox(width: 3),
                                                     Text(
-                                                      member.memberId,
+                                                      member.memberBadge,
                                                       maxLines: 1,
                                                       style: TextStyle(
                                                         color: const Color(
@@ -1169,8 +1169,9 @@ class HangingPassTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tagH = (maxHeight != null ? maxHeight! : (compact ? 56.0 : 70.0))
-        .clamp(48.0, 74.0);
+    final tagH =
+        ((maxHeight != null ? maxHeight! : (compact ? 56.0 : 70.0)) * 0.92)
+            .clamp(46.0, 68.0);
     final useEmeraldShell =
         palette.planName == 'Spark' || title.toUpperCase().contains('SPARK');
     final tagW = (tagH * (useEmeraldShell ? 0.72 : 0.75)).clamp(36.0, 56.0);
@@ -2002,6 +2003,34 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        SizedBox(
+          key: const ValueKey('promo-carousel-dots'),
+          height: widget.compact ? 8.5 : 10.5,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < widget.slides.length; i++)
+                GestureDetector(
+                  onTap: () => _selectSlide(i),
+                  child: AnimatedContainer(
+                    duration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                    width: _index == i ? 14 : 5.0,
+                    height: 5.0,
+                    decoration: BoxDecoration(
+                      color: _index == i
+                          ? const Color(0xFF0C8E3E)
+                          : const Color(0xFFAEC8BA),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2.5),
         Expanded(
           child: GestureDetector(
             onHorizontalDragEnd: (details) {
@@ -2027,6 +2056,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                   child: LayoutBuilder(
                     builder: (context, box) {
                       final h = box.maxHeight;
+                      final w = box.maxWidth;
                       return AnimatedSwitcher(
                         duration: reduceMotion
                             ? Duration.zero
@@ -2065,19 +2095,32 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                               Positioned.fill(
                                 child: Image.asset(
                                   slide.backgroundAsset,
-                                  fit: BoxFit.contain,
-                                  alignment: Alignment.center,
+                                  // The performance creative already carries
+                                  // the athlete and the three product tubs.
+                                  // Keep its true aspect and anchor it left so
+                                  // the native 30% badge sits in the clear
+                                  // green margin on the right, exactly like the
+                                  // approved reference.
+                                  fit: isPerformanceSeries
+                                      ? BoxFit.fitHeight
+                                      : BoxFit.contain,
+                                  alignment: isPerformanceSeries
+                                      ? Alignment.centerLeft
+                                      : Alignment.center,
                                   filterQuality: FilterQuality.high,
                                 ),
                               ),
                               Row(
                                 children: [
-                                  // The approved shell already contains the
-                                  // product focal point. Do not place the
-                                  // member portrait inside this banner.
-                                  const SizedBox(width: 10),
+                                  // The performance creative carries the
+                                  // athlete on its left edge; keep the type
+                                  // clear of him. Other slides use the plain
+                                  // shell and start their copy at the margin.
+                                  SizedBox(
+                                    width: isPerformanceSeries ? w * 0.265 : 10,
+                                  ),
                                   Expanded(
-                                    flex: 42,
+                                    flex: isPerformanceSeries ? 30 : 42,
                                     child: Padding(
                                       padding: EdgeInsets.symmetric(
                                         horizontal: widget.compact ? 4 : 6,
@@ -2099,8 +2142,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                               style: TextStyle(
                                                 color: Colors.white,
                                                 fontSize: widget.compact
-                                                    ? 8.0
-                                                    : 9.2,
+                                                    ? 7.8
+                                                    : 8.8,
                                                 height: 1.0,
                                                 fontWeight: FontWeight.w800,
                                               ),
@@ -2115,8 +2158,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                     0xFFFFDE3B,
                                                   ),
                                                   fontSize: widget.compact
-                                                      ? 13.5
-                                                      : 16.0,
+                                                      ? 12.8
+                                                      : 14.0,
                                                   height: 0.96,
                                                   fontWeight: FontWeight.w900,
                                                   fontStyle: FontStyle.italic,
@@ -2127,10 +2170,12 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                 'SERIES',
                                                 maxLines: 1,
                                                 style: TextStyle(
-                                                  color: Colors.white,
+                                                  color: const Color(
+                                                    0xFFFFDE3B,
+                                                  ),
                                                   fontSize: widget.compact
-                                                      ? 13.5
-                                                      : 16.0,
+                                                      ? 12.8
+                                                      : 14.0,
                                                   height: 0.96,
                                                   fontWeight: FontWeight.w900,
                                                   fontStyle: FontStyle.italic,
@@ -2174,22 +2219,23 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    flex: 32,
-                                    child: isPerformanceSeries
-                                        ? const SizedBox.shrink()
-                                        : Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 2,
-                                            ),
-                                            child: Image.asset(
-                                              slide.campaign.asset,
-                                              fit: BoxFit.contain,
-                                              alignment: Alignment.bottomCenter,
-                                              filterQuality: FilterQuality.high,
-                                            ),
-                                          ),
-                                  ),
+                                  if (isPerformanceSeries)
+                                    const Spacer()
+                                  else
+                                    Expanded(
+                                      flex: 32,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 2,
+                                        ),
+                                        child: Image.asset(
+                                          slide.campaign.asset,
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.bottomCenter,
+                                          filterQuality: FilterQuality.high,
+                                        ),
+                                      ),
+                                    ),
                                   Padding(
                                     padding: EdgeInsets.fromLTRB(
                                       3,
@@ -2358,34 +2404,6 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                 ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 2.5),
-        SizedBox(
-          key: const ValueKey('promo-carousel-dots'),
-          height: widget.compact ? 8.5 : 10.5,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < widget.slides.length; i++)
-                GestureDetector(
-                  onTap: () => _selectSlide(i),
-                  child: AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 180),
-                    margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                    width: _index == i ? 14 : 5.0,
-                    height: 5.0,
-                    decoration: BoxDecoration(
-                      color: _index == i
-                          ? const Color(0xFF0C8E3E)
-                          : const Color(0xFFAEC8BA),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-            ],
           ),
         ),
       ],

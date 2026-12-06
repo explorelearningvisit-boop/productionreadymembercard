@@ -859,6 +859,22 @@
       "intended_slot": "Whey campaign preview hero"
     },
     {
+      "name": "whey_athlete_emerald_banner_wide.jpg",
+      "mime": "image/jpeg",
+      "role": "campaign-hero-opaque-derivative",
+      "source": "derived-2026-12-06",
+      "source_file": "whey_athlete_emerald_banner.jpg",
+      "parent_sha256": "b434e13ba707519a24e7f9f20e97950ba072025e178b7bb8f1ea290144252dc5",
+      "sha256": "f1b6acf39668563c7bc08d568046bc4017bcf72cf6142e8198d07e281b10072f",
+      "dimensions": [
+        2414,
+        429
+      ],
+      "alpha": false,
+      "composition": "Crop of the approved athlete banner to its non-white banner bounds, with the right background edge extended into a clean green margin so the native 30% badge can sit outside the three tubs. No new art; the athlete, tubs and gold frame are unchanged.",
+      "intended_slot": "Performance Series promo banner shell"
+    },
+    {
       "name": "spark_pass_tag_hero.jpg",
       "mime": "image/jpeg",
       "role": "pass-tag-hero-opaque",

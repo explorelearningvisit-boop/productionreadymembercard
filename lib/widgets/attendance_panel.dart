@@ -491,7 +491,9 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFEDF9F2)],
+          // The approved storefront is a pearl-white card floating on the
+          // mint canvas; only a whisper of mint remains at the lower edge.
+          colors: [Color(0xFFFFFFFF), Color(0xFFF9FDFB)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
@@ -499,7 +501,7 @@ class AttendancePanel extends StatelessWidget {
         border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x220A7E3C),
+            color: Color(0x1A0A7E3C),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),

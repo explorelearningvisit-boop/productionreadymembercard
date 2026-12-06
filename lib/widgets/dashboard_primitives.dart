@@ -405,70 +405,78 @@ class DashboardMetricTile extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: _KpiCrystalWavePainter(
-                                accentColor: campaign.surface,
-                              ),
-                            ),
-                          ),
-                        ),
-                        if (selected)
-                          Positioned(
-                            top: 0,
-                            left: 16,
-                            right: 16,
-                            child: Container(
-                              height: 2.2,
-                              decoration: BoxDecoration(
-                                color: activeGlowColor.withOpacity(0.85),
-                                borderRadius: BorderRadius.circular(99),
-                              ),
-                            ),
-                          ),
-                        Column(
+                    child: LayoutBuilder(
+                      builder: (context, tileBox) {
+                        final tileW = tileBox.maxWidth;
+                        final tileH = tileBox.maxHeight;
+                        return Stack(
                           children: [
-                            SizedBox(height: selected ? 2 : 0.5),
-                            buildHeaderRow(),
-                            SizedBox(height: compact ? 1.5 : 3.0),
-                            buildValueSection(),
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  1,
-                                  compact ? 1 : 2,
-                                  1,
-                                  0,
-                                ),
-                                child: AnimatedScale(
-                                  scale: selected ? 1.055 : 1,
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
-                                  child: ArtworkEntrance(
-                                    key: ValueKey('artwork-$label'),
-                                    motion: metricMotion,
-                                    child: Image.asset(
-                                      asset,
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomCenter,
-                                      filterQuality: FilterQuality.high,
-                                    ),
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: _KpiCrystalWavePainter(
+                                    accentColor: campaign.surface,
                                   ),
                                 ),
                               ),
                             ),
-                            CampaignFooterLabel(
-                              campaign: campaign,
-                              compact: compact,
+                            if (selected)
+                              Positioned(
+                                top: 0,
+                                left: 16,
+                                right: 16,
+                                child: Container(
+                                  height: 2.2,
+                                  decoration: BoxDecoration(
+                                    color: activeGlowColor.withOpacity(0.85),
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                ),
+                              ),
+                            // The reference lets the product photography
+                            // fill the lower two thirds of the tile and pass
+                            // behind the offer pill instead of floating as a
+                            // small thumbnail above it.
+                            Positioned(
+                              left: tileW * 0.04,
+                              right: tileW * 0.04,
+                              top: tileH * 0.38,
+                              bottom: tileH * 0.06,
+                              child: AnimatedScale(
+                                scale: selected ? 1.06 : 1.02,
+                                alignment: Alignment.bottomCenter,
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                child: ArtworkEntrance(
+                                  key: ValueKey('artwork-$label'),
+                                  motion: metricMotion,
+                                  child: Image.asset(
+                                    asset,
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.bottomCenter,
+                                    filterQuality: FilterQuality.high,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Column(
+                              children: [
+                                SizedBox(height: selected ? 2 : 0.5),
+                                buildHeaderRow(),
+                                SizedBox(height: compact ? 1.5 : 3.0),
+                                buildValueSection(),
+                                const Spacer(),
+                                CampaignFooterLabel(
+                                  campaign: campaign,
+                                  compact: compact,
+                                ),
+                              ],
                             ),
                           ],
-                        ),
-                      ],
+                        );
+                      },
                     ),
                   ),
           ),

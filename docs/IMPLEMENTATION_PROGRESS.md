@@ -91,3 +91,45 @@ Branch: `fix/emerald-pearl-pixel-fidelity`
 - Installed the fresh CI APK on the connected Xiaomi `21091116I` (Android 13/API 33, 1080×2400 @ 440dpi) after removing the prior differently-signed QA build. The dashboard launched with no `AndroidRuntime` error and no `RenderFlex` overflow in logcat.
 - Live captures: `/data/user/0/ai.antigem/files/usr/tmp/opencode/bad-gym-emerald-polish-live.png` (392×873dp) and `bad-gym-emerald-polish-360dp.png` (360×800dp, captured with a temporary density override and restored to 440dpi).
 - The supplied owner references are not present in the repository, so no pixel-diff or pixel-perfect certification is claimed. A 360dp visual comparison against Image 2/Image 7 is still required.
+
+## Target-reference fidelity pass — 2026-12-06
+
+Owner supplied a second dashboard reference (`owner-1`: BG215, 28 yrs,
+7 previews, Nutrition & Wellness open) and asked for its heights, ratios,
+colours and motion while removing the first reference's shortfalls.
+
+### Implemented deltas
+
+- Identity: added `MemberSample.displayMemberId` / `memberBadge`. `memberId`
+  stays the canonical key (`IN-UP-VNS-22110-BG-000348`) while the card shows the
+  short reference badge `BG215`, and the demo age is now `28 yrs`.
+- Performance banner: the target composition (bodybuilder left, three tubs and
+  gold splash right) is now the banner itself. New derivative
+  `whey_athlete_emerald_banner_wide.jpg` (2414×429) crops the approved
+  `whey_athlete_emerald_banner.jpg` to its non-white bbox and extends the right
+  background into a clean green margin so the native 30% badge sits outside the
+  tubs. Parent SHA
+  `b434e13ba707519a24e7f9f20e97950ba072025e178b7bb8f1ea290144252dc5`;
+  derivative SHA
+  `f1b6acf39668563c7bc08d568046bc4017bcf72cf6142e8198d07e281b10072f`.
+  No new art; the athlete/tubs/frame are unchanged.
+- Banner geometry: dots moved above the banner (target) and the banner height
+  band raised to 58–88 dp so its aspect matches the reference.
+- KPI tiles: product photography now fills the lower band and sits behind
+  the offer pill instead of a small thumbnail above it; rows tightened to the
+  target heights (`kpiH` 96–122 dp, `profileH` 56–68, `paymentH` 42–52).
+- Storefront: the Whey featured banner uses the owner
+  `whey_promo_banner_shell.png` shell as a full backplate; category tiles use
+  the gradient active dot and pearl-white inactive dots with ellipsis-safe
+  labels (`Pre-Work…`, `Access…`, `Training…`); Current picks read
+  `7 previews` and use `campaign.cardLabel`/`shortLabel`.
+- Nutrition workspace card is now pearl-white (`#FFFFFF → #F9FDFB`) to match
+  the target; canvas gradient lifted to a warm pearl-mint.
+- Rail: the active destination is 6 flex vs 4 for the rest and the selected
+  pill uses the champagne/lemon gradient with a gold border.
+
+### Verification
+
+- Local Flutter SDK is unavailable; validation is via GitHub Actions on
+  `.github/workflows/android-build.yml`. A rendered 360/392 dp comparison is
+  still required before any pixel-perfect claim.

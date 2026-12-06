@@ -4,6 +4,7 @@ class MemberSample {
   const MemberSample({
     required this.name,
     required this.memberId,
+    this.displayMemberId,
     required this.age,
     required this.gender,
     required this.plan,
@@ -39,7 +40,8 @@ class MemberSample {
   static const demo = MemberSample(
     name: 'Ashwani Kumar Singh',
     memberId: 'IN-UP-VNS-22110-BG-000348',
-    age: '28 Yrs',
+    displayMemberId: 'BG215',
+    age: '28 yrs',
     gender: 'Male',
     plan: 'Gold Plan',
     status: 'Active',
@@ -71,6 +73,13 @@ class MemberSample {
 
   final String name;
   final String memberId;
+
+  /// Short identifier shown on the identity card while [memberId] remains the
+  /// canonical key used by activity data and navigation.
+  final String? displayMemberId;
+
+  String get memberBadge => displayMemberId ?? memberId;
+
   final String age;
   final String gender;
   final String plan;
@@ -109,6 +118,7 @@ class MemberSample {
   MemberSample copyWith({
     String? name,
     String? memberId,
+    String? displayMemberId,
     String? age,
     String? gender,
     String? plan,
@@ -141,6 +151,7 @@ class MemberSample {
     return MemberSample(
       name: name ?? this.name,
       memberId: memberId ?? this.memberId,
+      displayMemberId: displayMemberId ?? this.displayMemberId,
       age: age ?? this.age,
       gender: gender ?? this.gender,
       plan: plan ?? this.plan,

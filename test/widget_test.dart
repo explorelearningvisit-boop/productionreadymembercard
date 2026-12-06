@@ -100,8 +100,8 @@ void main() {
 
       // Owner-approved Gold/Active + Spark Pass credential state
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
-      expect(find.text('IN-UP-VNS-22110-BG-000348'), findsOneWidget);
-      expect(find.text('28 Yrs'), findsOneWidget);
+      expect(find.text('BG215'), findsOneWidget);
+      expect(find.text('28 yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
       expect(find.text('PAYMENT DUE'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
       expect(find.text('8 Days Left'), findsWidgets);
-      expect(find.text('Whey Protein'), findsOneWidget);
+      expect(find.text('Whey Protein'), findsWidgets);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('payment-shaker-offer')),
@@ -190,7 +190,7 @@ void main() {
         expect(rect.height, closeTo(kpiRects.first.height, 0.5));
       }
 
-      // The banner follows the KPI row, with pagination dots below it and
+      // The banner follows the KPI row, with pagination dots above it and
       // the navigation rail below the whole promo block.
       final kpiRect = kpiRects.first;
       final dotsRect = tester.getRect(
@@ -203,7 +203,7 @@ void main() {
         find.byKey(const ValueKey('navigation-rail')),
       );
       expect(dotsRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
-      expect(wheyRect.bottom, lessThanOrEqualTo(dotsRect.top + 1));
+      expect(dotsRect.bottom, lessThanOrEqualTo(wheyRect.top + 1));
       expect(wheyRect.bottom, lessThanOrEqualTo(railRect.top + 1));
 
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);

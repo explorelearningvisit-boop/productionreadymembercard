@@ -30,13 +30,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
     _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
     _StoreCategory('creatine', 'Creatine', Icons.science_outlined),
-    _StoreCategory('pre-workout', 'Pre-Work', Icons.bolt_rounded),
-    _StoreCategory('accessories', 'Access...', Icons.fitness_center_outlined),
-    _StoreCategory(
-      'training-gear',
-      'Training...',
-      Icons.directions_run_rounded,
-    ),
+    _StoreCategory('pre-workout', 'Pre-Work…', Icons.bolt_rounded),
+    _StoreCategory('accessories', 'Access…', Icons.fitness_center_outlined),
+    _StoreCategory('training-gear', 'Training…', Icons.directions_run_rounded),
     _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
   ];
 
@@ -61,6 +57,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.wheyTop,
     DashboardCampaigns.creatineWorkout,
     DashboardCampaigns.gymSquad,
+    DashboardCampaigns.protinexAttendance,
+    DashboardCampaigns.fatLossBody,
+    DashboardCampaigns.sbiPayment,
+    DashboardCampaigns.hydration7up,
   ];
 
   @override
@@ -89,20 +89,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         result = result.where(
           (item) => item.id == DashboardCampaigns.creatineWorkout.id,
         );
-      case 'Pre-Work':
+      case 'Pre-Work…':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.hydration7up.id ||
               item.id == DashboardCampaigns.litchiDrink.id ||
               item.id == DashboardCampaigns.proteinYogurt.id,
         );
-      case 'Access...':
+      case 'Access…':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.shakerAccessories.id ||
               item.id == DashboardCampaigns.beautyGrooming.id,
         );
-      case 'Training...':
+      case 'Training…':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.trainingGear.id ||
@@ -309,7 +309,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     ),
                   ),
                   Text(
-                    '${campaigns.length} products',
+                    '${picks.length} previews',
                     style: const TextStyle(
                       color: MemberTheme.muted,
                       fontSize: 9.2,
@@ -445,9 +445,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       ? 23
                       : 27,
                   decoration: BoxDecoration(
-                    color: selected
-                        ? const Color(0xFF0A8A3C)
-                        : const Color(0xFFEAF8F0),
+                    gradient: selected
+                        ? const LinearGradient(
+                            colors: [Color(0xFF19B658), Color(0xFF077D36)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                    color: selected ? null : Colors.white,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
@@ -470,13 +475,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   category.label,
                   maxLines: 1,
                   softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
                     fontSize: tight
-                        ? 7.6
+                        ? 7.4
                         : compact
-                        ? 8.4
-                        : 9.2,
+                        ? 8.2
+                        : 9.0,
                     height: 1,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
@@ -505,7 +512,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             : compact
             ? 46
             : 52,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: isWheyHero
+            ? EdgeInsets.zero
+            : const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             colors: [Color(0xFF06481E), Color(0xFF0C7B34), Color(0xFF7B4A12)],
@@ -523,95 +532,130 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
           ],
         ),
-        child: Row(
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      campaign.brand,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+            if (isWheyHero)
+              // The owner shell already carries the whey tub, the gold
+              // splash, the glow and the round chevron; keeping it whole
+              // matches the approved storefront banner proportions.
+              ClipRRect(
+                borderRadius: BorderRadius.circular(13),
+                child: Image.asset(
+                  'assets/material_pack/inbox/PulseVault/whey_promo_banner_shell.png',
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.high,
+                ),
+              ),
+            Padding(
+              padding: isWheyHero
+                  ? const EdgeInsets.symmetric(horizontal: 10, vertical: 2)
+                  : EdgeInsets.zero,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: isWheyHero ? 52 : 100,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            campaign.brand,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.6,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: Color(0xFFFFDE3B),
+                              fontSize: 15.0,
+                              height: 1.02,
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          Text(
+                            isWheyHero
+                                ? '24g Protein | 5.5g BCAA | Low Sugar'
+                                : campaign.headline,
+                            style: const TextStyle(
+                              color: Color(0xFFE0FAEA),
+                              fontSize: 7.8,
+                              height: 1.05,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (isWheyHero)
+                    const Spacer(flex: 48)
+                  else ...[
+                    const SizedBox(width: 6),
+                    if (campaign.asset.isNotEmpty)
+                      Image.asset(
+                        campaign.asset,
+                        width: tight
+                            ? 42
+                            : compact
+                            ? 48
+                            : 58,
+                        height: tight
+                            ? 36
+                            : compact
+                            ? 40
+                            : 46,
+                        fit: BoxFit.contain,
+                      )
+                    else
+                      Icon(
+                        campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                        color: MemberTheme.gold,
+                        size: tight ? 24 : 28,
+                      ),
+                    const SizedBox(width: 4),
+                    Container(
+                      width: tight ? 19 : 22,
+                      height: tight ? 19 : 22,
+                      decoration: const BoxDecoration(
                         color: Colors.white,
-                        fontSize: 8.6,
-                        fontWeight: FontWeight.w800,
+                        shape: BoxShape.circle,
                       ),
-                    ),
-                    Text(
-                      isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: Color(0xFFFFDE3B),
-                        fontSize: 15.0,
-                        height: 1.02,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    Text(
-                      isWheyHero
-                          ? '24g Protein | 5.5g BCAA | Low Sugar'
-                          : campaign.headline,
-                      style: const TextStyle(
-                        color: Color(0xFFE0FAEA),
-                        fontSize: 7.8,
-                        height: 1.05,
-                        fontWeight: FontWeight.w600,
+                      child: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFF065E2A),
+                        size: 16,
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            if (campaign.asset.isNotEmpty)
-              Image.asset(
-                isWheyHero
-                    ? 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png'
-                    : campaign.asset,
-                width: tight
-                    ? 42
-                    : compact
-                    ? 48
-                    : 58,
-                height: tight
-                    ? 36
-                    : compact
-                    ? 40
-                    : 46,
-                fit: BoxFit.contain,
-              )
-            else
-              Icon(
-                campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                color: MemberTheme.gold,
-                size: tight ? 24 : 28,
-              ),
-            const SizedBox(width: 4),
-            Container(
-              width: tight ? 19 : 22,
-              height: tight ? 19 : 22,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF065E2A),
-                size: 16,
+                ],
               ),
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// Storefront cards keep the discount readable even when the campaign
+  /// offer carries a product prefix such as "Creatine 15% OFF".
+  String _cardOffer(DashboardCampaign campaign) {
+    final match = RegExp(
+      r'(?:Flat\s+)?\d+%\s*OFF',
+      caseSensitive: false,
+    ).firstMatch(campaign.offer);
+    return (match?.group(0) ?? campaign.offer).toUpperCase();
   }
 
   Widget _productCard(
@@ -624,7 +668,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: Container(
-        width: compact ? 92 : 100,
+        width: compact ? 100 : 108,
         padding: const EdgeInsets.symmetric(horizontal: 5.5, vertical: 3),
         decoration: BoxDecoration(
           color: const Color(0xFFFAFDFB),
@@ -664,22 +708,22 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      campaign.brand,
+                      campaign.cardLabel,
                       maxLines: 1,
                       style: const TextStyle(
                         color: MemberTheme.ink,
-                        fontSize: 8.6,
+                        fontSize: 8.8,
                         height: 1,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 1.5),
                     Text(
-                      campaign.offer,
+                      _cardOffer(campaign),
                       maxLines: 1,
-                      style: TextStyle(
-                        color: campaign.accent,
-                        fontSize: 8.6,
+                      style: const TextStyle(
+                        color: MemberTheme.rose,
+                        fontSize: 8.8,
                         height: 1,
                         fontWeight: FontWeight.w900,
                       ),

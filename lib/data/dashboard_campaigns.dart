@@ -16,6 +16,7 @@ class DashboardCampaign {
     required this.surface,
     required this.accent,
     required this.accentText,
+    this.shortLabel,
     this.thumbAsset,
     this.shellAsset,
     this.heroAsset,
@@ -35,6 +36,13 @@ class DashboardCampaign {
   final Color surface;
   final Color accent;
   final Color accentText;
+
+  /// Compact title used by the Current picks cards. Falls back to the
+  /// full headline when a campaign has no shorter storefront label.
+  final String? shortLabel;
+
+  String get cardLabel => shortLabel ?? headline;
+
   final String? thumbAsset;
   final String? shellAsset;
 
@@ -114,6 +122,7 @@ abstract final class DashboardCampaigns {
     placementId: 'member-header-muscleblaze',
     brand: 'MUSCLEBLAZE®',
     headline: 'Whey Protein',
+    shortLabel: 'Whey Protein',
     offer: '25% OFF',
     cta: 'Buy Now',
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
@@ -146,6 +155,7 @@ abstract final class DashboardCampaigns {
     placementId: 'kpi-workout-creatine',
     brand: 'MuscleBlaze Creatine',
     headline: 'Creatine Monohydrate',
+    shortLabel: 'Creatine',
     offer: 'Creatine 15% OFF',
     cta: 'Creatine 15% OFF',
     asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
@@ -215,6 +225,7 @@ abstract final class DashboardCampaigns {
       badgeBottom: 'OFF',
       ctaLabel: 'Shop Now',
       campaign: performanceSeries,
+      backgroundAsset: 'assets/material_pack/inbox/PulseVault/whey_athlete_emerald_banner_wide.jpg',
     ),
     BottomPromoSlide(
       id: 'mb-whey-25',
@@ -333,10 +344,10 @@ abstract final class DashboardCampaigns {
     placementId: 'workout-squad-training',
     brand: 'BAD GYM PRO',
     headline: 'All-Access Squad PT',
+    shortLabel: 'BAD GYM PRO',
     offer: 'Flat 20% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/gym_athletes_squad_cutout.png',
+    asset: 'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
     surface: Color(0xFF3E189C),
     accent: Color(0xFF210862),
     accentText: Colors.white,

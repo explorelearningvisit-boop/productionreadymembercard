@@ -199,17 +199,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             systemNavigationBarDividerColor: Color(0xFFD0ECDD),
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFFDFF9EB),
+            backgroundColor: const Color(0xFFE6F7ED),
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
+                  // The approved canvas is a warm pearl-mint that lifts toward
+                  // the workspace instead of a saturated green wash.
                   colors: [
-                    Color(0xFFCFF7E2),
-                    Color(0xFFECFDF4),
-                    Color(0xFFF6FFFA),
-                    Color(0xFFE5FAEE),
+                    Color(0xFFD7F0E4),
+                    Color(0xFFE8F8EF),
+                    Color(0xFFF5FCF8),
+                    Color(0xFFE7F8ED),
                   ],
-                  stops: [0.0, 0.25, 0.65, 1.0],
+                  stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
@@ -308,13 +310,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final stripH = (40.0 + 12.0 * t).clamp(40.0, 52.0);
-            final profileH = (56.0 + 14.0 * t).clamp(56.0, 70.0);
-            final paymentH = (42.0 + 11.0 * t).clamp(42.0, 53.0);
+            final stripH = (40.0 + 11.0 * t).clamp(40.0, 51.0);
+            final profileH = (56.0 + 12.0 * t).clamp(56.0, 68.0);
+            final paymentH = (42.0 + 10.0 * t).clamp(42.0, 52.0);
             const innerGap = 4.0;
-            final sectionGap = 4.0 + 2.0 * t;
-            final kpiH = (96.0 + 30.0 * t).clamp(96.0, 126.0);
-            final promoBannerH = (54.0 + 19.0 * t).clamp(54.0, 73.0);
+            final sectionGap = 3.5 + 1.5 * t;
+            final kpiH = (96.0 + 26.0 * t).clamp(96.0, 122.0);
+            final promoBannerH = (58.0 + 30.0 * t).clamp(58.0, 88.0);
 
             return Column(
               children: [
@@ -736,6 +738,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
+                  // The active destination grows slightly, matching the
+                  // reference rail where Nutrition is visibly taller than the
+                  // other five destinations.
+                  flex: _selectedSubmenu == i ? 6 : 4,
                   child: Semantics(
                     button: true,
                     selected: _selectedSubmenu == i,
@@ -755,13 +761,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         margin: const EdgeInsets.symmetric(vertical: 1.5),
                         padding: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
+                          gradient: _selectedSubmenu == i
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFDFEEF),
+                                    Color(0xFFF1F8C9),
+                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                )
+                              : null,
                           color: _selectedSubmenu == i
-                              ? palette.railSelected
+                              ? null
                               : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                           border: _selectedSubmenu == i
                               ? Border.all(
-                                  color: const Color(0xFF94ECBA),
+                                  color: const Color(0xFFE6DA8C),
                                   width: 1.3,
                                 )
                               : null,
