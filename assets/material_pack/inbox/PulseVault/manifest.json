@@ -870,8 +870,24 @@
         1448
       ],
       "alpha": false,
-      "composition": "Opaque black-background tag render; placed on a deep-emerald plate with a lighten blend so the black field disappears",
+      "composition": "Opaque black-background tag render; the deep-emerald plate is baked into spark_pass_tag_emerald_plate.png instead of being blended at runtime",
       "intended_slot": "Member Pass sheet art hero"
+    },
+    {
+      "name": "spark_pass_tag_emerald_plate.png",
+      "mime": "image/png",
+      "role": "pass-tag-hero-plate-derivative",
+      "source": "technical derivative of owner-uploaded-2026-12-06 file",
+      "source_file": "source_2026_12_06/1000325062_pass_tag.jpg",
+      "parent_sha256": "4be3633d8292365a0a266da2f6dd5893f431943f1688237cb234e41ce715f3f0",
+      "sha256": "39fb68eb6506dcb0fde0622ba8e2d55a5c3663cafc312eea13dfe12bc9ea495c",
+      "dimensions": [
+        540,
+        720
+      ],
+      "alpha": false,
+      "composition": "Runtime derivative: master downscaled with Lanczos to 540x720 and per-channel lightened against the 0xFF062E18 plate, reproducing the intended lighten blend without a runtime ColorFiltered saveLayer. Not new artwork.",
+      "intended_slot": "Member Pass sheet art hero (rendered at 92dp)"
     },
     {
       "name": "intelligence_ecg_glass_shell.jpg",

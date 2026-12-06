@@ -21,7 +21,7 @@ Machine-readable provenance: `assets/material_pack/inbox/PulseVault/manifest.jso
 | `freeze_ice_mountain_shell.jpg` | `1000325065_freeze_shell_a.jpg` | 2000×646 | No | Routine dashboard freeze card, `BoxFit.cover`; native freeze copy stays on the left. Alert states keep the native pale-red card. |
 | `freeze_ice_mountain_shell_alt.jpg` | `1000325064_freeze_shell_b.jpg` | 2000×646 | No | Freeze request preview sheet hero, `BoxFit.cover` at 3.05:1. |
 | `whey_athlete_emerald_banner.jpg` | `1000325060_whey_banner.jpg` | 2000×667 | No | Whey campaign preview hero. Sponsor copy and CTA remain native and Demo-labelled. |
-| `spark_pass_tag_hero.jpg` | `1000325062_pass_tag.jpg` | 1086×1448 | No (black field) | Member Pass sheet art hero on a deep-emerald plate. `BlendMode.lighten` turns the black field into the plate colour so no black rectangle appears. Native name/plan/ID stay editable. |
+| `spark_pass_tag_hero.jpg` | `1000325062_pass_tag.jpg` | 1086×1448 | No (black field) | Member Pass sheet art hero. The master stays untouched; the runtime uses the pre-composited `spark_pass_tag_emerald_plate.png` (540×720) on the deep-emerald plate so no black rectangle appears. Native name/plan/ID stay editable. |
 | `intelligence_ecg_glass_shell.jpg` | `1000324289_intelligence_shell_ecg.jpg` | 2000×575 | No | Gym intelligence campaign preview hero. |
 | `blinkit_attend_badge_owner.png` | `1000324300_blinkit_badge.png` | 236×361 | Yes, full-frame alpha | Attendance partner card badge and campaign preview. |
 | `zomato_swiggy_partner_badge_owner.png` | `1000324294_zomato_badge.jpg` | 250×298 | Yes, derivative | Zomato campaign preview badge. |
@@ -37,10 +37,19 @@ Machine-readable provenance: `assets/material_pack/inbox/PulseVault/manifest.jso
   `0892b5ea876b3d7a83cafb53c4f4accd661eb1e9a20f8449dc9a8c8f0d601890`.
   The derivative was composited over pearl, emerald and white before use; it is
   a technical derivative, not new artwork.
-- `spark_pass_tag_hero.jpg` keeps its black field. The sheet places it on the
-  deep-emerald `#062E18` plate with `BlendMode.lighten`, so the black field
-  resolves to the plate colour and the gold/green tag reads as a cut-out. No
-  alpha file was fabricated.
+- `spark_pass_tag_hero.jpg` keeps its black field. The first implementation
+  relied on a runtime `ColorFiltered(BlendMode.lighten)` over the deep-emerald
+  `#062E18` plate. On the release APK (Mali GPU) that saveLayer flooded the
+  entire modal surface with the plate colour, hiding the sheet background and
+  the hero text. The plate is now baked into
+  `spark_pass_tag_emerald_plate.png` (540×720, Lanczos downsample then
+  per-channel `max` against `#062E18`), and the sheet paints it as a plain
+  image. Parent SHA-256:
+  `4be3633d8292365a0a266da2f6dd5893f431943f1688237cb234e41ce715f3f0`;
+  derivative SHA-256:
+  `39fb68eb6506dcb0fde0622ba8e2d55a5c3663cafc312eea13dfe12bc9ea495c`.
+  This is a technical derivative, not new artwork, and no alpha file was
+  fabricated.
 - All other uploads are opaque JPEGs. They are clipped with rounded corners and
   used as wide art plates; no claim of transparency is made.
 

@@ -1506,16 +1506,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           child: SizedBox(
                             width: 92,
                             height: 92,
-                            child: ColorFiltered(
-                              colorFilter: const ColorFilter.mode(
-                                Color(0xFF062E18),
-                                BlendMode.lighten,
-                              ),
-                              child: Image.asset(
-                                'assets/material_pack/inbox/PulseVault/spark_pass_tag_hero.jpg',
-                                fit: BoxFit.contain,
-                                filterQuality: FilterQuality.high,
-                              ),
+                            // The owner master is a black-background render. The
+                            // emerald-plate derivative is pre-composited instead
+                            // of blended at runtime: a ColorFiltered
+                            // BlendMode.lighten layer flooded the whole sheet
+                            // surface with the plate colour on the Mali/Impeller
+                            // release build.
+                            child: Image.asset(
+                              'assets/material_pack/inbox/PulseVault/spark_pass_tag_emerald_plate.png',
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.high,
                             ),
                           ),
                         ),
