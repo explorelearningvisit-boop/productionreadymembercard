@@ -825,11 +825,21 @@ class MemberIdentityCard extends StatelessWidget {
             : (compact
                   ? (hasActivityFreeze ? 120.0 : 72.0)
                   : (hasActivityFreeze ? 150.0 : 92.0));
-        final portraitSize = (h * (hasActivityFreeze ? 0.55 : 0.96)).clamp(
-          48.0,
-          72.0,
-        );
-        final identityHeight = h * (hasActivityFreeze ? 0.6 : 1.0);
+        // The identity block has a fixed intrinsic minimum (name, details,
+        // pill row). Give it that minimum first and let the activity/freeze
+        // strip take whatever remains, so short viewports never overflow.
+        final stripGap = compact ? 4.0 : 6.0;
+        var identityHeight = h;
+        if (hasActivityFreeze) {
+          identityHeight = h * 0.62;
+          if (identityHeight < 56.0) identityHeight = 56.0;
+          final maxIdentity = h - 20.0 - stripGap;
+          if (identityHeight > maxIdentity) identityHeight = maxIdentity;
+        }
+        final stripHeight = hasActivityFreeze
+            ? (h - identityHeight - stripGap).clamp(0.0, h)
+            : 0.0;
+        final portraitSize = (identityHeight * 0.96).clamp(44.0, 72.0);
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -1138,20 +1148,23 @@ class MemberIdentityCard extends StatelessWidget {
             ),
             // Activity/Freeze strip inside the same card area
             if (hasActivityFreeze) ...[
-              SizedBox(height: compact ? 4 : 6),
-              SplitActivityFreezeStrip(
-                compact: compact,
-                activityTitle: activityTitle!,
-                activityTime: activityTime!,
-                streakText: streakText!,
-                freezeTitle: freezeTitle!,
-                freezeSubtitle: freezeSubtitle!,
-                freezeDateRange: freezeDateRange!,
-                freezeDaysLeft: freezeDaysLeft!,
-                isCheckOut: isCheckOut,
-                isUrgentAlert: isUrgentAlert,
-                onTapActivity: onTapActivity ?? () {},
-                onTapFreeze: onTapFreeze ?? () {},
+              SizedBox(height: stripGap),
+              SizedBox(
+                height: stripHeight,
+                child: SplitActivityFreezeStrip(
+                  compact: compact,
+                  activityTitle: activityTitle!,
+                  activityTime: activityTime!,
+                  streakText: streakText!,
+                  freezeTitle: freezeTitle!,
+                  freezeSubtitle: freezeSubtitle!,
+                  freezeDateRange: freezeDateRange!,
+                  freezeDaysLeft: freezeDaysLeft!,
+                  isCheckOut: isCheckOut,
+                  isUrgentAlert: isUrgentAlert,
+                  onTapActivity: onTapActivity ?? () {},
+                  onTapFreeze: onTapFreeze ?? () {},
+                ),
               ),
             ],
           ],
