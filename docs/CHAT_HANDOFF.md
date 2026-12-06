@@ -1,8 +1,15 @@
 # BAD GYM — Cross-chat implementation handoff
 
-Updated: 2026-12-06  
+Updated: 2026-12-07  
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
-Working branch: fix/emerald-pearl-pixel-fidelity
+Working branch: grok/purple-neon-member-dashboard
+
+## Latest Emerald + Pearl reference-fidelity alignment — 2026-12-07
+
+- Owner supplied clean reference screenshot (`media_1796584774084_4e76014e.webp`) requiring the split emerald CHECK-IN + frosted ice-blue FREEZE top action cards across all viewports (superseding the `availH >= 720` purple composite shell exception).
+- Added trimmed RGBA technical derivatives `checkin_emerald_biometric_clean.png` (1936×534) and `freeze_ice_mountain_clean.png` (1938×575) under `assets/material_pack/inbox/PulseVault/` with parent hashes documented in `manifest.json`; synced to `/sdcard/Download/BADGYM_ASSETS_INBOX/`.
+- Relocated `UpdatesBellBadge` beside the member name/meta row to keep `HangingPassTag` (`SPARK PASS`) unobstructed; added subtle right-edge emerald blend scrim to the MuscleBlaze Performance banner; replaced storefront `whey_promo_banner_shell.png` (which carried an empty yellow circle and stretched white pill) with clean transparent `01_whey_protein_tub_cutout.png` + circular chevron; narrowed `Current picks` cards so card 3 peeks cleanly; added `Preview >` chevron and non-truncating footer text.
+- Previous commit `534c5d9` passed CI run `47692777178` (`ecfc050cdc2e4acc1b981430e7537426e03d91056131d2b8196faf2e103f6043`) and rendered cleanly on Xiaomi `21091116I`; a follow-up micro-polish commit tightens Check-in/Freeze text padding and prevents ellipsis on `'Demo previews · Checkout not connected'`.
 
 ## Latest verified top-only integration — 2026-12-06
 

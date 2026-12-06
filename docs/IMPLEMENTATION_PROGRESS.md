@@ -1,7 +1,14 @@
 # BAD GYM — Emerald + Pearl implementation progress
 
-Updated: 2026-12-06  
-Branch: `fix/emerald-pearl-pixel-fidelity`
+Updated: 2026-12-07  
+Branch: `grok/purple-neon-member-dashboard`
+
+## Owner reference alignment & micro-polish — 2026-12-07
+
+- Merged `fix/emerald-pearl-pixel-fidelity` (`PR #16`) into `grok/purple-neon-member-dashboard`.
+- Restored the split emerald `CHECK-IN` + frosted ice-blue `FREEZE` top strip on all heights (`useCompositeActivityShell = false`) using exterior-trimmed RGBA derivatives `checkin_emerald_biometric_clean.png` and `freeze_ice_mountain_clean.png`.
+- Positioned `UpdatesBellBadge` cleanly beside the member name/meta row (leaving `SPARK PASS` completely clear), gave the Payment KPI card extra top clearance for `SBI` artwork, added a right-side emerald blend mask on the MuscleBlaze Performance banner, rebuilt the `Nutrition & Wellness` featured Whey banner with transparent `01_whey_protein_tub_cutout.png`, adjusted `Current picks` card widths for a clean 3rd-card peek, and restored the `Preview >` chevron + full `Demo previews · Checkout not connected` copy.
+- Commit `534c5d9` passed CI run `47692777178` (formatting, `flutter analyze`, widget tests, ARM64 APK build) and launched cleanly on Xiaomi `21091116I` (`No RenderFlex/FATAL errors in logcat`); follow-up micro-polish commit triggers fresh CI verification.
 
 ## Owner-requested top shell integration — 2026-12-06
 

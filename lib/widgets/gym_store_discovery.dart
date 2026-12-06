@@ -361,22 +361,25 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
                 child: Row(
                   children: [
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 7),
                     const Icon(
                       Icons.local_offer_outlined,
                       color: Colors.white,
-                      size: 13,
+                      size: 12.5,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     const Expanded(
-                      child: Text(
-                        'Demo previews · Checkout not connected',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.2,
-                          fontWeight: FontWeight.w600,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Demo previews · Checkout not connected',
+                          maxLines: 1,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 8.8,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -384,7 +387,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       key: const ValueKey('gym-store-preview-offers'),
                       style: TextButton.styleFrom(
                         foregroundColor: MemberTheme.gold,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),

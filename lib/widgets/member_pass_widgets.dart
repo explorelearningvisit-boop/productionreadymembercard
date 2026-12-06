@@ -488,14 +488,14 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   useArtShell
-                                      ? cw * 0.28
+                                      ? cw * 0.275
                                       : (compact ? 6 : 8),
-                                  useArtShell ? ch * 0.14 : (compact ? 3 : 3.5),
+                                  useArtShell ? ch * 0.13 : (compact ? 3 : 3.5),
                                   useArtShell
-                                      ? cw * 0.27
+                                      ? cw * 0.295
                                       : (h * 0.72).clamp(24.0, 38.0),
                                   useArtShell
-                                      ? ch * 0.26
+                                      ? ch * 0.30
                                       : (compact ? 3 : 3.5),
                                 ),
                             child: Row(
@@ -731,11 +731,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
                                   useArtShell
-                                      ? fw * 0.28
+                                      ? fw * 0.275
                                       : (compact ? 6 : 8),
                                   useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                   useArtShell
-                                      ? fw * 0.295
+                                      ? fw * 0.31
                                       : (h * 0.62).clamp(20.0, 34.0),
                                   useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                 ),
