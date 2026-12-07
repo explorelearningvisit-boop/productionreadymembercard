@@ -117,8 +117,8 @@ void main() {
       );
       expect(
         (checkInArt.image as AssetImage).assetName,
-        contains('source_2026_12_07/people/'),
-        reason: 'Routine Check-in must use the 2026-12-07 chat pack art',
+        contains('fitness_athlete_female_3d_cutout.png'),
+        reason: 'Routine Check-in uses the athlete cut-out, not the old shell plate',
       );
       expect(
         checkInTimeRect.bottom,

@@ -148,8 +148,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         : campaigns;
     return LayoutBuilder(
       builder: (context, constraints) {
+        // The workspace is deliberately shorter now that the member pass and
+        // rail sponsor slot grew, so the storefront switches to its tight
+        // metric earlier instead of overflowing by a few pixels.
         final tightLayout =
-            constraints.hasBoundedHeight && constraints.maxHeight < 210;
+            constraints.hasBoundedHeight && constraints.maxHeight < 250;
         final compact = widget.compact || tightLayout;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

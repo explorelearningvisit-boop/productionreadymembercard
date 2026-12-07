@@ -317,14 +317,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             // Owner direction 2026-12-07: the Check-in/Freeze art row was
             // reading as a thin strip with dead space above and below, so the
             // member pass grew and the KPI/promo bands paid for it.
-            final baseProfileH = (142.0 + 22.0 * t).clamp(142.0, 164.0);
+            final baseProfileH = (128.0 + 34.0 * t).clamp(128.0, 162.0);
             const useCompositeActivityShell = false;
             final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
-            final paymentH = (48.0 + 12.0 * t).clamp(48.0, 60.0);
+            final paymentH = (46.0 + 12.0 * t).clamp(46.0, 58.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
-            final kpiH = (88.0 + 26.0 * t).clamp(88.0, 114.0);
-            final promoBannerH = (62.0 + 10.0 * t).clamp(62.0, 72.0);
+            final kpiH = (84.0 + 26.0 * t).clamp(84.0, 110.0);
+            final promoBannerH = (58.0 + 10.0 * t).clamp(58.0, 68.0);
 
             return Column(
               children: [

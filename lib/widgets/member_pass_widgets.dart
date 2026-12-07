@@ -359,7 +359,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
               onTap: onTapActivity,
               tapKey: const ValueKey('intelligence-event-card'),
               artKey: const ValueKey('checkin-art-shell'),
-              asset: 'assets/material_pack/inbox/PulseVault/source_2026_12_07/people/fitness_athlete_back_pose_3d.png',
+              asset: 'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
               gradient: const [
                 Color(0xFF17C062),
                 Color(0xFF0A8F3D),
@@ -382,7 +382,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
               onTap: onTapFreeze,
               tapKey: const ValueKey('intelligence-context-card'),
               artKey: const ValueKey('freeze-art-shell'),
-              asset: 'assets/material_pack/inbox/PulseVault/source_2026_12_07/beverages/berry_ice_pop_popsicle_3d.png',
+              asset: 'assets/material_pack/inbox/PulseVault/berry_ice_pop_campaign.png',
               gradient: const [
                 Color(0xFF5FA8F2),
                 Color(0xFF6C5BD6),
@@ -397,21 +397,6 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             ),
           ),
         ],
-      );
-    }
-    if (useCompositeActivityShell && !isUrgentAlert) {
-      return _CompositeActivityFreezeShell(
-        activityTitle: activityTitle,
-        activityTime: activityTime,
-        freezeTitle: freezeTitle,
-        freezeSubtitle: freezeSubtitle,
-        freezeDateRange: freezeDateRange,
-        freezeDaysLeft: freezeDaysLeft,
-        updatesCount: updatesCount,
-        updatesLabel: updatesLabel,
-        onTapActivity: onTapActivity,
-        onTapFreeze: onTapFreeze,
-        onTapUpdates: onTapUpdates,
       );
     }
     return LayoutBuilder(
@@ -1153,234 +1138,6 @@ class _ActionArtTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CompositeActivityFreezeShell extends StatelessWidget {
-  const _CompositeActivityFreezeShell({
-    required this.activityTitle,
-    required this.activityTime,
-    required this.freezeTitle,
-    required this.freezeSubtitle,
-    required this.freezeDateRange,
-    required this.freezeDaysLeft,
-    required this.updatesCount,
-    required this.updatesLabel,
-    required this.onTapActivity,
-    required this.onTapFreeze,
-    required this.onTapUpdates,
-  });
-
-  final String activityTitle;
-  final String activityTime;
-  final String freezeTitle;
-  final String freezeSubtitle;
-  final String freezeDateRange;
-  final String freezeDaysLeft;
-  final int updatesCount;
-  final String updatesLabel;
-  final VoidCallback onTapActivity;
-  final VoidCallback onTapFreeze;
-  final VoidCallback? onTapUpdates;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final h = constraints.maxHeight;
-        final textScale = (h / 100).clamp(0.72, 1.0);
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            IgnorePointer(
-              child: Image.asset(
-                'assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png',
-                key: const ValueKey('gym-intelligence-top-shell'),
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-              ),
-            ),
-            Positioned(
-              left: w * 0.115,
-              top: h * 0.07,
-              width: w * 0.52,
-              height: h * 0.29,
-              child: FittedBox(
-                alignment: Alignment.centerLeft,
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.fitness_center_rounded,
-                      color: const Color(0xFF4D168A),
-                      size: 17 * textScale,
-                    ),
-                    const SizedBox(width: 5),
-                    const Text(
-                      'BAD GYM',
-                      style: TextStyle(
-                        color: Color(0xFF38106C),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    const Text(
-                      'Gym Intelligence',
-                      style: TextStyle(
-                        color: Color(0xFF17213B),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        height: 1,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              right: w * 0.045,
-              top: h * 0.04,
-              width: w * 0.12,
-              height: h * 0.32,
-              child: onTapUpdates == null
-                  ? const Icon(
-                      Icons.notifications_none_rounded,
-                      color: Color(0xFF42167E),
-                    )
-                  : UpdatesBellBadge(
-                      count: updatesCount,
-                      label: updatesLabel,
-                      compact: true,
-                      showLabel: false,
-                      onTap: onTapUpdates!,
-                    ),
-            ),
-            Positioned(
-              left: 0,
-              top: h * 0.37,
-              width: w * 0.5,
-              height: h * 0.63,
-              child: Semantics(
-                button: true,
-                label: 'Check-in: $activityTime',
-                child: InkWell(
-                  key: const ValueKey('intelligence-event-card'),
-                  onTap: onTapActivity,
-                  borderRadius: BorderRadius.circular(22),
-                  child: Padding(
-                    padding: EdgeInsets.only(left: w * 0.17, right: w * 0.035),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            activityTitle.toUpperCase(),
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17 * textScale,
-                              fontWeight: FontWeight.w800,
-                              shadows: const [
-                                Shadow(color: Color(0x66000000), blurRadius: 2),
-                              ],
-                            ),
-                          ),
-                          Text(
-                            activityTime,
-                            key: const ValueKey('checkin-activity-time'),
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 10.5 * textScale,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              left: w * 0.5,
-              top: h * 0.37,
-              right: 0,
-              height: h * 0.63,
-              child: Semantics(
-                button: true,
-                label: 'Freeze plan: $freezeTitle, $freezeDaysLeft',
-                child: InkWell(
-                  key: const ValueKey('intelligence-context-card'),
-                  onTap: onTapFreeze,
-                  borderRadius: BorderRadius.circular(22),
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: w * 0.13,
-                      top: h * 0.18,
-                      right: w * 0.035,
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            freezeTitle,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: const Color(0xFF111827),
-                              fontSize: 16 * textScale,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            freezeSubtitle,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: const Color(0xFF17213B),
-                              fontSize: 9.5 * textScale,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            freezeDateRange,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: const Color(0xFF174C9B),
-                              fontSize: 8.5 * textScale,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            freezeDaysLeft,
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: const Color(0xFF174C9B),
-                              fontSize: 8.5 * textScale,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
