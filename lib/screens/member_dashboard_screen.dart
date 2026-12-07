@@ -676,7 +676,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         height: contentHeight,
         child: Container(
           padding: const EdgeInsets.all(2),
-          clipBehavior: Clip.antiAlias,
+          clipBehavior: Clip.none,
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.20),
             borderRadius: BorderRadius.circular(19),
@@ -775,7 +775,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                       borderRadius: BorderRadius.circular(12),
                       onTap: () => _selectSubmenu(i),
-                      child: AnimatedContainer(
+                      child: Transform.translate(
+                        offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
+                        child: AnimatedContainer(
                         duration: reduceMotion
                             ? Duration.zero
                             : const Duration(milliseconds: 180),
@@ -848,6 +850,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ),
                     ),
+                    ),
                   ),
                 ),
             ],
@@ -855,7 +858,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         }
 
         return Container(
-          clipBehavior: Clip.antiAlias,
+          clipBehavior: Clip.none,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: _railGradientForModule,

@@ -350,11 +350,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     )
                   : ListView.separated(
                       key: const ValueKey('gym-store-product-carousel'),
-                      clipBehavior: Clip.none,
-                      padding: const EdgeInsets.only(top: 6),
                       scrollDirection: Axis.horizontal,
                       itemCount: picks.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 6.5),
+                      separatorBuilder: (_, __) => const SizedBox(width: 5.5),
                       itemBuilder: (context, index) => _productCard(
                         picks[index],
                         compact,
@@ -603,7 +601,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             const SizedBox(width: 6),
             if (isWheyHero)
-              SizedBox(
+              Image.asset(
+                'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
                 width: tight
                     ? 84
                     : compact
@@ -614,15 +613,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     : compact
                     ? 54
                     : 64,
-                child: OverflowBox(
-                  maxHeight: tight ? 58 : (compact ? 68 : 78),
-                  maxWidth: tight ? 96 : (compact ? 112 : 126),
-                  child: Image.asset(
-                    'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
-                  ),
-                ),
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
               )
             else if (campaign.asset.isNotEmpty)
               Image.asset(
@@ -758,7 +750,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             Positioned(
               left: 2,
-              top: tight ? -8 : -10,
+              top: 2,
               bottom: 2,
               width: imgW,
               child: IgnorePointer(

@@ -439,7 +439,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                             clipBehavior: Clip.none,
                             children: [
                               if (useArtShell)
-                                Positioned.fill(
+                                Positioned(
+                                  left: -3,
+                                  right: -3,
+                                  top: -8,
+                                  bottom: -2,
                                   child: IgnorePointer(
                                     child: Image.asset(
                                       'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
@@ -702,7 +706,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                             clipBehavior: Clip.none,
                             children: [
                               if (useArtShell)
-                                Positioned.fill(
+                                Positioned(
+                                  left: -3,
+                                  right: -3,
+                                  top: -7,
+                                  bottom: -2,
                                   child: IgnorePointer(
                                     child: Image.asset(
                                       'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
@@ -2249,10 +2257,10 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 clipBehavior: Clip.none,
                                 children: [
                                   Positioned(
-                                    top: -6,
+                                    top: -10,
                                     bottom: -2,
                                     left: -2,
-                                    right: -4,
+                                    right: -6,
                                     child: IgnorePointer(
                                       child: Image.asset(
                                         'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
@@ -2598,7 +2606,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             : const Duration(milliseconds: 200),
                         child: Container(
                           key: ValueKey('promo-slide-${slide.id}'),
-                          clipBehavior: Clip.antiAlias,
+                          clipBehavior: Clip.none,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [
@@ -2625,24 +2633,32 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                             ],
                           ),
                           child: Stack(
+                            clipBehavior: Clip.none,
                             fit: StackFit.expand,
                             children: [
-                              Positioned.fill(
-                                child: Image.asset(
-                                  slide.backgroundAsset,
-                                  // The performance creative already carries
-                                  // the athlete and the three product tubs.
-                                  // Keep its true aspect and anchor it left so
-                                  // the native 30% badge sits in the clear
-                                  // green margin on the right, exactly like the
-                                  // approved reference.
-                                  fit: isPerformanceSeries
-                                      ? BoxFit.fitHeight
-                                      : BoxFit.contain,
-                                  alignment: isPerformanceSeries
-                                      ? Alignment.centerLeft
-                                      : Alignment.center,
-                                  filterQuality: FilterQuality.high,
+                              Positioned(
+                                left: -4,
+                                right: -2,
+                                top: -8,
+                                bottom: -1,
+                                child: ClipRRect(
+                                  borderRadius: radius,
+                                  child: Image.asset(
+                                    slide.backgroundAsset,
+                                    // The performance creative already carries
+                                    // the athlete and the three product tubs.
+                                    // Keep its true aspect and anchor it left so
+                                    // the native 30% badge sits in the clear
+                                    // green margin on the right, exactly like the
+                                    // approved reference.
+                                    fit: isPerformanceSeries
+                                        ? BoxFit.fitHeight
+                                        : BoxFit.contain,
+                                    alignment: isPerformanceSeries
+                                        ? Alignment.centerLeft
+                                        : Alignment.center,
+                                    filterQuality: FilterQuality.high,
+                                  ),
                                 ),
                               ),
                               if (isPerformanceSeries)
