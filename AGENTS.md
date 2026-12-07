@@ -51,3 +51,13 @@ GitHub docs are durable project memory. New chat reads DESIGN.md, Emerald + Pear
 
 ## Owner override — 2026-12-03
 The latest approved dashboard references are Image 2 (1000324521.png) for the collapsed summary, Image 7 (1000324473.png) for the showcase state, and Image 8 (1000324472.png) as an asset contact sheet only. The installed screen is Image 1 (1000324520.jpg) and is the implementation to align. Follow DESIGN.md and docs/BADGYM_EMERALD_PEARL_FINAL_VISUAL_SPEC_2026-12-03.md. The top summary must retain identical component geometry when the detail workspace is collapsed; only the workspace is hidden. Do not use Image 8 or a full screenshot as a runtime background.
+
+## Owner override — 2026-12-07 (Neon Iron)
+The owner reviewed the b16 Emerald + Pearl build on device and rejected the
+pastel canvas and the artwork collisions (product cut-outs printed over values,
+tiny white logo squares in perk rows, clipped Check-in art). He chose the dark
+"Neon Iron" direction for the member dashboard: charcoal glass canvas, lime
+accent, 3D cut-outs confined to their own art zones. This supersedes the
+"never use a black/dark dashboard canvas" line above from this date onward.
+Keep the member pass, payment, KPI and promo hierarchy and the existing widget
+test contracts; only chrome, composition and art placement change.

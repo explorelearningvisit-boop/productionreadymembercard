@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
+import 'ad_motion.dart';
 import 'spring_motion.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
@@ -52,25 +53,28 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFFFFFF),
-                  Color(0xFFF6FCF8),
-                  Color(0xFFECF9F2),
+                  Color(0xFF17211A),
+                  Color(0xFF101711),
+                  Color(0xFF0A0F0B),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: BorderRadius.circular(21),
-              border: Border.all(color: const Color(0xFFD5EDE0), width: 1.3),
+              border: Border.all(
+                color: const Color(0xFFC6FF32).withOpacity(0.35),
+                width: 1.2,
+              ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x1C0C763E),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
+                  color: Color(0xB3000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 4),
                 ),
                 BoxShadow(
-                  color: Color(0xCCFFFFFF),
-                  blurRadius: 2,
-                  offset: Offset(0, -1),
+                  color: Color(0x1AC6FF32),
+                  blurRadius: 18,
+                  spreadRadius: 1,
                 ),
               ],
             ),
@@ -218,13 +222,13 @@ class UpdatesBellBadge extends StatelessWidget {
                     ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFF0F8F4)],
+                  colors: [Color(0xFF1B251C), Color(0xFF101711)],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
                 shape: showLabel ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: showLabel ? BorderRadius.circular(20) : null,
-                border: Border.all(color: const Color(0xFFD6E6DD), width: 1.1),
+                border: Border.all(color: const Color(0xFF2F4030), width: 1.1),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x220D2B1B),
@@ -1006,12 +1010,32 @@ class _ActionArtTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Hero art spills above and below the frame for depth.
+                    // Soft light pool behind the hero so the cut-out reads as
+                    // a lit product rather than a photo pasted on a panel.
                     Positioned(
-                      right: -cw * 0.07,
-                      top: -ch * 0.10,
-                      bottom: -ch * 0.12,
-                      width: cw * 0.63,
+                      right: -cw * 0.16,
+                      top: ch * 0.06,
+                      bottom: -ch * 0.22,
+                      width: cw * 0.66,
+                      child: const IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [Color(0x59FFFFFF), Color(0x00FFFFFF)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Hero art lives in its own right-hand zone. It only
+                    // bleeds a few dp past the edge, so the card frame never
+                    // crops the head or the base of the product.
+                    Positioned(
+                      right: -cw * 0.045,
+                      top: -ch * 0.05,
+                      bottom: -ch * 0.03,
+                      width: cw * 0.5,
                       child: IgnorePointer(
                         child: Image.asset(
                           asset,
@@ -1023,11 +1047,30 @@ class _ActionArtTile extends StatelessWidget {
                       ),
                     ),
                     Positioned.fill(
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: radius,
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: const [0.0, 0.5, 1.0],
+                              colors: [
+                                Colors.black.withOpacity(0.30),
+                                Colors.black.withOpacity(0.02),
+                                Colors.black.withOpacity(0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(
                           compact ? 7 : 9,
                           compact ? 6 : 8,
-                          cw * 0.38,
+                          cw * 0.45,
                           compact ? 5 : 7,
                         ),
                         child: Align(
@@ -1428,9 +1471,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                             size: compact
                                                                 ? 9.5
                                                                 : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
-                                                            ),
+                                                            color: MemberTheme
+                                                                .muted,
                                                           ),
                                                           const SizedBox(
                                                             width: 3,
@@ -1471,9 +1513,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                             size: compact
                                                                 ? 9.5
                                                                 : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
-                                                            ),
+                                                            color: MemberTheme
+                                                                .muted,
                                                           ),
                                                           const SizedBox(
                                                             width: 2,
@@ -1501,9 +1542,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                             size: compact
                                                                 ? 9.5
                                                                 : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
-                                                            ),
+                                                            color: MemberTheme
+                                                                .muted,
                                                           ),
                                                           const SizedBox(
                                                             width: 2,
@@ -2025,12 +2065,12 @@ class PaymentShakerPromoBanner extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             borderRadius: radius,
-            border: Border.all(color: const Color(0xFFD3F0DF), width: 1.4),
+            border: Border.all(color: const Color(0xFF2A3A2D), width: 1.2),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x280A5228),
-                blurRadius: 7,
-                offset: Offset(0, 2.5),
+                color: Color(0x99000000),
+                blurRadius: 9,
+                offset: Offset(0, 3),
               ),
             ],
           ),
@@ -2188,7 +2228,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               Container(
                 width: 1,
                 height: h,
-                color: Colors.white.withOpacity(0.6),
+                color: const Color(0xFFC6FF32).withOpacity(0.28),
               ),
               // Right Digital Payment UPI Cashback emerald offer zone
               Expanded(
@@ -2208,9 +2248,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                         decoration: const BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              Color(0xFF0A662E),
-                              Color(0xFF087A37),
-                              Color(0xFF033E1A),
+                              Color(0xFF17360F),
+                              Color(0xFF102A0C),
+                              Color(0xFF071307),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
@@ -2403,16 +2443,16 @@ class MembershipProgressCard extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF1F8F4)],
+          colors: [Color(0xFF141D15), Color(0xFF0C120D)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD5E9DE), width: 1.1),
+        border: Border.all(color: const Color(0xFF2A3A2D), width: 1.1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x140E7A3E),
-            blurRadius: 6,
+            color: Color(0x99000000),
+            blurRadius: 7,
             offset: Offset(0, 2),
           ),
         ],
@@ -2491,7 +2531,7 @@ class MembershipProgressCard extends StatelessWidget {
               Container(
                 width: 1,
                 height: compact ? 11 : 13,
-                color: const Color(0xFFB4C3BA),
+                color: const Color(0xFF3A4A3D),
               ),
               SizedBox(width: compact ? 5 : 7),
               Text(
@@ -2510,9 +2550,9 @@ class MembershipProgressCard extends StatelessWidget {
             height: compact ? 7.5 : 8.5,
             width: double.infinity,
             decoration: BoxDecoration(
-              color: const Color(0xFFE3ECE7),
+              color: const Color(0xFF1C271D),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
+              border: Border.all(color: const Color(0xFF33452F), width: 0.7),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
@@ -2531,9 +2571,9 @@ class MembershipProgressCard extends StatelessWidget {
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
-                        Color(0xFF53FA86),
-                        Color(0xFF14C250),
-                        Color(0xFF04752A),
+                        Color(0xFFE6FF8A),
+                        Color(0xFFC6FF32),
+                        Color(0xFF7BD40A),
                       ],
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -2586,7 +2626,6 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
   Widget build(BuildContext context) {
     final slide = widget.slides[_index];
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final isPerformanceSeries = slide.id == 'mb-performance-30';
     final radius = BorderRadius.circular(widget.compact ? 14 : 17);
 
     return Column(
@@ -2610,8 +2649,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                     height: 5.0,
                     decoration: BoxDecoration(
                       color: _index == i
-                          ? const Color(0xFF0C8E3E)
-                          : const Color(0xFFAEC8BA),
+                          ? MemberTheme.neon
+                          : Colors.white.withOpacity(0.24),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -2644,103 +2683,115 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                   onTap: () => widget.onTapSlide(slide),
                   child: LayoutBuilder(
                     builder: (context, box) {
-                      final h = box.maxHeight;
                       final w = box.maxWidth;
+                      final h = box.maxHeight;
                       return AnimatedSwitcher(
                         duration: reduceMotion
                             ? Duration.zero
-                            : const Duration(milliseconds: 200),
+                            : const Duration(milliseconds: 220),
                         child: Container(
                           key: ValueKey('promo-slide-${slide.id}'),
-                          clipBehavior: Clip.none,
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [
-                                Color(0xFF0B5C28),
-                                Color(0xFF053D19),
-                                Color(0xFF1A4B16),
-                                Color(0xFF063817),
+                                Color(0xFF18240F),
+                                Color(0xFF0D1608),
+                                Color(0xFF070C06),
                               ],
-                              stops: [0.0, 0.35, 0.72, 1.0],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
                             borderRadius: radius,
                             border: Border.all(
-                              color: const Color(0xFFE7D67C),
-                              width: 1.2,
+                              color: MemberTheme.neon.withOpacity(0.36),
+                              width: 1.1,
                             ),
-                            boxShadow: const [
+                            boxShadow: [
                               BoxShadow(
-                                color: Color(0x28064E22),
+                                color: Colors.black.withOpacity(0.55),
                                 blurRadius: 8,
-                                offset: Offset(0, 2.5),
+                                offset: const Offset(0, 3),
                               ),
                             ],
                           ),
                           child: Stack(
                             clipBehavior: Clip.none,
-                            fit: StackFit.expand,
                             children: [
+                              // One lime light source keeps the black glass
+                              // from reading as a flat rectangle.
                               Positioned(
-                                left: -4,
-                                right: -2,
-                                top: -8,
-                                bottom: -1,
-                                child: ClipRRect(
-                                  borderRadius: radius,
-                                  child: Image.asset(
-                                    slide.backgroundAsset,
-                                    // The performance creative already carries
-                                    // the athlete and the three product tubs.
-                                    // Keep its true aspect and anchor it left so
-                                    // the native 30% badge sits in the clear
-                                    // green margin on the right, exactly like the
-                                    // approved reference.
-                                    fit: isPerformanceSeries
-                                        ? BoxFit.fitHeight
-                                        : BoxFit.contain,
-                                    alignment: isPerformanceSeries
-                                        ? Alignment.centerLeft
-                                        : Alignment.center,
-                                    filterQuality: FilterQuality.high,
-                                  ),
-                                ),
-                              ),
-                              if (isPerformanceSeries)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: const [
-                                            Color(0x00063817),
-                                            Color(0xEC06421B),
-                                            Color(0xFF063817),
-                                          ],
-                                          stops: const [0.68, 0.78, 1.0],
-                                          begin: Alignment.centerLeft,
-                                          end: Alignment.centerRight,
-                                        ),
+                                left: -w * 0.22,
+                                top: -h * 1.2,
+                                width: w * 0.8,
+                                height: h * 2.6,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: RadialGradient(
+                                        colors: [
+                                          MemberTheme.neon.withOpacity(0.18),
+                                          MemberTheme.neon.withOpacity(0.0),
+                                        ],
                                       ),
                                     ),
                                   ),
                                 ),
+                              ),
+                              // Hero product sits between the copy and the
+                              // offer column, so nothing is ever printed on
+                              // top of the artwork.
+                              Positioned(
+                                left: w * 0.38,
+                                right: w * 0.30,
+                                top: -h * 0.16,
+                                bottom: -h * 0.12,
+                                child: IgnorePointer(
+                                  child: ArtworkEntrance(
+                                    motion: 2,
+                                    child: Image.asset(
+                                      slide.campaign.thumbAsset ??
+                                          slide.campaign.asset,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.center,
+                                      filterQuality: FilterQuality.high,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                        stops: const [0.0, 0.34, 0.58, 1.0],
+                                        colors: [
+                                          const Color(0xFF10190A)
+                                              .withOpacity(0.97),
+                                          const Color(0xFF10190A)
+                                              .withOpacity(0.72),
+                                          const Color(0xFF10190A)
+                                              .withOpacity(0.0),
+                                          const Color(0xFF10190A)
+                                              .withOpacity(0.0),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               Row(
                                 children: [
-                                  // The performance creative carries the
-                                  // athlete on its left edge; keep the type
-                                  // clear of him. Other slides use the plain
-                                  // shell and start their copy at the margin.
-                                  SizedBox(
-                                    width: isPerformanceSeries ? w * 0.255 : 10,
-                                  ),
                                   Expanded(
-                                    flex: isPerformanceSeries ? 34 : 42,
+                                    flex: 40,
                                     child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: widget.compact ? 4 : 6,
-                                        vertical: widget.compact ? 3 : 4,
+                                      padding: EdgeInsets.fromLTRB(
+                                        widget.compact ? 8 : 10,
+                                        widget.compact ? 5 : 6,
+                                        2,
+                                        widget.compact ? 5 : 6,
                                       ),
                                       child: FittedBox(
                                         fit: BoxFit.scaleDown,
@@ -2756,257 +2807,228 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                               slide.brand,
                                               maxLines: 1,
                                               style: TextStyle(
-                                                color: Colors.white,
+                                                color: Colors.white70,
                                                 fontSize: widget.compact
-                                                    ? 7.8
-                                                    : 8.8,
-                                                height: 1.0,
+                                                    ? 7.4
+                                                    : 8.4,
+                                                height: 1,
                                                 fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.4,
                                               ),
                                             ),
-                                            const SizedBox(height: 1.5),
-                                            if (isPerformanceSeries) ...[
+                                            const SizedBox(height: 2),
+                                            for (final line
+                                                in slide.id ==
+                                                        'mb-performance-30'
+                                                    ? const [
+                                                        'PERFORMANCE',
+                                                        'SERIES',
+                                                      ]
+                                                    : [slide.title])
                                               Text(
-                                                'PERFORMANCE',
+                                                line,
                                                 maxLines: 1,
                                                 style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
-                                                  fontSize: widget.compact
-                                                      ? 12.8
-                                                      : 14.0,
-                                                  height: 0.96,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontStyle: FontStyle.italic,
-                                                  letterSpacing: -0.3,
-                                                ),
-                                              ),
-                                              Text(
-                                                'SERIES',
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
-                                                  fontSize: widget.compact
-                                                      ? 12.8
-                                                      : 14.0,
-                                                  height: 0.96,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontStyle: FontStyle.italic,
-                                                  letterSpacing: -0.2,
-                                                ),
-                                              ),
-                                            ] else ...[
-                                              Text(
-                                                slide.title,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
+                                                  color: MemberTheme.neon,
                                                   fontSize: widget.compact
                                                       ? 14.0
-                                                      : 16.5,
-                                                  height: 1.0,
+                                                      : 16.0,
+                                                  height: 0.98,
                                                   fontWeight: FontWeight.w900,
                                                   fontStyle: FontStyle.italic,
                                                   letterSpacing: -0.3,
                                                 ),
                                               ),
-                                              const SizedBox(height: 3),
-                                              Text(
-                                                slide.features.join('  |  '),
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: Colors.white
-                                                      .withOpacity(0.95),
-                                                  fontSize: widget.compact
-                                                      ? 7.2
-                                                      : 8.2,
-                                                  height: 1,
-                                                  fontWeight: FontWeight.w700,
+                                            const SizedBox(height: 2.5),
+                                            Text(
+                                              slide.features.join(' • '),
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: Colors.white.withOpacity(
+                                                  0.72,
                                                 ),
+                                                fontSize: widget.compact
+                                                    ? 6.8
+                                                    : 7.6,
+                                                height: 1,
+                                                fontWeight: FontWeight.w700,
                                               ),
-                                            ],
+                                            ),
                                           ],
                                         ),
                                       ),
                                     ),
                                   ),
-                                  if (isPerformanceSeries)
-                                    const Spacer(flex: 12)
-                                  else
-                                    Expanded(
-                                      flex: 32,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 2,
-                                        ),
-                                        child: Image.asset(
-                                          slide.campaign.asset,
-                                          fit: BoxFit.contain,
-                                          alignment: Alignment.bottomCenter,
-                                          filterQuality: FilterQuality.high,
-                                        ),
+                                  const Spacer(flex: 30),
+                                  Expanded(
+                                    flex: 30,
+                                    child: Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        2,
+                                        widget.compact ? 4 : 5,
+                                        widget.compact ? 6 : 8,
+                                        widget.compact ? 4 : 5,
                                       ),
-                                    ),
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      3,
-                                      widget.compact ? 3 : 4,
-                                      widget.compact ? 6 : 8,
-                                      widget.compact ? 3 : 4,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Flexible(
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Flexible(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [
+                                                    Color(0xFFFFF468),
+                                                    Color(0xFFFFD816),
+                                                    Color(0xFFFFB200),
+                                                  ],
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(9),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFFFFBC8,
+                                                  ),
+                                                  width: 0.9,
+                                                ),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Color(0x66000000),
+                                                    blurRadius: 5,
+                                                    offset: Offset(0, 1.5),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      slide.badgeTop,
+                                                      style: const TextStyle(
+                                                        color: Color(
+                                                          0xFF141108,
+                                                        ),
+                                                        fontSize: 7.0,
+                                                        height: 0.95,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                    Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .end,
+                                                      children: [
+                                                        Text(
+                                                          slide.badgeValue,
+                                                          style:
+                                                              const TextStyle(
+                                                                color: Color(
+                                                                  0xFF141108,
+                                                                ),
+                                                                fontSize: 16.0,
+                                                                height: 0.92,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                              ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 1,
+                                                        ),
+                                                        Text(
+                                                          slide.badgeBottom,
+                                                          style:
+                                                              const TextStyle(
+                                                                color: Color(
+                                                                  0xFF141108,
+                                                                ),
+                                                                fontSize: 7.0,
+                                                                height: 1.0,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2.5),
+                                          Container(
+                                            height: (h * 0.26).clamp(
+                                              14.0,
+                                              19.0,
+                                            ),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: widget.compact
+                                                  ? 6
+                                                  : 8,
                                             ),
                                             decoration: BoxDecoration(
-                                              gradient: const LinearGradient(
-                                                colors: [
-                                                  Color(0xFFFFF468),
-                                                  Color(0xFFFFD816),
-                                                  Color(0xFFFFB200),
-                                                ],
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
-                                              ),
+                                              color: MemberTheme.neon,
                                               borderRadius:
-                                                  BorderRadius.circular(9),
-                                              border: Border.all(
-                                                color: const Color(0xFFFFFBC8),
-                                                width: 0.9,
-                                              ),
+                                                  BorderRadius.circular(12),
                                               boxShadow: const [
                                                 BoxShadow(
                                                   color: Color(0x40000000),
-                                                  blurRadius: 4,
-                                                  offset: Offset(0, 1.5),
+                                                  blurRadius: 3.5,
+                                                  offset: Offset(0, 1.2),
                                                 ),
                                               ],
                                             ),
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Column(
+                                            child: Center(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Text(
-                                                    slide.badgeTop,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF141108),
-                                                      fontSize: 7.4,
-                                                      height: 0.95,
+                                                    slide.ctaLabel,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: const Color(
+                                                        0xFF0B1207,
+                                                      ),
+                                                      fontSize: widget.compact
+                                                          ? 8.2
+                                                          : 9.2,
+                                                      height: 1,
                                                       fontWeight:
                                                           FontWeight.w900,
                                                     ),
                                                   ),
-                                                  Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment.end,
-                                                    children: [
-                                                      Text(
-                                                        slide.badgeValue,
-                                                        style: const TextStyle(
-                                                          color: Color(
-                                                            0xFF141108,
-                                                          ),
-                                                          fontSize: 16.0,
-                                                          height: 0.92,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 1),
-                                                      Text(
-                                                        slide.badgeBottom,
-                                                        style: const TextStyle(
-                                                          color: Color(
-                                                            0xFF141108,
-                                                          ),
-                                                          fontSize: 7.2,
-                                                          height: 1.0,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                        ),
-                                                      ),
-                                                    ],
+                                                  const SizedBox(width: 1.5),
+                                                  Icon(
+                                                    Icons.chevron_right_rounded,
+                                                    color: const Color(
+                                                      0xFF0B1207,
+                                                    ),
+                                                    size: widget.compact
+                                                        ? 10.5
+                                                        : 12.5,
                                                   ),
                                                 ],
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2.5),
-                                        Container(
-                                          height: (h * 0.28).clamp(15.0, 20.0),
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: widget.compact ? 6 : 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                Color(0xFFFFFFFF),
-                                                Color(0xFFEEF3EF),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Color(0x40000000),
-                                                blurRadius: 3.5,
-                                                offset: Offset(0, 1.2),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Center(
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  slide.ctaLabel,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: const Color(
-                                                      0xFF10151C,
-                                                    ),
-                                                    fontSize: widget.compact
-                                                        ? 8.2
-                                                        : 9.2,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 1.5),
-                                                Icon(
-                                                  Icons.chevron_right_rounded,
-                                                  color: const Color(
-                                                    0xFF10151C,
-                                                  ),
-                                                  size: widget.compact
-                                                      ? 10.5
-                                                      : 12.5,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],

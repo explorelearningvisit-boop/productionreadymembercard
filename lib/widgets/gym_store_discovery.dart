@@ -166,10 +166,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: const Color(0xFF141D15),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFFCCE7D8),
+                    color: const Color(0xFF2A3A2D),
                     width: 1.1,
                   ),
                   boxShadow: const [
@@ -460,17 +460,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFF19B658), Color(0xFF077D36)],
+                            colors: [Color(0xFFC6FF32), Color(0xFF8DE01A)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : Colors.white,
+                    color: selected ? null : const Color(0xFF17211A),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
-                          ? const Color(0xFF045620)
-                          : const Color(0xFFC2E5D2),
+                          ? const Color(0xFFE7FFA8)
+                          : const Color(0xFF2E3E2A),
                     ),
                   ),
                   child: Icon(
@@ -480,7 +480,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         : compact
                         ? 14
                         : 16,
-                    color: selected ? Colors.white : const Color(0xFF066E2E),
+                    color: selected
+                        ? const Color(0xFF0B1207)
+                        : const Color(0xFFB9CBBE),
                   ),
                 ),
                 const SizedBox(height: 1.5),
@@ -491,7 +493,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
+                    color: selected ? MemberTheme.neon : MemberTheme.ink,
                     fontSize: tight
                         ? 7.4
                         : compact
@@ -534,11 +536,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: const Color(0xFFD5F3DF), width: 1.0),
+          border: Border.all(
+            color: MemberTheme.neon.withOpacity(0.32),
+            width: 1.0,
+          ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x28045620),
-              blurRadius: 6,
+              color: Color(0x99000000),
+              blurRadius: 7,
               offset: Offset(0, 2),
             ),
           ],
@@ -684,12 +689,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Container(
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFDFB),
+                  color: const Color(0xFF141D15),
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFFD6ECE0)),
+                  border: Border.all(color: const Color(0xFF2A3A2D)),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1808783A),
+                      color: Color(0x99000000),
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
