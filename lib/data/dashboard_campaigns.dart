@@ -144,6 +144,8 @@ abstract final class DashboardCampaigns {
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
+    heroAsset: 'assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png',
+    heroAspectRatio: 2.0,
     surface: Color(0xFF0E9F43),
     accent: Color(0xFF046624),
     accentText: Colors.white,
@@ -497,6 +499,101 @@ abstract final class DashboardCampaigns {
     accentText: Colors.white,
   );
 
+  static const latinaAppleJuice = DashboardCampaign(
+    id: 'latina-apple-3d-15',
+    advertiserId: 'latina-juice-partner',
+    placementId: 'store-latina-apple',
+    brand: 'Latina 100%',
+    headline: 'Apple Juice',
+    shortLabel: 'Latina Apple',
+    offer: 'Flat 15% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png',
+    surface: Color(0xFF2B8A2E),
+    accent: Color(0xFF175C1A),
+    accentText: Colors.white,
+  );
+
+  static const blueberryHydration = DashboardCampaign(
+    id: 'blueberry-hydration-3d-25',
+    advertiserId: 'blueberry-hydration-partner',
+    placementId: 'store-blueberry-chill',
+    brand: 'Blueberry Chill',
+    headline: 'Electrolyte Refresher',
+    shortLabel: 'Blueberry',
+    offer: 'Up to 25% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png',
+    surface: Color(0xFF0D6CE8),
+    accent: Color(0xFF084299),
+    accentText: Colors.white,
+  );
+
+  static const enjoyPeach = DashboardCampaign(
+    id: 'enjoy-peach-3d-20',
+    advertiserId: 'enjoy-peach-partner',
+    placementId: 'store-enjoy-peach',
+    brand: 'Enjoy Peach',
+    headline: 'Dairy Fruit Blend',
+    shortLabel: 'Enjoy Peach',
+    offer: 'Save 20% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/enjoy_peach_tree_3d_cutout.png',
+    surface: Color(0xFFD96A1E),
+    accent: Color(0xFF9A400A),
+    accentText: Colors.white,
+  );
+
+  static const lancheroKetchup = DashboardCampaign(
+    id: 'lanchero-ketchup-3d-30',
+    advertiserId: 'lanchero-kitchen-partner',
+    placementId: 'store-lanchero-ketchup',
+    brand: 'Lanchero 3kg',
+    headline: 'Chef Kitchen Pack',
+    shortLabel: 'Lanchero',
+    offer: 'Bulk 30% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png',
+    surface: Color(0xFFC81E2B),
+    accent: Color(0xFF8A0E18),
+    accentText: Colors.white,
+  );
+
+  static const femaleFitnessPro = DashboardCampaign(
+    id: 'female-fitness-3d-25',
+    advertiserId: 'bad-gym-fit-women',
+    placementId: 'store-female-fitness',
+    brand: 'BAD GYM FIT',
+    headline: 'Strength Coaching',
+    shortLabel: 'Pro Coaching',
+    offer: 'Flat 25% OFF',
+    cta: 'PREVIEW',
+    asset:
+        'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
+    surface: Color(0xFF0B7A43),
+    accent: Color(0xFF064C28),
+    accentText: Colors.white,
+  );
+
+  static const alienxPro = DashboardCampaign(
+    id: 'alienx-emerald-3d-35',
+    advertiserId: 'alienx-pro-edition',
+    placementId: 'store-alienx-pro',
+    brand: 'ALIEN X',
+    headline: 'Ultimate Power Edition',
+    shortLabel: 'Alien X Pro',
+    offer: 'Pro 35% OFF',
+    cta: 'PREVIEW',
+    asset: 'assets/material_pack/inbox/PulseVault/alienx_emerald_3d_cutout.png',
+    surface: Color(0xFF0E8F36),
+    accent: Color(0xFF044A1A),
+    accentText: Colors.white,
+  );
+
   static const placements = <DashboardCampaign>[
     wheyTop,
     protinexAttendance,
@@ -520,6 +617,12 @@ abstract final class DashboardCampaigns {
     gymIntelligenceShowcase,
     exclusiveMuscleblazeOffer,
     performanceSeries,
+    latinaAppleJuice,
+    blueberryHydration,
+    enjoyPeach,
+    lancheroKetchup,
+    femaleFitnessPro,
+    alienxPro,
   ];
 
   static bool get hasUniqueCampaignIds =>

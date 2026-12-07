@@ -50,12 +50,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.shakerAccessories,
     DashboardCampaigns.trainingGear,
     DashboardCampaigns.wheyRecovery,
+    DashboardCampaigns.latinaAppleJuice,
+    DashboardCampaigns.blueberryHydration,
+    DashboardCampaigns.enjoyPeach,
+    DashboardCampaigns.lancheroKetchup,
+    DashboardCampaigns.femaleFitnessPro,
+    DashboardCampaigns.alienxPro,
   ];
 
-  /// Curated "Current picks" row matching Image 5 (Whey Protein, Creatine, Squad PT).
+  /// Curated "Current picks" row with 3D pop-out cards.
   static const _currentPicks = <DashboardCampaign>[
     DashboardCampaigns.wheyTop,
     DashboardCampaigns.creatineWorkout,
+    DashboardCampaigns.latinaAppleJuice,
+    DashboardCampaigns.blueberryHydration,
+    DashboardCampaigns.enjoyPeach,
+    DashboardCampaigns.lancheroKetchup,
+    DashboardCampaigns.femaleFitnessPro,
+    DashboardCampaigns.alienxPro,
     DashboardCampaigns.gymSquad,
     DashboardCampaigns.protinexAttendance,
     DashboardCampaigns.fatLossBody,
@@ -322,10 +334,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 50.0
+                  ? 54.0
                   : compact
-                  ? 58.0
-                  : 68.0,
+                  ? 62.0
+                  : 72.0,
               child: picks.isEmpty
                   ? const Center(
                       child: Text(
@@ -338,9 +350,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     )
                   : ListView.separated(
                       key: const ValueKey('gym-store-product-carousel'),
+                      clipBehavior: Clip.none,
+                      padding: const EdgeInsets.only(top: 9),
                       scrollDirection: Axis.horizontal,
                       itemCount: picks.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 5.5),
+                      separatorBuilder: (_, __) => const SizedBox(width: 6.5),
                       itemBuilder: (context, index) => _productCard(
                         picks[index],
                         compact,
@@ -589,8 +603,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             const SizedBox(width: 6),
             if (isWheyHero)
-              Image.asset(
-                'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+              SizedBox(
                 width: tight
                     ? 84
                     : compact
@@ -601,8 +614,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     : compact
                     ? 54
                     : 64,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
+                child: OverflowBox(
+                  maxHeight: tight ? 58 : (compact ? 68 : 78),
+                  maxWidth: tight ? 96 : (compact ? 112 : 126),
+                  child: Image.asset(
+                    'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
               )
             else if (campaign.asset.isNotEmpty)
               Image.asset(
@@ -667,83 +687,93 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     bool compact, {
     bool tight = false,
   }) {
+    final imgW = compact ? 40.0 : 46.0;
     return InkWell(
       key: ValueKey('gym-store-product-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
-      child: Container(
-        width: tight ? 96 : (compact ? 104 : 112),
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFAFDFB),
-          borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: const Color(0xFFD6ECE0)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x1008783A),
-              blurRadius: 4,
-              offset: Offset(0, 1.5),
-            ),
-          ],
-        ),
-        child: Row(
+      child: SizedBox(
+        width: tight ? 98 : (compact ? 106 : 114),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            if (campaign.asset.isNotEmpty)
-              Image.asset(
-                campaign.asset,
-                width: compact ? 36 : 42,
-                height: tight ? 38 : (compact ? 46 : 52),
-                fit: BoxFit.contain,
-              )
-            else
-              Icon(
-                campaign.fallbackIcon ?? Icons.fitness_center_rounded,
-                size: 26,
-                color: campaign.accent,
-              ),
-            const SizedBox(width: 4),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      campaign.cardLabel,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: 10.8,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 1.5),
-                    Text(
-                      _cardOffer(campaign),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: MemberTheme.rose,
-                        fontSize: 10.0,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 1.5),
-                    const Text(
-                      'Demo',
-                      style: TextStyle(
-                        color: MemberTheme.muted,
-                        fontSize: 8.8,
-                        height: 1,
-                        fontWeight: FontWeight.w600,
-                      ),
+            Positioned.fill(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFAFDFB),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFD6ECE0)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1808783A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        campaign.cardLabel,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: 10.8,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 1.5),
+                      Text(
+                        _cardOffer(campaign),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: MemberTheme.rose,
+                          fontSize: 10.0,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 1.5),
+                      const Text(
+                        'Demo',
+                        style: TextStyle(
+                          color: MemberTheme.muted,
+                          fontSize: 8.8,
+                          height: 1,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 2,
+              top: tight ? -9 : -11,
+              bottom: 2,
+              width: imgW,
+              child: IgnorePointer(
+                child: campaign.asset.isNotEmpty
+                    ? Image.asset(
+                        campaign.asset,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                        filterQuality: FilterQuality.high,
+                      )
+                    : Icon(
+                        campaign.fallbackIcon ?? Icons.fitness_center_rounded,
+                        size: 26,
+                        color: campaign.accent,
+                      ),
               ),
             ),
           ],

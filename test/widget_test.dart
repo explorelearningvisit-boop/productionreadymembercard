@@ -636,6 +636,17 @@ void main() {
     expect(DashboardCampaigns.hasUniqueCampaignIds, isTrue);
     expect(DashboardCampaigns.hasUniqueAdvertisers, isTrue);
     expect(DashboardCampaigns.hasUniquePlacementIds, isTrue);
+    expect(
+      DashboardCampaigns.placements.map((c) => c.id),
+      containsAll([
+        'latina-apple-3d-15',
+        'blueberry-hydration-3d-25',
+        'enjoy-peach-3d-20',
+        'lanchero-ketchup-3d-30',
+        'female-fitness-3d-25',
+        'alienx-emerald-3d-35',
+      ]),
+    );
     expect(ActivityDemoData.memberId, MemberSample.demo.memberId);
   });
 }

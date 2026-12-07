@@ -2248,13 +2248,18 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 fit: StackFit.expand,
                                 clipBehavior: Clip.none,
                                 children: [
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.centerRight,
-                                      filterQuality: FilterQuality.high,
+                                  Positioned(
+                                    top: -6,
+                                    bottom: -2,
+                                    left: -2,
+                                    right: -4,
+                                    child: IgnorePointer(
+                                      child: Image.asset(
+                                        'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+                                        fit: BoxFit.contain,
+                                        alignment: Alignment.centerRight,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                                     ),
                                   ),
                                   Positioned(

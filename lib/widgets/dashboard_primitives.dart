@@ -425,6 +425,7 @@ class DashboardMetricTile extends StatelessWidget {
                         final tileW = tileBox.maxWidth;
                         final tileH = tileBox.maxHeight;
                         return Stack(
+                          clipBehavior: Clip.none,
                           children: [
                             Positioned.fill(
                               child: IgnorePointer(
@@ -453,12 +454,12 @@ class DashboardMetricTile extends StatelessWidget {
                             // behind the offer pill instead of floating as a
                             // small thumbnail above it.
                             Positioned(
-                              left: tileW * 0.02,
-                              right: tileW * 0.02,
+                              left: tileW * 0.01,
+                              right: tileW * 0.01,
                               top: label == 'Payment'
-                                  ? tileH * 0.53
-                                  : tileH * 0.50,
-                              bottom: tileH * 0.02,
+                                  ? tileH * 0.49
+                                  : tileH * 0.45,
+                              bottom: tileH * 0.01,
                               child: AnimatedScale(
                                 scale: selected ? 1.08 : 1.04,
                                 alignment: Alignment.bottomCenter,
