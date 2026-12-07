@@ -50,24 +50,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.shakerAccessories,
     DashboardCampaigns.trainingGear,
     DashboardCampaigns.wheyRecovery,
-    DashboardCampaigns.latinaAppleJuice,
-    DashboardCampaigns.blueberryHydration,
-    DashboardCampaigns.enjoyPeach,
-    DashboardCampaigns.lancheroKetchup,
-    DashboardCampaigns.femaleFitnessPro,
-    DashboardCampaigns.alienxPro,
   ];
 
-  /// Curated "Current picks" row with 3D pop-out cards.
+  /// Curated "Current picks" row matching Image 5 (Whey Protein, Creatine, Squad PT).
   static const _currentPicks = <DashboardCampaign>[
     DashboardCampaigns.wheyTop,
     DashboardCampaigns.creatineWorkout,
-    DashboardCampaigns.latinaAppleJuice,
-    DashboardCampaigns.blueberryHydration,
-    DashboardCampaigns.enjoyPeach,
-    DashboardCampaigns.lancheroKetchup,
-    DashboardCampaigns.femaleFitnessPro,
-    DashboardCampaigns.alienxPro,
     DashboardCampaigns.gymSquad,
     DashboardCampaigns.protinexAttendance,
     DashboardCampaigns.fatLossBody,

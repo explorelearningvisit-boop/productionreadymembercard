@@ -878,19 +878,41 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: totalH < minUnscaledH
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: innerW,
-                      height: minUnscaledH - 8,
-                      child: buildRailColumn(minUnscaledH - 8),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -6,
+                right: -10,
+                top: -6,
+                bottom: -4,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.28,
+                    child: Image.asset(
+                      'assets/material_pack/inbox/PulseVault/alienx_emerald_3d_cutout.png',
+                      fit: BoxFit.contain,
+                      alignment: Alignment.center,
+                      filterQuality: FilterQuality.high,
                     ),
-                  )
-                : buildRailColumn(totalH - 8),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+                child: totalH < minUnscaledH
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: innerW,
+                          height: minUnscaledH - 8,
+                          child: buildRailColumn(minUnscaledH - 8),
+                        ),
+                      )
+                    : buildRailColumn(totalH - 8),
+              ),
+            ],
           ),
         );
       },
