@@ -144,7 +144,8 @@ abstract final class DashboardCampaigns {
     asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
     thumbAsset:
         'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
-    heroAsset: 'assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png',
+    heroAsset:
+        'assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png',
     heroAspectRatio: 2.0,
     surface: Color(0xFF0E9F43),
     accent: Color(0xFF046624),
@@ -508,8 +509,7 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Latina Apple',
     offer: 'Flat 15% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png',
+    asset: 'assets/material_pack/inbox/PulseVault/latina_apple_parachute_3d_cutout.png',
     surface: Color(0xFF2B8A2E),
     accent: Color(0xFF175C1A),
     accentText: Colors.white,
@@ -524,8 +524,7 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Blueberry',
     offer: 'Up to 25% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png',
+    asset: 'assets/material_pack/inbox/PulseVault/blueberry_hydration_3d_cutout.png',
     surface: Color(0xFF0D6CE8),
     accent: Color(0xFF084299),
     accentText: Colors.white,
@@ -556,8 +555,7 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Lanchero',
     offer: 'Bulk 30% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png',
+    asset: 'assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png',
     surface: Color(0xFFC81E2B),
     accent: Color(0xFF8A0E18),
     accentText: Colors.white,
@@ -572,8 +570,7 @@ abstract final class DashboardCampaigns {
     shortLabel: 'Pro Coaching',
     offer: 'Flat 25% OFF',
     cta: 'PREVIEW',
-    asset:
-        'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
+    asset: 'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
     surface: Color(0xFF0B7A43),
     accent: Color(0xFF064C28),
     accentText: Colors.white,

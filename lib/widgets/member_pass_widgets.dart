@@ -347,6 +347,58 @@ class SplitActivityFreezeStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!isUrgentAlert) {
+      // Routine state: two tall art cards with the supplied cut-outs breaking
+      // out of the card frame. The old wide shells letterboxed inside a square
+      // slot, which is what read as empty space around the artwork.
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _ActionArtTile(
+              onTap: onTapActivity,
+              tapKey: const ValueKey('intelligence-event-card'),
+              artKey: const ValueKey('checkin-art-shell'),
+              asset: 'assets/material_pack/inbox/PulseVault/source_2026_12_07/people/fitness_athlete_back_pose_3d.png',
+              gradient: const [
+                Color(0xFF17C062),
+                Color(0xFF0A8F3D),
+                Color(0xFF04421F),
+              ],
+              borderColor: const Color(0xFFACF8C6),
+              glow: const Color(0xFF0A8A3C),
+              title: activityTitle.toUpperCase(),
+              subtitle: activityTime,
+              statusIcon: isCheckOut
+                  ? Icons.north_east_rounded
+                  : Icons.check_rounded,
+              timeKey: const ValueKey('checkin-activity-time'),
+              compact: compact,
+            ),
+          ),
+          SizedBox(width: compact ? 4 : 6),
+          Expanded(
+            child: _ActionArtTile(
+              onTap: onTapFreeze,
+              tapKey: const ValueKey('intelligence-context-card'),
+              artKey: const ValueKey('freeze-art-shell'),
+              asset: 'assets/material_pack/inbox/PulseVault/source_2026_12_07/beverages/berry_ice_pop_popsicle_3d.png',
+              gradient: const [
+                Color(0xFF5FA8F2),
+                Color(0xFF6C5BD6),
+                Color(0xFF2B1B77),
+              ],
+              borderColor: const Color(0xFFCFE1FF),
+              glow: const Color(0xFF3B5BD6),
+              title: freezeTitle,
+              subtitle: freezeSubtitle,
+              badge: freezeDaysLeft,
+              compact: compact,
+            ),
+          ),
+        ],
+      );
+    }
     if (useCompositeActivityShell && !isUrgentAlert) {
       return _CompositeActivityFreezeShell(
         activityTitle: activityTitle,
@@ -491,127 +543,74 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                               ],
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  useArtShell
-                                      ? cw * 0.275
-                                      : (compact ? 6 : 8),
+                                  useArtShell ? cw * 0.275 : (compact ? 6 : 8),
                                   useArtShell ? ch * 0.13 : (compact ? 3 : 3.5),
                                   useArtShell
                                       ? cw * 0.295
                                       : (h * 0.72).clamp(24.0, 38.0),
-                                  useArtShell
-                                      ? ch * 0.30
-                                      : (compact ? 3 : 3.5),
+                                  useArtShell ? ch * 0.30 : (compact ? 3 : 3.5),
                                 ),
-                            child: Row(
-                              children: [
-                                if (!useArtShell) ...[
-                                  Container(
-                                    width: circleSize,
-                                    height: circleSize,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0x2800FF66),
-                                      border: Border.all(
-                                        color: isUrgentAlert
-                                            ? const Color(0xFFFF8888)
-                                            : const Color(0xFF72FF9C),
-                                        width: 1.6,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color:
-                                              (isUrgentAlert
-                                                      ? const Color(0xFFFF4D4D)
-                                                      : const Color(0xFF1EFF6C))
-                                                  .withOpacity(0.55),
-                                          blurRadius: 7,
-                                        ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      isUrgentAlert
-                                          ? Icons.health_and_safety_rounded
-                                          : isCheckOut
-                                          ? Icons.logout_rounded
-                                          : Icons.fingerprint_rounded,
-                                      color: Colors.white,
-                                      size: circleSize * 0.60,
-                                    ),
-                                  ),
-                                  SizedBox(width: compact ? 4.5 : 6),
-                                ],
-                                Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          activityTitle.toUpperCase(),
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: compact ? 12.5 : 16.0,
-                                            height: 1.0,
-                                            fontWeight: FontWeight.w800,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x6600220C),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
+                                child: Row(
+                                  children: [
+                                    if (!useArtShell) ...[
+                                      Container(
+                                        width: circleSize,
+                                        height: circleSize,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: const Color(0x2800FF66),
+                                          border: Border.all(
+                                            color: isUrgentAlert
+                                                ? const Color(0xFFFF8888)
+                                                : const Color(0xFF72FF9C),
+                                            width: 1.6,
                                           ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color:
+                                                  (isUrgentAlert
+                                                          ? const Color(
+                                                              0xFFFF4D4D,
+                                                            )
+                                                          : const Color(
+                                                              0xFF1EFF6C,
+                                                            ))
+                                                      .withOpacity(0.55),
+                                              blurRadius: 7,
+                                            ),
+                                          ],
                                         ),
-                                        const SizedBox(height: 2),
-                                        Row(
+                                        child: Icon(
+                                          isUrgentAlert
+                                              ? Icons.health_and_safety_rounded
+                                              : isCheckOut
+                                              ? Icons.logout_rounded
+                                              : Icons.fingerprint_rounded,
+                                          color: Colors.white,
+                                          size: circleSize * 0.60,
+                                        ),
+                                      ),
+                                      SizedBox(width: compact ? 4.5 : 6),
+                                    ],
+                                    Expanded(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Container(
-                                              width: compact ? 10 : 13,
-                                              height: compact ? 10 : 13,
-                                              decoration: BoxDecoration(
-                                                color: isUrgentAlert
-                                                    ? const Color(0xFFEF4444)
-                                                    : const Color(0xFF22E054),
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 0.9,
-                                                ),
-                                              ),
-                                              child: Icon(
-                                                isUrgentAlert
-                                                    ? Icons
-                                                          .priority_high_rounded
-                                                    : isCheckOut
-                                                    ? Icons.north_east_rounded
-                                                    : Icons.check_rounded,
-                                                color: Colors.white,
-                                                size: compact ? 7 : 8.5,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 3),
                                             Text(
-                                              activityTime,
-                                              key: const ValueKey(
-                                                'checkin-activity-time',
-                                              ),
+                                              activityTitle.toUpperCase(),
                                               maxLines: 1,
                                               style: TextStyle(
-                                                color: Colors.white.withOpacity(
-                                                  0.95,
-                                                ),
-                                                fontSize: compact ? 8.4 : 10.2,
-                                                height: 1.05,
-                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                                fontSize: compact ? 12.5 : 16.0,
+                                                height: 1.0,
+                                                fontWeight: FontWeight.w800,
                                                 shadows: useArtShell
                                                     ? const [
                                                         Shadow(
@@ -625,18 +624,82 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                     : null,
                                               ),
                                             ),
+                                            const SizedBox(height: 2),
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Container(
+                                                  width: compact ? 10 : 13,
+                                                  height: compact ? 10 : 13,
+                                                  decoration: BoxDecoration(
+                                                    color: isUrgentAlert
+                                                        ? const Color(
+                                                            0xFFEF4444,
+                                                          )
+                                                        : const Color(
+                                                            0xFF22E054,
+                                                          ),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                      color: Colors.white,
+                                                      width: 0.9,
+                                                    ),
+                                                  ),
+                                                  child: Icon(
+                                                    isUrgentAlert
+                                                        ? Icons
+                                                              .priority_high_rounded
+                                                        : isCheckOut
+                                                        ? Icons
+                                                              .north_east_rounded
+                                                        : Icons.check_rounded,
+                                                    color: Colors.white,
+                                                    size: compact ? 7 : 8.5,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  activityTime,
+                                                  key: const ValueKey(
+                                                    'checkin-activity-time',
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: Colors.white
+                                                        .withOpacity(0.95),
+                                                    fontSize: compact
+                                                        ? 8.4
+                                                        : 10.2,
+                                                    height: 1.05,
+                                                    fontWeight: FontWeight.w700,
+                                                    shadows: useArtShell
+                                                        ? const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x6600220C,
+                                                              ),
+                                                              blurRadius: 2,
+                                                              offset: Offset(
+                                                                0,
+                                                                1,
+                                                              ),
+                                                            ),
+                                                          ]
+                                                        : null,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ],
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
+                        );
                       },
                     ),
                   ),
@@ -738,123 +801,124 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                 ),
                               Padding(
                                 padding: EdgeInsets.fromLTRB(
-                                  useArtShell
-                                      ? fw * 0.275
-                                      : (compact ? 6 : 8),
+                                  useArtShell ? fw * 0.275 : (compact ? 6 : 8),
                                   useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                   useArtShell
                                       ? fw * 0.31
                                       : (h * 0.62).clamp(20.0, 34.0),
                                   useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                 ),
-                            child: Row(
-                              children: [
-                                if (!useArtShell) ...[
-                                  Icon(
-                                    isUrgentAlert
-                                        ? Icons.warning_amber_rounded
-                                        : Icons.ac_unit_rounded,
-                                    color: isUrgentAlert
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFF0A66EA),
-                                    size: compact ? 20 : 25,
-                                  ),
-                                  SizedBox(width: compact ? 4 : 5.5),
-                                ],
-                                Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          freezeTitle,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: useArtShell
-                                                ? Colors.white
-                                                : isUrgentAlert
-                                                ? const Color(0xFF991B1B)
-                                                : const Color(0xFF0F2948),
-                                            fontSize: compact ? 11.2 : 13.0,
-                                            height: 1.0,
-                                            fontWeight: FontWeight.w700,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x66021A44),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 1),
-                                        Text(
-                                          freezeSubtitle,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: useArtShell
-                                                ? const Color(0xF2FFFFFF)
-                                                : const Color(0xFF1F2B47),
-                                            fontSize: compact ? 7.2 : 8.2,
-                                            height: 1.1,
-                                            fontWeight: FontWeight.w700,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x66021A44),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2.5),
-                                        Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: compact ? 5 : 7,
-                                            vertical: compact ? 1.5 : 2.0,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                Color(0xFFEF233C),
-                                                Color(0xFFC20A22),
-                                              ],
+                                child: Row(
+                                  children: [
+                                    if (!useArtShell) ...[
+                                      Icon(
+                                        isUrgentAlert
+                                            ? Icons.warning_amber_rounded
+                                            : Icons.ac_unit_rounded,
+                                        color: isUrgentAlert
+                                            ? const Color(0xFFDC2626)
+                                            : const Color(0xFF0A66EA),
+                                        size: compact ? 20 : 25,
+                                      ),
+                                      SizedBox(width: compact ? 4 : 5.5),
+                                    ],
+                                    Expanded(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: Alignment.centerLeft,
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              freezeTitle,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: useArtShell
+                                                    ? Colors.white
+                                                    : isUrgentAlert
+                                                    ? const Color(0xFF991B1B)
+                                                    : const Color(0xFF0F2948),
+                                                fontSize: compact ? 11.2 : 13.0,
+                                                height: 1.0,
+                                                fontWeight: FontWeight.w700,
+                                                shadows: useArtShell
+                                                    ? const [
+                                                        Shadow(
+                                                          color: Color(
+                                                            0x66021A44,
+                                                          ),
+                                                          blurRadius: 2,
+                                                          offset: Offset(0, 1),
+                                                        ),
+                                                      ]
+                                                    : null,
+                                              ),
                                             ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
+                                            const SizedBox(height: 1),
+                                            Text(
+                                              freezeSubtitle,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: useArtShell
+                                                    ? const Color(0xF2FFFFFF)
+                                                    : const Color(0xFF1F2B47),
+                                                fontSize: compact ? 7.2 : 8.2,
+                                                height: 1.1,
+                                                fontWeight: FontWeight.w700,
+                                                shadows: useArtShell
+                                                    ? const [
+                                                        Shadow(
+                                                          color: Color(
+                                                            0x66021A44,
+                                                          ),
+                                                          blurRadius: 2,
+                                                          offset: Offset(0, 1),
+                                                        ),
+                                                      ]
+                                                    : null,
+                                              ),
                                             ),
-                                          ),
-                                          child: Text(
-                                            freezeDaysLeft,
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: compact ? 6.8 : 7.8,
-                                              height: 1,
-                                              fontWeight: FontWeight.w900,
+                                            const SizedBox(height: 2.5),
+                                            Container(
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal: compact ? 5 : 7,
+                                                vertical: compact ? 1.5 : 2.0,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [
+                                                    Color(0xFFEF233C),
+                                                    Color(0xFFC20A22),
+                                                  ],
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                freezeDaysLeft,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: compact ? 6.8 : 7.8,
+                                                  height: 1,
+                                                  fontWeight: FontWeight.w900,
+                                                ),
+                                              ),
                                             ),
-                                          ),
+                                          ],
                                         ),
-                                      ],
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
+                        );
                       },
                     ),
                   ),
@@ -864,6 +928,231 @@ class SplitActivityFreezeStrip extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Tall routine action card: deep module gradient, real 3D cut-out hero that
+/// spills past the card edge, and native Flutter copy on a clear left rail.
+class _ActionArtTile extends StatelessWidget {
+  const _ActionArtTile({
+    required this.onTap,
+    required this.tapKey,
+    required this.artKey,
+    required this.asset,
+    required this.gradient,
+    required this.borderColor,
+    required this.glow,
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.statusIcon,
+    this.timeKey,
+    this.compact = false,
+  });
+
+  final VoidCallback onTap;
+  final Key tapKey;
+  final Key artKey;
+  final String asset;
+  final List<Color> gradient;
+  final Color borderColor;
+  final Color glow;
+  final String title;
+  final String? subtitle;
+  final String? badge;
+  final IconData? statusIcon;
+  final Key? timeKey;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(compact ? 15 : 18);
+    const shadow = [
+      Shadow(color: Color(0x77031109), blurRadius: 3, offset: Offset(0, 1)),
+    ];
+    return SpringTapCard(
+      onTap: onTap,
+      borderRadius: radius,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          key: tapKey,
+          borderRadius: radius,
+          onTap: onTap,
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final cw = box.maxWidth;
+              final ch = box.maxHeight;
+              return Container(
+                clipBehavior: Clip.none,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: gradient,
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: radius,
+                  border: Border.all(color: borderColor, width: 1.4),
+                  boxShadow: [
+                    BoxShadow(
+                      color: glow.withOpacity(0.34),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3.5),
+                    ),
+                  ],
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: radius,
+                          gradient: RadialGradient(
+                            center: const Alignment(0.34, -0.42),
+                            radius: 0.95,
+                            colors: [
+                              Colors.white.withOpacity(0.20),
+                              Colors.white.withOpacity(0.0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Hero art spills above and below the frame for depth.
+                    Positioned(
+                      right: -cw * 0.07,
+                      top: -ch * 0.10,
+                      bottom: -ch * 0.12,
+                      width: cw * 0.63,
+                      child: IgnorePointer(
+                        child: Image.asset(
+                          asset,
+                          key: artKey,
+                          fit: BoxFit.contain,
+                          alignment: Alignment.centerRight,
+                          filterQuality: FilterQuality.high,
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(
+                          compact ? 7 : 9,
+                          compact ? 6 : 8,
+                          cw * 0.38,
+                          compact ? 5 : 7,
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: compact ? 12.8 : 15.5,
+                                    height: 1.0,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.2,
+                                    shadows: shadow,
+                                  ),
+                                ),
+                                if (subtitle != null) ...[
+                                  SizedBox(height: compact ? 3 : 4),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (statusIcon != null) ...[
+                                        Container(
+                                          width: compact ? 10 : 12,
+                                          height: compact ? 10 : 12,
+                                          decoration: const BoxDecoration(
+                                            color: Color(0xFF22E054),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            statusIcon,
+                                            color: Colors.white,
+                                            size: compact ? 7 : 8,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                      ],
+                                      Text(
+                                        subtitle!,
+                                        key: timeKey,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        style: TextStyle(
+                                          color: Colors.white.withOpacity(0.95),
+                                          fontSize: compact ? 8.6 : 9.8,
+                                          height: 1.0,
+                                          fontWeight: FontWeight.w700,
+                                          shadows: shadow,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                                if (badge != null) ...[
+                                  SizedBox(height: compact ? 4 : 5),
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: compact ? 5 : 7,
+                                      vertical: compact ? 2 : 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFEF233C),
+                                          Color(0xFFB30A20),
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(10),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x4D3A0008),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1.5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Text(
+                                      badge!,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: compact ? 7.2 : 8.0,
+                                        height: 1,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }
@@ -2257,10 +2546,10 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 clipBehavior: Clip.none,
                                 children: [
                                   Positioned(
-                                    top: -15,
-                                    bottom: -2,
-                                    left: -4,
-                                    right: -6,
+                                    top: -20,
+                                    bottom: -4,
+                                    left: -6,
+                                    right: -8,
                                     child: IgnorePointer(
                                       child: Image.asset(
                                         'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',

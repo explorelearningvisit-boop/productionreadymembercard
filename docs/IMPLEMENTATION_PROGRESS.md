@@ -301,3 +301,23 @@ freeze and ad/promo graphics and improving text layout.
   `/data/user/0/ai.antigem/files/usr/tmp/opencode/art-fix-portrait.png`.
 - No new artwork was generated or re-encoded; all changes are native layout,
   sizing and rendering treatment around approved source art.
+
+## Stage — b16 owner 3D ad pass (2026-12-07)
+
+- Owner direction: check-in/freeze row read too short, artwork had dead space;
+  vertical rail looked flat and carried no advertiser creative.
+- `source_2026_12_07/` chat pack grouped into beverages, food, supplements,
+  people, brand and retail folders with `CATALOG.json` and `INDEX.md`.
+- Top strip rebuilt as two tall art cards: emerald Check-in with the athlete
+  cut-out and an ice-blue/violet Freeze card with the berry popsicle cut-out.
+  Both cut-outs overshoot the card frame for a 3D pop while copy stays on a
+  clear left rail. Strip height moved from 116–138dp to 142–164dp.
+- Vertical rail: slow two-tone aurora gradient plus one rotating sponsored
+  creative (`rail-sponsor-ad`) that opens the existing campaign preview sheet.
+  The slot only appears when the rail has height, so tight viewports keep
+  readable destinations.
+- Payment banner grew 42–54dp to 48–60dp and the UPI cut-out scaled up.
+- KPI band and bottom promo banner shrank slightly to pay for the taller pass,
+  keeping the no-scroll rule at the 360dp reference.
+- Verification: run on the pushed b16 commit (see CI badge/run), APK saved as
+  `bad-gym-b16-v1.0.5.apk`.

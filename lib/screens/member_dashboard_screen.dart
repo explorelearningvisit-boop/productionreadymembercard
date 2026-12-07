@@ -12,6 +12,7 @@ import '../theme/member_theme.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/member_pass_widgets.dart';
+import '../widgets/rail_sponsor_ad.dart';
 import '../widgets/sponsored_campaign.dart';
 import 'activity_center_screen.dart';
 
@@ -313,14 +314,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
+            // Owner direction 2026-12-07: the Check-in/Freeze art row was
+            // reading as a thin strip with dead space above and below, so the
+            // member pass grew and the KPI/promo bands paid for it.
+            final baseProfileH = (142.0 + 22.0 * t).clamp(142.0, 164.0);
             const useCompositeActivityShell = false;
             final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
-            final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
+            final paymentH = (48.0 + 12.0 * t).clamp(48.0, 60.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
-            final kpiH = (92.0 + 34.0 * t).clamp(92.0, 126.0);
-            final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
+            final kpiH = (88.0 + 26.0 * t).clamp(88.0, 114.0);
+            final promoBannerH = (62.0 + 10.0 * t).clamp(62.0, 72.0);
 
             return Column(
               children: [
@@ -746,7 +750,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         const minUnscaledH = 220.0;
 
         Widget buildRailColumn(double effectiveH) {
-          final navH = (effectiveH - 6).clamp(110.0, 460.0);
+          // One paid creative lives at the foot of the rail. It only appears
+          // when the rail has real height to spend, so tight viewports keep
+          // every destination readable instead of shrinking the labels.
+          final showAd = effectiveH >= 232;
+          final adHeight = showAd ? (effectiveH * 0.19).clamp(46.0, 68.0) : 0.0;
+          final reservedAd = showAd ? adHeight + 4 : 0.0;
+          final navH = (effectiveH - 6 - reservedAd).clamp(110.0, 460.0);
           final itemHeight = navH / items.length;
           final tightRail = itemHeight < 30;
           final iconSize = tightRail
@@ -758,101 +768,125 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
           return Column(
             children: [
-              for (var i = 0; i < items.length; i++)
-                Expanded(
-                  // The active destination grows slightly, matching the
-                  // reference rail where Nutrition is visibly taller than the
-                  // other five destinations.
-                  flex: _selectedSubmenu == i ? 6 : 4,
-                  child: Semantics(
-                    button: true,
-                    selected: _selectedSubmenu == i,
-                    label:
-                        '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
-                    child: InkWell(
-                      key: ValueKey(
-                        DashboardNavigation.keyFor(_activeModule, i),
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _selectSubmenu(i),
-                      child: Transform.translate(
-                        offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
-                        child: AnimatedContainer(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.symmetric(vertical: 1.5),
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          gradient: _selectedSubmenu == i
-                              ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFDFEEF),
-                                    Color(0xFFF1F8C9),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                )
-                              : null,
-                          color: _selectedSubmenu == i
-                              ? null
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          border: _selectedSubmenu == i
-                              ? Border.all(
-                                  color: const Color(0xFFE6DA8C),
-                                  width: 1.3,
-                                )
-                              : null,
-                          boxShadow: _selectedSubmenu == i
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x22044E20),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1.5),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  items[i].icon,
+              Expanded(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++)
+                      Expanded(
+                        // The active destination grows slightly, matching the
+                        // reference rail where Nutrition is visibly taller than the
+                        // other five destinations.
+                        flex: _selectedSubmenu == i ? 6 : 4,
+                        child: Semantics(
+                          button: true,
+                          selected: _selectedSubmenu == i,
+                          label:
+                              '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
+                          child: InkWell(
+                            key: ValueKey(
+                              DashboardNavigation.keyFor(_activeModule, i),
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => _selectSubmenu(i),
+                            child: Transform.translate(
+                              offset: Offset(
+                                _selectedSubmenu == i ? 3.5 : 0.0,
+                                0,
+                              ),
+                              child: AnimatedContainer(
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                curve: Curves.easeOutCubic,
+                                margin: const EdgeInsets.symmetric(
+                                  vertical: 1.5,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: _selectedSubmenu == i
+                                      ? const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFDFEEF),
+                                            Color(0xFFF1F8C9),
+                                          ],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        )
+                                      : null,
                                   color: _selectedSubmenu == i
-                                      ? palette.accent
-                                      : Colors.white,
-                                  size: iconSize,
+                                      ? null
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: _selectedSubmenu == i
+                                      ? Border.all(
+                                          color: const Color(0xFFE6DA8C),
+                                          width: 1.3,
+                                        )
+                                      : null,
+                                  boxShadow: _selectedSubmenu == i
+                                      ? const [
+                                          BoxShadow(
+                                            color: Color(0x22044E20),
+                                            blurRadius: 4,
+                                            offset: Offset(0, 1.5),
+                                          ),
+                                        ]
+                                      : null,
                                 ),
-                                const SizedBox(height: 1.5),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    color: _selectedSubmenu == i
-                                        ? MemberTheme.ink
-                                        : Colors.white,
-                                    fontSize: labelSize,
-                                    height: 1.02,
-                                    fontWeight: _selectedSubmenu == i
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          items[i].icon,
+                                          color: _selectedSubmenu == i
+                                              ? palette.accent
+                                              : Colors.white,
+                                          size: iconSize,
+                                        ),
+                                        const SizedBox(height: 1.5),
+                                        Text(
+                                          items[i].label,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: _selectedSubmenu == i
+                                                ? MemberTheme.ink
+                                                : Colors.white,
+                                            fontSize: labelSize,
+                                            height: 1.02,
+                                            fontWeight: _selectedSubmenu == i
+                                                ? FontWeight.w900
+                                                : FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    ),
+                  ],
+                ),
+              ),
+              if (showAd) ...[
+                const SizedBox(height: 4),
+                SizedBox(
+                  height: adHeight,
+                  child: RailSponsorAdTile(
+                    compact: tightRail,
+                    onTap: _onRailAdTap,
                   ),
                 ),
+              ],
             ],
           );
         }
@@ -860,11 +894,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         return Container(
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: _railGradientForModule,
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
             borderRadius: BorderRadius.circular(17),
             border: Border.all(
               color: Colors.white.withOpacity(0.95),
@@ -878,23 +907,42 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: totalH < minUnscaledH
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: innerW,
-                      height: minUnscaledH - 8,
-                      child: buildRailColumn(minUnscaledH - 8),
-                    ),
-                  )
-                : buildRailColumn(totalH - 8),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Living gradient: the rail is the dashboard's paid placement,
+              // so it reads as lit glass instead of a flat colour block.
+              Positioned.fill(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: RailAurora(colors: _railGradientForModule),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+                child: totalH < minUnscaledH
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: innerW,
+                          height: minUnscaledH - 8,
+                          child: buildRailColumn(minUnscaledH - 8),
+                        ),
+                      )
+                    : buildRailColumn(totalH - 8),
+              ),
+            ],
           ),
         );
       },
     );
+  }
+
+  void _onRailAdTap(RailSponsorAd ad) {
+    HapticFeedback.selectionClick();
+    final palette = MemberPlanPalette.forPlan(_member.plan);
+    CampaignPreviewSheet.show(context, ad.campaign, accent: palette.accent);
   }
 
   List<Color> get _railGradientForModule {
