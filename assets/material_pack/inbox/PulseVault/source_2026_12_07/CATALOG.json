@@ -1,0 +1,606 @@
+{
+  "name": "BAD GYM chat asset pack 2026-12-07",
+  "purpose": "Owner-uploaded dashboard art organised into category folders for the purple PulseVault dashboard.",
+  "runtimeRoot": "assets/material_pack/inbox/PulseVault",
+  "uploadRoot": "assets/material_pack/inbox/PulseVault/source_2026_12_07",
+  "categories": [
+    "beverages",
+    "food",
+    "supplements",
+    "people",
+    "brand",
+    "retail"
+  ],
+  "duplicatePolicy": "Files byte-identical to an existing PulseVault asset are listed with duplicateOfExistingAsset and are not re-committed, so the APK bundles one copy only.",
+  "count": 22,
+  "newUploads": 6,
+  "purpleThemeReady": 6,
+  "assets": [
+    {
+      "id": "chat20261207-01",
+      "category": "beverages",
+      "display_name": "Enjoy Peach Juice Tree",
+      "file": "enjoy_peach_tree_3d_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "enjoy_peach_tree_3d_cutout.png",
+      "description": "Peach juice carton growing out of a rooted peach tree, transparent 3D cutout.",
+      "suggestedSlots": [
+        "storefront beverage hero",
+        "campaign rail"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        735,
+        919
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        135,
+        0,
+        735,
+        848
+      ],
+      "sha256": "8d723f8c929c6d7733b561b4fe535a5a1117dd5ea1bb3b1c88343f1c01e12725",
+      "size_bytes": 700040,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-02",
+      "category": "beverages",
+      "display_name": "Latina Apple Parachute",
+      "file": "latina_apple_parachute_3d_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "latina_apple_parachute_3d_cutout.png",
+      "description": "Apple juice carton descending under a yellow parachute, transparent 3D cutout.",
+      "suggestedSlots": [
+        "beverage promo banner"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        736,
+        1104
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        184,
+        113,
+        648,
+        916
+      ],
+      "sha256": "96b9e835c6e5456cdede6d3393cfafe76200f461c9c8ec69eed0c0729ca06ee4",
+      "size_bytes": 452342,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-03",
+      "category": "beverages",
+      "display_name": "Blueberry Lime Hydration Glass",
+      "file": "blueberry_hydration_3d_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "blueberry_hydration_3d_cutout.png",
+      "description": "Iced blueberry-lime sparkling glass with floating fruit, transparent cutout.",
+      "suggestedSlots": [
+        "hydration / recovery card"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        735,
+        1041
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        129,
+        45,
+        649,
+        953
+      ],
+      "sha256": "281af6d260151d41e590d3e33cab784619cbe62bc97a8c4cf3cf9fb075531218",
+      "size_bytes": 682941,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-04",
+      "category": "beverages",
+      "display_name": "Morton Litchi Camel",
+      "file": "source_2026_12_07/beverages/morton_litchi_camel_3d.png",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "Morton litchi drink can with sunglasses camel mascot, transparent 3D cutout.",
+      "suggestedSlots": [
+        "beverage promo banner"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        735,
+        920
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        138,
+        123,
+        672,
+        917
+      ],
+      "sha256": "2ebb9c5a577afbed045c5a013f9246dcf00cfe56334c80de43739aac57f949dd",
+      "size_bytes": 632743,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-05",
+      "category": "beverages",
+      "display_name": "Blueberry Protein Yogurt Bottle",
+      "file": "protein_milkshake_campaign.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "protein_milkshake_campaign.png",
+      "description": "Blueberry mock protein yogurt bottle with milk splash, transparent cutout.",
+      "suggestedSlots": [
+        "protein / supplement hero"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        736,
+        1104
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        30,
+        57,
+        715,
+        1082
+      ],
+      "sha256": "fb68172697c0ce1f3e1f2b8fe217dbb1d2961c17a0a9a94a1f37b1ad1f4300d1",
+      "size_bytes": 1165944,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-06",
+      "category": "beverages",
+      "display_name": "Berry Ice Pop",
+      "file": "berry_ice_pop_campaign.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "berry_ice_pop_campaign.png",
+      "description": "Purple berry popsicle with fruit splash on a glass dish, transparent cutout.",
+      "suggestedSlots": [
+        "dessert / treat promo"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        736,
+        1308
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        736,
+        1224
+      ],
+      "sha256": "309d891859a513a236fa775241ae56cb44e8b65d10a234a5c4d6a8f0298c2d6d",
+      "size_bytes": 1254885,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-07",
+      "category": "food",
+      "display_name": "Lanchero Ketchup Crew",
+      "file": "lanchero_ketchup_crew_3d_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "lanchero_ketchup_crew_3d_cutout.png",
+      "description": "Chef mascot and two crew members holding a ketchup bottle, transparent cutout.",
+      "suggestedSlots": [
+        "food partner banner"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        736,
+        981
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        96,
+        8,
+        688,
+        981
+      ],
+      "sha256": "4c3483263cf42b91286fa32c208510a463e8cdf13aac28cddf3954d35cb0379a",
+      "size_bytes": 687803,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-08",
+      "category": "food",
+      "display_name": "Blinkit Grocery Bag Glow",
+      "file": "13_blinkit_grocery_bag_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "13_blinkit_grocery_bag_cutout.png",
+      "description": "Yellow Blinkit bag with fruit, snacks and a purple shaker under neon glow.",
+      "suggestedSlots": [
+        "quick-commerce promo",
+        "purple hero"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        1536,
+        1024
+      ],
+      "sha256": "7df88febe27f99351dfa2166dd2f3ca11091d6501a1cda92ec79fe32dd01af3e",
+      "size_bytes": 2245380,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-09",
+      "category": "food",
+      "display_name": "Grocery Paper Bag",
+      "file": "05_blinkit_grocery_bag.webp",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "05_blinkit_grocery_bag.webp",
+      "description": "Paper grocery bag with vegetables and fruit, transparent cutout.",
+      "suggestedSlots": [
+        "healthy grocery card"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        960,
+        869
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        0,
+        0,
+        960,
+        869
+      ],
+      "sha256": "21dd8487fdea2272ec8f31e2b68730f0f530fdc28914785df9af9f2b15e83bd8",
+      "size_bytes": 124574,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-10",
+      "category": "food",
+      "display_name": "Ice Cream Treat Bucket",
+      "file": "ice_cream_treat_campaign.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "ice_cream_treat_campaign.png",
+      "description": "Ice cream tub with cones, scoops and toppings, transparent cutout.",
+      "suggestedSlots": [
+        "dessert treat promo"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        736,
+        552
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        18,
+        49,
+        723,
+        552
+      ],
+      "sha256": "528ba3287fe2cb884f1accca690eadb47d9be38d59fd8a7bc12b7890eb740a6e",
+      "size_bytes": 660811,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-11",
+      "category": "food",
+      "display_name": "Brown Eggs Carton",
+      "file": "source_2026_12_07/food/brown_eggs_carton_trimmed.jpg",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "High-protein brown eggs carton, white background trimmed (opaque composition).",
+      "suggestedSlots": [
+        "protein source / food card"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        539,
+        328
+      ],
+      "mode": "RGB",
+      "alpha_bbox": null,
+      "sha256": "2427e9ff7503e4344b9af9883121ca67c62e88acba1b796190ab84dd8119560c",
+      "size_bytes": 35707,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-12",
+      "category": "supplements",
+      "display_name": "MB Creatine Pro + Dumbbell",
+      "file": "mb_creatine_dumbbell_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "mb_creatine_dumbbell_cutout.png",
+      "description": "MuscleBlaze creatine pro jar with 5kg dumbbell, transparent cutout.",
+      "suggestedSlots": [
+        "supplement offer card"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        420,
+        418
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        17,
+        16,
+        404,
+        402
+      ],
+      "sha256": "96ed0194268729cda9bdeeafab278146035442cc2c111198f2c55d309d91903b",
+      "size_bytes": 155884,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-13",
+      "category": "supplements",
+      "display_name": "MuscleBlaze Creatine Pro",
+      "file": "mb_creatine_tub_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "mb_creatine_tub_cutout.png",
+      "description": "MuscleBlaze creatine pro tub front view, transparent cutout.",
+      "suggestedSlots": [
+        "supplement shelf"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        314,
+        360
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        14,
+        14,
+        300,
+        347
+      ],
+      "sha256": "7fcd8eabedb59891fc6f0ddd9533bb8c15de2befe799fc30f5d4c17dbc2fc098",
+      "size_bytes": 123351,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-14",
+      "category": "supplements",
+      "display_name": "Oziva Fat Loss Support",
+      "file": "oziva_fat_loss_cutout_v2.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "oziva_fat_loss_cutout_v2.png",
+      "description": "Oziva fat loss support tub with herbal leaves, transparent cutout.",
+      "suggestedSlots": [
+        "supplement shelf"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        420,
+        384
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        17,
+        15,
+        403,
+        368
+      ],
+      "sha256": "97d157dcd669747aa5e13c7c52247657ca310cdb280b785d9b900fa601a39ea5",
+      "size_bytes": 159813,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-15",
+      "category": "supplements",
+      "display_name": "MB Whey Protein Mint",
+      "file": "mb_whey_leaves_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "mb_whey_leaves_cutout.png",
+      "description": "MB whey protein tub with mint leaves and chocolate, transparent cutout.",
+      "suggestedSlots": [
+        "whey carousel promo"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        420,
+        461
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        16,
+        18,
+        404,
+        443
+      ],
+      "sha256": "62a73368598e175873306a706d36d5ba95a23e506869ea48d7f82eff60155a26",
+      "size_bytes": 185250,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-16",
+      "category": "supplements",
+      "display_name": "Whey Protein Chocolate",
+      "file": "whey_chocolate_tub_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "whey_chocolate_tub_cutout.png",
+      "description": "Whey protein tub with chocolate pieces, transparent cutout.",
+      "suggestedSlots": [
+        "whey carousel promo"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        390,
+        400
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        15,
+        15,
+        376,
+        385
+      ],
+      "sha256": "555e06f6020cf5ad6dda00dd16b387e92752b8230bc80b86b24ee135ce4f0fd6",
+      "size_bytes": 148550,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-17",
+      "category": "people",
+      "display_name": "Fitness Athlete Back Pose",
+      "file": "fitness_athlete_female_3d_cutout.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "fitness_athlete_female_3d_cutout.png",
+      "description": "Female athlete back pose with gloves, transparent cutout.",
+      "suggestedSlots": [
+        "member identity / motivation card"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        736,
+        1141
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        233,
+        18,
+        736,
+        1141
+      ],
+      "sha256": "231cf49e89d8a0c900c7dd6db7312bc8d368c574297f6036f753fae1cec40f63",
+      "size_bytes": 763359,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-18",
+      "category": "people",
+      "display_name": "Beauty Makeup Portrait",
+      "file": "source_2026_12_07/people/beauty_makeup_portrait_3d.png",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "Woman holding makeup brushes in a pink cardigan, transparent cutout.",
+      "suggestedSlots": [
+        "beauty & grooming partner card"
+      ],
+      "purpleThemeReady": true,
+      "dimensions": [
+        736,
+        1104
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        334,
+        17,
+        736,
+        785
+      ],
+      "sha256": "e85e311c171c646c9a5f12ffd136e09404d8b146cddc57118ce268f7e2feefe1",
+      "size_bytes": 489167,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-19",
+      "category": "people",
+      "display_name": "Gym Athletes Squad Vertical",
+      "file": "source_2026_12_07/people/gym_athletes_squad_vertical_3d.png",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "Illustrated gym members training across stacked machines, tall transparent cutout.",
+      "suggestedSlots": [
+        "gym community / activity feature"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        736,
+        1308
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        116,
+        73,
+        567,
+        1308
+      ],
+      "sha256": "f3b0f1cbd61cb31f51b69f89aafadc1d0c36a3edc438a36a90ae6b7f635d9406",
+      "size_bytes": 840237,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-20",
+      "category": "brand",
+      "display_name": "BAD GYM QR Member Pass",
+      "file": "source_2026_12_07/brand/bad_gym_qr_member_pass_card.png",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "Neon green BAD GYM QR member pass plate with QR ID and member ID.",
+      "suggestedSlots": [
+        "member pass / check-in screen"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        1358,
+        1158
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        59,
+        23,
+        1299,
+        1158
+      ],
+      "sha256": "a400313be12603bb8425f4edad61e6285e834f9c825fb158f2c2ef71584778ad",
+      "size_bytes": 2019336,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-21",
+      "category": "retail",
+      "display_name": "Zomato Swiggy Partner Badge",
+      "file": "source_2026_12_07/retail/zomato_swiggy_partner_badge.jpg",
+      "isNewUpload": true,
+      "duplicateOfExistingAsset": null,
+      "description": "Yellow Zomato + Swiggy food and recovery partner badge (opaque).",
+      "suggestedSlots": [
+        "partner / reward badge"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        250,
+        298
+      ],
+      "mode": "RGB",
+      "alpha_bbox": null,
+      "sha256": "0892b5ea876b3d7a83cafb53c4f4accd661eb1e9a20f8449dc9a8c8f0d601890",
+      "size_bytes": 22539,
+      "provenance": "owner upload in chat 2026-12-07"
+    },
+    {
+      "id": "chat20261207-22",
+      "category": "retail",
+      "display_name": "USB-C Fast Charging Cable",
+      "file": "usb_c_fast_charging_cable_campaign.png",
+      "isNewUpload": false,
+      "duplicateOfExistingAsset": "usb_c_fast_charging_cable_campaign.png",
+      "description": "Braided USB-C cable with 50% / 2m fast-charging panel, transparent cutout.",
+      "suggestedSlots": [
+        "retail tech offer"
+      ],
+      "purpleThemeReady": false,
+      "dimensions": [
+        736,
+        920
+      ],
+      "mode": "RGBA",
+      "alpha_bbox": [
+        22,
+        141,
+        715,
+        853
+      ],
+      "sha256": "6766ed0a63450ad76b01bc37c92e36e9dcea6348c0307e9b2694ed3ad0e683a5",
+      "size_bytes": 557226,
+      "provenance": "owner upload in chat 2026-12-07"
+    }
+  ]
+}

@@ -1031,7 +1031,10 @@
       "role": "campaign-hero-rgba",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "42a99fe1f8805713261c1b5530a85d39f6660a1ab5df75523b3dfaa4b238ef92",
-      "dimensions": [1774, 887],
+      "dimensions": [
+        1774,
+        887
+      ],
       "alpha": true,
       "composition": "3D pop-out check-in pill with athlete, green shaker and dumbbell",
       "intended_slot": "Attendance campaign preview hero"
@@ -1042,7 +1045,10 @@
       "role": "product-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "96b9e835c6e5456cdede6d3393cfafe76200f461c9c8ec69eed0c0729ca06ee4",
-      "dimensions": [736, 1104],
+      "dimensions": [
+        736,
+        1104
+      ],
       "alpha": true,
       "composition": "3D apple juice carton with yellow parachute cutout",
       "intended_slot": "Current picks 3D pop-out demo card"
@@ -1053,7 +1059,10 @@
       "role": "product-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "281af6d260151d41e590d3e33cab784619cbe62bc97a8c4cf3cf9fb075531218",
-      "dimensions": [735, 1041],
+      "dimensions": [
+        735,
+        1041
+      ],
       "alpha": true,
       "composition": "3D blueberry hydration glass with lemon, mint and ice cubes cutout",
       "intended_slot": "Current picks 3D pop-out demo card"
@@ -1064,7 +1073,10 @@
       "role": "product-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "8d723f8c929c6d7733b561b4fe535a5a1117dd5ea1bb3b1c88343f1c01e12725",
-      "dimensions": [735, 919],
+      "dimensions": [
+        735,
+        919
+      ],
       "alpha": true,
       "composition": "3D peach fruit blend carton wrapped in peach tree cutout",
       "intended_slot": "Current picks 3D pop-out demo card"
@@ -1075,7 +1087,10 @@
       "role": "product-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "4c3483263cf42b91286fa32c208510a463e8cdf13aac28cddf3954d35cb0379a",
-      "dimensions": [736, 981],
+      "dimensions": [
+        736,
+        981
+      ],
       "alpha": true,
       "composition": "3D Lanchero ketchup bottle held by chef and kitchen crew cutout",
       "intended_slot": "Current picks 3D pop-out demo card"
@@ -1086,7 +1101,10 @@
       "role": "training-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "231cf49e89d8a0c900c7dd6db7312bc8d368c574297f6036f753fae1cec40f63",
-      "dimensions": [736, 1141],
+      "dimensions": [
+        736,
+        1141
+      ],
       "alpha": true,
       "composition": "Female fitness athlete 3D pop-out cutout",
       "intended_slot": "Current picks & Training 3D pop-out demo card"
@@ -1097,7 +1115,10 @@
       "role": "campaign-cutout",
       "source": "owner-uploaded-2026-12-07",
       "sha256": "442a9e3cde8ebc69ac078255c96afe8e95debd96e03ce4307a3a752ad2e3957e",
-      "dimensions": [736, 1308],
+      "dimensions": [
+        736,
+        1308
+      ],
       "alpha": true,
       "composition": "Emerald-black 3D pop-out character graphic",
       "intended_slot": "Current picks & Pro showcase 3D pop-out demo card"
@@ -1119,5 +1140,25 @@
     "derivativeNote": "zomato_swiggy_partner_badge_owner.png is a background-removal technical derivative of the opaque Zomato upload; parent SHA-256 is recorded. It is not new artwork and does not replace the upload in source_2026_12_06/.",
     "integrationDoc": "docs/ASSET_INTEGRATION_2026_12_06.md",
     "unusedSourcePolicy": "Every upload is referenced by the runtime; no duplicate binaries or re-encodes were created for the nine opaque sources."
+  },
+  "chatAssetPack20261207": {
+    "folder": "source_2026_12_07/",
+    "index": "source_2026_12_07/CATALOG.json",
+    "guide": "source_2026_12_07/INDEX.md",
+    "source": "owner uploads in chat, 2026-12-07",
+    "count": 22,
+    "categories": [
+      "beverages",
+      "food",
+      "supplements",
+      "people",
+      "brand",
+      "retail"
+    ],
+    "newFilesCommitted": 6,
+    "duplicateFilesSkipped": 16,
+    "purpleThemeReady": 6,
+    "duplicatePolicy": "Uploads byte-identical to an existing PulseVault asset keep that canonical file and are not committed twice; see duplicateOfExistingAsset in CATALOG.json.",
+    "assetQualityPolicy": "docs/ASSET_ORIGINALITY_AND_QUALITY_POLICY.md"
   }
 }
