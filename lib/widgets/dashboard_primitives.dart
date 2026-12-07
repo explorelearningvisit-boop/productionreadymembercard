@@ -131,8 +131,6 @@ class DashboardMetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reduceMotion =
-        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radius = BorderRadius.circular(14);
     final colors =
         gradientColors ??

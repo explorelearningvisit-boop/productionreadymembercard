@@ -740,7 +740,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   Widget _navigationRail() {
-    final palette = MemberPlanPalette.forPlan(_member.plan);
     final items = DashboardNavigation.itemsFor(_activeModule);
     return LayoutBuilder(
       builder: (context, constraints) {

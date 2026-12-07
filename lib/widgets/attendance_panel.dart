@@ -9,7 +9,6 @@ import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
 import 'sponsored_campaign.dart';
-import 'spring_motion.dart';
 
 class AttendancePanel extends StatelessWidget {
   const AttendancePanel({
@@ -971,31 +970,6 @@ class _CompactStatChip extends StatelessWidget {
       ),
     );
   }
-}
-
-class _AmazonSmilePainter extends CustomPainter {
-  const _AmazonSmilePainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFFF9900)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round;
-    final path = Path()
-      ..moveTo(1, 1)
-      ..quadraticBezierTo(
-        size.width * 0.5,
-        size.height + 1.5,
-        size.width - 2,
-        1.5,
-      );
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _AmazonSmilePainter oldDelegate) => false;
 }
 
 class _AttendanceRingPainter extends CustomPainter {

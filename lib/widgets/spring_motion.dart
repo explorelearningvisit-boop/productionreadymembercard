@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
+import '../theme/member_theme.dart';
+
 /// Velocity-preserving spring press response using Flutter's physics engine.
 /// Respects reduced-motion accessibility settings and keeps tap semantics intact.
 class SpringTapCard extends StatefulWidget {
