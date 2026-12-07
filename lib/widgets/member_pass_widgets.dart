@@ -438,8 +438,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              if (useArtShell) ...[
-                                Positioned.fill(
+                              if (useArtShell)
+                                Positioned(
+                                  left: -2,
+                                  right: -2,
+                                  top: -5,
+                                  bottom: -2,
                                   child: IgnorePointer(
                                     child: Image.asset(
                                       'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
@@ -450,21 +454,6 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Positioned(
-                                  right: -4,
-                                  top: -16,
-                                  bottom: 0,
-                                  width: cw * 0.32,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ],
                               if (!useArtShell) ...[
                                 Positioned(
                                   left: 0,
@@ -716,8 +705,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              if (useArtShell) ...[
-                                Positioned.fill(
+                              if (useArtShell)
+                                Positioned(
+                                  left: -2,
+                                  right: -2,
+                                  top: -5,
+                                  bottom: -2,
                                   child: IgnorePointer(
                                     child: Image.asset(
                                       'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
@@ -728,21 +721,6 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                Positioned(
-                                  right: -4,
-                                  top: -14,
-                                  bottom: 0,
-                                  width: fw * 0.28,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ],
                               if (!useArtShell)
                                 Positioned(
                                   right: 2,
@@ -2683,7 +2661,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                   ),
                                 ),
                               ),
-                              if (isPerformanceSeries) ...[
+                              if (isPerformanceSeries)
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: DecoratedBox(
@@ -2702,35 +2680,6 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     ),
                                   ),
                                 ),
-                                Positioned(
-                                  left: -4,
-                                  top: -16,
-                                  bottom: 0,
-                                  width: w * 0.24,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomLeft,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: w * 0.22,
-                                  top: -14,
-                                  bottom: -2,
-                                  width: w * 0.26,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomCenter,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ],
                               Row(
                                 children: [
                                   // The performance creative carries the
