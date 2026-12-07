@@ -272,10 +272,10 @@ class DashboardMetricTile extends StatelessWidget {
                       // bleeds past the tile edge. A scrim then fades it into
                       // the glass before it can ever reach the value type.
                       Positioned(
-                        right: -w * 0.13,
-                        bottom: -h * 0.08,
-                        width: w * 0.9,
-                        height: h * 0.74,
+                        right: -w * 0.08,
+                        bottom: -h * 0.06,
+                        width: w * 0.6,
+                        height: h * 0.7,
                         child: IgnorePointer(
                           child: Opacity(
                             opacity: selected ? 1.0 : 0.9,
@@ -300,10 +300,10 @@ class DashboardMetricTile extends StatelessWidget {
                               gradient: LinearGradient(
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
-                                stops: const [0.0, 0.54, 1.0],
+                                stops: const [0.0, 0.62, 1.0],
                                 colors: [
-                                  base.withOpacity(0.97),
-                                  base.withOpacity(0.62),
+                                  base.withOpacity(0.98),
+                                  base.withOpacity(0.8),
                                   base.withOpacity(0.0),
                                 ],
                               ),

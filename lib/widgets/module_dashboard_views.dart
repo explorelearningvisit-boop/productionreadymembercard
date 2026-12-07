@@ -341,7 +341,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             color: tint,
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: selected ? palette.accent : Colors.white,
+              color: selected ? palette.accent : Colors.white.withOpacity(0.18),
               width: selected ? 1.8 : 0.8,
             ),
           ),

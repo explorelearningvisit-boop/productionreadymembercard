@@ -1481,10 +1481,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                             member.memberBadge,
                                                             maxLines: 1,
                                                             style: TextStyle(
-                                                              color:
-                                                                  const Color(
-                                                                    0xFF1E293B,
-                                                                  ),
+                                                              color: MemberTheme
+                                                                  .muted,
                                                               fontSize: compact
                                                                   ? 9.8
                                                                   : 11.0,
@@ -1501,7 +1499,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                             width: 1,
                                                             height: 9,
                                                             color: const Color(
-                                                              0xFFB9C6BE,
+                                                              0xFF3A4A3D,
                                                             ),
                                                           ),
                                                           const SizedBox(

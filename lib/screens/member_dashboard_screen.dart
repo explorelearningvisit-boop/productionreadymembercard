@@ -641,12 +641,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
-              : const LinearGradient(colors: [Colors.white, Color(0xFFF3F8F5)]),
+              : const LinearGradient(
+                  colors: [Color(0xFF1A241C), Color(0xFF111811)],
+                ),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected
                 ? tierPalette.planBadgeText.withOpacity(0.45)
-                : const Color(0xFFD2E5DA),
+                : const Color(0xFF2E3E2A),
             width: selected ? 1.4 : 1.0,
           ),
           boxShadow: selected
@@ -969,15 +971,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
+            colors: [Color(0xFF161F17), Color(0xFF0B110C)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border.all(color: Colors.white, width: 1.5),
+          border: Border.all(
+            color: MemberTheme.neon.withOpacity(0.22),
+            width: 1.2,
+          ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x280A7E3C),
+              color: Color(0xB3000000),
               blurRadius: 16,
               offset: Offset(0, -4),
             ),
@@ -1130,15 +1135,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFFFFFF), Color(0xFFEDF7FF)],
+              colors: [Color(0xFF151C20), Color(0xFF0A1013)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border.all(color: Colors.white, width: 1.5),
+            border: Border.all(
+              color: MemberTheme.sky.withOpacity(0.22),
+              width: 1.2,
+            ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x280A66EA),
+                color: Color(0xB3000000),
                 blurRadius: 16,
                 offset: Offset(0, -4),
               ),
@@ -1269,14 +1277,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
+                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: MemberTheme.neon.withOpacity(0.22),
+                width: 1.2,
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1517,14 +1528,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F1)],
+                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(
+                color: MemberTheme.neon.withOpacity(0.22),
+                width: 1.2,
+              ),
             ),
             child: SingleChildScrollView(
               child: Column(
