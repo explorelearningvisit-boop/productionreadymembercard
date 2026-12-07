@@ -334,10 +334,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             SizedBox(
               height: tightLayout
-                  ? 54.0
+                  ? 50.0
                   : compact
-                  ? 62.0
-                  : 72.0,
+                  ? 58.0
+                  : 68.0,
               child: picks.isEmpty
                   ? const Center(
                       child: Text(
@@ -351,7 +351,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : ListView.separated(
                       key: const ValueKey('gym-store-product-carousel'),
                       clipBehavior: Clip.none,
-                      padding: const EdgeInsets.only(top: 9),
+                      padding: const EdgeInsets.only(top: 6),
                       scrollDirection: Axis.horizontal,
                       itemCount: picks.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 6.5),
@@ -758,7 +758,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             ),
             Positioned(
               left: 2,
-              top: tight ? -9 : -11,
+              top: tight ? -8 : -10,
               bottom: 2,
               width: imgW,
               child: IgnorePointer(
