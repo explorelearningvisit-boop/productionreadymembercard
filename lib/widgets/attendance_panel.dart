@@ -1184,8 +1184,8 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: MemberTheme.ink,
-                          fontSize: widget.compact ? 9.6 : 10.8,
-                          height: 1.05,
+                          fontSize: widget.compact ? 9.2 : 10.6,
+                          height: 0.98,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1195,8 +1195,8 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: offerColor,
-                          fontSize: widget.compact ? 8.4 : 9.4,
-                          height: 1.05,
+                          fontSize: widget.compact ? 7.9 : 9.2,
+                          height: 0.98,
                           fontWeight: FontWeight.w900,
                         ),
                       ),

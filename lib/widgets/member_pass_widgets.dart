@@ -2993,35 +2993,40 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                               ],
                                             ),
                                             child: Center(
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    slide.ctaLabel,
-                                                    maxLines: 1,
-                                                    style: TextStyle(
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      slide.ctaLabel,
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color: const Color(
+                                                          0xFF0B1207,
+                                                        ),
+                                                        fontSize: widget.compact
+                                                            ? 8.2
+                                                            : 9.2,
+                                                        height: 1,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 1.5),
+                                                    Icon(
+                                                      Icons
+                                                          .chevron_right_rounded,
                                                       color: const Color(
                                                         0xFF0B1207,
                                                       ),
-                                                      fontSize: widget.compact
-                                                          ? 8.2
-                                                          : 9.2,
-                                                      height: 1,
-                                                      fontWeight:
-                                                          FontWeight.w900,
+                                                      size: widget.compact
+                                                          ? 10.5
+                                                          : 12.5,
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 1.5),
-                                                  Icon(
-                                                    Icons.chevron_right_rounded,
-                                                    color: const Color(
-                                                      0xFF0B1207,
-                                                    ),
-                                                    size: widget.compact
-                                                        ? 10.5
-                                                        : 12.5,
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ),
                                           ),
