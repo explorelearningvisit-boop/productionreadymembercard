@@ -52,27 +52,40 @@ void main() {
       await tester.pump();
       expect(find.text('Live Layout Tuner'), findsOneWidget);
 
-      LayoutDebugController.instance.update(
-        fontScale: 1.15,
-        borderWidthDelta: 1.0,
-        radiusDelta: 4.0,
-        graphicScale: 1.25,
-        graphicOffsetX: 6.0,
-        graphicOffsetY: -6.0,
-        animSpeed: 2.0,
-        topStripHeightDelta: 12.0,
-        railWidthDelta: 8.0,
-      );
-      await tester.pump();
-      await tester.pump();
+      final captured = <FlutterErrorDetails>[];
+      final prevOnError = FlutterError.onError;
+      FlutterError.onError = (details) {
+        captured.add(details);
+      };
+      try {
+        LayoutDebugController.instance.update(
+          fontScale: 1.15,
+          borderWidthDelta: 1.0,
+          radiusDelta: 4.0,
+          graphicScale: 1.25,
+          graphicOffsetX: 6.0,
+          graphicOffsetY: -6.0,
+          animSpeed: 2.0,
+          topStripHeightDelta: 12.0,
+          railWidthDelta: 8.0,
+        );
+        await tester.pump();
+        await tester.pump();
 
-      // Toggle off restores normal clean UI.
-      await tester.tap(find.text('DBG:ON'));
-      await tester.pump();
+        // Toggle off restores normal clean UI.
+        await tester.tap(find.text('DBG:ON'));
+        await tester.pump();
+      } finally {
+        FlutterError.onError = prevOnError;
+      }
       expect(find.text('DBG'), findsOneWidget);
       expect(find.text('Live Layout Tuner'), findsNothing);
-      final err = tester.takeException();
-      expect(err, isNull, reason: err?.toString());
+      expect(
+        captured,
+        isEmpty,
+        reason: captured.map((e) => e.toString()).join('\n---\n'),
+      );
+      expect(tester.takeException(), isNull);
     },
   );
 }
