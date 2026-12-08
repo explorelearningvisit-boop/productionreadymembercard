@@ -58,28 +58,28 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFFFFFF),
-                  Color(0xFFF6FCF8),
-                  Color(0xFFECF9F2),
+                  Color(0xFFFEFFFE),
+                  Color(0xFFF3FBF6),
+                  Color(0xFFE7F7EE),
                 ],
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFFD5EDE0),
+                color: const Color(0xCCFFFFFF),
                 width: frameBorderW,
               ),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x1C0C763E),
-                  blurRadius: 10,
-                  offset: Offset(0, 3),
+                  color: Color(0x1E086B35),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
                 ),
                 BoxShadow(
-                  color: Color(0xCCFFFFFF),
-                  blurRadius: 2,
-                  offset: Offset(0, -1),
+                  color: Color(0xF0FFFFFF),
+                  blurRadius: 6,
+                  offset: Offset(-2, -2),
                 ),
               ],
             ),
@@ -227,18 +227,23 @@ class UpdatesBellBadge extends StatelessWidget {
                     ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFF0F8F4)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFFFFFF), Color(0xFFEAF5EE)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
                 shape: showLabel ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: showLabel ? BorderRadius.circular(20) : null,
-                border: Border.all(color: const Color(0xFFD6E6DD), width: 1.1),
+                border: Border.all(color: const Color(0xD8FFFFFF), width: 1.2),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x220D2B1B),
-                    blurRadius: 5,
-                    offset: Offset(0, 1.5),
+                    color: Color(0x240C3820),
+                    blurRadius: 6,
+                    offset: Offset(1.5, 2),
+                  ),
+                  BoxShadow(
+                    color: Color(0xEBFFFFFF),
+                    blurRadius: 4,
+                    offset: Offset(-1.5, -1.5),
                   ),
                 ],
               ),
@@ -259,7 +264,7 @@ class UpdatesBellBadge extends StatelessWidget {
                       ),
                       if (count > 0)
                         Positioned(
-                          right: -5,
+                          right: -4,
                           top: -4,
                           child: Container(
                             constraints: BoxConstraints(
@@ -519,7 +524,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                         ? ch * 0.13
                                         : (compact ? 3 : 3.5),
                                     useArtShell
-                                        ? cw * 0.295
+                                        ? cw * 0.31
                                         : (h * 0.72).clamp(24.0, 38.0),
                                     useArtShell
                                         ? ch * 0.30
@@ -795,7 +800,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                         : (compact ? 6 : 8),
                                     useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                     useArtShell
-                                        ? fw * 0.31
+                                        ? fw * 0.34
                                         : (h * 0.62).clamp(20.0, 34.0),
                                     useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                   ),
@@ -2466,46 +2471,33 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                       clipBehavior: Clip.none,
                                       children: [
                                         Positioned(
-                                          top: -15,
-                                          bottom: -2,
-                                          left: -4,
-                                          right: -6,
-                                          child: IgnorePointer(
-                                            child: AnimatedSwitcher(
-                                              duration: const Duration(
-                                                milliseconds: 300,
-                                              ),
-                                              child: Image.asset(
-                                                activeOffer.asset,
-                                                key: ValueKey(
-                                                  activeOffer.asset,
-                                                ),
-                                                fit: BoxFit.contain,
-                                                alignment:
-                                                    Alignment.centerRight,
-                                                filterQuality:
-                                                    FilterQuality.high,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        Positioned(
-                                          right: 0,
-                                          bottom: 1,
+                                          right: 2,
+                                          bottom: 2,
                                           child: Container(
                                             padding: EdgeInsets.symmetric(
-                                              horizontal: compact ? 5.5 : 7,
-                                              vertical: compact ? 1.8 : 2.2,
+                                              horizontal: compact ? 6.0 : 7.5,
+                                              vertical: compact ? 2.0 : 2.5,
                                             ),
                                             decoration: BoxDecoration(
-                                              color: Colors.white,
+                                              gradient: const LinearGradient(
+                                                colors: [
+                                                  Color(0xFFFFFFFF),
+                                                  Color(0xFFEEF6F1),
+                                                ],
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                              ),
                                               borderRadius:
                                                   BorderRadius.circular(10),
+                                              border: Border.all(
+                                                color: Colors.white,
+                                                width: 0.8,
+                                              ),
                                               boxShadow: const [
                                                 BoxShadow(
-                                                  color: Color(0x38000000),
-                                                  blurRadius: 3,
-                                                  offset: Offset(0, 1),
+                                                  color: Color(0x40022B12),
+                                                  blurRadius: 4,
+                                                  offset: Offset(0, 1.5),
                                                 ),
                                               ],
                                             ),
@@ -2520,8 +2512,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                       0xFF0A1E12,
                                                     ),
                                                     fontSize: compact
-                                                        ? 7.6
-                                                        : 8.6,
+                                                        ? 7.8
+                                                        : 8.8,
                                                     height: 1,
                                                     fontWeight: FontWeight.w900,
                                                   ),
@@ -2553,10 +2545,10 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
               ),
             ),
             Positioned(
-              right: -2 - dbg.graphicOffsetX,
-              top: -14 + dbg.graphicOffsetY,
-              bottom: -2 - dbg.graphicOffsetY,
-              width: (compact ? 74 : 84) * dbg.graphicScale,
+              right: -1 - dbg.graphicOffsetX,
+              top: -12 + dbg.graphicOffsetY,
+              bottom: 12 - dbg.graphicOffsetY,
+              width: (compact ? 68 : 78) * dbg.graphicScale,
               child: IgnorePointer(
                 child: DebugBoundsTag(
                   label: 'PromoGfx',
@@ -2565,11 +2557,21 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                   color: const Color(0xFFF97316),
                   child: AnimatedSwitcher(
                     duration: Duration(
-                      milliseconds: (300 / dbg.animSpeed).round().clamp(
+                      milliseconds: (240 / dbg.animSpeed).round().clamp(
                         80,
-                        1200,
+                        1000,
                       ),
                     ),
+                    switchInCurve: Curves.easeOutCubic,
+                    switchOutCurve: Curves.easeInCubic,
+                    layoutBuilder: (currentChild, previousChildren) {
+                      return Stack(
+                        alignment: Alignment.centerRight,
+                        children: <Widget>[
+                          if (currentChild != null) currentChild,
+                        ],
+                      );
+                    },
                     child: Image.asset(
                       activeOffer.asset,
                       key: ValueKey('pop-${activeOffer.asset}'),
@@ -2624,17 +2626,22 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF1F8F4)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            colors: [Color(0xFFFFFFFF), Color(0xFFF3FAF6), Color(0xFFE9F6EE)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFFD5E9DE), width: borderW),
+          border: Border.all(color: const Color(0xD8FFFFFF), width: borderW),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x140E7A3E),
-              blurRadius: 6,
-              offset: Offset(0, 2),
+              color: Color(0x190A6633),
+              blurRadius: 8,
+              offset: Offset(0, 3),
+            ),
+            BoxShadow(
+              color: Color(0xE8FFFFFF),
+              blurRadius: 4,
+              offset: Offset(-1.5, -1.5),
             ),
           ],
         ),

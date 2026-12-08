@@ -387,8 +387,8 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             Positioned(
               left: 8,
-              right: 8,
-              bottom: 6,
+              right: 6,
+              bottom: 4,
               child: Align(
                 alignment: Alignment.centerRight,
                 child: FittedBox(
@@ -452,22 +452,25 @@ class _MiniPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: EdgeInsets.symmetric(
+            horizontal: active ? 9 : 7,
+            vertical: active ? 5 : 3.5,
+          ),
           decoration: BoxDecoration(
             color: active
                 ? const Color(0xFF0F172A).withValues(alpha: 0.92)
-                : const Color(0xFF0F172A).withValues(alpha: 0.45),
+                : const Color(0xFF0F172A).withValues(alpha: 0.36),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: active ? const Color(0xFF22C55E) : Colors.white54,
-              width: 1,
+              width: 0.9,
             ),
           ),
           child: Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.white,
-              fontSize: 10,
+              fontSize: active ? 9.5 : 8.5,
               fontWeight: FontWeight.w700,
             ),
           ),

@@ -717,16 +717,39 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
       return SizedBox(
         height: contentHeight,
-        child: Container(
-          padding: const EdgeInsets.all(2),
+        child: AnimatedContainer(
+          duration: MediaQuery.of(context).disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.all(2.5),
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.20),
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(0.55),
+                workspaceAccent.withOpacity(0.06),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.circular(wsRadius),
             border: Border.all(
-              color: workspaceAccent.withOpacity(0.48),
+              color: workspaceAccent.withOpacity(0.42),
               width: wsBorderW,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: workspaceAccent.withOpacity(0.14),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+              const BoxShadow(
+                color: Color(0xCCFFFFFF),
+                blurRadius: 4,
+                offset: Offset(-1.5, -1.5),
+              ),
+            ],
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,13 +801,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   Color get _workspaceAccent {
     switch (_activeModule) {
       case DashboardModule.attendance:
-        return const Color(0xFF0B8F43);
+        return const Color(0xFF0B9446);
       case DashboardModule.workout:
-        return const Color(0xFF7B1BF0);
+        return const Color(0xFF6B21D9);
       case DashboardModule.payment:
-        return const Color(0xFF187BE5);
+        return const Color(0xFF1976E2);
       case DashboardModule.body:
-        return const Color(0xFF17833F);
+        return const Color(0xFF0E9B80);
     }
   }
 
@@ -914,7 +937,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final dbg = LayoutDebugController.instance;
         final railRadius = (17.0 + dbg.radiusDelta).clamp(4.0, 32.0);
         final railBorderW = (1.5 + dbg.borderWidthDelta).clamp(0.4, 5.0);
-        return Container(
+        final railAccent = _workspaceAccent;
+        return AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -927,11 +955,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               color: Colors.white.withOpacity(0.95),
               width: railBorderW,
             ),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
-                color: Color(0x3608783A),
-                blurRadius: 8,
-                offset: Offset(0, 2.5),
+                color: railAccent.withOpacity(0.32),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+              const BoxShadow(
+                color: Color(0xCCFFFFFF),
+                blurRadius: 3,
+                offset: Offset(-1, -1),
               ),
             ],
           ),
@@ -1024,13 +1057,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   List<Color> get _railGradientForModule {
     switch (_activeModule) {
       case DashboardModule.attendance:
-        return const [Color(0xFF0A9144), Color(0xFF045D2B)];
+        return const [Color(0xFF0C9B49), Color(0xFF055A29)];
       case DashboardModule.workout:
-        return const [Color(0xFF5A18AE), Color(0xFF2D0B70)];
+        return const [Color(0xFF6B21D9), Color(0xFF340C7B)];
       case DashboardModule.payment:
-        return const [Color(0xFF176ED0), Color(0xFF0C397E)];
+        return const [Color(0xFF1976E2), Color(0xFF0B3C8A)];
       case DashboardModule.body:
-        return const [Color(0xFF188743), Color(0xFF07552A)];
+        return const [Color(0xFF0F9C84), Color(0xFF055D52)];
     }
   }
 

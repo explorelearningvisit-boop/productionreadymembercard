@@ -24,6 +24,16 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
+      // Verify PaymentShakerPromoBanner renders only one promo cutout (no duplicate).
+      expect(
+        find.byKey(
+          const ValueKey(
+            'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+          ),
+        ),
+        findsOneWidget,
+      );
+
       expect(find.text('DBG'), findsOneWidget);
       expect(find.text('Grid:ON'), findsNothing);
 

@@ -491,24 +491,23 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          // The approved storefront is a pearl-white card floating on the
-          // mint canvas; only a whisper of mint remains at the lower edge.
-          colors: [Color(0xFFFFFFFF), Color(0xFFF9FDFB)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+          // Frosted pearl-mint card floating softly above the workspace frame.
+          colors: [Color(0xFFFFFFFF), Color(0xFFF6FCF9), Color(0xFFEDF8F2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
+        border: Border.all(color: Colors.white.withOpacity(0.96), width: 1.5),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1A0A7E3C),
-            blurRadius: 10,
-            offset: Offset(0, 3),
+            color: Color(0x1C0A7E3C),
+            blurRadius: 11,
+            offset: Offset(0, 3.5),
           ),
           BoxShadow(
-            color: Color(0xAAFFFFFF),
-            blurRadius: 1.5,
-            offset: Offset(0, -0.6),
+            color: Color(0xEBFFFFFF),
+            blurRadius: 5,
+            offset: Offset(-1.5, -1.5),
           ),
         ],
       ),
@@ -658,14 +657,17 @@ class AttendancePanel extends StatelessWidget {
             ),
           ),
           SizedBox(height: compact ? 2 : 4),
-          Text(
-            'Sample member data · Live sync not connected',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: MemberTheme.muted,
-              fontSize: compact ? 10.5 : 11.5,
-              fontWeight: FontWeight.w500,
+          Padding(
+            padding: const EdgeInsets.only(right: 40),
+            child: Text(
+              'Sample member data · Live sync not connected',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: MemberTheme.muted,
+                fontSize: compact ? 10.0 : 11.0,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ],

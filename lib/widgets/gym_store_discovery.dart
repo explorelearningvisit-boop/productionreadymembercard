@@ -469,8 +469,28 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     border: Border.all(
                       color: selected
                           ? const Color(0xFF045620)
-                          : const Color(0xFFC2E5D2),
+                          : const Color(0xD8FFFFFF),
                     ),
+                    boxShadow: selected
+                        ? const [
+                            BoxShadow(
+                              color: Color(0x30066E2E),
+                              blurRadius: 4,
+                              offset: Offset(0, 1.5),
+                            ),
+                          ]
+                        : const [
+                            BoxShadow(
+                              color: Color(0x16086B35),
+                              blurRadius: 3.5,
+                              offset: Offset(1, 1.5),
+                            ),
+                            BoxShadow(
+                              color: Color(0xEEFFFFFF),
+                              blurRadius: 2.5,
+                              offset: Offset(-1, -1),
+                            ),
+                          ],
                   ),
                   child: Icon(
                     category.icon,
@@ -492,10 +512,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   style: TextStyle(
                     color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
                     fontSize: tight
-                        ? 7.4
+                        ? 7.2
                         : compact
-                        ? 8.2
-                        : 9.0,
+                        ? 7.7
+                        : 8.3,
+                    letterSpacing: -0.25,
                     height: 1,
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
@@ -683,14 +704,26 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Container(
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAFDFB),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFFFFFFF), Color(0xFFF3FAF6)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFFD6ECE0)),
+                  border: Border.all(
+                    color: const Color(0xE0FFFFFF),
+                    width: 1.1,
+                  ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1808783A),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
+                      color: Color(0x1A08783A),
+                      blurRadius: 7,
+                      offset: Offset(1.5, 2.5),
+                    ),
+                    BoxShadow(
+                      color: Color(0xF0FFFFFF),
+                      blurRadius: 4,
+                      offset: Offset(-1.5, -1.5),
                     ),
                   ],
                 ),
