@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+17
+version: 1.0.5+18
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -111,12 +111,6 @@ flutter:
     - assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/alienx_emerald_3d_cutout.png
-    # 2026-12-07 owner chat asset pack (category folders)
-    - assets/material_pack/inbox/PulseVault/source_2026_12_07/beverages/
-    - assets/material_pack/inbox/PulseVault/source_2026_12_07/brand/
-    - assets/material_pack/inbox/PulseVault/source_2026_12_07/food/
-    - assets/material_pack/inbox/PulseVault/source_2026_12_07/people/
-    - assets/material_pack/inbox/PulseVault/source_2026_12_07/retail/
   fonts:
     - family: PlusJakartaSans
       fonts:

@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-import '../theme/member_theme.dart';
-
 /// Velocity-preserving spring press response using Flutter's physics engine.
 /// Respects reduced-motion accessibility settings and keeps tap semantics intact.
 class SpringTapCard extends StatefulWidget {
@@ -92,8 +90,8 @@ class _SpringTapCardState extends State<SpringTapCard>
 class GlassSpecularSurface extends StatelessWidget {
   const GlassSpecularSurface({
     required this.child,
-    this.colors = const [Color(0xFF151E16), Color(0xFF0C130D)],
-    this.borderColor = const Color(0xFF2E3E2A),
+    this.colors = const [Color(0xFFFCFDFE), Color(0xFFE7EFFD)],
+    this.borderColor = const Color(0xFFFFFFFF),
     this.borderWidth = 1.5,
     this.shadowColor = const Color(0xFF4C7BE8),
     this.shadowOpacity = 0.22,
@@ -137,10 +135,10 @@ class GlassSpecularSurface extends StatelessWidget {
             spreadRadius: 0.3,
             offset: const Offset(0, 3),
           ),
-          BoxShadow(
-            color: MemberTheme.neon.withOpacity(0.08),
+          const BoxShadow(
+            color: Color(0x99FFFFFF),
             blurRadius: 1.5,
-            offset: const Offset(0, -0.6),
+            offset: Offset(0, -0.6),
           ),
         ],
       ),

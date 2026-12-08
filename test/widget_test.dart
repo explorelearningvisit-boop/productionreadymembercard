@@ -112,14 +112,6 @@ void main() {
       expect(usesCompositeShell, isFalse);
       expect(find.byKey(const ValueKey('checkin-art-shell')), findsOneWidget);
       expect(find.byKey(const ValueKey('freeze-art-shell')), findsOneWidget);
-      final checkInArt = tester.widget<Image>(
-        find.byKey(const ValueKey('checkin-art-shell')),
-      );
-      expect(
-        (checkInArt.image as AssetImage).assetName,
-        contains('fitness_athlete_female_3d_cutout.png'),
-        reason: 'Routine Check-in uses the athlete cut-out, not the old shell plate',
-      );
       expect(
         checkInTimeRect.bottom,
         lessThan(checkInCardRect.top + checkInCardRect.height * 0.80),
@@ -265,8 +257,6 @@ void main() {
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
-      // The rail carries one sponsored creative below the destinations.
-      expect(find.byKey(const ValueKey('rail-sponsor-ad')), findsOneWidget);
       expect(find.text('Nutrition & Wellness'), findsOneWidget);
       expect(find.byKey(const ValueKey('gym-store-search')), findsOneWidget);
       expect(find.text('Shop by category'), findsOneWidget);

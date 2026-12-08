@@ -11,17 +11,12 @@ class CampaignFooterLabel extends StatelessWidget {
     required this.campaign,
     this.compact = false,
     this.transparentShell = false,
-    this.onDark = false,
     super.key,
   });
 
   final DashboardCampaign campaign;
   final bool compact;
   final bool transparentShell;
-
-  /// Draws the pill for the charcoal canvas: near-black glass, lime type and
-  /// a lime arrow chip. Used by the KPI tiles and the rail sponsor slot.
-  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -32,8 +27,8 @@ class CampaignFooterLabel extends StatelessWidget {
       child: Container(
         key: ValueKey('campaign-footer-${campaign.id}'),
         width: double.infinity,
-        height: transparentShell || onDark ? null : pillHeight,
-        padding: transparentShell || onDark
+        height: transparentShell ? null : pillHeight,
+        padding: transparentShell
             ? EdgeInsets.symmetric(
                 horizontal: compact ? 3.5 : 4.5,
                 vertical: 1.5,
@@ -46,23 +41,10 @@ class CampaignFooterLabel extends StatelessWidget {
               ),
         decoration: transparentShell
             ? null
-            : onDark
-            ? BoxDecoration(
-                color: const Color(0xFF0C140C).withOpacity(0.94),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: MemberTheme.neon.withOpacity(0.38),
-                  width: 0.85,
-                ),
-              )
             : BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Color.lerp(
-                      campaign.surface,
-                      const Color(0xFF141D15),
-                      0.10,
-                    )!,
+                    Color.lerp(campaign.surface, Colors.white, 0.10)!,
                     campaign.surface,
                     campaign.accent,
                   ],
@@ -71,7 +53,7 @@ class CampaignFooterLabel extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.18),
+                  color: Colors.white.withOpacity(0.8),
                   width: 0.85,
                 ),
                 boxShadow: [
@@ -92,12 +74,12 @@ class CampaignFooterLabel extends StatelessWidget {
                   campaign.offer,
                   maxLines: 1,
                   style: TextStyle(
-                    color: onDark ? MemberTheme.neon : MemberTheme.ink,
+                    color: Colors.white,
                     fontSize: compact ? 7.8 : 8.8,
                     height: 1.0,
                     fontWeight: FontWeight.w900,
                     letterSpacing: -0.2,
-                    shadows: transparentShell && !onDark
+                    shadows: transparentShell
                         ? const [
                             Shadow(color: Color(0x70000000), blurRadius: 2),
                           ]
@@ -110,10 +92,10 @@ class CampaignFooterLabel extends StatelessWidget {
             Container(
               width: circleSize,
               height: circleSize,
-              decoration: BoxDecoration(
-                color: onDark ? MemberTheme.neon : Colors.white,
+              decoration: const BoxDecoration(
+                color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: const [
+                boxShadow: [
                   BoxShadow(
                     color: Color(0x28000000),
                     blurRadius: 2,
@@ -123,7 +105,7 @@ class CampaignFooterLabel extends StatelessWidget {
               ),
               child: Icon(
                 Icons.chevron_right_rounded,
-                color: onDark ? const Color(0xFF0B1207) : campaign.accent,
+                color: campaign.accent,
                 size: circleSize * 0.84,
               ),
             ),
@@ -238,18 +220,18 @@ abstract final class CampaignPreviewSheet {
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+              colors: [Color(0xFFFCFDFF), Color(0xFFE6EEFD)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border.all(
-              color: MemberTheme.neon.withOpacity(0.24),
-              width: 1.2,
+              color: Colors.white.withOpacity(0.95),
+              width: 1.6,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0xB3000000),
+                color: Color(0x322E58B8),
                 blurRadius: 16,
                 offset: Offset(0, -4),
               ),

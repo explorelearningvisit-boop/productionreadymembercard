@@ -26,23 +26,20 @@ class GlassChartFrame extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF151E16), Color(0xFF0C130D)],
+          colors: [Color(0xFFFCFDFF), Color(0xFFEAF1FE)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(
-          color: MemberTheme.neon.withOpacity(0.18),
-          width: 1.2,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.4),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x99000000),
+            color: Color(0x1E3D6AD6),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
           BoxShadow(
-            color: Color(0x1AC6FF32),
+            color: Color(0xCCFFFFFF),
             blurRadius: 1.5,
             offset: Offset(0, -0.8),
           ),
@@ -124,20 +121,25 @@ class GlassMetricCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            const Color(0xFF151E16),
-            Color.lerp(const Color(0xFF101811), tint, 0.10)!,
-            Color.lerp(const Color(0xFF0E1610), tint, 0.18)!,
+            Colors.white,
+            tint.withOpacity(0.10),
+            tint.withOpacity(0.18),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Color(0x99000000),
+            color: tint.withOpacity(0.18),
             blurRadius: 8,
             offset: const Offset(0, 2.5),
+          ),
+          const BoxShadow(
+            color: Color(0xAAFFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.5),
           ),
         ],
       ),

@@ -12,7 +12,6 @@ import '../theme/member_theme.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/member_pass_widgets.dart';
-import '../widgets/rail_sponsor_ad.dart';
 import '../widgets/sponsored_campaign.dart';
 import 'activity_center_screen.dart';
 
@@ -193,28 +192,29 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         data: planTheme,
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: const SystemUiOverlayStyle(
-            // Owner direction 2026-12-07: Neon Iron canvas, light system bars.
-            statusBarColor: Color(0xFF070A08),
+            // Match the owner reference's deep forest status bar.
+            statusBarColor: Color(0xFF00592D),
             statusBarIconBrightness: Brightness.light,
-            systemNavigationBarColor: Color(0xFF070A08),
-            systemNavigationBarIconBrightness: Brightness.light,
-            systemNavigationBarDividerColor: Color(0xFF1B2A1C),
+            systemNavigationBarColor: Color(0xFFE9FAF0),
+            systemNavigationBarIconBrightness: Brightness.dark,
+            systemNavigationBarDividerColor: Color(0xFFD0ECDD),
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFF070A08),
+            backgroundColor: const Color(0xFFEAF8F1),
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  // Charcoal canvas with one lime light source at the top and
-                  // a cooler fall-off at the bottom so the glass cards have
-                  // something to sit on instead of a flat black sheet.
+                  // The approved canvas is a warm pearl-mint that lifts toward
+                  // the workspace instead of a saturated green wash. Keep it
+                  // pale like the owner reference so the white cards separate
+                  // without the page reading as a green tint.
                   colors: [
-                    Color(0xFF0D1A10),
-                    Color(0xFF080C09),
-                    Color(0xFF050705),
-                    Color(0xFF0A140C),
+                    Color(0xFFE2F5EC),
+                    Color(0xFFEDF9F3),
+                    Color(0xFFF6FCF9),
+                    Color(0xFFEAF8F0),
                   ],
-                  stops: [0.0, 0.3, 0.68, 1.0],
+                  stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 ),
@@ -226,10 +226,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     final heightProgress = ((bounds.maxHeight - 560.0) / 220.0)
                         .clamp(0.0, 1.0);
                     final railWidth = bounds.maxWidth < 340
-                        ? 54.0
+                        ? 48.0
                         : bounds.maxWidth < 380
-                        ? 58.0
-                        : 62.0;
+                        ? 52.0
+                        : 56.0;
 
                     final horizPad = bounds.maxWidth < 340 ? 5.0 : 7.0;
 
@@ -313,17 +313,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            // Owner direction 2026-12-07: the Check-in/Freeze art row was
-            // reading as a thin strip with dead space above and below, so the
-            // member pass grew and the KPI/promo bands paid for it.
-            final baseProfileH = (128.0 + 34.0 * t).clamp(128.0, 162.0);
+            final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
             const useCompositeActivityShell = false;
             final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
-            final paymentH = (46.0 + 12.0 * t).clamp(46.0, 58.0);
+            final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
-            final kpiH = (84.0 + 26.0 * t).clamp(84.0, 110.0);
-            final promoBannerH = (58.0 + 10.0 * t).clamp(58.0, 68.0);
+            final kpiH = (92.0 + 34.0 * t).clamp(92.0, 126.0);
+            final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
 
             return Column(
               children: [
@@ -443,23 +440,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF101811),
+                          color: Colors.white.withOpacity(0.92),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: const Color(0xFF2A3A2D)),
+                          border: Border.all(color: palette.panelEdge),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
                               Icons.keyboard_arrow_down_rounded,
-                              color: MemberTheme.neon,
+                              color: palette.accent,
                               size: 18,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               'Show ${DashboardNavigation.itemsFor(_activeModule)[_selectedSubmenu].title}',
-                              style: const TextStyle(
-                                color: MemberTheme.neon,
+                              style: TextStyle(
+                                color: palette.accent,
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -498,20 +495,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Attendance',
                   displayLabel: 'Attendance',
                   headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFFC6FF32),
+                  headerIconColor: const Color(0xFF0A8A3E),
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
                   inlineTrend: false,
-                  trendColor: const Color(0xFF9BE51F),
-                  trendPillColor: const Color(0xFF1B2A16),
-                  valueColor: const Color(0xFFDCFF85),
+                  trendColor: const Color(0xFF0A662E),
+                  trendPillColor: const Color(0xFFD5F9E2),
+                  valueColor: const Color(0xFF045824),
                   note: 'Protein',
                   color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFF17240F), Color(0xFF0D1409)],
+                  gradientColors: const [Color(0xFFFFFFFF), Color(0xFFDDFCE8)],
                   asset: DashboardCampaigns.protinexAttendance.asset,
                   campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: const Color(0xFFC6FF32),
+                  selectionColor: const Color(0xFF0A8A3E),
                   selected: _activeModule == DashboardModule.attendance,
                   onTap: () => _selectModule(DashboardModule.attendance),
                 ),
@@ -523,20 +520,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Workout',
                   displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFFC9B4FF),
+                  headerIconColor: const Color(0xFF560AC4),
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
                   inlineTrend: false,
-                  trendColor: const Color(0xFFB6FF7A),
-                  trendPillColor: const Color(0xFF1B2A16),
-                  valueColor: const Color(0xFFD3C2FF),
+                  trendColor: const Color(0xFF096E2A),
+                  trendPillColor: const Color(0xFFD5F9E2),
+                  valueColor: const Color(0xFF430AA3),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
-                  gradientColors: const [Color(0xFF1D1533), Color(0xFF120E1F)],
+                  gradientColors: const [Color(0xFFFCF9FF), Color(0xFFEAD9FF)],
                   asset: DashboardCampaigns.creatineWorkout.asset,
                   campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: const Color(0xFFB79CFF),
+                  selectionColor: const Color(0xFF560AC4),
                   selected: _activeModule == DashboardModule.workout,
                   onTap: () => _selectModule(DashboardModule.workout),
                 ),
@@ -548,22 +545,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Payment',
                   displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF7CC8FF),
+                  headerIconColor: const Color(0xFF0E68E6),
                   compact: compact,
                   value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
                   trend: 'SBI • 5% OFF',
                   inlineTrend: false,
-                  trendColor: const Color(0xFF7CC8FF),
-                  trendPillColor: const Color(0xFF11212E),
+                  trendColor: const Color(0xFF0A57C2),
+                  trendPillColor: const Color(0xFFDCEEFF),
                   note: 'SBI',
                   valueColor: paymentIsDue
-                      ? const Color(0xFFFF7A8C)
-                      : MemberTheme.neon,
+                      ? const Color(0xFFE01028)
+                      : MemberTheme.green,
                   color: MemberTheme.sky,
-                  gradientColors: const [Color(0xFF0E2030), Color(0xFF0A141C)],
+                  gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
                   asset: DashboardCampaigns.sbiPayment.asset,
                   campaign: DashboardCampaigns.sbiPayment,
-                  selectionColor: const Color(0xFF7CC8FF),
+                  selectionColor: const Color(0xFF0E68E6),
                   selected: _activeModule == DashboardModule.payment,
                   onTap: () => _selectModule(DashboardModule.payment),
                 ),
@@ -575,20 +572,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Body',
                   displayLabel: 'Body',
                   headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF8DFFC0),
+                  headerIconColor: const Color(0xFF086A28),
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
                   inlineTrend: false,
-                  trendColor: const Color(0xFF8DFFC0),
-                  trendPillColor: const Color(0xFF12251A),
-                  valueColor: const Color(0xFFB6FFD6),
+                  trendColor: const Color(0xFF086A28),
+                  trendPillColor: const Color(0xFFD5F9E2),
+                  valueColor: const Color(0xFF065620),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
-                  gradientColors: const [Color(0xFF12241A), Color(0xFF0B1410)],
+                  gradientColors: const [Color(0xFFF7FFF9), Color(0xFFCBF8DA)],
                   asset: DashboardCampaigns.fatLossBody.asset,
                   campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: const Color(0xFF8DFFC0),
+                  selectionColor: const Color(0xFF086A28),
                   selected: _activeModule == DashboardModule.body,
                   onTap: () => _selectModule(DashboardModule.body),
                 ),
@@ -641,14 +638,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 )
-              : const LinearGradient(
-                  colors: [Color(0xFF1A241C), Color(0xFF111811)],
-                ),
+              : const LinearGradient(colors: [Colors.white, Color(0xFFF3F8F5)]),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: selected
                 ? tierPalette.planBadgeText.withOpacity(0.45)
-                : const Color(0xFF2E3E2A),
+                : const Color(0xFFD2E5DA),
             width: selected ? 1.4 : 1.0,
           ),
           boxShadow: selected
@@ -683,7 +678,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.all(2),
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
-            color: const Color(0xFF0D1410).withOpacity(0.86),
+            color: Colors.white.withOpacity(0.20),
             borderRadius: BorderRadius.circular(19),
             border: Border.all(
               color: workspaceAccent.withOpacity(0.48),
@@ -740,6 +735,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   Widget _navigationRail() {
+    final palette = MemberPlanPalette.forPlan(_member.plan);
     final items = DashboardNavigation.itemsFor(_activeModule);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -750,13 +746,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         const minUnscaledH = 220.0;
 
         Widget buildRailColumn(double effectiveH) {
-          // One paid creative lives at the foot of the rail. It only appears
-          // when the rail has real height to spend, so tight viewports keep
-          // every destination readable instead of shrinking the labels.
-          final showAd = effectiveH >= 232;
-          final adHeight = showAd ? (effectiveH * 0.19).clamp(46.0, 68.0) : 0.0;
-          final reservedAd = showAd ? adHeight + 4 : 0.0;
-          final navH = (effectiveH - 6 - reservedAd).clamp(110.0, 460.0);
+          final navH = (effectiveH - 6).clamp(110.0, 460.0);
           final itemHeight = navH / items.length;
           final tightRail = itemHeight < 30;
           final iconSize = tightRail
@@ -768,125 +758,101 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
           return Column(
             children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    for (var i = 0; i < items.length; i++)
-                      Expanded(
-                        // The active destination grows slightly, matching the
-                        // reference rail where Nutrition is visibly taller than the
-                        // other five destinations.
-                        flex: _selectedSubmenu == i ? 6 : 4,
-                        child: Semantics(
-                          button: true,
-                          selected: _selectedSubmenu == i,
-                          label:
-                              '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
-                          child: InkWell(
-                            key: ValueKey(
-                              DashboardNavigation.keyFor(_activeModule, i),
-                            ),
-                            borderRadius: BorderRadius.circular(12),
-                            onTap: () => _selectSubmenu(i),
-                            child: Transform.translate(
-                              offset: Offset(
-                                _selectedSubmenu == i ? 3.5 : 0.0,
-                                0,
-                              ),
-                              child: AnimatedContainer(
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 180),
-                                curve: Curves.easeOutCubic,
-                                margin: const EdgeInsets.symmetric(
-                                  vertical: 1.5,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  gradient: _selectedSubmenu == i
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFFC6FF32),
-                                            Color(0xFF8DE01A),
-                                          ],
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                        )
-                                      : null,
+              for (var i = 0; i < items.length; i++)
+                Expanded(
+                  // The active destination grows slightly, matching the
+                  // reference rail where Nutrition is visibly taller than the
+                  // other five destinations.
+                  flex: _selectedSubmenu == i ? 6 : 4,
+                  child: Semantics(
+                    button: true,
+                    selected: _selectedSubmenu == i,
+                    label:
+                        '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
+                    child: InkWell(
+                      key: ValueKey(
+                        DashboardNavigation.keyFor(_activeModule, i),
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _selectSubmenu(i),
+                      child: Transform.translate(
+                        offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
+                        child: AnimatedContainer(
+                        duration: reduceMotion
+                            ? Duration.zero
+                            : const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
+                        margin: const EdgeInsets.symmetric(vertical: 1.5),
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          gradient: _selectedSubmenu == i
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFDFEEF),
+                                    Color(0xFFF1F8C9),
+                                  ],
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                )
+                              : null,
+                          color: _selectedSubmenu == i
+                              ? null
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: _selectedSubmenu == i
+                              ? Border.all(
+                                  color: const Color(0xFFE6DA8C),
+                                  width: 1.3,
+                                )
+                              : null,
+                          boxShadow: _selectedSubmenu == i
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x22044E20),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1.5),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  items[i].icon,
                                   color: _selectedSubmenu == i
-                                      ? null
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: _selectedSubmenu == i
-                                      ? Border.all(
-                                          color: const Color(0xFFE7FFA8),
-                                          width: 1.1,
-                                        )
-                                      : null,
-                                  boxShadow: _selectedSubmenu == i
-                                      ? const [
-                                          BoxShadow(
-                                            color: Color(0x66C6FF32),
-                                            blurRadius: 10,
-                                            offset: Offset(0, 1.5),
-                                          ),
-                                        ]
-                                      : null,
+                                      ? palette.accent
+                                      : Colors.white,
+                                  size: iconSize,
                                 ),
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          items[i].icon,
-                                          color: _selectedSubmenu == i
-                                              ? const Color(0xFF0B1207)
-                                              : const Color(0xFFB9CBBE),
-                                          size: iconSize,
-                                        ),
-                                        const SizedBox(height: 1.5),
-                                        Text(
-                                          items[i].label,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: _selectedSubmenu == i
-                                                ? const Color(0xFF0B1207)
-                                                : const Color(0xFFB9CBBE),
-                                            fontSize: labelSize,
-                                            height: 1.02,
-                                            fontWeight: _selectedSubmenu == i
-                                                ? FontWeight.w900
-                                                : FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
+                                const SizedBox(height: 1.5),
+                                Text(
+                                  items[i].label,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: _selectedSubmenu == i
+                                        ? MemberTheme.ink
+                                        : Colors.white,
+                                    fontSize: labelSize,
+                                    height: 1.02,
+                                    fontWeight: _selectedSubmenu == i
+                                        ? FontWeight.w900
+                                        : FontWeight.w700,
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              if (showAd) ...[
-                const SizedBox(height: 4),
-                SizedBox(
-                  height: adHeight,
-                  child: RailSponsorAdTile(
-                    compact: tightRail,
-                    onTap: _onRailAdTap,
+                    ),
+                    ),
                   ),
                 ),
-              ],
             ],
           );
         }
@@ -894,64 +860,53 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         return Container(
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: _railGradientForModule,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
             borderRadius: BorderRadius.circular(17),
-            border: Border.all(color: const Color(0xFF26341F), width: 1.1),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.95),
+              width: 1.5,
+            ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
+                color: Color(0x3608783A),
+                blurRadius: 8,
+                offset: Offset(0, 2.5),
               ),
             ],
           ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // Living gradient: the rail is the dashboard's paid placement,
-              // so it reads as lit glass instead of a flat colour block.
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: RailAurora(colors: _railGradientForModule),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-                child: totalH < minUnscaledH
-                    ? FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(
-                          width: innerW,
-                          height: minUnscaledH - 8,
-                          child: buildRailColumn(minUnscaledH - 8),
-                        ),
-                      )
-                    : buildRailColumn(totalH - 8),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
+            child: totalH < minUnscaledH
+                ? FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topCenter,
+                    child: SizedBox(
+                      width: innerW,
+                      height: minUnscaledH - 8,
+                      child: buildRailColumn(minUnscaledH - 8),
+                    ),
+                  )
+                : buildRailColumn(totalH - 8),
           ),
         );
       },
     );
   }
 
-  void _onRailAdTap(RailSponsorAd ad) {
-    HapticFeedback.selectionClick();
-    final palette = MemberPlanPalette.forPlan(_member.plan);
-    CampaignPreviewSheet.show(context, ad.campaign, accent: palette.accent);
-  }
-
   List<Color> get _railGradientForModule {
     switch (_activeModule) {
       case DashboardModule.attendance:
-        return const [Color(0xFF22380F), Color(0xFF0E1509), Color(0xFF0A0F08)];
+        return const [Color(0xFF0A9144), Color(0xFF045D2B)];
       case DashboardModule.workout:
-        return const [Color(0xFF2A1B44), Color(0xFF171028), Color(0xFF0B0812)];
+        return const [Color(0xFF5A18AE), Color(0xFF2D0B70)];
       case DashboardModule.payment:
-        return const [Color(0xFF10283A), Color(0xFF0B1721), Color(0xFF070C10)];
+        return const [Color(0xFF176ED0), Color(0xFF0C397E)];
       case DashboardModule.body:
-        return const [Color(0xFF12331E), Color(0xFF0C1A11), Color(0xFF070C09)];
+        return const [Color(0xFF188743), Color(0xFF07552A)];
     }
   }
 
@@ -970,18 +925,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border.all(
-            color: MemberTheme.neon.withOpacity(0.22),
-            width: 1.2,
-          ),
+          border: Border.all(color: Colors.white, width: 1.5),
           boxShadow: const [
             BoxShadow(
-              color: Color(0xB3000000),
+              color: Color(0x280A7E3C),
               blurRadius: 16,
               offset: Offset(0, -4),
             ),
@@ -1028,11 +980,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1A1214),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: const Color(0xFFFF3B55).withOpacity(0.24),
-                    ),
+                    border: Border.all(color: const Color(0xFFF6D2D8)),
                   ),
                   child: Row(
                     children: [
@@ -1071,11 +1021,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF111A20),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: const Color(0xFF4FA8FF).withOpacity(0.24),
-                    ),
+                    border: Border.all(color: const Color(0xFFCDE6F8)),
                   ),
                   child: Row(
                     children: [
@@ -1138,18 +1086,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF151C20), Color(0xFF0A1013)],
+              colors: [Color(0xFFFFFFFF), Color(0xFFEDF7FF)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border.all(
-              color: MemberTheme.sky.withOpacity(0.22),
-              width: 1.2,
-            ),
+            border: Border.all(color: Colors.white, width: 1.5),
             boxShadow: const [
               BoxShadow(
-                color: Color(0xB3000000),
+                color: Color(0x280A66EA),
                 blurRadius: 16,
                 offset: Offset(0, -4),
               ),
@@ -1280,17 +1225,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+                colors: [Color(0xFFFFFFFF), Color(0xFFEBF8F1)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(
-                color: MemberTheme.neon.withOpacity(0.22),
-                width: 1.2,
-              ),
+              border: Border.all(color: Colors.white, width: 1.5),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1376,10 +1318,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   const SizedBox(height: 10),
                   Material(
-                    color: MemberTheme.glass,
+                    color: Colors.white.withOpacity(0.85),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: MemberTheme.glassEdge),
+                      side: const BorderSide(color: Color(0xFFD5EADF)),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
@@ -1396,7 +1338,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             title: Text(
                               'Status: ${_member.status}',
                               style: const TextStyle(
-                                color: MemberTheme.ink,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1412,10 +1353,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               setSheetState(() {});
                             },
                           ),
-                          const Divider(
-                            height: 1,
-                            color: MemberTheme.glassEdge,
-                          ),
+                          const Divider(height: 1, color: Color(0xFFE6F3EC)),
                           SwitchListTile(
                             key: const ValueKey('profile-checkin-switch'),
                             contentPadding: EdgeInsets.zero,
@@ -1423,7 +1361,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             title: Text(
                               'Activity: ${_member.activityLabel}',
                               style: const TextStyle(
-                                color: MemberTheme.ink,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1536,17 +1473,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+                colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F1)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(
-                color: MemberTheme.neon.withOpacity(0.22),
-                width: 1.2,
-              ),
+              border: Border.all(color: Colors.white, width: 1.5),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1711,11 +1645,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF101811),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: MemberTheme.neon.withOpacity(0.24),
-                      ),
+                      border: Border.all(color: const Color(0xFFCDE5D8)),
                     ),
                     child: CustomPaint(
                       painter: _ScannerReticlePainter(color: palette.accent),

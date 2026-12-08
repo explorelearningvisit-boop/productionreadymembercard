@@ -148,11 +148,8 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         : campaigns;
     return LayoutBuilder(
       builder: (context, constraints) {
-        // The workspace is deliberately shorter now that the member pass and
-        // rail sponsor slot grew, so the storefront switches to its tight
-        // metric earlier instead of overflowing by a few pixels.
         final tightLayout =
-            constraints.hasBoundedHeight && constraints.maxHeight < 250;
+            constraints.hasBoundedHeight && constraints.maxHeight < 210;
         final compact = widget.compact || tightLayout;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -166,10 +163,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141D15),
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFF2A3A2D),
+                    color: const Color(0xFFCCE7D8),
                     width: 1.1,
                   ),
                   boxShadow: const [
@@ -460,17 +457,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFFC6FF32), Color(0xFF8DE01A)],
+                            colors: [Color(0xFF19B658), Color(0xFF077D36)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : const Color(0xFF17211A),
+                    color: selected ? null : Colors.white,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
-                          ? const Color(0xFFE7FFA8)
-                          : const Color(0xFF2E3E2A),
+                          ? const Color(0xFF045620)
+                          : const Color(0xFFC2E5D2),
                     ),
                   ),
                   child: Icon(
@@ -480,9 +477,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         : compact
                         ? 14
                         : 16,
-                    color: selected
-                        ? const Color(0xFF0B1207)
-                        : const Color(0xFFB9CBBE),
+                    color: selected ? Colors.white : const Color(0xFF066E2E),
                   ),
                 ),
                 const SizedBox(height: 1.5),
@@ -493,7 +488,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected ? MemberTheme.neon : MemberTheme.ink,
+                    color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
                     fontSize: tight
                         ? 7.4
                         : compact
@@ -536,14 +531,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(
-            color: MemberTheme.neon.withOpacity(0.32),
-            width: 1.0,
-          ),
+          border: Border.all(color: const Color(0xFFD5F3DF), width: 1.0),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x99000000),
-              blurRadius: 7,
+              color: Color(0x28045620),
+              blurRadius: 6,
               offset: Offset(0, 2),
             ),
           ],
@@ -600,10 +592,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               Image.asset(
                 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
                 width: tight
-                    ? 84
+                    ? 90
                     : compact
-                    ? 98
-                    : 112,
+                    ? 104
+                    : 118,
                 height: tight
                     ? 46
                     : compact
@@ -689,12 +681,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: Container(
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141D15),
+                  color: const Color(0xFFFAFDFB),
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: const Color(0xFF2A3A2D)),
+                  border: Border.all(color: const Color(0xFFD6ECE0)),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x99000000),
+                      color: Color(0x1808783A),
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),

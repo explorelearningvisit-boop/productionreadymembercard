@@ -27,20 +27,25 @@ class WorkoutSessionControls extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF151E16), Color(0xFF0C130D)],
+              colors: [Color(0xFFFCFDFF), Color(0xFFEAF1FE)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(
-              color: MemberTheme.neon.withOpacity(0.18),
-              width: 1.2,
+              color: Colors.white.withOpacity(0.95),
+              width: 1.5,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x99000000),
+                color: Color(0x1E3D6AD6),
                 blurRadius: 9,
                 offset: Offset(0, 3),
+              ),
+              BoxShadow(
+                color: Color(0xAAFFFFFF),
+                blurRadius: 1.5,
+                offset: Offset(0, -0.6),
               ),
             ],
           ),

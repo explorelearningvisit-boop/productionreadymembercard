@@ -341,7 +341,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             color: tint,
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: selected ? palette.accent : Colors.white.withOpacity(0.18),
+              color: selected ? palette.accent : Colors.white,
               width: selected ? 1.8 : 0.8,
             ),
           ),
@@ -894,8 +894,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 ? palette.accent.withOpacity(0.35)
                 : MemberTheme.glassEdge,
           ),
-          backgroundColor: const Color(0xFF141D15),
-          selectedColor: const Color(0xFF1F2C14),
+          backgroundColor: Colors.white,
+          selectedColor: MemberTheme.lavender,
           labelStyle: TextStyle(
             color: _range == _PreviewRange.values[i]
                 ? palette.accent
@@ -1158,15 +1158,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 6),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              const Color(0xFF151E16),
-              Color.lerp(const Color(0xFF101811), tint, 0.10)!,
-            ],
+            colors: [Colors.white, tint.withOpacity(0.10)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
+          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
           boxShadow: [
             BoxShadow(
               color: tint.withOpacity(0.12),
@@ -1258,15 +1255,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              const Color(0xFF121A13),
-              Color.lerp(const Color(0xFF0E1610), tint, 0.24)!,
-              Color.lerp(const Color(0xFF0A100B), tint, 0.38)!,
+              Colors.white,
+              tint.withOpacity(0.32),
+              tint.withOpacity(0.58),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: Colors.white.withOpacity(0.12), width: 1.2),
+          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.5),
           boxShadow: [
             BoxShadow(
               color: palette.accent.withOpacity(0.14),
@@ -1383,12 +1380,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [Color(0xFF131C15), Color(0xFF0C130E)],
+        colors: [Color(0xFFE7F7EE), Color(0xFFFFFFFF)],
         begin: Alignment.centerLeft,
         end: Alignment.centerRight,
       ),
       borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
+      border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
       boxShadow: const [
         BoxShadow(
           color: Color(0x140FA958),

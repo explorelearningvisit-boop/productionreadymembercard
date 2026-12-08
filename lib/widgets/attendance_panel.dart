@@ -9,6 +9,8 @@ import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
 import 'sponsored_campaign.dart';
+import 'ad_motion.dart';
+import 'spring_motion.dart';
 
 class AttendancePanel extends StatelessWidget {
   const AttendancePanel({
@@ -109,19 +111,16 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF131C14), Color(0xFF0B120D)],
+          colors: [Color(0xFFFAFBFD), Color(0xFFE7EFFD)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: MemberTheme.neon.withOpacity(0.18),
-          width: 1.2,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 12,
+            color: Color(0x284C7BE8),
+            blurRadius: 10,
             offset: Offset(0, 3),
           ),
         ],
@@ -314,30 +313,30 @@ class AttendancePanel extends StatelessWidget {
             children: [
               AttendanceDayCell(
                 '13',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
                 key: const ValueKey('attendance-day-13'),
               ),
               AttendanceDayCell(
                 '14',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '15',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '16',
-                color: const Color(0xFF102E18),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFD6FAD9),
+                textColor: const Color(0xFF075920),
                 selected: true,
                 selectedColor: const Color(0xFF0E7A3A),
                 height: cellHeight,
@@ -345,23 +344,23 @@ class AttendancePanel extends StatelessWidget {
               ),
               AttendanceDayCell(
                 '17',
-                color: const Color(0xFF2B0D11),
-                textColor: const Color(0xFFFF6B6B),
+                color: const Color(0xFFFED4DC),
+                textColor: const Color(0xFFC41224),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '18',
-                color: const Color(0xFF1C1E20),
-                textColor: const Color(0xFF8A8D93),
+                color: const Color(0xFFD5D7DB),
+                textColor: const Color(0xFF3A3D45),
                 off: true,
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '19',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
@@ -371,43 +370,43 @@ class AttendancePanel extends StatelessWidget {
             children: [
               AttendanceDayCell(
                 '20',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '21',
-                color: const Color(0xFF2B1F0A),
-                textColor: const Color(0xFFFFD84D),
+                color: const Color(0xFFFCE588),
+                textColor: const Color(0xFF925B00),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '22',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '23',
-                color: const Color(0xFF2B0D11),
-                textColor: const Color(0xFFFF6B6B),
+                color: const Color(0xFFFED4DC),
+                textColor: const Color(0xFFC41224),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '24',
-                color: const Color(0xFF0F2B17),
-                textColor: const Color(0xFFC6FF32),
+                color: const Color(0xFFC6FAD5),
+                textColor: const Color(0xFF076C24),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '25',
-                color: const Color(0xFF1C1E20),
-                textColor: const Color(0xFF8A8D93),
+                color: const Color(0xFFD5D7DB),
+                textColor: const Color(0xFF3A3D45),
                 off: true,
                 height: cellHeight,
                 compact: compact,
@@ -492,20 +491,24 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF141D15), Color(0xFF0B120D)],
+          // The approved storefront is a pearl-white card floating on the
+          // mint canvas; only a whisper of mint remains at the lower edge.
+          colors: [Color(0xFFFFFFFF), Color(0xFFF9FDFB)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: MemberTheme.neon.withOpacity(0.18),
-          width: 1.2,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 12,
+            color: Color(0x1A0A7E3C),
+            blurRadius: 10,
             offset: Offset(0, 3),
+          ),
+          BoxShadow(
+            color: Color(0xAAFFFFFF),
+            blurRadius: 1.5,
+            offset: Offset(0, -0.6),
           ),
         ],
       ),
@@ -569,7 +572,7 @@ class AttendancePanel extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFF1B2A16), Color(0xFF111A0E)],
+                          colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
                         ),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
@@ -605,7 +608,7 @@ class AttendancePanel extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF1B2A16), Color(0xFF111A0E)],
+                        colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
                       ),
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
@@ -773,12 +776,9 @@ class AttendancePanel extends StatelessWidget {
                 vertical: compact ? 2 : 3,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFF2B0D11),
+                color: const Color(0xFFFFF0F3),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: const Color(0xFFFF3B55).withOpacity(0.45),
-                  width: 1.0,
-                ),
+                border: Border.all(color: const Color(0xFFF39CA9), width: 1.0),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -795,7 +795,7 @@ class AttendancePanel extends StatelessWidget {
                   Text(
                     'LIVE',
                     style: TextStyle(
-                      color: const Color(0xFFFF6B6B),
+                      color: const Color(0xFFD61D30),
                       fontSize: compact ? 7.5 : 8.5,
                       height: 1,
                       fontWeight: FontWeight.w900,
@@ -975,6 +975,31 @@ class _CompactStatChip extends StatelessWidget {
   }
 }
 
+class _AmazonSmilePainter extends CustomPainter {
+  const _AmazonSmilePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFFF9900)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round;
+    final path = Path()
+      ..moveTo(1, 1)
+      ..quadraticBezierTo(
+        size.width * 0.5,
+        size.height + 1.5,
+        size.width - 2,
+        1.5,
+      );
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AmazonSmilePainter oldDelegate) => false;
+}
+
 class _AttendanceRingPainter extends CustomPainter {
   const _AttendanceRingPainter({this.progress = 1});
 
@@ -1090,157 +1115,192 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
 
   Widget _styledPartnerCard(DashboardCampaign campaign) {
     final isAmazon = campaign.id == DashboardCampaigns.berryCampaign.id;
-    final chipSize = (widget.height - 12).clamp(20.0, 40.0);
-    final thumb = campaign.thumbAsset ?? campaign.asset;
-    final offerColor = Color.lerp(campaign.surface, Colors.white, 0.58)!;
+    final badgeSize = (widget.height - 4).clamp(20.0, 42.0);
     return Container(
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.only(right: 4),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF162017), Color(0xFF0B120C)],
+        gradient: LinearGradient(
+          colors: [
+            campaign.surface,
+            campaign.accent,
+            Colors.white,
+            campaign.surface.withOpacity(0.11),
+          ],
+          stops: const [0.0, 0.28, 0.37, 1.0],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
-        color: const Color(0xFF111A12),
         borderRadius: BorderRadius.circular(11),
         border: Border.all(
-          color: MemberTheme.neon.withOpacity(0.20),
-          width: 1.0,
+          color: campaign.surface.withOpacity(0.38),
+          width: 1.1,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 5,
-            offset: Offset(0, 1.5),
+            color: campaign.surface.withOpacity(0.14),
+            blurRadius: 4,
+            offset: const Offset(0, 1.5),
           ),
         ],
       ),
-      child: Stack(
+      clipBehavior: Clip.antiAlias,
+      child: Row(
         children: [
-          // Partner colour edge, so each slide is identifiable at a glance.
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 3,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [campaign.surface, campaign.accent],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 3, 5, 3),
-            child: Row(
-              children: [
-                // The supplied partner marks are artwork on a light plate, so
-                // they keep a white sticker while the row itself stays glass.
-                Container(
-                  key: ValueKey('campaign-brand-badge-${campaign.id}'),
-                  width: chipSize,
-                  height: chipSize,
-                  padding: const EdgeInsets.all(2.5),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(9),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Color(0x59000000),
-                        blurRadius: 3,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  child: campaign.badgeAsset != null
-                      ? Image.asset(
-                          campaign.badgeAsset!,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.high,
-                        )
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            isAmazon ? 'amazon' : campaign.brand,
+          Container(
+            width: widget.compact ? 56 : 68,
+            height: widget.height,
+            padding: const EdgeInsets.only(left: 6, right: 4),
+            alignment: Alignment.center,
+            child: campaign.badgeAsset != null
+                ? Container(
+                    key: ValueKey('campaign-brand-badge-${campaign.id}'),
+                    width: badgeSize,
+                    height: badgeSize,
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(7),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 2,
+                          offset: Offset(0, 1),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      campaign.badgeAsset!,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.high,
+                    ),
+                  )
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: isAmazon
+                        ? Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'amazon',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: widget.compact ? 9.5 : 11,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              CustomPaint(
+                                size: Size(widget.compact ? 26 : 32, 4),
+                                painter: const _AmazonSmilePainter(),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            campaign.brand,
                             maxLines: 1,
-                            style: const TextStyle(
-                              color: Color(0xFF0B1207),
-                              fontSize: 8,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: widget.compact ? 8.8 : 10,
                               height: 1,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
-                        ),
+                  ),
+          ),
+          const SizedBox(width: 2),
+          SizedBox(
+            width: widget.compact ? 38 : 48,
+            height: widget.height - 2,
+            child: GroundShadowWrapper(
+              shadowColor: campaign.surface,
+              intensity: 0.20,
+              child: ArtworkEntrance(
+                motion: 1,
+                child: Image.asset(
+                  campaign.thumbAsset ?? campaign.asset,
+                  width: widget.compact ? 38 : 48,
+                  height: widget.height - 4,
+                  fit: BoxFit.contain,
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        campaign.headline,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: widget.compact ? 9.2 : 10.6,
-                          height: 0.98,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        campaign.offer,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: offerColor,
-                          fontSize: widget.compact ? 7.9 : 9.2,
-                          height: 0.98,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  campaign.headline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: widget.compact ? 9.5 : 10.6,
+                    height: 1.05,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                const SizedBox(width: 4),
-                // Product cut-out in its own slot, never behind the copy.
-                SizedBox(
-                  width: widget.compact ? 30 : 36,
-                  height: widget.height - 6,
-                  child: Image.asset(
-                    thumb,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerRight,
-                    filterQuality: FilterQuality.high,
-                  ),
-                ),
-                const SizedBox(width: 1),
-                InkWell(
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => _cycle(1),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: BoxDecoration(
-                      color: MemberTheme.neon.withOpacity(0.12),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: MemberTheme.neon.withOpacity(0.34),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: Icon(
-                      Icons.chevron_right_rounded,
-                      color: MemberTheme.neon,
-                      size: widget.compact ? 13 : 15,
-                    ),
+                Text(
+                  campaign.offer,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: campaign.accent,
+                    fontSize: widget.compact ? 8.5 : 9.4,
+                    height: 1.05,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
             ),
+          ),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: () => _cycle(1),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    color: campaign.surface.withOpacity(0.14),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: campaign.surface.withOpacity(0.28),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: MemberTheme.ink,
+                    size: widget.compact ? 13 : 16,
+                  ),
+                ),
+              ),
+              if (widget.campaigns.length > 1) ...[
+                const SizedBox(height: 1.5),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.campaigns.length; i++)
+                      Container(
+                        width: i == _index ? 7 : 3,
+                        height: 2.5,
+                        margin: const EdgeInsets.symmetric(horizontal: 0.8),
+                        decoration: BoxDecoration(
+                          color: i == _index
+                              ? campaign.accent
+                              : campaign.surface.withOpacity(0.32),
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
           ),
         ],
       ),
