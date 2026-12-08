@@ -912,25 +912,29 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: Colors.white.withOpacity(0.45)),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Image.asset(
-                          'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                          width: 18,
-                          height: 24,
-                          fit: BoxFit.contain,
-                        ),
-                        const SizedBox(width: 2),
-                        const Text(
-                          '20%',
-                          style: TextStyle(
-                            color: Color(0xFFFFEA47),
-                            fontSize: 8.5,
-                            fontWeight: FontWeight.w900,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Image.asset(
+                            'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                            width: 18,
+                            height: 24,
+                            fit: BoxFit.contain,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 2),
+                          const Text(
+                            '20%',
+                            style: TextStyle(
+                              color: Color(0xFFFFEA47),
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
