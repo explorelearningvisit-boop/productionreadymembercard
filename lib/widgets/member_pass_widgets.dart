@@ -46,10 +46,10 @@ class GoldMemberPassFrame extends StatelessWidget {
           Container(
             key: const ValueKey('gold-member-pass-frame'),
             padding: EdgeInsets.fromLTRB(
-              compact ? 6.0 : 7.5,
-              compact ? 5.5 : 7.0,
-              compact ? 6.0 : 7.5,
-              compact ? 5.0 : 6.5,
+              compact ? 4.5 : 5.5,
+              compact ? 4.0 : 5.0,
+              compact ? 4.5 : 5.5,
+              compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -441,18 +441,16 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                             clipBehavior: Clip.none,
                             children: [
                               if (useArtShell)
-                                Positioned(
-                                  left: -2,
-                                  right: -2,
-                                  top: -5,
-                                  bottom: -2,
+                                Positioned.fill(
                                   child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
-                                      key: const ValueKey('checkin-art-shell'),
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.center,
-                                      filterQuality: FilterQuality.high,
+                                    child: ClipRRect(
+                                      borderRadius: radius,
+                                      child: Image.asset(
+                                        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+                                        key: const ValueKey('checkin-art-shell'),
+                                        fit: BoxFit.fill,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -708,18 +706,16 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                             clipBehavior: Clip.none,
                             children: [
                               if (useArtShell)
-                                Positioned(
-                                  left: -2,
-                                  right: -2,
-                                  top: -5,
-                                  bottom: -2,
+                                Positioned.fill(
                                   child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
-                                      key: const ValueKey('freeze-art-shell'),
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.center,
-                                      filterQuality: FilterQuality.high,
+                                    child: ClipRRect(
+                                      borderRadius: radius,
+                                      child: Image.asset(
+                                        'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+                                        key: const ValueKey('freeze-art-shell'),
+                                        fit: BoxFit.fill,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -2042,21 +2038,24 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
       builder: (context, constraints) {
         final h = constraints.maxHeight;
         final radius = BorderRadius.circular(compact ? 14 : 17);
-        return Container(
-          key: const ValueKey('payment-creatine-row'),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            border: Border.all(color: const Color(0xFFD3F0DF), width: 1.4),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x280A5228),
-                blurRadius: 7,
-                offset: Offset(0, 2.5),
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              key: const ValueKey('payment-creatine-row'),
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(color: const Color(0xFFD3F0DF), width: 1.4),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x280A5228),
+                    blurRadius: 7,
+                    offset: Offset(0, 2.5),
+                  ),
+                ],
               ),
-            ],
-          ),
-          child: Row(
+              child: Row(
             children: [
               // Left Payment Due crimson action zone
               Expanded(
@@ -2396,6 +2395,26 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
               ),
             ],
           ),
+            ),
+            Positioned(
+              right: -2,
+              top: -14,
+              bottom: -2,
+              width: compact ? 74 : 84,
+              child: IgnorePointer(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 300),
+                  child: Image.asset(
+                    activeOffer.asset,
+                    key: ValueKey('pop-${activeOffer.asset}'),
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerRight,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );

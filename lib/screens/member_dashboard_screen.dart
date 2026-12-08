@@ -880,17 +880,62 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: totalH < minUnscaledH
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.topCenter,
-                    child: SizedBox(
-                      width: innerW,
-                      height: minUnscaledH - 8,
-                      child: buildRailColumn(minUnscaledH - 8),
+            child: Column(
+              children: [
+                Expanded(
+                  child: totalH < minUnscaledH
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.topCenter,
+                          child: SizedBox(
+                            width: innerW,
+                            height: minUnscaledH - 42,
+                            child: buildRailColumn(minUnscaledH - 42),
+                          ),
+                        )
+                      : buildRailColumn(totalH - 42),
+                ),
+                const SizedBox(height: 3),
+                InkWell(
+                  key: const ValueKey('rail-mini-ad'),
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => CampaignPreviewSheet.show(
+                    context,
+                    DashboardCampaigns.shakerAccessories,
+                    accent: palette.accent,
+                  ),
+                  child: Container(
+                    height: 32,
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.16),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white.withOpacity(0.45)),
                     ),
-                  )
-                : buildRailColumn(totalH - 8),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                          width: 18,
+                          height: 24,
+                          fit: BoxFit.contain,
+                        ),
+                        const SizedBox(width: 2),
+                        const Text(
+                          '20%',
+                          style: TextStyle(
+                            color: Color(0xFFFFEA47),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
