@@ -1028,9 +1028,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFF1A1214),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFF6D2D8)),
+                    border: Border.all(
+                      color: const Color(0xFFFF3B55).withOpacity(0.24),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1069,9 +1071,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFF111A20),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFCDE6F8)),
+                    border: Border.all(
+                      color: const Color(0xFF4FA8FF).withOpacity(0.24),
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -1702,9 +1706,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: const Color(0xFF101811),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFCDE5D8)),
+                      border: Border.all(
+                        color: MemberTheme.neon.withOpacity(0.24),
+                      ),
                     ),
                     child: CustomPaint(
                       painter: _ScannerReticlePainter(color: palette.accent),
