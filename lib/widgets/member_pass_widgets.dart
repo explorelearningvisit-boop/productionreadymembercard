@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
+import 'layout_debug_inspector.dart';
 import 'spring_motion.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
@@ -35,9 +36,12 @@ class GoldMemberPassFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final topOverlapClearance = showTopUpdatesPill
         ? (compact ? 7.0 : 8.5)
         : 0.0;
+    final frameRadius = (21.0 + dbg.radiusDelta).clamp(6.0, 34.0);
+    final frameBorderW = (1.3 + dbg.borderWidthDelta).clamp(0.4, 5.0);
     return Padding(
       padding: EdgeInsets.only(top: topOverlapClearance),
       child: Stack(
@@ -61,8 +65,11 @@ class GoldMemberPassFrame extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
-              borderRadius: BorderRadius.circular(21),
-              border: Border.all(color: const Color(0xFFD5EDE0), width: 1.3),
+              borderRadius: BorderRadius.circular(frameRadius),
+              border: Border.all(
+                color: const Color(0xFFD5EDE0),
+                width: frameBorderW,
+              ),
               boxShadow: const [
                 BoxShadow(
                   color: Color(0x1C0C763E),
@@ -366,9 +373,13 @@ class SplitActivityFreezeStrip extends StatelessWidget {
     }
     return LayoutBuilder(
       builder: (context, constraints) {
+        final dbg = LayoutDebugController.instance;
         final h = constraints.maxHeight;
         final circleSize = (h * 0.58).clamp(24.0, 36.0);
-        final radius = BorderRadius.circular(compact ? 14 : 17);
+        final baseRadius = compact ? 14.0 : 17.0;
+        final radius = BorderRadius.circular(
+          (baseRadius + dbg.radiusDelta).clamp(4.0, 30.0),
+        );
         // The owner-supplied biometric and ice shells replace the native
         // gradient only in the routine state. Alerts keep the semantic red
         // surfaces and their native icons/ECG so urgency stays unambiguous.
@@ -382,262 +393,297 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             // the fingerprint and ice treatments the same breathing room.
             Expanded(
               flex: 1,
-              child: SpringTapCard(
-                onTap: onTapActivity,
-                borderRadius: radius,
-                child: Material(
-                  color: Colors.transparent,
+              child: DebugBoundsTag(
+                label: 'CheckIn',
+                radius: baseRadius,
+                fontSize: compact ? 11.5 : 13.5,
+                isGraphic: true,
+                color: const Color(0xFF059669),
+                child: SpringTapCard(
+                  onTap: onTapActivity,
                   borderRadius: radius,
-                  child: InkWell(
-                    key: const ValueKey('intelligence-event-card'),
+                  child: Material(
+                    color: Colors.transparent,
                     borderRadius: radius,
-                    onTap: onTapActivity,
-                    child: LayoutBuilder(
-                      builder: (context, cardBox) {
-                        final cw = cardBox.maxWidth;
-                        final ch = cardBox.maxHeight;
-                        return Container(
-                          clipBehavior: useArtShell
-                              ? Clip.none
-                              : Clip.antiAlias,
-                          decoration: useArtShell
-                              ? null
-                              : BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: isUrgentAlert
-                                        ? const [
-                                            Color(0xFFEF4444),
-                                            Color(0xFFB91C1C),
-                                            Color(0xFF7F1D1D),
-                                          ]
-                                        : const [
-                                            Color(0xFF28E06A),
-                                            Color(0xFF0A8F3D),
-                                            Color(0xFF034E20),
-                                          ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: radius,
-                                  border: Border.all(
-                                    color: isUrgentAlert
-                                        ? const Color(0xFFFFB4B4)
-                                        : const Color(0xFFA7F7C3),
-                                    width: 1.3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          (isUrgentAlert
-                                                  ? const Color(0xFFDC2626)
-                                                  : const Color(0xFF0A8A3C))
-                                              .withOpacity(0.28),
-                                      blurRadius: 7,
-                                      offset: const Offset(0, 2.5),
+                    child: InkWell(
+                      key: const ValueKey('intelligence-event-card'),
+                      borderRadius: radius,
+                      onTap: onTapActivity,
+                      child: LayoutBuilder(
+                        builder: (context, cardBox) {
+                          final cw = cardBox.maxWidth;
+                          final ch = cardBox.maxHeight;
+                          return Container(
+                            clipBehavior: useArtShell
+                                ? Clip.none
+                                : Clip.antiAlias,
+                            decoration: useArtShell
+                                ? null
+                                : BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: isUrgentAlert
+                                          ? const [
+                                              Color(0xFFEF4444),
+                                              Color(0xFFB91C1C),
+                                              Color(0xFF7F1D1D),
+                                            ]
+                                          : const [
+                                              Color(0xFF28E06A),
+                                              Color(0xFF0A8F3D),
+                                              Color(0xFF034E20),
+                                            ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
                                     ),
-                                  ],
-                                ),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (useArtShell)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: ClipRRect(
-                                      borderRadius: radius,
+                                    borderRadius: radius,
+                                    border: Border.all(
+                                      color: isUrgentAlert
+                                          ? const Color(0xFFFFB4B4)
+                                          : const Color(0xFFA7F7C3),
+                                      width: 1.3,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            (isUrgentAlert
+                                                    ? const Color(0xFFDC2626)
+                                                    : const Color(0xFF0A8A3C))
+                                                .withOpacity(0.28),
+                                        blurRadius: 7,
+                                        offset: const Offset(0, 2.5),
+                                      ),
+                                    ],
+                                  ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                if (useArtShell)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: ClipRRect(
+                                        borderRadius: radius,
+                                        child: Image.asset(
+                                          'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+                                          key: const ValueKey(
+                                            'checkin-art-shell',
+                                          ),
+                                          fit: BoxFit.fill,
+                                          filterQuality: FilterQuality.high,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (!useArtShell) ...[
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                    height: h * 0.15,
+                                    child: IgnorePointer(
+                                      child: SizedBox(
+                                        key: const ValueKey(
+                                          'checkin-ecg-trace',
+                                        ),
+                                        width: double.infinity,
+                                        child: CustomPaint(
+                                          painter: _EcgGlowPainter(
+                                            glowColor: isUrgentAlert
+                                                ? const Color(0xFFFFA8A8)
+                                                : const Color(0xFF9CF3B7),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: -2,
+                                    bottom: 0,
+                                    top: 2,
+                                    width: h * 0.85,
+                                    child: IgnorePointer(
                                       child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
-                                        key: const ValueKey('checkin-art-shell'),
-                                        fit: BoxFit.fill,
+                                        'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                        fit: BoxFit.contain,
+                                        alignment: Alignment.bottomRight,
                                         filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
-                                ),
-                              if (!useArtShell) ...[
-                                Positioned(
-                                  left: 0,
-                                  right: 0,
-                                  bottom: 0,
-                                  height: h * 0.15,
-                                  child: IgnorePointer(
-                                    child: SizedBox(
-                                      key: const ValueKey('checkin-ecg-trace'),
-                                      width: double.infinity,
-                                      child: CustomPaint(
-                                        painter: _EcgGlowPainter(
-                                          glowColor: isUrgentAlert
-                                              ? const Color(0xFFFFA8A8)
-                                              : const Color(0xFF9CF3B7),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  right: -2,
-                                  bottom: 0,
-                                  top: 2,
-                                  width: h * 0.85,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      filterQuality: FilterQuality.high,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  useArtShell
-                                      ? cw * 0.275
-                                      : (compact ? 6 : 8),
-                                  useArtShell ? ch * 0.13 : (compact ? 3 : 3.5),
-                                  useArtShell
-                                      ? cw * 0.295
-                                      : (h * 0.72).clamp(24.0, 38.0),
-                                  useArtShell
-                                      ? ch * 0.30
-                                      : (compact ? 3 : 3.5),
-                                ),
-                            child: Row(
-                              children: [
-                                if (!useArtShell) ...[
-                                  Container(
-                                    width: circleSize,
-                                    height: circleSize,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0x2800FF66),
-                                      border: Border.all(
-                                        color: isUrgentAlert
-                                            ? const Color(0xFFFF8888)
-                                            : const Color(0xFF72FF9C),
-                                        width: 1.6,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color:
-                                              (isUrgentAlert
-                                                      ? const Color(0xFFFF4D4D)
-                                                      : const Color(0xFF1EFF6C))
-                                                  .withOpacity(0.55),
-                                          blurRadius: 7,
-                                        ),
-                                      ],
-                                    ),
-                                    child: Icon(
-                                      isUrgentAlert
-                                          ? Icons.health_and_safety_rounded
-                                          : isCheckOut
-                                          ? Icons.logout_rounded
-                                          : Icons.fingerprint_rounded,
-                                      color: Colors.white,
-                                      size: circleSize * 0.60,
-                                    ),
-                                  ),
-                                  SizedBox(width: compact ? 4.5 : 6),
                                 ],
-                                Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          activityTitle.toUpperCase(),
-                                          maxLines: 1,
-                                          style: TextStyle(
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    useArtShell
+                                        ? cw * 0.275
+                                        : (compact ? 6 : 8),
+                                    useArtShell
+                                        ? ch * 0.13
+                                        : (compact ? 3 : 3.5),
+                                    useArtShell
+                                        ? cw * 0.295
+                                        : (h * 0.72).clamp(24.0, 38.0),
+                                    useArtShell
+                                        ? ch * 0.30
+                                        : (compact ? 3 : 3.5),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      if (!useArtShell) ...[
+                                        Container(
+                                          width: circleSize,
+                                          height: circleSize,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: const Color(0x2800FF66),
+                                            border: Border.all(
+                                              color: isUrgentAlert
+                                                  ? const Color(0xFFFF8888)
+                                                  : const Color(0xFF72FF9C),
+                                              width: 1.6,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color:
+                                                    (isUrgentAlert
+                                                            ? const Color(
+                                                                0xFFFF4D4D,
+                                                              )
+                                                            : const Color(
+                                                                0xFF1EFF6C,
+                                                              ))
+                                                        .withOpacity(0.55),
+                                                blurRadius: 7,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            isUrgentAlert
+                                                ? Icons
+                                                      .health_and_safety_rounded
+                                                : isCheckOut
+                                                ? Icons.logout_rounded
+                                                : Icons.fingerprint_rounded,
                                             color: Colors.white,
-                                            fontSize: compact ? 12.5 : 16.0,
-                                            height: 1.0,
-                                            fontWeight: FontWeight.w800,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x6600220C),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
+                                            size: circleSize * 0.60,
                                           ),
                                         ),
-                                        const SizedBox(height: 2),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Container(
-                                              width: compact ? 10 : 13,
-                                              height: compact ? 10 : 13,
-                                              decoration: BoxDecoration(
-                                                color: isUrgentAlert
-                                                    ? const Color(0xFFEF4444)
-                                                    : const Color(0xFF22E054),
-                                                shape: BoxShape.circle,
-                                                border: Border.all(
-                                                  color: Colors.white,
-                                                  width: 0.9,
-                                                ),
-                                              ),
-                                              child: Icon(
-                                                isUrgentAlert
-                                                    ? Icons
-                                                          .priority_high_rounded
-                                                    : isCheckOut
-                                                    ? Icons.north_east_rounded
-                                                    : Icons.check_rounded,
-                                                color: Colors.white,
-                                                size: compact ? 7 : 8.5,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 3),
-                                            Text(
-                                              activityTime,
-                                              key: const ValueKey(
-                                                'checkin-activity-time',
-                                              ),
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: Colors.white.withOpacity(
-                                                  0.95,
-                                                ),
-                                                fontSize: compact ? 8.4 : 10.2,
-                                                height: 1.05,
-                                                fontWeight: FontWeight.w700,
-                                                shadows: useArtShell
-                                                    ? const [
-                                                        Shadow(
-                                                          color: Color(
-                                                            0x6600220C,
-                                                          ),
-                                                          blurRadius: 2,
-                                                          offset: Offset(0, 1),
-                                                        ),
-                                                      ]
-                                                    : null,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                        SizedBox(width: compact ? 4.5 : 6),
                                       ],
-                                    ),
+                                      Expanded(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                activityTitle.toUpperCase(),
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: compact
+                                                      ? 12.5
+                                                      : 16.0,
+                                                  height: 1.0,
+                                                  fontWeight: FontWeight.w800,
+                                                  shadows: useArtShell
+                                                      ? const [
+                                                          Shadow(
+                                                            color: Color(
+                                                              0x6600220C,
+                                                            ),
+                                                            blurRadius: 2,
+                                                            offset: Offset(
+                                                              0,
+                                                              1,
+                                                            ),
+                                                          ),
+                                                        ]
+                                                      : null,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: compact ? 10 : 13,
+                                                    height: compact ? 10 : 13,
+                                                    decoration: BoxDecoration(
+                                                      color: isUrgentAlert
+                                                          ? const Color(
+                                                              0xFFEF4444,
+                                                            )
+                                                          : const Color(
+                                                              0xFF22E054,
+                                                            ),
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: Colors.white,
+                                                        width: 0.9,
+                                                      ),
+                                                    ),
+                                                    child: Icon(
+                                                      isUrgentAlert
+                                                          ? Icons
+                                                                .priority_high_rounded
+                                                          : isCheckOut
+                                                          ? Icons
+                                                                .north_east_rounded
+                                                          : Icons.check_rounded,
+                                                      color: Colors.white,
+                                                      size: compact ? 7 : 8.5,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  Text(
+                                                    activityTime,
+                                                    key: const ValueKey(
+                                                      'checkin-activity-time',
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: Colors.white
+                                                          .withOpacity(0.95),
+                                                      fontSize: compact
+                                                          ? 8.4
+                                                          : 10.2,
+                                                      height: 1.05,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      shadows: useArtShell
+                                                          ? const [
+                                                              Shadow(
+                                                                color: Color(
+                                                                  0x6600220C,
+                                                                ),
+                                                                blurRadius: 2,
+                                                                offset: Offset(
+                                                                  0,
+                                                                  1,
+                                                                ),
+                                                              ),
+                                                            ]
+                                                          : null,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                      },
                     ),
                   ),
                 ),
@@ -647,213 +693,236 @@ class SplitActivityFreezeStrip extends StatelessWidget {
             // Right Freeze Ice-Pearl Card
             Expanded(
               flex: 1,
-              child: SpringTapCard(
-                onTap: onTapFreeze,
-                borderRadius: radius,
-                child: Material(
-                  color: Colors.transparent,
+              child: DebugBoundsTag(
+                label: 'Freeze',
+                radius: compact ? 14 : 17,
+                fontSize: compact ? 11.5 : 13.5,
+                isGraphic: true,
+                color: const Color(0xFF2563EB),
+                child: SpringTapCard(
+                  onTap: onTapFreeze,
                   borderRadius: radius,
-                  child: InkWell(
-                    key: const ValueKey('intelligence-context-card'),
+                  child: Material(
+                    color: Colors.transparent,
                     borderRadius: radius,
-                    onTap: onTapFreeze,
-                    child: LayoutBuilder(
-                      builder: (context, freezeBox) {
-                        final fw = freezeBox.maxWidth;
-                        final fh = freezeBox.maxHeight;
-                        return Container(
-                          clipBehavior: useArtShell
-                              ? Clip.none
-                              : Clip.antiAlias,
-                          decoration: useArtShell
-                              ? null
-                              : BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: isUrgentAlert
-                                        ? const [
-                                            Color(0xFFFFF5F5),
-                                            Color(0xFFFEE2E2),
-                                            Color(0xFFFECACA),
-                                          ]
-                                        : const [
-                                            Color(0xFFF7FBFF),
-                                            Color(0xFFE6F3FF),
-                                            Color(0xFFC4E4FF),
-                                          ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: radius,
-                                  border: Border.all(
-                                    color: isUrgentAlert
-                                        ? const Color(0xFFFCA5A5)
-                                        : Colors.white.withOpacity(0.95),
-                                    width: 1.3,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color:
-                                          (isUrgentAlert
-                                                  ? const Color(0xFFDC2626)
-                                                  : const Color(0xFF0E68E6))
-                                              .withOpacity(0.18),
-                                      blurRadius: 7,
-                                      offset: const Offset(0, 2.5),
+                    child: InkWell(
+                      key: const ValueKey('intelligence-context-card'),
+                      borderRadius: radius,
+                      onTap: onTapFreeze,
+                      child: LayoutBuilder(
+                        builder: (context, freezeBox) {
+                          final fw = freezeBox.maxWidth;
+                          final fh = freezeBox.maxHeight;
+                          return Container(
+                            clipBehavior: useArtShell
+                                ? Clip.none
+                                : Clip.antiAlias,
+                            decoration: useArtShell
+                                ? null
+                                : BoxDecoration(
+                                    gradient: LinearGradient(
+                                      colors: isUrgentAlert
+                                          ? const [
+                                              Color(0xFFFFF5F5),
+                                              Color(0xFFFEE2E2),
+                                              Color(0xFFFECACA),
+                                            ]
+                                          : const [
+                                              Color(0xFFF7FBFF),
+                                              Color(0xFFE6F3FF),
+                                              Color(0xFFC4E4FF),
+                                            ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
                                     ),
-                                  ],
-                                ),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              if (useArtShell)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: ClipRRect(
-                                      borderRadius: radius,
+                                    borderRadius: radius,
+                                    border: Border.all(
+                                      color: isUrgentAlert
+                                          ? const Color(0xFFFCA5A5)
+                                          : Colors.white.withOpacity(0.95),
+                                      width: 1.3,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color:
+                                            (isUrgentAlert
+                                                    ? const Color(0xFFDC2626)
+                                                    : const Color(0xFF0E68E6))
+                                                .withOpacity(0.18),
+                                        blurRadius: 7,
+                                        offset: const Offset(0, 2.5),
+                                      ),
+                                    ],
+                                  ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                if (useArtShell)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: ClipRRect(
+                                        borderRadius: radius,
+                                        child: Image.asset(
+                                          'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+                                          key: const ValueKey(
+                                            'freeze-art-shell',
+                                          ),
+                                          fit: BoxFit.fill,
+                                          filterQuality: FilterQuality.high,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                if (!useArtShell)
+                                  Positioned(
+                                    right: 2,
+                                    top: 2,
+                                    bottom: 2,
+                                    width: h * 0.72,
+                                    child: IgnorePointer(
                                       child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
-                                        key: const ValueKey('freeze-art-shell'),
-                                        fit: BoxFit.fill,
+                                        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                        fit: BoxFit.contain,
+                                        alignment: Alignment.bottomRight,
                                         filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
-                                ),
-                              if (!useArtShell)
-                                Positioned(
-                                  right: 2,
-                                  top: 2,
-                                  bottom: 2,
-                                  width: h * 0.72,
-                                  child: IgnorePointer(
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                      filterQuality: FilterQuality.high,
-                                    ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    useArtShell
+                                        ? fw * 0.275
+                                        : (compact ? 6 : 8),
+                                    useArtShell ? fh * 0.12 : (compact ? 3 : 4),
+                                    useArtShell
+                                        ? fw * 0.31
+                                        : (h * 0.62).clamp(20.0, 34.0),
+                                    useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                   ),
-                                ),
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  useArtShell
-                                      ? fw * 0.275
-                                      : (compact ? 6 : 8),
-                                  useArtShell ? fh * 0.12 : (compact ? 3 : 4),
-                                  useArtShell
-                                      ? fw * 0.31
-                                      : (h * 0.62).clamp(20.0, 34.0),
-                                  useArtShell ? fh * 0.12 : (compact ? 3 : 4),
-                                ),
-                            child: Row(
-                              children: [
-                                if (!useArtShell) ...[
-                                  Icon(
-                                    isUrgentAlert
-                                        ? Icons.warning_amber_rounded
-                                        : Icons.ac_unit_rounded,
-                                    color: isUrgentAlert
-                                        ? const Color(0xFFDC2626)
-                                        : const Color(0xFF0A66EA),
-                                    size: compact ? 20 : 25,
-                                  ),
-                                  SizedBox(width: compact ? 4 : 5.5),
-                                ],
-                                Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          freezeTitle,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: useArtShell
-                                                ? Colors.white
-                                                : isUrgentAlert
-                                                ? const Color(0xFF991B1B)
-                                                : const Color(0xFF0F2948),
-                                            fontSize: compact ? 11.2 : 13.0,
-                                            height: 1.0,
-                                            fontWeight: FontWeight.w700,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x66021A44),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
+                                  child: Row(
+                                    children: [
+                                      if (!useArtShell) ...[
+                                        Icon(
+                                          isUrgentAlert
+                                              ? Icons.warning_amber_rounded
+                                              : Icons.ac_unit_rounded,
+                                          color: isUrgentAlert
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFF0A66EA),
+                                          size: compact ? 20 : 25,
                                         ),
-                                        const SizedBox(height: 1),
-                                        Text(
-                                          freezeSubtitle,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: useArtShell
-                                                ? const Color(0xF2FFFFFF)
-                                                : const Color(0xFF1F2B47),
-                                            fontSize: compact ? 7.2 : 8.2,
-                                            height: 1.1,
-                                            fontWeight: FontWeight.w700,
-                                            shadows: useArtShell
-                                                ? const [
-                                                    Shadow(
-                                                      color: Color(0x66021A44),
-                                                      blurRadius: 2,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ]
-                                                : null,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2.5),
-                                        Container(
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: compact ? 5 : 7,
-                                            vertical: compact ? 1.5 : 2.0,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                Color(0xFFEF233C),
-                                                Color(0xFFC20A22),
-                                              ],
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            freezeDaysLeft,
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: compact ? 6.8 : 7.8,
-                                              height: 1,
-                                              fontWeight: FontWeight.w900,
-                                            ),
-                                          ),
-                                        ),
+                                        SizedBox(width: compact ? 4 : 5.5),
                                       ],
-                                    ),
+                                      Expanded(
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                freezeTitle,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: useArtShell
+                                                      ? Colors.white
+                                                      : isUrgentAlert
+                                                      ? const Color(0xFF991B1B)
+                                                      : const Color(0xFF0F2948),
+                                                  fontSize: compact
+                                                      ? 11.2
+                                                      : 13.0,
+                                                  height: 1.0,
+                                                  fontWeight: FontWeight.w700,
+                                                  shadows: useArtShell
+                                                      ? const [
+                                                          Shadow(
+                                                            color: Color(
+                                                              0x66021A44,
+                                                            ),
+                                                            blurRadius: 2,
+                                                            offset: Offset(
+                                                              0,
+                                                              1,
+                                                            ),
+                                                          ),
+                                                        ]
+                                                      : null,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 1),
+                                              Text(
+                                                freezeSubtitle,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: useArtShell
+                                                      ? const Color(0xF2FFFFFF)
+                                                      : const Color(0xFF1F2B47),
+                                                  fontSize: compact ? 7.2 : 8.2,
+                                                  height: 1.1,
+                                                  fontWeight: FontWeight.w700,
+                                                  shadows: useArtShell
+                                                      ? const [
+                                                          Shadow(
+                                                            color: Color(
+                                                              0x66021A44,
+                                                            ),
+                                                            blurRadius: 2,
+                                                            offset: Offset(
+                                                              0,
+                                                              1,
+                                                            ),
+                                                          ),
+                                                        ]
+                                                      : null,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2.5),
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: compact ? 5 : 7,
+                                                  vertical: compact ? 1.5 : 2.0,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  gradient:
+                                                      const LinearGradient(
+                                                        colors: [
+                                                          Color(0xFFEF233C),
+                                                          Color(0xFFC20A22),
+                                                        ],
+                                                      ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Text(
+                                                  freezeDaysLeft,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: compact
+                                                        ? 6.8
+                                                        : 7.8,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                      },
                     ),
                   ),
                 ),
@@ -1195,6 +1264,7 @@ class MemberIdentityCard extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, cardBox) {
+        final dbg = LayoutDebugController.instance;
         final h = cardBox.maxHeight.isFinite
             ? cardBox.maxHeight
             : (compact
@@ -1204,14 +1274,14 @@ class MemberIdentityCard extends StatelessWidget {
         // cards. The slightly shorter identity share gives the supplied
         // Check-in/Freeze shells more of the integrated card height.
         final stripGap = compact ? 4.0 : 5.0;
-        const identityMin = 58.0;
+        const identityMin = 56.0;
         final stripMin = compact ? 24.0 : 28.0;
         var identityHeight = h;
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
           // Give Check-in & Freeze more vertical breathing room in the top white space.
-          identityHeight = h * 0.50;
+          identityHeight = (h * 0.50) - (dbg.topStripHeightDelta * 0.45);
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1265,275 +1335,301 @@ class MemberIdentityCard extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            SizedBox(
-                              width: portraitSize,
-                              height: portraitSize,
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Positioned.fill(
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(16),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x1A12251B),
-                                            blurRadius: 4,
-                                            offset: Offset(0, 1.5),
+                            DebugBoundsTag(
+                              label: 'Portrait',
+                              radius: 16,
+                              isGraphic: true,
+                              color: const Color(0xFFD97706),
+                              child: SizedBox(
+                                width: portraitSize,
+                                height: portraitSize,
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    Positioned.fill(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            16,
                                           ),
-                                        ],
-                                      ),
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                        key: const ValueKey(
-                                          'member-gold-photo-backplate',
+                                          boxShadow: const [
+                                            BoxShadow(
+                                              color: Color(0x1A12251B),
+                                              blurRadius: 4,
+                                              offset: Offset(0, 1.5),
+                                            ),
+                                          ],
                                         ),
-                                        fit: BoxFit.contain,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: 3.0,
-                                    right: 3.0,
-                                    bottom: 3.0,
-                                    top: -4,
-                                    child: ClipRRect(
-                                      borderRadius: const BorderRadius.vertical(
-                                        bottom: Radius.circular(13.5),
-                                      ),
-                                      child: Transform.translate(
-                                        offset: const Offset(0, 2.0),
                                         child: Image.asset(
-                                          'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                          'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                          key: const ValueKey(
+                                            'member-gold-photo-backplate',
+                                          ),
                                           fit: BoxFit.contain,
-                                          alignment: Alignment.bottomCenter,
                                           filterQuality: FilterQuality.high,
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    Positioned(
+                                      left: 3.0,
+                                      right: 3.0,
+                                      bottom: 3.0,
+                                      top: -4,
+                                      child: ClipRRect(
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                              bottom: Radius.circular(13.5),
+                                            ),
+                                        child: Transform.translate(
+                                          offset: const Offset(0, 2.0),
+                                          child: Image.asset(
+                                            'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.bottomCenter,
+                                            filterQuality: FilterQuality.high,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             SizedBox(width: compact ? 6 : 8),
                             Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.center,
-                                    children: [
-                                      Expanded(
-                                        child: LayoutBuilder(
-                                          builder: (context, infoBox) {
-                                            return FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: Alignment.centerLeft,
-                                              child: SizedBox(
-                                                width: infoBox.maxWidth,
-                                                child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    FittedBox(
-                                                      fit: BoxFit.scaleDown,
-                                                      alignment:
-                                                          Alignment.centerLeft,
-                                                      child: Text(
-                                                        member.name,
-                                                        maxLines: 1,
-                                                        style: TextStyle(
-                                                          color:
-                                                              MemberTheme.ink,
-                                                          fontSize: compact
-                                                              ? 15.5
-                                                              : 18.0,
-                                                          height: 1.04,
-                                                          fontWeight:
-                                                              FontWeight.w800,
+                              child: DebugBoundsTag(
+                                label: 'Info',
+                                fontSize: compact ? 15.5 : 18.0,
+                                color: const Color(0xFF4F46E5),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: LayoutBuilder(
+                                            builder: (context, infoBox) {
+                                              return FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.centerLeft,
+                                                child: SizedBox(
+                                                  width: infoBox.maxWidth,
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: Text(
+                                                          member.name,
+                                                          maxLines: 1,
+                                                          style: TextStyle(
+                                                            color:
+                                                                MemberTheme.ink,
+                                                            fontSize: compact
+                                                                ? 15.5
+                                                                : 18.0,
+                                                            height: 1.04,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                          ),
                                                         ),
                                                       ),
-                                                    ),
-                                                    SizedBox(
-                                                      height: compact
-                                                          ? 1.0
-                                                          : 2.0,
-                                                    ),
-                                                    FittedBox(
-                                                      fit: BoxFit.scaleDown,
-                                                      alignment:
-                                                          Alignment.centerLeft,
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          Icon(
-                                                            Icons
-                                                                .badge_outlined,
-                                                            size: compact
-                                                                ? 9.5
-                                                                : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
-                                                            ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 3,
-                                                          ),
-                                                          Text(
-                                                            member.memberBadge,
-                                                            maxLines: 1,
-                                                            style: TextStyle(
+                                                      SizedBox(
+                                                        height: compact
+                                                            ? 1.0
+                                                            : 2.0,
+                                                      ),
+                                                      FittedBox(
+                                                        fit: BoxFit.scaleDown,
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        child: Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Icon(
+                                                              Icons
+                                                                  .badge_outlined,
+                                                              size: compact
+                                                                  ? 9.5
+                                                                  : 11,
                                                               color:
                                                                   const Color(
-                                                                    0xFF1E293B,
+                                                                    0xFF1F293D,
                                                                   ),
-                                                              fontSize: compact
-                                                                  ? 9.8
-                                                                  : 11.0,
-                                                              height: 1,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 5,
-                                                          ),
-                                                          Container(
-                                                            width: 1,
-                                                            height: 9,
-                                                            color: const Color(
-                                                              0xFFB9C6BE,
+                                                            const SizedBox(
+                                                              width: 3,
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 5,
-                                                          ),
-                                                          Icon(
-                                                            Icons
-                                                                .person_rounded,
-                                                            size: compact
-                                                                ? 9.5
-                                                                : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
+                                                            Text(
+                                                              member
+                                                                  .memberBadge,
+                                                              maxLines: 1,
+                                                              style: TextStyle(
+                                                                color:
+                                                                    const Color(
+                                                                      0xFF1E293B,
+                                                                    ),
+                                                                fontSize:
+                                                                    compact
+                                                                    ? 9.8
+                                                                    : 11.0,
+                                                                height: 1,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                              ),
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 2,
-                                                          ),
-                                                          Text(
-                                                            member.age,
-                                                            maxLines: 1,
-                                                            style: TextStyle(
-                                                              color: MemberTheme
-                                                                  .ink,
-                                                              fontSize: compact
-                                                                  ? 9.8
-                                                                  : 11.0,
-                                                              height: 1,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
+                                                            const SizedBox(
+                                                              width: 5,
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 5,
-                                                          ),
-                                                          Icon(
-                                                            Icons.male_rounded,
-                                                            size: compact
-                                                                ? 9.5
-                                                                : 11,
-                                                            color: const Color(
-                                                              0xFF1F293D,
+                                                            Container(
+                                                              width: 1,
+                                                              height: 9,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFFB9C6BE,
+                                                                  ),
                                                             ),
-                                                          ),
-                                                          const SizedBox(
-                                                            width: 2,
-                                                          ),
-                                                          Text(
-                                                            member.gender,
-                                                            maxLines: 1,
-                                                            style: TextStyle(
-                                                              color: MemberTheme
-                                                                  .ink,
-                                                              fontSize: compact
-                                                                  ? 9.8
-                                                                  : 11.0,
-                                                              height: 1,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w800,
+                                                            const SizedBox(
+                                                              width: 5,
                                                             ),
-                                                          ),
-                                                        ],
+                                                            Icon(
+                                                              Icons
+                                                                  .person_rounded,
+                                                              size: compact
+                                                                  ? 9.5
+                                                                  : 11,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF1F293D,
+                                                                  ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 2,
+                                                            ),
+                                                            Text(
+                                                              member.age,
+                                                              maxLines: 1,
+                                                              style: TextStyle(
+                                                                color:
+                                                                    MemberTheme
+                                                                        .ink,
+                                                                fontSize:
+                                                                    compact
+                                                                    ? 9.8
+                                                                    : 11.0,
+                                                                height: 1,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w700,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 5,
+                                                            ),
+                                                            Icon(
+                                                              Icons
+                                                                  .male_rounded,
+                                                              size: compact
+                                                                  ? 9.5
+                                                                  : 11,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF1F293D,
+                                                                  ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 2,
+                                                            ),
+                                                            Text(
+                                                              member.gender,
+                                                              maxLines: 1,
+                                                              style: TextStyle(
+                                                                color:
+                                                                    MemberTheme
+                                                                        .ink,
+                                                                fontSize:
+                                                                    compact
+                                                                    ? 9.8
+                                                                    : 11.0,
+                                                                height: 1,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w800,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                    ],
+                                                  ),
                                                 ),
-                                              ),
-                                            );
-                                          },
+                                              );
+                                            },
+                                          ),
                                         ),
-                                      ),
-                                      if (onTapUpdates != null &&
-                                          !useCompositeActivityShell) ...[
-                                        const SizedBox(width: 4),
-                                        UpdatesBellBadge(
-                                          count: member.updatesCount,
-                                          label: member.updatesLabel,
-                                          compact: compact,
-                                          passEyelet: true,
-                                          showLabel: false,
-                                          onTap: onTapUpdates!,
+                                        if (onTapUpdates != null &&
+                                            !useCompositeActivityShell) ...[
+                                          const SizedBox(width: 4),
+                                          UpdatesBellBadge(
+                                            count: member.updatesCount,
+                                            label: member.updatesLabel,
+                                            compact: compact,
+                                            passEyelet: true,
+                                            showLabel: false,
+                                            onTap: onTapUpdates!,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                    SizedBox(height: compact ? 3 : 4.5),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          flex: 11,
+                                          child: _DynamicPill(
+                                            key: const ValueKey(
+                                              'member-plan-pill',
+                                            ),
+                                            label: member.plan,
+                                            gradient: palette.planBadgeGradient,
+                                            textColor: palette.planBadgeText,
+                                            crownColor: crownColor,
+                                            isCrown: true,
+                                            trailingIcon: Icons
+                                                .keyboard_arrow_down_rounded,
+                                            compact: compact,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Expanded(
+                                          flex: 8,
+                                          child: _DynamicPill(
+                                            key: const ValueKey(
+                                              'member-status-pill',
+                                            ),
+                                            label: member.status,
+                                            gradient: statusGradient,
+                                            textColor: Colors.white,
+                                            icon: statusIcon,
+                                            compact: compact,
+                                          ),
                                         ),
                                       ],
-                                    ],
-                                  ),
-                                  SizedBox(height: compact ? 3 : 4.5),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        flex: 11,
-                                        child: _DynamicPill(
-                                          key: const ValueKey(
-                                            'member-plan-pill',
-                                          ),
-                                          label: member.plan,
-                                          gradient: palette.planBadgeGradient,
-                                          textColor: palette.planBadgeText,
-                                          crownColor: crownColor,
-                                          isCrown: true,
-                                          trailingIcon:
-                                              Icons.keyboard_arrow_down_rounded,
-                                          compact: compact,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Expanded(
-                                        flex: 8,
-                                        child: _DynamicPill(
-                                          key: const ValueKey(
-                                            'member-status-pill',
-                                          ),
-                                          label: member.status,
-                                          gradient: statusGradient,
-                                          textColor: Colors.white,
-                                          icon: statusIcon,
-                                          compact: compact,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
@@ -1542,12 +1638,27 @@ class MemberIdentityCard extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: compact ? 4 : 6),
-                  HangingPassTag(
-                    title: member.passTagTitle,
-                    palette: palette,
-                    compact: compact,
-                    maxHeight: identityHeight,
-                    onTap: onTapPassTag,
+                  Transform.translate(
+                    offset: Offset(
+                      dbg.graphicOffsetX * 0.4,
+                      dbg.graphicOffsetY * 0.4,
+                    ),
+                    child: Transform.scale(
+                      scale: dbg.graphicScale,
+                      child: DebugBoundsTag(
+                        label: 'Spark',
+                        isGraphic: true,
+                        fontSize: 9.8,
+                        color: const Color(0xFF16A34A),
+                        child: HangingPassTag(
+                          title: member.passTagTitle,
+                          palette: palette,
+                          compact: compact,
+                          maxHeight: identityHeight,
+                          onTap: onTapPassTag,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1965,47 +2076,55 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
   int _offerIndex = 0;
   Timer? _timer;
 
-  static const _offers = <({
-    String lead,
-    String highlight,
-    String sub,
-    String cta,
-    String asset,
-  })>[
-    (
-      lead: 'Pay Now & Get',
-      highlight: '10% Cashback',
-      sub: 'on Digital Payment',
-      cta: 'Pay Now',
-      asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-    ),
-    (
-      lead: 'Whey Protein',
-      highlight: '25% OFF',
-      sub: 'MuscleBlaze 1kg',
-      cta: 'Buy Now',
-      asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-    ),
-    (
-      lead: 'Creatine Pro',
-      highlight: '15% OFF',
-      sub: '250g Lab-Tested',
-      cta: 'Grab Now',
-      asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
-    ),
-    (
-      lead: 'Fat Loss Pack',
-      highlight: '20% OFF',
-      sub: 'OZiva Support',
-      cta: 'Shop Now',
-      asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
-    ),
-  ];
+  static const _offers =
+      <({String lead, String highlight, String sub, String cta, String asset})>[
+        (
+          lead: 'Pay Now & Get',
+          highlight: '10% Cashback',
+          sub: 'on Digital Payment',
+          cta: 'Pay Now',
+          asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+        ),
+        (
+          lead: 'Whey Protein',
+          highlight: '25% OFF',
+          sub: 'MuscleBlaze 1kg',
+          cta: 'Buy Now',
+          asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+        ),
+        (
+          lead: 'Creatine Pro',
+          highlight: '15% OFF',
+          sub: '250g Lab-Tested',
+          cta: 'Grab Now',
+          asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+        ),
+        (
+          lead: 'Fat Loss Pack',
+          highlight: '20% OFF',
+          sub: 'OZiva Support',
+          cta: 'Shop Now',
+          asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+        ),
+      ];
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+    LayoutDebugController.instance.addListener(_onDebugChanged);
+    _scheduleTimer();
+  }
+
+  void _onDebugChanged() {
+    if (!mounted) return;
+    _scheduleTimer();
+  }
+
+  void _scheduleTimer() {
+    _timer?.cancel();
+    final speed = LayoutDebugController.instance.animSpeed;
+    final ms = (2000 / speed).round().clamp(350, 8000);
+    _timer = Timer.periodic(Duration(milliseconds: ms), (_) {
       if (!mounted) return;
       if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
       setState(() => _offerIndex = (_offerIndex + 1) % _offers.length);
@@ -2014,12 +2133,14 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
 
   @override
   void dispose() {
+    LayoutDebugController.instance.removeListener(_onDebugChanged);
     _timer?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final member = widget.member;
     final compact = widget.compact;
     final onTapPayment = widget.onTapPayment;
@@ -2037,379 +2158,425 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final h = constraints.maxHeight;
-        final radius = BorderRadius.circular(compact ? 14 : 17);
+        final baseRadius = compact ? 14.0 : 17.0;
+        final radius = BorderRadius.circular(
+          (baseRadius + dbg.radiusDelta).clamp(4.0, 30.0),
+        );
+        final borderW = (1.4 + dbg.borderWidthDelta).clamp(0.4, 5.0);
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            Container(
-              key: const ValueKey('payment-creatine-row'),
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                border: Border.all(color: const Color(0xFFD3F0DF), width: 1.4),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x280A5228),
-                    blurRadius: 7,
-                    offset: Offset(0, 2.5),
+            DebugBoundsTag(
+              label: 'Pay+Promo',
+              radius: baseRadius,
+              borderWidth: 1.4,
+              fontSize: compact ? 14.0 : 16.0,
+              color: const Color(0xFFE11D48),
+              child: Container(
+                key: const ValueKey('payment-creatine-row'),
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: const Color(0xFFD3F0DF),
+                    width: borderW,
                   ),
-                ],
-              ),
-              child: Row(
-            children: [
-              // Left Payment Due crimson action zone
-              Expanded(
-                flex: 44,
-                child: SpringTapCard(
-                  onTap: onTapPayment,
-                  borderRadius: BorderRadius.horizontal(
-                    left: Radius.circular(compact ? 14 : 17),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      key: const ValueKey('payment-due-action'),
-                      onTap: onTapPayment,
-                      child: Container(
-                        height: h,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Color(0xFFFF3652),
-                              Color(0xFFE0102E),
-                              Color(0xFFB5081E),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                        ),
-                        padding: EdgeInsets.fromLTRB(
-                          compact ? 6 : 8,
-                          compact ? 3 : 4,
-                          compact ? 4 : 6,
-                          compact ? 3 : 4,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: compact ? 30 : 36,
-                              height: compact ? 30 : 36,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x28000000),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1.5),
-                                  ),
-                                ],
-                              ),
-                              child: Icon(
-                                Icons.account_balance_wallet_rounded,
-                                color: paymentIsDue
-                                    ? const Color(0xFFDA1232)
-                                    : MemberTheme.emerald,
-                                size: compact ? 18 : 22,
-                              ),
-                            ),
-                            SizedBox(width: compact ? 5 : 7),
-                            Expanded(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          statusLabel,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: compact ? 8.2 : 9.2,
-                                            height: 1,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        if (paymentIsDue) ...[
-                                          const SizedBox(width: 3),
-                                          Icon(
-                                            Icons.warning_rounded,
-                                            color: const Color(0xFFFFD83B),
-                                            size: compact ? 9.5 : 11,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                    const SizedBox(height: 1.5),
-                                    Text(
-                                      amountText,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: compact ? 18.0 : 21.5,
-                                        height: 0.98,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.3,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1.5),
-                                    Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.calendar_today_rounded,
-                                          color: Colors.white.withOpacity(0.92),
-                                          size: compact ? 8.0 : 9.0,
-                                        ),
-                                        const SizedBox(width: 2.5),
-                                        Text(
-                                          '${member.daysRemaining} Days Left',
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: Colors.white.withOpacity(
-                                              0.95,
-                                            ),
-                                            fontSize: compact ? 7.8 : 8.8,
-                                            height: 1,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            Container(
-                              width: compact ? 17 : 20,
-                              height: compact ? 17 : 20,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.chevron_right_rounded,
-                                color: const Color(0xFFC80C2C),
-                                size: compact ? 13 : 16,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x280A5228),
+                      blurRadius: 7,
+                      offset: Offset(0, 2.5),
                     ),
-                  ),
+                  ],
                 ),
-              ),
-              Container(
-                width: 1,
-                height: h,
-                color: Colors.white.withOpacity(0.6),
-              ),
-              // Right Digital Payment UPI Cashback emerald offer zone
-              Expanded(
-                flex: 56,
-                child: SpringTapCard(
-                  onTap: onTapPromo,
-                  borderRadius: BorderRadius.horizontal(
-                    right: Radius.circular(compact ? 14 : 17),
-                  ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      key: const ValueKey('payment-shaker-offer'),
-                      onTap: onTapPromo,
-                      child: Container(
-                        height: h,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Color(0xFF0A662E),
-                              Color(0xFF087A37),
-                              Color(0xFF033E1A),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                child: Row(
+                  children: [
+                    // Left Payment Due crimson action zone
+                    Expanded(
+                      flex: 44,
+                      child: SpringTapCard(
+                        onTap: onTapPayment,
+                        borderRadius: BorderRadius.horizontal(
+                          left: Radius.circular(compact ? 14 : 17),
                         ),
-                        padding: EdgeInsets.fromLTRB(
-                          compact ? 6 : 8,
-                          compact ? 2.5 : 3.5,
-                          compact ? 4 : 5,
-                          compact ? 2 : 3,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 54,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      activeOffer.lead,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: compact ? 8.8 : 10.0,
-                                        height: 1.0,
-                                        fontWeight: FontWeight.w800,
-                                        fontStyle: FontStyle.italic,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1.5),
-                                    Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: compact ? 5 : 6.5,
-                                        vertical: compact ? 1.5 : 2.0,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [
-                                            Color(0xFFFFEA47),
-                                            Color(0xFFFFC814),
-                                          ],
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
-                                        ),
-                                        borderRadius: BorderRadius.circular(5),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x33000000),
-                                            blurRadius: 2.5,
-                                            offset: Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Text(
-                                        activeOffer.highlight,
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          color: const Color(0xFF10151C),
-                                          fontSize: compact ? 10.8 : 12.6,
-                                          height: 1.0,
-                                          fontWeight: FontWeight.w900,
-                                          fontStyle: FontStyle.italic,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 1.5),
-                                    Text(
-                                      activeOffer.sub,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                        color: Colors.white.withOpacity(0.95),
-                                        fontSize: compact ? 7.6 : 8.6,
-                                        height: 1.0,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const ValueKey('payment-due-action'),
+                            onTap: onTapPayment,
+                            child: Container(
+                              height: h,
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF3652),
+                                    Color(0xFFE0102E),
+                                    Color(0xFFB5081E),
                                   ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 2),
-                            Expanded(
-                              flex: 46,
-                              child: Stack(
-                                fit: StackFit.expand,
-                                clipBehavior: Clip.none,
+                              padding: EdgeInsets.fromLTRB(
+                                compact ? 6 : 8,
+                                compact ? 3 : 4,
+                                compact ? 4 : 6,
+                                compact ? 3 : 4,
+                              ),
+                              child: Row(
                                 children: [
-                                  Positioned(
-                                    top: -15,
-                                    bottom: -2,
-                                    left: -4,
-                                    right: -6,
-                                    child: IgnorePointer(
-                                      child: AnimatedSwitcher(
-                                        duration: const Duration(milliseconds: 300),
-                                        child: Image.asset(
-                                          activeOffer.asset,
-                                          key: ValueKey(activeOffer.asset),
-                                          fit: BoxFit.contain,
-                                          alignment: Alignment.centerRight,
-                                          filterQuality: FilterQuality.high,
+                                  Container(
+                                    width: compact ? 30 : 36,
+                                    height: compact ? 30 : 36,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(10),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x28000000),
+                                          blurRadius: 4,
+                                          offset: Offset(0, 1.5),
                                         ),
-                                      ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      Icons.account_balance_wallet_rounded,
+                                      color: paymentIsDue
+                                          ? const Color(0xFFDA1232)
+                                          : MemberTheme.emerald,
+                                      size: compact ? 18 : 22,
                                     ),
                                   ),
-                                  Positioned(
-                                    right: 0,
-                                    bottom: 1,
-                                    child: Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: compact ? 5.5 : 7,
-                                        vertical: compact ? 1.8 : 2.2,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(10),
-                                        boxShadow: const [
-                                          BoxShadow(
-                                            color: Color(0x38000000),
-                                            blurRadius: 3,
-                                            offset: Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                      child: Row(
+                                  SizedBox(width: compact ? 5 : 7),
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Column(
                                         mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                statusLabel,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: compact ? 8.2 : 9.2,
+                                                  height: 1,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              if (paymentIsDue) ...[
+                                                const SizedBox(width: 3),
+                                                Icon(
+                                                  Icons.warning_rounded,
+                                                  color: const Color(
+                                                    0xFFFFD83B,
+                                                  ),
+                                                  size: compact ? 9.5 : 11,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          const SizedBox(height: 1.5),
                                           Text(
-                                            activeOffer.cta,
+                                            amountText,
                                             maxLines: 1,
                                             style: TextStyle(
-                                              color: const Color(0xFF0A1E12),
-                                              fontSize: compact ? 7.6 : 8.6,
-                                              height: 1,
+                                              color: Colors.white,
+                                              fontSize: compact ? 18.0 : 21.5,
+                                              height: 0.98,
                                               fontWeight: FontWeight.w900,
+                                              letterSpacing: -0.3,
                                             ),
                                           ),
-                                          const SizedBox(width: 1),
-                                          Icon(
-                                            Icons.chevron_right_rounded,
-                                            color: const Color(0xFF0A1E12),
-                                            size: compact ? 9.5 : 11,
+                                          const SizedBox(height: 1.5),
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(
+                                                Icons.calendar_today_rounded,
+                                                color: Colors.white.withOpacity(
+                                                  0.92,
+                                                ),
+                                                size: compact ? 8.0 : 9.0,
+                                              ),
+                                              const SizedBox(width: 2.5),
+                                              Text(
+                                                '${member.daysRemaining} Days Left',
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: Colors.white
+                                                      .withOpacity(0.95),
+                                                  fontSize: compact ? 7.8 : 8.8,
+                                                  height: 1,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
                                     ),
                                   ),
+                                  const SizedBox(width: 3),
+                                  Container(
+                                    width: compact ? 17 : 20,
+                                    height: compact ? 17 : 20,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: const Color(0xFFC80C2C),
+                                      size: compact ? 13 : 16,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
+                    Container(
+                      width: 1,
+                      height: h,
+                      color: Colors.white.withOpacity(0.6),
+                    ),
+                    // Right Digital Payment UPI Cashback emerald offer zone
+                    Expanded(
+                      flex: 56,
+                      child: SpringTapCard(
+                        onTap: onTapPromo,
+                        borderRadius: BorderRadius.horizontal(
+                          right: Radius.circular(compact ? 14 : 17),
+                        ),
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const ValueKey('payment-shaker-offer'),
+                            onTap: onTapPromo,
+                            child: Container(
+                              height: h,
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFF0A662E),
+                                    Color(0xFF087A37),
+                                    Color(0xFF033E1A),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              padding: EdgeInsets.fromLTRB(
+                                compact ? 6 : 8,
+                                compact ? 2.5 : 3.5,
+                                compact ? 4 : 5,
+                                compact ? 2 : 3,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 54,
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            activeOffer.lead,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: compact ? 8.8 : 10.0,
+                                              height: 1.0,
+                                              fontWeight: FontWeight.w800,
+                                              fontStyle: FontStyle.italic,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 1.5),
+                                          Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: compact ? 5 : 6.5,
+                                              vertical: compact ? 1.5 : 2.0,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              gradient: const LinearGradient(
+                                                colors: [
+                                                  Color(0xFFFFEA47),
+                                                  Color(0xFFFFC814),
+                                                ],
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Color(0x33000000),
+                                                  blurRadius: 2.5,
+                                                  offset: Offset(0, 1),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Text(
+                                              activeOffer.highlight,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: const Color(0xFF10151C),
+                                                fontSize: compact ? 10.8 : 12.6,
+                                                height: 1.0,
+                                                fontWeight: FontWeight.w900,
+                                                fontStyle: FontStyle.italic,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 1.5),
+                                          Text(
+                                            activeOffer.sub,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              color: Colors.white.withOpacity(
+                                                0.95,
+                                              ),
+                                              fontSize: compact ? 7.6 : 8.6,
+                                              height: 1.0,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 2),
+                                  Expanded(
+                                    flex: 46,
+                                    child: Stack(
+                                      fit: StackFit.expand,
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        Positioned(
+                                          top: -15,
+                                          bottom: -2,
+                                          left: -4,
+                                          right: -6,
+                                          child: IgnorePointer(
+                                            child: AnimatedSwitcher(
+                                              duration: const Duration(
+                                                milliseconds: 300,
+                                              ),
+                                              child: Image.asset(
+                                                activeOffer.asset,
+                                                key: ValueKey(
+                                                  activeOffer.asset,
+                                                ),
+                                                fit: BoxFit.contain,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                filterQuality:
+                                                    FilterQuality.high,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: 0,
+                                          bottom: 1,
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: compact ? 5.5 : 7,
+                                              vertical: compact ? 1.8 : 2.2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Color(0x38000000),
+                                                  blurRadius: 3,
+                                                  offset: Offset(0, 1),
+                                                ),
+                                              ],
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  activeOffer.cta,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                      0xFF0A1E12,
+                                                    ),
+                                                    fontSize: compact
+                                                        ? 7.6
+                                                        : 8.6,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w900,
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 1),
+                                                Icon(
+                                                  Icons.chevron_right_rounded,
+                                                  color: const Color(
+                                                    0xFF0A1E12,
+                                                  ),
+                                                  size: compact ? 9.5 : 11,
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
             ),
             Positioned(
-              right: -2,
-              top: -14,
-              bottom: -2,
-              width: compact ? 74 : 84,
+              right: -2 - dbg.graphicOffsetX,
+              top: -14 + dbg.graphicOffsetY,
+              bottom: -2 - dbg.graphicOffsetY,
+              width: (compact ? 74 : 84) * dbg.graphicScale,
               child: IgnorePointer(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: Image.asset(
-                    activeOffer.asset,
-                    key: ValueKey('pop-${activeOffer.asset}'),
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerRight,
-                    filterQuality: FilterQuality.high,
+                child: DebugBoundsTag(
+                  label: 'PromoGfx',
+                  isGraphic: true,
+                  bottomTag: true,
+                  color: const Color(0xFFF97316),
+                  child: AnimatedSwitcher(
+                    duration: Duration(
+                      milliseconds: (300 / dbg.animSpeed).round().clamp(
+                        80,
+                        1200,
+                      ),
+                    ),
+                    child: Image.asset(
+                      activeOffer.asset,
+                      key: ValueKey('pop-${activeOffer.asset}'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerRight,
+                      filterQuality: FilterQuality.high,
+                    ),
                   ),
                 ),
               ),
@@ -2437,162 +2604,177 @@ class MembershipProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pct = (member.membershipProgress * 100).round();
+    final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
+    final borderW = (1.1 + dbg.borderWidthDelta).clamp(0.4, 5.0);
 
-    return Container(
-      key: const ValueKey('membership-progress'),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 9,
-        vertical: compact ? 3 : 4,
-      ),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF1F8F4)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+    return DebugBoundsTag(
+      label: 'Progress',
+      radius: 14,
+      borderWidth: 1.1,
+      fontSize: compact ? 10.5 : 11.5,
+      color: const Color(0xFF10B981),
+      child: Container(
+        key: const ValueKey('membership-progress'),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 7 : 9,
+          vertical: compact ? 3 : 4,
         ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFD5E9DE), width: 1.1),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x140E7A3E),
-            blurRadius: 6,
-            offset: Offset(0, 2),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFFFFF), Color(0xFFF1F8F4)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: compact ? 18 : 21,
-                height: compact ? 18 : 21,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF151922),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: CustomPaint(
-                  size: Size(compact ? 10 : 12, compact ? 8 : 9.5),
-                  painter: const _VectorCrownPainter(color: Color(0xFFFFD84D)),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: compact ? 11.0 : 12.6,
-                      height: 1,
-                      fontWeight: FontWeight.w900,
+          borderRadius: BorderRadius.circular(radiusVal),
+          border: Border.all(color: const Color(0xFFD5E9DE), width: borderW),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x140E7A3E),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: compact ? 18 : 21,
+                  height: compact ? 18 : 21,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF151922),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: CustomPaint(
+                    size: Size(compact ? 10 : 12, compact ? 8 : 9.5),
+                    painter: const _VectorCrownPainter(
+                      color: Color(0xFFFFD84D),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 4),
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 6 : 8,
-                  vertical: compact ? 1.8 : 2.5,
-                ),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE61D35), Color(0xFFC20A22)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.warning_rounded,
-                      color: Colors.white,
-                      size: compact ? 9 : 10,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      '${member.daysRemaining} Days Left',
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
                       maxLines: 1,
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: compact ? 8.0 : 9.0,
+                        color: MemberTheme.ink,
+                        fontSize: compact ? 11.0 : 12.6,
                         height: 1,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
-              SizedBox(width: compact ? 5 : 7),
-              Container(
-                width: 1,
-                height: compact ? 11 : 13,
-                color: const Color(0xFFB4C3BA),
-              ),
-              SizedBox(width: compact ? 5 : 7),
-              Text(
-                '$pct%',
-                style: TextStyle(
-                  color: MemberTheme.ink,
-                  fontSize: compact ? 12.5 : 14.2,
-                  height: 1,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: compact ? 2 : 3),
-          Container(
-            height: compact ? 7.5 : 8.5,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE3ECE7),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween<double>(begin: 0, end: member.membershipProgress),
-                duration: reduceMotion
-                    ? Duration.zero
-                    : const Duration(milliseconds: 360),
-                curve: Curves.easeOutCubic,
-                builder: (context, progress, child) => FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: progress.clamp(0.0, 1.0).toDouble(),
-                  child: child,
-                ),
-                child: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0xFF53FA86),
-                        Color(0xFF14C250),
-                        Color(0xFF04752A),
-                      ],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
+                const SizedBox(width: 4),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: compact ? 6 : 8,
+                    vertical: compact ? 1.8 : 2.5,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFE61D35), Color(0xFFC20A22)],
                     ),
-                    borderRadius: BorderRadius.horizontal(
-                      left: Radius.circular(20),
-                      right: Radius.circular(20),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.warning_rounded,
+                        color: Colors.white,
+                        size: compact ? 9 : 10,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${member.daysRemaining} Days Left',
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: compact ? 8.0 : 9.0,
+                          height: 1,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: compact ? 5 : 7),
+                Container(
+                  width: 1,
+                  height: compact ? 11 : 13,
+                  color: const Color(0xFFB4C3BA),
+                ),
+                SizedBox(width: compact ? 5 : 7),
+                Text(
+                  '$pct%',
+                  style: TextStyle(
+                    color: MemberTheme.ink,
+                    fontSize: compact ? 12.5 : 14.2,
+                    height: 1,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: compact ? 2 : 3),
+            Container(
+              height: compact ? 7.5 : 8.5,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE3ECE7),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(
+                    begin: 0,
+                    end: member.membershipProgress,
+                  ),
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 360),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, progress, child) => FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: progress.clamp(0.0, 1.0).toDouble(),
+                    child: child,
+                  ),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          Color(0xFF53FA86),
+                          Color(0xFF14C250),
+                          Color(0xFF04752A),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.horizontal(
+                        left: Radius.circular(20),
+                        right: Radius.circular(20),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -2629,10 +2811,15 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final slide = widget.slides[_index];
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final isPerformanceSeries = slide.id == 'mb-performance-30';
-    final radius = BorderRadius.circular(widget.compact ? 14 : 17);
+    final baseRadius = widget.compact ? 14.0 : 17.0;
+    final radius = BorderRadius.circular(
+      (baseRadius + dbg.radiusDelta).clamp(4.0, 30.0),
+    );
+    final borderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -2691,372 +2878,407 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                     builder: (context, box) {
                       final h = box.maxHeight;
                       final w = box.maxWidth;
-                      return AnimatedSwitcher(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 200),
-                        child: Container(
-                          key: ValueKey('promo-slide-${slide.id}'),
-                          clipBehavior: Clip.none,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [
-                                Color(0xFF0B5C28),
-                                Color(0xFF053D19),
-                                Color(0xFF1A4B16),
-                                Color(0xFF063817),
-                              ],
-                              stops: [0.0, 0.35, 0.72, 1.0],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            borderRadius: radius,
-                            border: Border.all(
-                              color: const Color(0xFFE7D67C),
-                              width: 1.2,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x28064E22),
-                                blurRadius: 8,
-                                offset: Offset(0, 2.5),
-                              ),
-                            ],
-                          ),
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            fit: StackFit.expand,
-                            children: [
-                              Positioned(
-                                left: -4,
-                                right: -2,
-                                top: -8,
-                                bottom: -1,
-                                child: ClipRRect(
-                                  borderRadius: radius,
-                                  child: Image.asset(
-                                    slide.backgroundAsset,
-                                    // The performance creative already carries
-                                    // the athlete and the three product tubs.
-                                    // Keep its true aspect and anchor it left so
-                                    // the native 30% badge sits in the clear
-                                    // green margin on the right, exactly like the
-                                    // approved reference.
-                                    fit: isPerformanceSeries
-                                        ? BoxFit.fitHeight
-                                        : BoxFit.contain,
-                                    alignment: isPerformanceSeries
-                                        ? Alignment.centerLeft
-                                        : Alignment.center,
-                                    filterQuality: FilterQuality.high,
-                                  ),
+                      return DebugBoundsTag(
+                        label: 'PerfAd',
+                        radius: baseRadius,
+                        borderWidth: 1.2,
+                        fontSize: widget.compact ? 12.8 : 14.0,
+                        isGraphic: true,
+                        color: const Color(0xFFCA8A04),
+                        child: AnimatedSwitcher(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : Duration(
+                                  milliseconds: (200 / dbg.animSpeed)
+                                      .round()
+                                      .clamp(80, 1000),
                                 ),
+                          child: Container(
+                            key: ValueKey('promo-slide-${slide.id}'),
+                            clipBehavior: Clip.none,
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [
+                                  Color(0xFF0B5C28),
+                                  Color(0xFF053D19),
+                                  Color(0xFF1A4B16),
+                                  Color(0xFF063817),
+                                ],
+                                stops: [0.0, 0.35, 0.72, 1.0],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
                               ),
-                              if (isPerformanceSeries)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: const [
-                                            Color(0x00063817),
-                                            Color(0xEC06421B),
-                                            Color(0xFF063817),
-                                          ],
-                                          stops: const [0.68, 0.78, 1.0],
-                                          begin: Alignment.centerLeft,
-                                          end: Alignment.centerRight,
-                                        ),
+                              borderRadius: radius,
+                              border: Border.all(
+                                color: const Color(0xFFE7D67C),
+                                width: borderW,
+                              ),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x28064E22),
+                                  blurRadius: 8,
+                                  offset: Offset(0, 2.5),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              fit: StackFit.expand,
+                              children: [
+                                Positioned(
+                                  left: -4 + dbg.graphicOffsetX,
+                                  right: -2 - dbg.graphicOffsetX,
+                                  top: -8 + dbg.graphicOffsetY,
+                                  bottom: -1 - dbg.graphicOffsetY,
+                                  child: ClipRRect(
+                                    borderRadius: radius,
+                                    child: Transform.scale(
+                                      scale: dbg.graphicScale,
+                                      child: Image.asset(
+                                        slide.backgroundAsset,
+                                        // The performance creative already carries
+                                        // the athlete and the three product tubs.
+                                        // Keep its true aspect and anchor it left so
+                                        // the native 30% badge sits in the clear
+                                        // green margin on the right, exactly like the
+                                        // approved reference.
+                                        fit: isPerformanceSeries
+                                            ? BoxFit.fitHeight
+                                            : BoxFit.contain,
+                                        alignment: isPerformanceSeries
+                                            ? Alignment.centerLeft
+                                            : Alignment.center,
+                                        filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
                                 ),
-                              Row(
-                                children: [
-                                  // The performance creative carries the
-                                  // athlete on its left edge; keep the type
-                                  // clear of him. Other slides use the plain
-                                  // shell and start their copy at the margin.
-                                  SizedBox(
-                                    width: isPerformanceSeries ? w * 0.255 : 10,
-                                  ),
-                                  Expanded(
-                                    flex: isPerformanceSeries ? 34 : 42,
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: widget.compact ? 4 : 6,
-                                        vertical: widget.compact ? 3 : 4,
+                                if (isPerformanceSeries)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: const [
+                                              Color(0x00063817),
+                                              Color(0xEC06421B),
+                                              Color(0xFF063817),
+                                            ],
+                                            stops: const [0.68, 0.78, 1.0],
+                                            begin: Alignment.centerLeft,
+                                            end: Alignment.centerRight,
+                                          ),
+                                        ),
                                       ),
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        alignment: Alignment.centerLeft,
-                                        child: Column(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Text(
-                                              slide.brand,
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: Colors.white,
-                                                fontSize: widget.compact
-                                                    ? 7.8
-                                                    : 8.8,
-                                                height: 1.0,
-                                                fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                Row(
+                                  children: [
+                                    // The performance creative carries the
+                                    // athlete on its left edge; keep the type
+                                    // clear of him. Other slides use the plain
+                                    // shell and start their copy at the margin.
+                                    SizedBox(
+                                      width: isPerformanceSeries
+                                          ? w * 0.255
+                                          : 10,
+                                    ),
+                                    Expanded(
+                                      flex: isPerformanceSeries ? 34 : 42,
+                                      child: Padding(
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: widget.compact ? 4 : 6,
+                                          vertical: widget.compact ? 3 : 4,
+                                        ),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text(
+                                                slide.brand,
+                                                maxLines: 1,
+                                                style: TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: widget.compact
+                                                      ? 7.8
+                                                      : 8.8,
+                                                  height: 1.0,
+                                                  fontWeight: FontWeight.w800,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 1.5),
+                                              if (isPerformanceSeries) ...[
+                                                Text(
+                                                  'PERFORMANCE',
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                      0xFFFFDE3B,
+                                                    ),
+                                                    fontSize: widget.compact
+                                                        ? 12.8
+                                                        : 14.0,
+                                                    height: 0.96,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontStyle: FontStyle.italic,
+                                                    letterSpacing: -0.3,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  'SERIES',
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                      0xFFFFDE3B,
+                                                    ),
+                                                    fontSize: widget.compact
+                                                        ? 12.8
+                                                        : 14.0,
+                                                    height: 0.96,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontStyle: FontStyle.italic,
+                                                    letterSpacing: -0.2,
+                                                  ),
+                                                ),
+                                              ] else ...[
+                                                Text(
+                                                  slide.title,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: const Color(
+                                                      0xFFFFDE3B,
+                                                    ),
+                                                    fontSize: widget.compact
+                                                        ? 14.0
+                                                        : 16.5,
+                                                    height: 1.0,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontStyle: FontStyle.italic,
+                                                    letterSpacing: -0.3,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 3),
+                                                Text(
+                                                  slide.features.join('  |  '),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: Colors.white
+                                                        .withOpacity(0.95),
+                                                    fontSize: widget.compact
+                                                        ? 7.2
+                                                        : 8.2,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    if (isPerformanceSeries)
+                                      const Spacer(flex: 12)
+                                    else
+                                      Expanded(
+                                        flex: 32,
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 2,
+                                          ),
+                                          child: Image.asset(
+                                            slide.campaign.asset,
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.bottomCenter,
+                                            filterQuality: FilterQuality.high,
+                                          ),
+                                        ),
+                                      ),
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        3,
+                                        widget.compact ? 3 : 4,
+                                        widget.compact ? 6 : 8,
+                                        widget.compact ? 3 : 4,
+                                      ),
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.end,
+                                        children: [
+                                          Flexible(
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                gradient: const LinearGradient(
+                                                  colors: [
+                                                    Color(0xFFFFF468),
+                                                    Color(0xFFFFD816),
+                                                    Color(0xFFFFB200),
+                                                  ],
+                                                  begin: Alignment.topLeft,
+                                                  end: Alignment.bottomRight,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(9),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFFFFBC8,
+                                                  ),
+                                                  width: 0.9,
+                                                ),
+                                                boxShadow: const [
+                                                  BoxShadow(
+                                                    color: Color(0x40000000),
+                                                    blurRadius: 4,
+                                                    offset: Offset(0, 1.5),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      slide.badgeTop,
+                                                      style: const TextStyle(
+                                                        color: Color(
+                                                          0xFF141108,
+                                                        ),
+                                                        fontSize: 7.4,
+                                                        height: 0.95,
+                                                        fontWeight:
+                                                            FontWeight.w900,
+                                                      ),
+                                                    ),
+                                                    Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .end,
+                                                      children: [
+                                                        Text(
+                                                          slide.badgeValue,
+                                                          style:
+                                                              const TextStyle(
+                                                                color: Color(
+                                                                  0xFF141108,
+                                                                ),
+                                                                fontSize: 16.0,
+                                                                height: 0.92,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                              ),
+                                                        ),
+                                                        const SizedBox(
+                                                          width: 1,
+                                                        ),
+                                                        Text(
+                                                          slide.badgeBottom,
+                                                          style:
+                                                              const TextStyle(
+                                                                color: Color(
+                                                                  0xFF141108,
+                                                                ),
+                                                                fontSize: 7.2,
+                                                                height: 1.0,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w900,
+                                                              ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(height: 1.5),
-                                            if (isPerformanceSeries) ...[
-                                              Text(
-                                                'PERFORMANCE',
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
-                                                  fontSize: widget.compact
-                                                      ? 12.8
-                                                      : 14.0,
-                                                  height: 0.96,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontStyle: FontStyle.italic,
-                                                  letterSpacing: -0.3,
-                                                ),
-                                              ),
-                                              Text(
-                                                'SERIES',
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
-                                                  fontSize: widget.compact
-                                                      ? 12.8
-                                                      : 14.0,
-                                                  height: 0.96,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontStyle: FontStyle.italic,
-                                                  letterSpacing: -0.2,
-                                                ),
-                                              ),
-                                            ] else ...[
-                                              Text(
-                                                slide.title,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: const Color(
-                                                    0xFFFFDE3B,
-                                                  ),
-                                                  fontSize: widget.compact
-                                                      ? 14.0
-                                                      : 16.5,
-                                                  height: 1.0,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontStyle: FontStyle.italic,
-                                                  letterSpacing: -0.3,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 3),
-                                              Text(
-                                                slide.features.join('  |  '),
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: Colors.white
-                                                      .withOpacity(0.95),
-                                                  fontSize: widget.compact
-                                                      ? 7.2
-                                                      : 8.2,
-                                                  height: 1,
-                                                  fontWeight: FontWeight.w700,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (isPerformanceSeries)
-                                    const Spacer(flex: 12)
-                                  else
-                                    Expanded(
-                                      flex: 32,
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 2,
-                                        ),
-                                        child: Image.asset(
-                                          slide.campaign.asset,
-                                          fit: BoxFit.contain,
-                                          alignment: Alignment.bottomCenter,
-                                          filterQuality: FilterQuality.high,
-                                        ),
-                                      ),
-                                    ),
-                                  Padding(
-                                    padding: EdgeInsets.fromLTRB(
-                                      3,
-                                      widget.compact ? 3 : 4,
-                                      widget.compact ? 6 : 8,
-                                      widget.compact ? 3 : 4,
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.end,
-                                      children: [
-                                        Flexible(
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 2,
+                                          ),
+                                          const SizedBox(height: 2.5),
+                                          Container(
+                                            height: (h * 0.28).clamp(
+                                              15.0,
+                                              20.0,
+                                            ),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: widget.compact
+                                                  ? 6
+                                                  : 8,
                                             ),
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFFFF468),
-                                                  Color(0xFFFFD816),
-                                                  Color(0xFFFFB200),
+                                                  Color(0xFFFFFFFF),
+                                                  Color(0xFFEEF3EF),
                                                 ],
-                                                begin: Alignment.topLeft,
-                                                end: Alignment.bottomRight,
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
                                               ),
                                               borderRadius:
-                                                  BorderRadius.circular(9),
-                                              border: Border.all(
-                                                color: const Color(0xFFFFFBC8),
-                                                width: 0.9,
-                                              ),
+                                                  BorderRadius.circular(12),
                                               boxShadow: const [
                                                 BoxShadow(
                                                   color: Color(0x40000000),
-                                                  blurRadius: 4,
-                                                  offset: Offset(0, 1.5),
+                                                  blurRadius: 3.5,
+                                                  offset: Offset(0, 1.2),
                                                 ),
                                               ],
                                             ),
-                                            child: FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              child: Column(
+                                            child: Center(
+                                              child: Row(
                                                 mainAxisSize: MainAxisSize.min,
                                                 children: [
                                                   Text(
-                                                    slide.badgeTop,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF141108),
-                                                      fontSize: 7.4,
-                                                      height: 0.95,
+                                                    slide.ctaLabel,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: const Color(
+                                                        0xFF10151C,
+                                                      ),
+                                                      fontSize: widget.compact
+                                                          ? 8.2
+                                                          : 9.2,
+                                                      height: 1,
                                                       fontWeight:
                                                           FontWeight.w900,
                                                     ),
                                                   ),
-                                                  Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment.end,
-                                                    children: [
-                                                      Text(
-                                                        slide.badgeValue,
-                                                        style: const TextStyle(
-                                                          color: Color(
-                                                            0xFF141108,
-                                                          ),
-                                                          fontSize: 16.0,
-                                                          height: 0.92,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 1),
-                                                      Text(
-                                                        slide.badgeBottom,
-                                                        style: const TextStyle(
-                                                          color: Color(
-                                                            0xFF141108,
-                                                          ),
-                                                          fontSize: 7.2,
-                                                          height: 1.0,
-                                                          fontWeight:
-                                                              FontWeight.w900,
-                                                        ),
-                                                      ),
-                                                    ],
+                                                  const SizedBox(width: 1.5),
+                                                  Icon(
+                                                    Icons.chevron_right_rounded,
+                                                    color: const Color(
+                                                      0xFF10151C,
+                                                    ),
+                                                    size: widget.compact
+                                                        ? 10.5
+                                                        : 12.5,
                                                   ),
                                                 ],
                                               ),
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(height: 2.5),
-                                        Container(
-                                          height: (h * 0.28).clamp(15.0, 20.0),
-                                          padding: EdgeInsets.symmetric(
-                                            horizontal: widget.compact ? 6 : 8,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            gradient: const LinearGradient(
-                                              colors: [
-                                                Color(0xFFFFFFFF),
-                                                Color(0xFFEEF3EF),
-                                              ],
-                                              begin: Alignment.topCenter,
-                                              end: Alignment.bottomCenter,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              12,
-                                            ),
-                                            boxShadow: const [
-                                              BoxShadow(
-                                                color: Color(0x40000000),
-                                                blurRadius: 3.5,
-                                                offset: Offset(0, 1.2),
-                                              ),
-                                            ],
-                                          ),
-                                          child: Center(
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  slide.ctaLabel,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: const Color(
-                                                      0xFF10151C,
-                                                    ),
-                                                    fontSize: widget.compact
-                                                        ? 8.2
-                                                        : 9.2,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 1.5),
-                                                Icon(
-                                                  Icons.chevron_right_rounded,
-                                                  color: const Color(
-                                                    0xFF10151C,
-                                                  ),
-                                                  size: widget.compact
-                                                      ? 10.5
-                                                      : 12.5,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

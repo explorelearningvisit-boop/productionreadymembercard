@@ -21,6 +21,8 @@ class LayoutDebugController extends ChangeNotifier {
   double _graphicOffsetY = 0.0;
   double _animSpeed = 1.0;
   double _topStripHeightDelta = 0.0;
+  double _paymentHeightDelta = 0.0;
+  double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
 
   bool get enabled => _enabled;
@@ -36,6 +38,8 @@ class LayoutDebugController extends ChangeNotifier {
   double get graphicOffsetY => _enabled ? _graphicOffsetY : 0.0;
   double get animSpeed => _enabled ? _animSpeed : 1.0;
   double get topStripHeightDelta => _enabled ? _topStripHeightDelta : 0.0;
+  double get paymentHeightDelta => _enabled ? _paymentHeightDelta : 0.0;
+  double get kpiHeightDelta => _enabled ? _kpiHeightDelta : 0.0;
   double get railWidthDelta => _enabled ? _railWidthDelta : 0.0;
 
   void toggleEnabled() {
@@ -68,6 +72,8 @@ class LayoutDebugController extends ChangeNotifier {
     double? graphicOffsetY,
     double? animSpeed,
     double? topStripHeightDelta,
+    double? paymentHeightDelta,
+    double? kpiHeightDelta,
     double? railWidthDelta,
   }) {
     if (fontScale != null) _fontScale = fontScale;
@@ -78,6 +84,8 @@ class LayoutDebugController extends ChangeNotifier {
     if (graphicOffsetY != null) _graphicOffsetY = graphicOffsetY;
     if (animSpeed != null) _animSpeed = animSpeed;
     if (topStripHeightDelta != null) _topStripHeightDelta = topStripHeightDelta;
+    if (paymentHeightDelta != null) _paymentHeightDelta = paymentHeightDelta;
+    if (kpiHeightDelta != null) _kpiHeightDelta = kpiHeightDelta;
     if (railWidthDelta != null) _railWidthDelta = railWidthDelta;
     notifyListeners();
   }
@@ -91,6 +99,8 @@ class LayoutDebugController extends ChangeNotifier {
     _graphicOffsetY = 0.0;
     _animSpeed = 1.0;
     _topStripHeightDelta = 0.0;
+    _paymentHeightDelta = 0.0;
+    _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     notifyListeners();
   }
@@ -107,27 +117,37 @@ class LayoutDebugController extends ChangeNotifier {
       'topStripHeightDelta': double.parse(
         _topStripHeightDelta.toStringAsFixed(1),
       ),
+      'paymentHeightDelta': double.parse(
+        _paymentHeightDelta.toStringAsFixed(1),
+      ),
+      'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
     });
   }
 }
 
-/// Wraps a widget to display its live rendered W×H, radius, and font info
-/// when [LayoutDebugController.instance.enabled] is true.
+/// Wraps a widget to display its live rendered W×H, border, radius, font,
+/// and graphic info when [LayoutDebugController.instance.enabled] is true.
 class DebugBoundsTag extends StatefulWidget {
   const DebugBoundsTag({
     super.key,
     required this.label,
     required this.child,
     this.radius,
+    this.borderWidth,
     this.fontSize,
+    this.isGraphic = false,
+    this.bottomTag = false,
     this.color = const Color(0xFFEF4444),
   });
 
   final String label;
   final Widget child;
   final double? radius;
+  final double? borderWidth;
   final double? fontSize;
+  final bool isGraphic;
+  final bool bottomTag;
   final Color color;
 
   @override
@@ -165,10 +185,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ? '...'
             : '${_size!.width.toStringAsFixed(0)}×${_size!.height.toStringAsFixed(0)}';
         final extra = <String>[
+          if (widget.borderWidth != null)
+            'B${(widget.borderWidth! + ctrl.borderWidthDelta).clamp(0, 6).toStringAsFixed(1)}',
           if (widget.radius != null)
             'R${(widget.radius! + ctrl.radiusDelta).clamp(0, 40).toStringAsFixed(0)}',
           if (widget.fontSize != null)
             'F${(widget.fontSize! * ctrl.fontScale).toStringAsFixed(1)}',
+          if (widget.isGraphic) 'G${ctrl.graphicScale.toStringAsFixed(2)}x',
         ].join(' ');
         final tag = extra.isEmpty
             ? '${widget.label} $sizeText'
@@ -183,7 +206,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: widget.color.withValues(alpha: 0.75),
+                      color: widget.color.withValues(alpha: 0.78),
                       width: 1.0,
                     ),
                   ),
@@ -191,28 +214,34 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               ),
             ),
             Positioned(
-              top: 0,
+              top: widget.bottomTag ? null : 0,
+              bottom: widget.bottomTag ? 0 : null,
               left: 0,
               child: IgnorePointer(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
+                    horizontal: 3.5,
                     vertical: 1,
                   ),
                   decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: 0.88),
-                    borderRadius: const BorderRadius.only(
-                      bottomRight: Radius.circular(4),
+                    color: widget.color.withValues(alpha: 0.90),
+                    borderRadius: BorderRadius.only(
+                      bottomRight: widget.bottomTag
+                          ? Radius.zero
+                          : const Radius.circular(4),
+                      topRight: widget.bottomTag
+                          ? const Radius.circular(4)
+                          : Radius.zero,
                     ),
                   ),
                   child: Text(
                     tag,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 8.5,
+                      fontSize: 7.5,
                       fontWeight: FontWeight.w700,
-                      height: 1.1,
-                      letterSpacing: 0.1,
+                      height: 1.05,
+                      letterSpacing: 0.05,
                     ),
                   ),
                 ),
@@ -225,7 +254,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   }
 }
 
-/// Paints Figma-style faded vertical columns and 16dp horizontal/vertical grid lines.
+/// Paints Figma-style faded vertical column bands, horizontal row bands,
+/// 16dp horizontal & vertical grid lines, center crosshairs, and dp ruler ticks.
 class FigmaGridOverlay extends StatelessWidget {
   const FigmaGridOverlay({super.key});
 
@@ -254,7 +284,7 @@ class _FigmaGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 4-column Figma-style tinted bands
+    // 1) 4-column Figma-style faded pink vertical bands
     const margin = 12.0;
     const gutter = 8.0;
     const cols = 4;
@@ -263,26 +293,71 @@ class _FigmaGridPainter extends CustomPainter {
       double.infinity,
     );
     final colWidth = usableWidth / cols;
-    final bandPaint = Paint()
-      ..color = const Color(0xFFEF4444).withValues(alpha: 0.06)
+    final colBandPaint = Paint()
+      ..color = const Color(0xFFEF4444).withValues(alpha: 0.065)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < cols; i++) {
       final left = margin + i * (colWidth + gutter);
-      canvas.drawRect(Rect.fromLTWH(left, 0, colWidth, size.height), bandPaint);
+      canvas.drawRect(
+        Rect.fromLTWH(left, 0, colWidth, size.height),
+        colBandPaint,
+      );
     }
 
-    // 16dp horizontal & vertical faded grid lines
+    // 2) Horizontal alternating 24dp faded cyan bands
+    final rowBandPaint = Paint()
+      ..color = const Color(0xFF0EA5E9).withValues(alpha: 0.045)
+      ..style = PaintingStyle.fill;
+    const rowHeight = 24.0;
+    for (double y = 0, idx = 0; y < size.height; y += rowHeight, idx += 1) {
+      if (idx.toInt().isEven) {
+        canvas.drawRect(
+          Rect.fromLTWH(0, y, size.width, rowHeight),
+          rowBandPaint,
+        );
+      }
+    }
+
+    // 3) 16dp horizontal & vertical faded grid lines
     final linePaint = Paint()
-      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.16)
+      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.18)
       ..strokeWidth = 0.6;
+    final majorLinePaint = Paint()
+      ..color = const Color(0xFF2563EB).withValues(alpha: 0.28)
+      ..strokeWidth = 0.85;
     const step = 16.0;
     for (double x = 0; x <= size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
+      final isMajor = (x % 64.0) == 0;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        isMajor ? majorLinePaint : linePaint,
+      );
     }
     for (double y = 0; y <= size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+      final isMajor = (y % 64.0) == 0;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        isMajor ? majorLinePaint : linePaint,
+      );
     }
+
+    // 4) Center alignment crosshairs
+    final centerPaint = Paint()
+      ..color = const Color(0xFF10B981).withValues(alpha: 0.45)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(size.width / 2, 0),
+      Offset(size.width / 2, size.height),
+      centerPaint,
+    );
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      centerPaint,
+    );
   }
 
   @override
@@ -306,12 +381,12 @@ class DebugInspectorOverlay extends StatelessWidget {
               Positioned(
                 left: 8,
                 right: 8,
-                bottom: 46,
+                bottom: 42,
                 child: _TuningPanel(ctrl: ctrl),
               ),
             Positioned(
               right: 8,
-              bottom: 8,
+              bottom: 6,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -402,11 +477,12 @@ class _TuningPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.95),
       borderRadius: BorderRadius.circular(14),
       elevation: 8,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        constraints: const BoxConstraints(maxHeight: 280),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF334155)),
@@ -438,7 +514,7 @@ class _TuningPanel extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF38BDF8),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 26),
+                    minimumSize: const Size(0, 24),
                   ),
                   child: const Text('Copy', style: TextStyle(fontSize: 11)),
                 ),
@@ -447,75 +523,111 @@ class _TuningPanel extends StatelessWidget {
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFF87171),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 26),
+                    minimumSize: const Size(0, 24),
                   ),
                   child: const Text('Reset', style: TextStyle(fontSize: 11)),
                 ),
               ],
             ),
-            _SliderRow(
-              label: 'Font',
-              valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',
-              value: ctrl.fontScale,
-              min: 0.80,
-              max: 1.30,
-              onChanged: (v) => ctrl.update(fontScale: v),
-            ),
-            _SliderRow(
-              label: 'Strip H',
-              valueText: '${ctrl.topStripHeightDelta.toStringAsFixed(0)}dp',
-              value: ctrl.topStripHeightDelta,
-              min: -10,
-              max: 24,
-              onChanged: (v) => ctrl.update(topStripHeightDelta: v),
-            ),
-            _SliderRow(
-              label: 'Rail W',
-              valueText: '${ctrl.railWidthDelta.toStringAsFixed(0)}dp',
-              value: ctrl.railWidthDelta,
-              min: -12,
-              max: 24,
-              onChanged: (v) => ctrl.update(railWidthDelta: v),
-            ),
-            _SliderRow(
-              label: 'Graphic',
-              valueText: '${ctrl.graphicScale.toStringAsFixed(2)}x',
-              value: ctrl.graphicScale,
-              min: 0.70,
-              max: 1.50,
-              onChanged: (v) => ctrl.update(graphicScale: v),
-            ),
-            _SliderRow(
-              label: 'Gfx X',
-              valueText: '${ctrl.graphicOffsetX.toStringAsFixed(0)}dp',
-              value: ctrl.graphicOffsetX,
-              min: -20,
-              max: 20,
-              onChanged: (v) => ctrl.update(graphicOffsetX: v),
-            ),
-            _SliderRow(
-              label: 'Gfx Y',
-              valueText: '${ctrl.graphicOffsetY.toStringAsFixed(0)}dp',
-              value: ctrl.graphicOffsetY,
-              min: -20,
-              max: 20,
-              onChanged: (v) => ctrl.update(graphicOffsetY: v),
-            ),
-            _SliderRow(
-              label: 'Anim',
-              valueText: '${ctrl.animSpeed.toStringAsFixed(2)}x',
-              value: ctrl.animSpeed,
-              min: 0.25,
-              max: 3.00,
-              onChanged: (v) => ctrl.update(animSpeed: v),
-            ),
-            _SliderRow(
-              label: 'Radius',
-              valueText: '${ctrl.radiusDelta.toStringAsFixed(0)}dp',
-              value: ctrl.radiusDelta,
-              min: -8,
-              max: 12,
-              onChanged: (v) => ctrl.update(radiusDelta: v),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _SliderRow(
+                      label: 'Font',
+                      valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',
+                      value: ctrl.fontScale,
+                      min: 0.75,
+                      max: 1.40,
+                      onChanged: (v) => ctrl.update(fontScale: v),
+                    ),
+                    _SliderRow(
+                      label: 'Border',
+                      valueText:
+                          '${ctrl.borderWidthDelta.toStringAsFixed(1)}dp',
+                      value: ctrl.borderWidthDelta,
+                      min: -1.0,
+                      max: 3.0,
+                      onChanged: (v) => ctrl.update(borderWidthDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'Radius',
+                      valueText: '${ctrl.radiusDelta.toStringAsFixed(0)}dp',
+                      value: ctrl.radiusDelta,
+                      min: -8,
+                      max: 12,
+                      onChanged: (v) => ctrl.update(radiusDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'Strip H',
+                      valueText:
+                          '${ctrl.topStripHeightDelta.toStringAsFixed(0)}dp',
+                      value: ctrl.topStripHeightDelta,
+                      min: -10,
+                      max: 28,
+                      onChanged: (v) => ctrl.update(topStripHeightDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'Pay H',
+                      valueText:
+                          '${ctrl.paymentHeightDelta.toStringAsFixed(0)}dp',
+                      value: ctrl.paymentHeightDelta,
+                      min: -8,
+                      max: 20,
+                      onChanged: (v) => ctrl.update(paymentHeightDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'KPI H',
+                      valueText: '${ctrl.kpiHeightDelta.toStringAsFixed(0)}dp',
+                      value: ctrl.kpiHeightDelta,
+                      min: -12,
+                      max: 24,
+                      onChanged: (v) => ctrl.update(kpiHeightDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'Rail W',
+                      valueText: '${ctrl.railWidthDelta.toStringAsFixed(0)}dp',
+                      value: ctrl.railWidthDelta,
+                      min: -12,
+                      max: 24,
+                      onChanged: (v) => ctrl.update(railWidthDelta: v),
+                    ),
+                    _SliderRow(
+                      label: 'Gfx Size',
+                      valueText: '${ctrl.graphicScale.toStringAsFixed(2)}x',
+                      value: ctrl.graphicScale,
+                      min: 0.70,
+                      max: 1.60,
+                      onChanged: (v) => ctrl.update(graphicScale: v),
+                    ),
+                    _SliderRow(
+                      label: 'Gfx X',
+                      valueText: '${ctrl.graphicOffsetX.toStringAsFixed(0)}dp',
+                      value: ctrl.graphicOffsetX,
+                      min: -24,
+                      max: 24,
+                      onChanged: (v) => ctrl.update(graphicOffsetX: v),
+                    ),
+                    _SliderRow(
+                      label: 'Gfx Y',
+                      valueText: '${ctrl.graphicOffsetY.toStringAsFixed(0)}dp',
+                      value: ctrl.graphicOffsetY,
+                      min: -24,
+                      max: 24,
+                      onChanged: (v) => ctrl.update(graphicOffsetY: v),
+                    ),
+                    _SliderRow(
+                      label: 'Anim',
+                      valueText: '${ctrl.animSpeed.toStringAsFixed(2)}x',
+                      value: ctrl.animSpeed,
+                      min: 0.25,
+                      max: 3.00,
+                      onChanged: (v) => ctrl.update(animSpeed: v),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -544,7 +656,7 @@ class _SliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 24,
+      height: 22,
       child: Row(
         children: [
           SizedBox(
@@ -558,8 +670,10 @@ class _SliderRow extends StatelessWidget {
             child: SliderTheme(
               data: SliderTheme.of(context).copyWith(
                 trackHeight: 2,
-                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                overlayShape: const RoundSliderOverlayShape(overlayRadius: 10),
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 5.5,
+                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
               ),
               child: Slider(
                 value: value.clamp(min, max),

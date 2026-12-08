@@ -339,16 +339,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
         return LayoutBuilder(
           builder: (context, homeBox) {
+            final dbg = LayoutDebugController.instance;
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
             final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
             const useCompositeActivityShell = false;
-            final profileH = baseProfileH + (tightHome ? 0.0 : 3.0 * t);
-            final paymentH = (42.0 + 12.0 * t).clamp(42.0, 54.0);
+            final profileH =
+                (baseProfileH +
+                        (tightHome ? 0.0 : 3.0 * t) +
+                        dbg.topStripHeightDelta)
+                    .clamp(96.0, 175.0);
+            final paymentH =
+                ((42.0 + 12.0 * t).clamp(42.0, 54.0) + dbg.paymentHeightDelta)
+                    .clamp(36.0, 78.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
-            final kpiH = (92.0 + 34.0 * t).clamp(92.0, 126.0);
+            final kpiH =
+                ((92.0 + 34.0 * t).clamp(92.0, 126.0) + dbg.kpiHeightDelta)
+                    .clamp(78.0, 155.0);
             final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
 
             return Column(
@@ -699,8 +708,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
   Widget _expandedWorkspace({required double railWidth}) => LayoutBuilder(
     builder: (context, contentBounds) {
+      final dbg = LayoutDebugController.instance;
       final contentHeight = contentBounds.maxHeight;
       final workspaceAccent = _workspaceAccent;
+      final wsRadius = (19.0 + dbg.radiusDelta).clamp(4.0, 32.0);
+      final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
       return SizedBox(
         height: contentHeight,
         child: Container(
@@ -708,10 +720,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.20),
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(wsRadius),
             border: Border.all(
               color: workspaceAccent.withOpacity(0.48),
-              width: 1.2,
+              width: wsBorderW,
             ),
           ),
           child: Row(
@@ -721,7 +733,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 key: const ValueKey('navigation-rail'),
                 width: railWidth,
                 height: contentHeight - 4,
-                child: _navigationRail(),
+                child: DebugBoundsTag(
+                  label: 'Rail',
+                  radius: 17,
+                  borderWidth: 1.5,
+                  color: const Color(0xFF8B5CF6),
+                  child: _navigationRail(),
+                ),
               ),
               const SizedBox(width: 5.5),
               Expanded(
@@ -731,15 +749,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       : const Duration(milliseconds: 220),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
-                  child: AttendancePanel(
-                    key: ValueKey(
-                      'detail-${_activeModule.name}-$_selectedSubmenu',
+                  child: DebugBoundsTag(
+                    label: 'Workspace',
+                    radius: 18,
+                    color: const Color(0xFF0EA5E9),
+                    child: AttendancePanel(
+                      key: ValueKey(
+                        'detail-${_activeModule.name}-$_selectedSubmenu',
+                      ),
+                      module: _activeModule,
+                      sectionIndex: _selectedSubmenu,
+                      member: _member,
+                      onToggleShowcase: () =>
+                          setState(() => _detailsExpanded = false),
                     ),
-                    module: _activeModule,
-                    sectionIndex: _selectedSubmenu,
-                    member: _member,
-                    onToggleShowcase: () =>
-                        setState(() => _detailsExpanded = false),
                   ),
                 ),
               ),
@@ -886,6 +909,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           );
         }
 
+        final dbg = LayoutDebugController.instance;
+        final railRadius = (17.0 + dbg.radiusDelta).clamp(4.0, 32.0);
+        final railBorderW = (1.5 + dbg.borderWidthDelta).clamp(0.4, 5.0);
         return Container(
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
@@ -894,10 +920,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
-            borderRadius: BorderRadius.circular(17),
+            borderRadius: BorderRadius.circular(railRadius),
             border: Border.all(
               color: Colors.white.withOpacity(0.95),
-              width: 1.5,
+              width: railBorderW,
             ),
             boxShadow: const [
               BoxShadow(
@@ -925,47 +951,62 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       : buildRailColumn(totalH - 42),
                 ),
                 const SizedBox(height: 3),
-                InkWell(
-                  key: const ValueKey('rail-mini-ad'),
-                  borderRadius: BorderRadius.circular(10),
-                  onTap: () => CampaignPreviewSheet.show(
-                    context,
-                    DashboardCampaigns.shakerAccessories,
-                    accent: palette.accent,
-                  ),
-                  child: Container(
-                    height: 32,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 2,
-                      vertical: 2,
+                DebugBoundsTag(
+                  label: 'RailAd',
+                  isGraphic: true,
+                  fontSize: 8.5,
+                  radius: 10,
+                  color: const Color(0xFFF59E0B),
+                  child: InkWell(
+                    key: const ValueKey('rail-mini-ad'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => CampaignPreviewSheet.show(
+                      context,
+                      DashboardCampaigns.shakerAccessories,
+                      accent: palette.accent,
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.16),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.white.withOpacity(0.45)),
-                    ),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                            width: 18,
-                            height: 24,
-                            fit: BoxFit.contain,
-                          ),
-                          const SizedBox(width: 2),
-                          const Text(
-                            '20%',
-                            style: TextStyle(
-                              color: Color(0xFFFFEA47),
-                              fontSize: 8.5,
-                              fontWeight: FontWeight.w900,
+                    child: Container(
+                      height: 32,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 2,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.45),
+                        ),
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Transform.translate(
+                              offset: Offset(
+                                dbg.graphicOffsetX * 0.25,
+                                dbg.graphicOffsetY * 0.25,
+                              ),
+                              child: Image.asset(
+                                'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                width: 18 * dbg.graphicScale,
+                                height: 24 * dbg.graphicScale,
+                                fit: BoxFit.contain,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 2),
+                            const Text(
+                              '20%',
+                              style: TextStyle(
+                                color: Color(0xFFFFEA47),
+                                fontSize: 8.5,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

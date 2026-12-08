@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/member_theme.dart';
 import '../data/dashboard_campaigns.dart';
 import 'ad_motion.dart';
+import 'layout_debug_inspector.dart';
 import 'sponsored_campaign.dart';
 import 'perspective_tilt.dart';
 import 'spring_motion.dart';
@@ -131,9 +132,11 @@ class DashboardMetricTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    final radius = BorderRadius.circular(14);
+    final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
+    final radius = BorderRadius.circular(radiusVal);
     final colors =
         gradientColors ??
         [Color.lerp(color, Colors.white, 0.35)!, Colors.white, color];
@@ -263,240 +266,264 @@ class DashboardMetricTile extends StatelessWidget {
       );
     }
 
-    return SpringTapCard(
-      onTap: onTap,
-      borderRadius: radius,
-      child: PerspectiveTilt(
-        key: ValueKey('perspective-metric-${label.toLowerCase()}'),
-        maxTiltRadians: 0.055,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
-            key: ValueKey('metric-${label.toLowerCase()}-menu'),
-            onTap: onTap,
+    return DebugBoundsTag(
+      label: label == 'Attendance'
+          ? 'Attend'
+          : label == 'Payment'
+          ? 'PayKPI'
+          : label,
+      radius: 14,
+      borderWidth: selected ? 2.0 : 1.2,
+      fontSize: label == 'Payment'
+          ? (compact ? 18.0 : 22.5)
+          : (compact ? 17.0 : 21.5),
+      isGraphic: true,
+      color: const Color(0xFF0D9488),
+      child: SpringTapCard(
+        onTap: onTap,
+        borderRadius: radius,
+        child: PerspectiveTilt(
+          key: ValueKey('perspective-metric-${label.toLowerCase()}'),
+          maxTiltRadians: 0.055,
+          child: Material(
+            color: Colors.transparent,
             borderRadius: radius,
-            mouseCursor: SystemMouseCursors.click,
-            hoverColor: Colors.white.withOpacity(0.12),
-            focusColor: Colors.white.withOpacity(0.16),
-            child: shellAsset != null
-                ? AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x1A12251B),
-                          blurRadius: 4,
-                          offset: Offset(0, 1.5),
+            child: InkWell(
+              key: ValueKey('metric-${label.toLowerCase()}-menu'),
+              onTap: onTap,
+              borderRadius: radius,
+              mouseCursor: SystemMouseCursors.click,
+              hoverColor: Colors.white.withOpacity(0.12),
+              focusColor: Colors.white.withOpacity(0.16),
+              child: shellAsset != null
+                  ? AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      decoration: BoxDecoration(
+                        borderRadius: radius,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x1A12251B),
+                            blurRadius: 4,
+                            offset: Offset(0, 1.5),
+                          ),
+                        ],
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, tileBox) {
+                          final w = tileBox.maxWidth;
+                          final h = tileBox.maxHeight;
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(
+                                child: ClipRRect(
+                                  borderRadius: radius,
+                                  child: AnimatedScale(
+                                    scale: 1.0,
+                                    duration: reduceMotion
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 200),
+                                    curve: Curves.easeOutCubic,
+                                    child: Transform.translate(
+                                      offset: Offset(
+                                        dbg.graphicOffsetX,
+                                        dbg.graphicOffsetY,
+                                      ),
+                                      child: Transform.scale(
+                                        scale: dbg.graphicScale,
+                                        child: ArtworkEntrance(
+                                          key: ValueKey('artwork-$label'),
+                                          motion: metricMotion,
+                                          child: Image.asset(
+                                            shellAsset,
+                                            // Fill the tile width so the supplied
+                                            // product art reads at reference size.
+                                            // The shell is taller than the tile, so
+                                            // anchoring the top crops only the base
+                                            // that the native offer pill covers.
+                                            fit: BoxFit.cover,
+                                            alignment: Alignment.topCenter,
+                                            filterQuality: FilterQuality.high,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (selected)
+                                Positioned(
+                                  top: 2,
+                                  left: w * 0.22,
+                                  right: w * 0.22,
+                                  child: Container(
+                                    height: 2.5,
+                                    decoration: BoxDecoration(
+                                      color: activeGlowColor.withOpacity(0.9),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                ),
+                              Positioned(
+                                top: h * 0.052,
+                                left: w * 0.065,
+                                right: w * 0.065,
+                                height: h * 0.30,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    buildHeaderRow(),
+                                    SizedBox(height: compact ? 2.0 : 3.5),
+                                    Flexible(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: SizedBox(
+                                          width: w * 0.87,
+                                          child: buildValueSection(),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                left: w * 0.065,
+                                right: w * 0.065,
+                                top: h * 0.775,
+                                bottom: h * 0.036,
+                                child: Center(
+                                  child: CampaignFooterLabel(
+                                    campaign: campaign,
+                                    compact: compact,
+                                    transparentShell: true,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    )
+                  : AnimatedContainer(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      clipBehavior: Clip.antiAlias,
+                      padding: EdgeInsets.fromLTRB(
+                        3.0,
+                        compact ? 2.5 : 3.5,
+                        3.0,
+                        2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: colors,
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
                         ),
-                      ],
-                    ),
-                    child: LayoutBuilder(
-                      builder: (context, tileBox) {
-                        final w = tileBox.maxWidth;
-                        final h = tileBox.maxHeight;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: ClipRRect(
-                                borderRadius: radius,
+                        borderRadius: radius,
+                        border: Border.all(
+                          color: selected
+                              ? activeGlowColor.withOpacity(0.88)
+                              : campaign.surface.withOpacity(0.42),
+                          width: ((selected ? 2.0 : 1.2) + dbg.borderWidthDelta)
+                              .clamp(0.4, 5.0),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0x1A12251B),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1.5),
+                          ),
+                          const BoxShadow(
+                            color: Color(0x99FFFFFF),
+                            blurRadius: 1.5,
+                            offset: Offset(0, -0.6),
+                          ),
+                        ],
+                      ),
+                      child: LayoutBuilder(
+                        builder: (context, tileBox) {
+                          final tileW = tileBox.maxWidth;
+                          final tileH = tileBox.maxHeight;
+                          return Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: CustomPaint(
+                                    painter: _KpiCrystalWavePainter(
+                                      accentColor: campaign.surface,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (selected)
+                                Positioned(
+                                  top: 0,
+                                  left: 16,
+                                  right: 16,
+                                  child: Container(
+                                    height: 2.2,
+                                    decoration: BoxDecoration(
+                                      color: activeGlowColor.withOpacity(0.85),
+                                      borderRadius: BorderRadius.circular(99),
+                                    ),
+                                  ),
+                                ),
+                              // The reference lets the product photography
+                              // fill the lower two thirds of the tile and pass
+                              // behind the offer pill instead of floating as a
+                              // small thumbnail above it.
+                              Positioned(
+                                left: tileW * 0.01,
+                                right: tileW * 0.01,
+                                top: label == 'Payment'
+                                    ? tileH * 0.49
+                                    : tileH * 0.45,
+                                bottom: tileH * 0.01,
                                 child: AnimatedScale(
-                                  scale: 1.0,
+                                  scale: selected ? 1.08 : 1.04,
+                                  alignment: Alignment.bottomCenter,
                                   duration: reduceMotion
                                       ? Duration.zero
-                                      : const Duration(milliseconds: 200),
+                                      : const Duration(milliseconds: 220),
                                   curve: Curves.easeOutCubic,
                                   child: ArtworkEntrance(
                                     key: ValueKey('artwork-$label'),
                                     motion: metricMotion,
                                     child: Image.asset(
-                                      shellAsset,
-                                      // Fill the tile width so the supplied
-                                      // product art reads at reference size.
-                                      // The shell is taller than the tile, so
-                                      // anchoring the top crops only the base
-                                      // that the native offer pill covers.
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.topCenter,
+                                      asset,
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomCenter,
                                       filterQuality: FilterQuality.high,
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            if (selected)
-                              Positioned(
-                                top: 2,
-                                left: w * 0.22,
-                                right: w * 0.22,
-                                child: Container(
-                                  height: 2.5,
-                                  decoration: BoxDecoration(
-                                    color: activeGlowColor.withOpacity(0.9),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              top: h * 0.052,
-                              left: w * 0.065,
-                              right: w * 0.065,
-                              height: h * 0.30,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
+                              Column(
                                 children: [
+                                  SizedBox(height: selected ? 2 : 0.5),
                                   buildHeaderRow(),
-                                  SizedBox(height: compact ? 2.0 : 3.5),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: SizedBox(
-                                        width: w * 0.87,
-                                        child: buildValueSection(),
-                                      ),
-                                    ),
+                                  SizedBox(height: compact ? 1.5 : 3.0),
+                                  buildValueSection(),
+                                  const Spacer(),
+                                  CampaignFooterLabel(
+                                    campaign: campaign,
+                                    compact: compact,
                                   ),
                                 ],
                               ),
-                            ),
-                            Positioned(
-                              left: w * 0.065,
-                              right: w * 0.065,
-                              top: h * 0.775,
-                              bottom: h * 0.036,
-                              child: Center(
-                                child: CampaignFooterLabel(
-                                  campaign: campaign,
-                                  compact: compact,
-                                  transparentShell: true,
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  )
-                : AnimatedContainer(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    clipBehavior: Clip.antiAlias,
-                    padding: EdgeInsets.fromLTRB(
-                      3.0,
-                      compact ? 2.5 : 3.5,
-                      3.0,
-                      2.5,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: colors,
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+                            ],
+                          );
+                        },
                       ),
-                      borderRadius: radius,
-                      border: Border.all(
-                        color: selected
-                            ? activeGlowColor.withOpacity(0.88)
-                            : campaign.surface.withOpacity(0.42),
-                        width: selected ? 2.0 : 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0x1A12251B),
-                          blurRadius: 4,
-                          offset: const Offset(0, 1.5),
-                        ),
-                        const BoxShadow(
-                          color: Color(0x99FFFFFF),
-                          blurRadius: 1.5,
-                          offset: Offset(0, -0.6),
-                        ),
-                      ],
                     ),
-                    child: LayoutBuilder(
-                      builder: (context, tileBox) {
-                        final tileW = tileBox.maxWidth;
-                        final tileH = tileBox.maxHeight;
-                        return Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: CustomPaint(
-                                  painter: _KpiCrystalWavePainter(
-                                    accentColor: campaign.surface,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (selected)
-                              Positioned(
-                                top: 0,
-                                left: 16,
-                                right: 16,
-                                child: Container(
-                                  height: 2.2,
-                                  decoration: BoxDecoration(
-                                    color: activeGlowColor.withOpacity(0.85),
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                ),
-                              ),
-                            // The reference lets the product photography
-                            // fill the lower two thirds of the tile and pass
-                            // behind the offer pill instead of floating as a
-                            // small thumbnail above it.
-                            Positioned(
-                              left: tileW * 0.01,
-                              right: tileW * 0.01,
-                              top: label == 'Payment'
-                                  ? tileH * 0.49
-                                  : tileH * 0.45,
-                              bottom: tileH * 0.01,
-                              child: AnimatedScale(
-                                scale: selected ? 1.08 : 1.04,
-                                alignment: Alignment.bottomCenter,
-                                duration: reduceMotion
-                                    ? Duration.zero
-                                    : const Duration(milliseconds: 220),
-                                curve: Curves.easeOutCubic,
-                                child: ArtworkEntrance(
-                                  key: ValueKey('artwork-$label'),
-                                  motion: metricMotion,
-                                  child: Image.asset(
-                                    asset,
-                                    fit: BoxFit.contain,
-                                    alignment: Alignment.bottomCenter,
-                                    filterQuality: FilterQuality.high,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Column(
-                              children: [
-                                SizedBox(height: selected ? 2 : 0.5),
-                                buildHeaderRow(),
-                                SizedBox(height: compact ? 1.5 : 3.0),
-                                buildValueSection(),
-                                const Spacer(),
-                                CampaignFooterLabel(
-                                  campaign: campaign,
-                                  compact: compact,
-                                ),
-                              ],
-                            ),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
+            ),
           ),
         ),
       ),
