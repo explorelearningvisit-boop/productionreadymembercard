@@ -3,6 +3,24 @@
 Updated: 2026-12-08  
 Branch: `grok/purple-neon-member-dashboard`
 
+## Mobile visual studio repair — 2026-12-08
+
+- Commit `ef68e65` (`1.0.5+27`) repairs nested touch selection by selecting the
+  deepest tagged item for each pointer; drag/pinch now update only that item.
+- Added four corner resize handles, undo/redo snapshots (with gesture
+  coalescing), visible image removal, text override clearing, and hide/show
+  controls that keep hidden elements selectable while Studio is open.
+- Asset tray now searches the packaged PulseVault image manifest in a vertical
+  grid, uploads and applies to the selection captured before the phone picker
+  opens, and supports deleting uploaded copies after confirmation. Twelve
+  previously unbundled PulseVault images are now included. No source archive or
+  dashboard reference screenshots were added to the runtime gallery.
+- CI run `48140464772` passed format, analyzer, widget tests, ARM64 APK build
+  and signature verification. Latest QA APK is 83,609,998 bytes; SHA-256:
+  `25b221af8b917dddabead6da2f2024f3c79132e72e1a1edb88dc4d9f285828c4`.
+- Physical-device gesture verification is still outstanding; do not claim the
+  touch fixes have been confirmed on the owner’s phone until installed there.
+
 ## Owner reference alignment & micro-polish — 2026-12-07
 
 - Merged `fix/emerald-pearl-pixel-fidelity` (`PR #16`) into `grok/purple-neon-member-dashboard`.

@@ -4,6 +4,20 @@ Updated: 2026-12-07
 Repository: https://github.com/explorelearningvisit-boop/productionreadymembercard  
 Working branch: grok/purple-neon-member-dashboard
 
+## Latest mobile studio build — 2026-12-08
+
+- Commit `ef68e65`, version `1.0.5+27`, passed CI run
+  `48140464772`: Dart formatting, Flutter analysis/widget tests, ARM64 APK and
+  signature verification.
+- Fixes deepest-item selection, drag/pinch transform, corner resize handles,
+  undo/redo, image/text removal, hide/show, and searchable vertical browsing of
+  all bundled root PulseVault image assets. Uploaded copies can be removed from
+  the asset tray after confirmation.
+- QA APK: https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/download/latest-qa/app-release.apk
+- SHA-256: `25b221af8b917dddabead6da2f2024f3c79132e72e1a1edb88dc4d9f285828c4`
+- Physical phone gestures still need owner-device verification; CI is not
+  device interaction proof.
+
 ## Latest Emerald + Pearl reference-fidelity alignment — 2026-12-07
 
 - Owner supplied clean reference screenshot (`media_1796584774084_4e76014e.webp`) requiring the split emerald CHECK-IN + frosted ice-blue FREEZE top action cards across all viewports (superseding the `availH >= 720` purple composite shell exception).
