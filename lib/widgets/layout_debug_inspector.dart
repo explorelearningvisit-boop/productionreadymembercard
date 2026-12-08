@@ -235,6 +235,7 @@ const kBundledStudioAssets = <String>[
 class LayoutDebugController extends ChangeNotifier {
   LayoutDebugController._() {
     loadPersisted();
+    loadBundledAssets();
   }
   static final LayoutDebugController instance = LayoutDebugController._();
   static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
@@ -263,6 +264,12 @@ class LayoutDebugController extends ChangeNotifier {
   final Map<String, ElementOverride> _overrides = {};
   final Map<String, Size> _measuredSizes = {};
   final List<String> _uploadedImages = [];
+  final List<String> _bundledAssets = [];
+  final List<String> _undoHistory = [];
+  final List<String> _redoHistory = [];
+  bool _editTransactionOpen = false;
+  DateTime? _lastUndoAt;
+  final Set<int> _selectionPointers = {};
 
   bool get enabled => _enabled;
   bool get editMode => _enabled && _editMode;
@@ -273,6 +280,114 @@ class LayoutDebugController extends ChangeNotifier {
   String? get selectedId => _enabled ? _selectedId : null;
   Size? get selectedSize => _selectedSize;
   List<String> get uploadedImages => List.unmodifiable(_uploadedImages);
+  List<String> get bundledAssets => List.unmodifiable(_bundledAssets);
+  bool get canUndo => _undoHistory.isNotEmpty;
+  bool get canRedo => _redoHistory.isNotEmpty;
+
+  Future<void> loadBundledAssets() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final images = manifest.listAssets().where((path) {
+        final lower = path.toLowerCase();
+        return lower.startsWith('assets/material_pack/inbox/pulsevault/') &&
+            !lower
+                .substring('assets/material_pack/inbox/pulsevault/'.length)
+                .contains('/') &&
+            (lower.endsWith('.png') ||
+                lower.endsWith('.webp') ||
+                lower.endsWith('.jpg') ||
+                lower.endsWith('.jpeg') ||
+                lower.endsWith('.gif'));
+      }).toList()..sort();
+      _bundledAssets
+        ..clear()
+        ..addAll(images);
+      notifyListeners();
+    } catch (_) {
+      _bundledAssets
+        ..clear()
+        ..addAll(kBundledStudioAssets);
+      notifyListeners();
+    }
+  }
+
+  void _recordUndo() {
+    final now = DateTime.now();
+    if (_editTransactionOpen) {
+      _redoHistory.clear();
+      _lastUndoAt = now;
+      return;
+    }
+    if (_lastUndoAt != null &&
+        now.difference(_lastUndoAt!) < const Duration(milliseconds: 500)) {
+      _lastUndoAt = now;
+      _redoHistory.clear();
+      return;
+    }
+    final snapshot = exportJson();
+    if (_undoHistory.isNotEmpty && _undoHistory.last == snapshot) return;
+    _undoHistory.add(snapshot);
+    _lastUndoAt = now;
+    if (_undoHistory.length > 60) _undoHistory.removeAt(0);
+    _redoHistory.clear();
+  }
+
+  void beginEditTransaction() {
+    if (_editTransactionOpen) return;
+    _undoHistory.add(exportJson());
+    if (_undoHistory.length > 60) _undoHistory.removeAt(0);
+    _redoHistory.clear();
+    _lastUndoAt = DateTime.now();
+    _editTransactionOpen = true;
+  }
+
+  void endEditTransaction() => _editTransactionOpen = false;
+
+  void undo() {
+    endEditTransaction();
+    if (_undoHistory.isEmpty) return;
+    _redoHistory.add(exportJson());
+    _restoreSnapshot(_undoHistory.removeLast());
+  }
+
+  void redo() {
+    endEditTransaction();
+    if (_redoHistory.isEmpty) return;
+    _undoHistory.add(exportJson());
+    _restoreSnapshot(_redoHistory.removeLast());
+  }
+
+  void _restoreSnapshot(String snapshot) {
+    _lastUndoAt = null;
+    final decoded = jsonDecode(snapshot) as Map<String, dynamic>;
+    _fontScale = (decoded['fontScale'] as num?)?.toDouble() ?? 1.0;
+    _borderWidthDelta =
+        (decoded['borderWidthDelta'] as num?)?.toDouble() ?? 0.0;
+    _radiusDelta = (decoded['radiusDelta'] as num?)?.toDouble() ?? 0.0;
+    _graphicScale = (decoded['graphicScale'] as num?)?.toDouble() ?? 1.0;
+    _graphicOffsetX = (decoded['graphicOffsetX'] as num?)?.toDouble() ?? 0.0;
+    _graphicOffsetY = (decoded['graphicOffsetY'] as num?)?.toDouble() ?? 0.0;
+    _animSpeed = (decoded['animSpeed'] as num?)?.toDouble() ?? 1.0;
+    _topStripHeightDelta =
+        (decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0;
+    _paymentHeightDelta =
+        (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
+    _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
+    _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
+    _overrides.clear();
+    final elements = decoded['elements'] as Map<String, dynamic>?;
+    if (elements != null) {
+      for (final entry in elements.entries) {
+        if (entry.value is Map<String, dynamic>) {
+          _overrides[entry.key] = ElementOverride.fromJson(
+            entry.value as Map<String, dynamic>,
+          );
+        }
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
 
   // Keep user's live visual customizations active even when DBG overlay is hidden
   // so they can preview the clean screen; Reset All restores defaults.
@@ -388,6 +503,7 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void selectElement(String? id) {
+    if (_selectedId == id && (id == null || _panelExpanded)) return;
     _selectedId = id;
     _selectedSize = id == null ? null : _measuredSizes[id];
     if (id != null && !_assetsTrayOpen) {
@@ -396,7 +512,16 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void selectHitElement(int pointer, String id) {
+    if (_selectionPointers.add(pointer)) selectElement(id);
+  }
+
+  void finishSelectionPointer(int pointer) =>
+      _selectionPointers.remove(pointer);
+
   void updateElement(String id, ElementOverride next) {
+    if (overrideFor(id).toJson().toString() == next.toJson().toString()) return;
+    _recordUndo();
     if (next.isDefault) {
       _overrides.remove(id);
     } else {
@@ -428,6 +553,8 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void resetElement(String id) {
+    if (!_overrides.containsKey(id)) return;
+    _recordUndo();
     _overrides.remove(id);
     savePersisted();
     notifyListeners();
@@ -446,6 +573,20 @@ class LayoutDebugController extends ChangeNotifier {
     double? kpiHeightDelta,
     double? railWidthDelta,
   }) {
+    if (fontScale == null &&
+        borderWidthDelta == null &&
+        radiusDelta == null &&
+        graphicScale == null &&
+        graphicOffsetX == null &&
+        graphicOffsetY == null &&
+        animSpeed == null &&
+        topStripHeightDelta == null &&
+        paymentHeightDelta == null &&
+        kpiHeightDelta == null &&
+        railWidthDelta == null) {
+      return;
+    }
+    _recordUndo();
     if (fontScale != null) _fontScale = fontScale;
     if (borderWidthDelta != null) _borderWidthDelta = borderWidthDelta;
     if (radiusDelta != null) _radiusDelta = radiusDelta;
@@ -462,6 +603,20 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void resetAll() {
+    final hasChanges =
+        _fontScale != 1.0 ||
+        _borderWidthDelta != 0.0 ||
+        _radiusDelta != 0.0 ||
+        _graphicScale != 1.0 ||
+        _graphicOffsetX != 0.0 ||
+        _graphicOffsetY != 0.0 ||
+        _animSpeed != 1.0 ||
+        _topStripHeightDelta != 0.0 ||
+        _paymentHeightDelta != 0.0 ||
+        _kpiHeightDelta != 0.0 ||
+        _railWidthDelta != 0.0 ||
+        _overrides.isNotEmpty;
+    if (hasChanges) _recordUndo();
     _fontScale = 1.0;
     _borderWidthDelta = 0.0;
     _radiusDelta = 0.0;
@@ -480,14 +635,15 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   Future<String?> pickAndUploadImage() async {
+    final targetId = _selectedId;
     try {
       final path = await _channel.invokeMethod<String>('pickImage');
       if (path != null && path.isNotEmpty) {
         if (!_uploadedImages.contains(path)) {
           _uploadedImages.insert(0, path);
         }
-        if (_selectedId != null) {
-          applyImageToElement(_selectedId!, path);
+        if (targetId != null) {
+          applyImageToElement(targetId, path);
         }
         notifyListeners();
       }
@@ -624,6 +780,7 @@ class DebugBoundsTag extends StatefulWidget {
 class _DebugBoundsTagState extends State<DebugBoundsTag> {
   final GlobalKey _key = GlobalKey();
   Size? _size;
+  double _gestureStartScale = 1.0;
 
   void _measure() {
     if (!mounted) return;
@@ -639,8 +796,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
   }
 
-  Widget _applyElementTransforms(Widget child, ElementOverride ov) {
-    if (ov.hidden) {
+  Widget _applyElementTransforms(
+    Widget child,
+    ElementOverride ov, {
+    required bool studioEnabled,
+  }) {
+    if (ov.hidden && !studioEnabled) {
       return const SizedBox.shrink();
     }
     Widget out = child;
@@ -685,8 +846,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
     }
-    if (ov.opacity < 0.99) {
-      out = Opacity(opacity: ov.opacity.clamp(0.05, 1.0), child: out);
+    final visibleOpacity = ov.hidden ? 0.18 : ov.opacity;
+    if (visibleOpacity < 0.99) {
+      out = Opacity(opacity: visibleOpacity.clamp(0.05, 1.0), child: out);
     }
     return out;
   }
@@ -701,6 +863,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final transformed = _applyElementTransforms(
           KeyedSubtree(key: _key, child: widget.child),
           ov,
+          studioEnabled: ctrl.enabled,
         );
 
         if (!ctrl.enabled) {
@@ -721,6 +884,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             final isHoveringDrop = candidateData.isNotEmpty;
             final borderColor = isHoveringDrop
                 ? const Color(0xFF22C55E)
+                : ov.hidden
+                ? const Color(0xFFF59E0B)
                 : isSelected
                 ? const Color(0xFF06B6D4)
                 : widget.color.withValues(alpha: 0.78);
@@ -791,7 +956,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                           ),
                         ),
                         child: Text(
-                          isSelected ? '★ $tag' : tag,
+                          ov.hidden
+                              ? 'Hidden · $tag'
+                              : isSelected
+                              ? '★ $tag'
+                              : tag,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 7.5,
@@ -803,6 +972,32 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       ),
                     ),
                   ),
+                if (isSelected && isEdit) ...[
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.topLeft,
+                    horizontalSign: -1,
+                    verticalSign: -1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.topRight,
+                    horizontalSign: 1,
+                    verticalSign: -1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.bottomLeft,
+                    horizontalSign: -1,
+                    verticalSign: 1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.bottomRight,
+                    horizontalSign: 1,
+                    verticalSign: 1,
+                  ),
+                ],
               ],
             );
           },
@@ -811,25 +1006,119 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         if (isEdit) {
           interactive = GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: () => ctrl.selectElement(widget.label),
-            onPanUpdate: (details) {
-              if (ctrl.selectedId != widget.label) {
-                ctrl.selectElement(widget.label);
-              }
-              ctrl.nudgeElement(
+            onScaleStart: (_) {
+              if (ctrl.selectedId != widget.label) return;
+              ctrl.beginEditTransaction();
+              final current = ctrl.overrideFor(widget.label);
+              _gestureStartScale = current.scale;
+            },
+            onScaleUpdate: (details) {
+              if (ctrl.selectedId != widget.label) return;
+              final current = ctrl.overrideFor(widget.label);
+              ctrl.updateElement(
                 widget.label,
-                details.delta.dx,
-                details.delta.dy,
+                current.copyWith(
+                  dx: (current.dx + details.focalPointDelta.dx).clamp(
+                    -180.0,
+                    180.0,
+                  ),
+                  dy: (current.dy + details.focalPointDelta.dy).clamp(
+                    -260.0,
+                    260.0,
+                  ),
+                  scale: (_gestureStartScale * details.scale).clamp(0.25, 3.0),
+                ),
               );
             },
+            onScaleEnd: (_) => ctrl.endEditTransaction(),
             child: interactive,
           );
         }
 
-        return interactive;
+        return Listener(
+          behavior: HitTestBehavior.deferToChild,
+          onPointerDown: isEdit
+              ? (event) => ctrl.selectHitElement(event.pointer, widget.label)
+              : null,
+          onPointerUp: (event) => ctrl.finishSelectionPointer(event.pointer),
+          onPointerCancel: (event) =>
+              ctrl.finishSelectionPointer(event.pointer),
+          child: interactive,
+        );
       },
     );
   }
+
+  Widget _resizeHandle(
+    LayoutDebugController ctrl,
+    Alignment alignment, {
+    required int horizontalSign,
+    required int verticalSign,
+  }) {
+    final size = _size ?? ctrl.sizeFor(widget.label) ?? const Size(1, 1);
+    return Positioned(
+      top: alignment.y < 0 ? -14 : null,
+      bottom: alignment.y > 0 ? -14 : null,
+      left: alignment.x < 0 ? -14 : null,
+      right: alignment.x > 0 ? -14 : null,
+      child: _StudioResizeHandle(
+        onStart: ctrl.beginEditTransaction,
+        onEnd: ctrl.endEditTransaction,
+        onUpdate: (delta) {
+          final current = ctrl.overrideFor(widget.label);
+          ctrl.updateElement(
+            widget.label,
+            current.copyWith(
+              widthScale:
+                  (current.widthScale + delta.dx * horizontalSign / size.width)
+                      .clamp(0.25, 3.0),
+              heightScale:
+                  (current.heightScale + delta.dy * verticalSign / size.height)
+                      .clamp(0.25, 3.0),
+              dx: (current.dx + delta.dx / 2).clamp(-180.0, 180.0),
+              dy: (current.dy + delta.dy / 2).clamp(-260.0, 260.0),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StudioResizeHandle extends StatelessWidget {
+  const _StudioResizeHandle({
+    required this.onStart,
+    required this.onEnd,
+    required this.onUpdate,
+  });
+
+  final VoidCallback onStart;
+  final VoidCallback onEnd;
+  final ValueChanged<Offset> onUpdate;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onPanStart: (_) => onStart(),
+    onPanUpdate: (details) => onUpdate(details.delta),
+    onPanEnd: (_) => onEnd(),
+    onPanCancel: onEnd,
+    child: SizedBox(
+      width: 28,
+      height: 28,
+      child: Center(
+        child: Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: const Color(0xFF84CC16),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 1.5),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _StudioAnimWrapper extends StatefulWidget {
@@ -1154,15 +1443,56 @@ class _MiniPill extends StatelessWidget {
   }
 }
 
-class _AssetDrawerPanel extends StatelessWidget {
+class _AssetDrawerPanel extends StatefulWidget {
   const _AssetDrawerPanel({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
+  State<_AssetDrawerPanel> createState() => _AssetDrawerPanelState();
+}
+
+class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmDeleteUpload(String path) async {
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove uploaded asset?'),
+        content: const Text('This deletes the image copy stored by BAD GYM.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (approved == true) await widget.ctrl.deleteUploadedImage(path);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
     final selected = ctrl.selectedId;
-    final allAssets = <String>[...ctrl.uploadedImages, ...kBundledStudioAssets];
+    final allAssets = <String>[...ctrl.uploadedImages, ...ctrl.bundledAssets];
+    final filteredAssets = allAssets
+        .where((path) => path.toLowerCase().contains(_query.toLowerCase()))
+        .toList();
+    final maxGridHeight = MediaQuery.sizeOf(context).height * 0.34;
+    final gridHeight = maxGridHeight.clamp(150.0, 280.0).toDouble();
 
     return Material(
       color: const Color(0xFF0F172A).withValues(alpha: 0.96),
@@ -1183,8 +1513,8 @@ class _AssetDrawerPanel extends StatelessWidget {
                 Expanded(
                   child: Text(
                     selected == null
-                        ? 'Drag PNG onto any slot or Upload'
-                        : 'Apply or Drag to: $selected',
+                        ? 'Choose a dashboard image first'
+                        : 'Asset pack · $selected',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1194,80 +1524,254 @@ class _AssetDrawerPanel extends StatelessWidget {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: ctrl.pickAndUploadImage,
-                  icon: const Icon(Icons.upload_file_rounded, size: 14),
-                  label: const Text(
-                    'Upload PNG',
-                    style: TextStyle(fontSize: 10),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF22C55E),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 24),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                IconButton(
+                  tooltip: 'Undo',
+                  onPressed: ctrl.canUndo ? ctrl.undo : null,
+                  icon: const Icon(Icons.undo_rounded, size: 19),
+                  color: Colors.white70,
+                  disabledColor: Colors.white24,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
                   ),
                 ),
-                if (selected != null)
-                  TextButton(
-                    onPressed: () => ctrl.removeImageFromElement(selected),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFF87171),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: const Size(0, 24),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text('Remove', style: TextStyle(fontSize: 10)),
+                IconButton(
+                  tooltip: 'Redo',
+                  onPressed: ctrl.canRedo ? ctrl.redo : null,
+                  icon: const Icon(Icons.redo_rounded, size: 19),
+                  color: Colors.white70,
+                  disabledColor: Colors.white24,
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
                   ),
+                ),
+                TextButton.icon(
+                  onPressed: ctrl.pickAndUploadImage,
+                  icon: const Icon(Icons.upload_file_rounded, size: 15),
+                  label: const Text(
+                    'Upload PNG',
+                    style: TextStyle(fontSize: 9),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF84CC16),
+                    minimumSize: const Size(0, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: selected == null
+                      ? null
+                      : () => ctrl.removeImageFromElement(selected),
+                  icon: const Icon(Icons.hide_image_outlined, size: 15),
+                  label: const Text('Remove', style: TextStyle(fontSize: 9)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFF87171),
+                    disabledForegroundColor: Colors.white24,
+                    minimumSize: const Size(0, 30),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
               ],
             ),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: 34,
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _query = value.trim()),
+                style: const TextStyle(color: Colors.white, fontSize: 11),
+                decoration: InputDecoration(
+                  hintText: 'Search ${allAssets.length} assets',
+                  hintStyle: const TextStyle(
+                    color: Colors.white54,
+                    fontSize: 11,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    size: 16,
+                    color: Colors.white60,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 30),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                  filled: true,
+                  fillColor: Colors.white.withValues(alpha: 0.07),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+            if (selected != null) ...[
+              const SizedBox(height: 4),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () {
+                    final current = ctrl.overrideFor(selected);
+                    ctrl.updateElement(
+                      selected,
+                      current.copyWith(hidden: !current.hidden),
+                    );
+                  },
+                  icon: Icon(
+                    ctrl.overrideFor(selected).hidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 15,
+                  ),
+                  label: Text(
+                    ctrl.overrideFor(selected).hidden
+                        ? 'Show item'
+                        : 'Hide item',
+                    style: const TextStyle(fontSize: 10),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    minimumSize: const Size(0, 28),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             SizedBox(
-              height: 64,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: allAssets.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 6),
-                itemBuilder: (context, idx) {
-                  final src = allAssets[idx];
-                  final isFile = src.startsWith('/');
-                  final thumb = isFile
-                      ? Image.file(File(src), fit: BoxFit.contain)
-                      : Image.asset(src, fit: BoxFit.contain);
-                  final tile = Container(
-                    width: 56,
-                    height: 56,
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isFile
-                            ? const Color(0xFF22C55E)
-                            : Colors.white24,
+              height: gridHeight,
+              child: filteredAssets.isEmpty
+                  ? Center(
+                      child: Text(
+                        allAssets.isEmpty
+                            ? 'Loading assets…'
+                            : 'No matching assets',
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 11,
+                        ),
                       ),
+                    )
+                  : GridView.builder(
+                      key: const ValueKey('studio-asset-grid'),
+                      padding: const EdgeInsets.only(bottom: 2),
+                      itemCount: filteredAssets.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            mainAxisSpacing: 6,
+                            crossAxisSpacing: 6,
+                            childAspectRatio: 1.08,
+                          ),
+                      itemBuilder: (context, index) {
+                        final src = filteredAssets[index];
+                        final isFile =
+                            src.startsWith('/') || src.startsWith('file://');
+                        final selectedSource = selected == null
+                            ? null
+                            : ctrl.overrideFor(selected).imageSource;
+                        final isApplied = selectedSource == src;
+                        final thumb = isFile
+                            ? Image.file(
+                                File(src.replaceFirst('file://', '')),
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white54,
+                                  size: 20,
+                                ),
+                              )
+                            : Image.asset(
+                                src,
+                                fit: BoxFit.contain,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Colors.white54,
+                                  size: 20,
+                                ),
+                              );
+                        return Draggable<String>(
+                          data: src,
+                          feedback: Material(
+                            color: Colors.transparent,
+                            child: SizedBox(
+                              width: 64,
+                              height: 64,
+                              child: thumb,
+                            ),
+                          ),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: InkWell(
+                                  onTap: selected == null
+                                      ? null
+                                      : () => ctrl.applyImageToElement(
+                                          selected,
+                                          src,
+                                        ),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: isApplied
+                                            ? const Color(0xFF84CC16)
+                                            : Colors.white24,
+                                        width: isApplied ? 1.5 : 0.8,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      children: [
+                                        Expanded(child: thumb),
+                                        Text(
+                                          src.split('/').last,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 7.5,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              if (isFile)
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  child: Material(
+                                    color: const Color(0xFF7F1D1D),
+                                    shape: const CircleBorder(),
+                                    child: InkWell(
+                                      customBorder: const CircleBorder(),
+                                      onTap: () => _confirmDeleteUpload(src),
+                                      child: const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: Icon(
+                                          Icons.close_rounded,
+                                          size: 15,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                    child: thumb,
-                  );
-
-                  return Draggable<String>(
-                    data: src,
-                    feedback: Material(
-                      color: Colors.transparent,
-                      child: SizedBox(width: 56, height: 56, child: thumb),
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: selected == null
-                          ? null
-                          : () => ctrl.applyImageToElement(selected, src),
-                      child: tile,
-                    ),
-                  );
-                },
-              ),
             ),
           ],
         ),
@@ -1288,20 +1792,24 @@ class _StudioInspectorPanel extends StatefulWidget {
 class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   int _tabIndex = 0; // 0: Global / Move, 1: Text, 2: Box, 3: Img/Anim
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _textFocusNode = FocusNode();
   String? _syncedId;
 
   @override
   void dispose() {
     _textController.dispose();
+    _textFocusNode.dispose();
     super.dispose();
   }
 
   void _syncTextController(String? id) {
-    if (id != _syncedId) {
+    final desired = id == null
+        ? ''
+        : (widget.ctrl.overrideFor(id).textOverride ?? '');
+    if (id != _syncedId ||
+        (!_textFocusNode.hasFocus && _textController.text != desired)) {
       _syncedId = id;
-      _textController.text = id == null
-          ? ''
-          : (widget.ctrl.overrideFor(id).textOverride ?? '');
+      _textController.text = desired;
     }
   }
 
@@ -1399,6 +1907,36 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
               ],
             ),
+            const SizedBox(height: 2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton.icon(
+                  onPressed: ctrl.canUndo ? ctrl.undo : null,
+                  icon: const Icon(Icons.undo_rounded, size: 14),
+                  label: const Text('Undo', style: TextStyle(fontSize: 9)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    disabledForegroundColor: Colors.white24,
+                    minimumSize: const Size(0, 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: ctrl.canRedo ? ctrl.redo : null,
+                  icon: const Icon(Icons.redo_rounded, size: 14),
+                  label: const Text('Redo', style: TextStyle(fontSize: 9)),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white70,
+                    disabledForegroundColor: Colors.white24,
+                    minimumSize: const Size(0, 24),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+              ],
+            ),
             if (selectedId != null) ...[
               const SizedBox(height: 4),
               Row(
@@ -1452,6 +1990,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               height: 30,
               child: TextField(
                 controller: _textController,
+                focusNode: _textFocusNode,
                 onChanged: (val) => ctrl.updateElement(
                   id,
                   ov.copyWith(
@@ -1480,7 +2019,26 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () {
+                  _textController.clear();
+                  ctrl.updateElement(id, ov.copyWith(clearTextOverride: true));
+                },
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white70,
+                  minimumSize: const Size(0, 24),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Clear text override',
+                  style: TextStyle(fontSize: 9),
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
             _SliderRow(
               label: 'Font Δ',
               valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',

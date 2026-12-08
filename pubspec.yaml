@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+26
+version: 1.0.5+27
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -111,6 +111,18 @@ flutter:
     - assets/material_pack/inbox/PulseVault/lanchero_ketchup_crew_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/alienx_emerald_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/02_whey_protein_bundle_cutout.png
+    - assets/material_pack/inbox/PulseVault/03_purple_protein_product_bundle_cutout.png
+    - assets/material_pack/inbox/PulseVault/05_purple_gold_cta_background.png
+    - assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png
+    - assets/material_pack/inbox/PulseVault/12_purple_neon_cta_background.png
+    - assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png
+    - assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png
+    - assets/material_pack/inbox/PulseVault/08_gold_profile_badge_panel.webp
+    - assets/material_pack/inbox/PulseVault/15_purple_progress_bar.webp
+    - assets/material_pack/inbox/PulseVault/ice_cream_treat_campaign.png
+    - assets/material_pack/inbox/PulseVault/legend_membership_campaign.png
+    - assets/material_pack/inbox/PulseVault/usb_c_fast_charging_cable_campaign.png
   fonts:
     - family: PlusJakartaSans
       fonts:
