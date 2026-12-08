@@ -386,37 +386,44 @@ class DebugInspectorOverlay extends StatelessWidget {
                 child: _TuningPanel(ctrl: ctrl),
               ),
             Positioned(
+              left: 8,
               right: 8,
               bottom: 6,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (ctrl.enabled) ...[
-                    _MiniPill(
-                      label: ctrl.showGrid ? 'Grid:ON' : 'Grid:OFF',
-                      active: ctrl.showGrid,
-                      onTap: ctrl.toggleGrid,
-                    ),
-                    const SizedBox(width: 4),
-                    _MiniPill(
-                      label: ctrl.showBounds ? 'Box:ON' : 'Box:OFF',
-                      active: ctrl.showBounds,
-                      onTap: ctrl.toggleBounds,
-                    ),
-                    const SizedBox(width: 4),
-                    _MiniPill(
-                      label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                      active: ctrl.panelExpanded,
-                      onTap: ctrl.togglePanel,
-                    ),
-                    const SizedBox(width: 4),
-                  ],
-                  _MiniPill(
-                    label: ctrl.enabled ? 'DBG:ON' : 'DBG',
-                    active: ctrl.enabled,
-                    onTap: ctrl.toggleEnabled,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (ctrl.enabled) ...[
+                        _MiniPill(
+                          label: ctrl.showGrid ? 'Grid:ON' : 'Grid:OFF',
+                          active: ctrl.showGrid,
+                          onTap: ctrl.toggleGrid,
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniPill(
+                          label: ctrl.showBounds ? 'Box:ON' : 'Box:OFF',
+                          active: ctrl.showBounds,
+                          onTap: ctrl.toggleBounds,
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniPill(
+                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                          active: ctrl.panelExpanded,
+                          onTap: ctrl.togglePanel,
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      _MiniPill(
+                        label: ctrl.enabled ? 'DBG:ON' : 'DBG',
+                        active: ctrl.enabled,
+                        onTap: ctrl.toggleEnabled,
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -493,15 +500,18 @@ class _TuningPanel extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Text(
-                  'Live Layout Tuner',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                const Expanded(
+                  child: Text(
+                    'Live Layout Tuner',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: ctrl.exportJson()));
@@ -514,8 +524,10 @@ class _TuningPanel extends StatelessWidget {
                   },
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFF38BDF8),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
                   ),
                   child: const Text('Copy', style: TextStyle(fontSize: 11)),
                 ),
@@ -523,8 +535,10 @@ class _TuningPanel extends StatelessWidget {
                   onPressed: ctrl.resetAll,
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFF87171),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                     minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
                   ),
                   child: const Text('Reset', style: TextStyle(fontSize: 11)),
                 ),
