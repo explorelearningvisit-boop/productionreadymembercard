@@ -149,7 +149,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final tightLayout =
-            constraints.hasBoundedHeight && constraints.maxHeight < 210;
+            constraints.hasBoundedHeight &&
+            (constraints.maxHeight < 225 ||
+                MediaQuery.textScalerOf(context).scale(1.0) > 1.02);
         final compact = widget.compact || tightLayout;
         final content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
