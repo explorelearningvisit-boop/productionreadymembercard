@@ -1,6 +1,6 @@
-# BAD GYM — Emerald + Pearl implementation progress
+# BAD GYM — Member Intelligence implementation progress
 
-Updated: 2026-12-07  
+Updated: 2026-12-08  
 Branch: `grok/purple-neon-member-dashboard`
 
 ## Owner reference alignment & micro-polish — 2026-12-07
@@ -321,3 +321,25 @@ freeze and ad/promo graphics and improving text layout.
   keeping the no-scroll rule at the 360dp reference.
 - Verification: run on the pushed b16 commit (see CI badge/run), APK saved as
   `bad-gym-b16-v1.0.5.apk`.
+
+## Stage — b17 Neon Iron dark dashboard (2026-12-08)
+
+- Owner override after reviewing b16 on the phone: the pearl canvas read as
+  pastel and the product cut-outs collided with KPI values, perk rows and the
+  performance banner. Direction is now **Neon Iron**: charcoal glass canvas,
+  lime accent, artwork confined to dedicated zones.
+- `MemberTheme` flipped to `Brightness.dark`: canvas `0xFF070A08`, ink
+  `0xFFF3FAF3`, glass `0xFF121B14`, neon `0xFFC6FF32`; plan palettes now
+  charcoal/lime instead of pearl/emerald.
+- KPI tiles rebuilt: copy column on the left, cut-out in a separate right
+  strip behind a left-to-right scrim, dark trend pills, dark campaign footer.
+- Check-in/Freeze art cards and the member promo banner position their
+  cut-outs between copy columns; no text is painted over artwork.
+- Perk rows rebuilt as dark glass rows with a partner colour edge, white
+  logo sticker for the supplied brand marks, and the product thumb in its
+  own right-hand slot.
+- Modals, storefront, calendar cells, charts, workout controls and the
+  campaign preview sheet all restyled to dark glass so `MemberTheme.ink`
+  text stays legible.
+- Verification: CI run named `fix(b17): stop promo CTA …` on `ae8d0fe`.
+  APK saved as `bad-gym-b17-v1.0.5.apk` (version `1.0.5+17`).

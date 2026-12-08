@@ -287,3 +287,21 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 
 - Visual comparison at 360dp against owner's target reference.
 - Owner review: no pixel-perfect claim without rendered diff.
+
+## 2026-12-08 — Neon Iron member dashboard (owner override)
+
+- Branch: `grok/purple-neon-member-dashboard`, version `1.0.5+17`.
+- The b16 Emerald + Pearl build was rejected on device. The owner chose a dark
+  neon direction: charcoal glass canvas, lime accent (`0xFFC6FF32`), cut-outs
+  restricted to their own art zones.
+- Never print native copy over supplied artwork again. The KPI tile, check-in /
+  freeze capsules, member promo banner and perk rows all have a dedicated art
+  slot plus a scrim instead of stacking text on the creative.
+- All light glass surfaces (sheets, storefront, calendar, charts, workout
+  controls, campaign preview) were converted so `MemberTheme.ink` stays legible
+  on the dark canvas.
+- Test contracts unchanged: CHECK-IN / FREEZE / UP TO 20% OFF / Payment Due /
+  ₹500 Due / Today, 6:20 AM, the key list, no rail ad slots, and the
+  top-summary geometry.
+- CI evidence and APK checksum for the b17 build are recorded in
+  `docs/IMPLEMENTATION_PROGRESS.md`.
