@@ -71,7 +71,8 @@ void main() {
       await tester.pump();
       expect(find.text('DBG'), findsOneWidget);
       expect(find.text('Live Layout Tuner'), findsNothing);
-      expect(tester.takeException(), isNull);
+      final err = tester.takeException();
+      expect(err, isNull, reason: err?.toString());
     },
   );
 }
