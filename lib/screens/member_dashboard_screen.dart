@@ -1376,10 +1376,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   const SizedBox(height: 10),
                   Material(
-                    color: Colors.white.withOpacity(0.85),
+                    color: MemberTheme.glass,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: Color(0xFFD5EADF)),
+                      side: const BorderSide(color: MemberTheme.glassEdge),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: Padding(
@@ -1396,6 +1396,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             title: Text(
                               'Status: ${_member.status}',
                               style: const TextStyle(
+                                color: MemberTheme.ink,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1411,7 +1412,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               setSheetState(() {});
                             },
                           ),
-                          const Divider(height: 1, color: Color(0xFFE6F3EC)),
+                          const Divider(
+                            height: 1,
+                            color: MemberTheme.glassEdge,
+                          ),
                           SwitchListTile(
                             key: const ValueKey('profile-checkin-switch'),
                             contentPadding: EdgeInsets.zero,
@@ -1419,6 +1423,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             title: Text(
                               'Activity: ${_member.activityLabel}',
                               style: const TextStyle(
+                                color: MemberTheme.ink,
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w800,
                               ),

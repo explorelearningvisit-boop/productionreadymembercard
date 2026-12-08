@@ -773,9 +773,12 @@ class AttendancePanel extends StatelessWidget {
                 vertical: compact ? 2 : 3,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF0F3),
+                color: const Color(0xFF2B0D11),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF39CA9), width: 1.0),
+                border: Border.all(
+                  color: const Color(0xFFFF3B55).withOpacity(0.45),
+                  width: 1.0,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -792,7 +795,7 @@ class AttendancePanel extends StatelessWidget {
                   Text(
                     'LIVE',
                     style: TextStyle(
-                      color: const Color(0xFFD61D30),
+                      color: const Color(0xFFFF6B6B),
                       fontSize: compact ? 7.5 : 8.5,
                       height: 1,
                       fontWeight: FontWeight.w900,
