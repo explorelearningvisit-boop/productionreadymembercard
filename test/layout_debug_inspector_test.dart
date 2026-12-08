@@ -21,7 +21,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      await tester.pumpWidget(const BadGymMemberApp());
+      await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
       expect(find.text('DBG'), findsOneWidget);
