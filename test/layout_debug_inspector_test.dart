@@ -62,6 +62,50 @@ void main() {
       await tester.pump();
       expect(find.text('Live Layout Tuner'), findsOneWidget);
 
+      // Select an element in studio mode and edit text, image, animation, and position.
+      LayoutDebugController.instance.selectElement('Info');
+      await tester.pump();
+      expect(find.text('Move/Size'), findsOneWidget);
+      expect(find.text('Text'), findsOneWidget);
+      expect(find.text('Border'), findsOneWidget);
+      expect(find.text('Img/Anim'), findsOneWidget);
+
+      LayoutDebugController.instance.updateElement(
+        'Info',
+        const ElementOverride(
+          dx: 8.0,
+          dy: -4.0,
+          scale: 1.08,
+          textOverride: 'Ashwani Pro',
+          animType: DebugAnimType.pulse,
+          animSpeed: 1.5,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Ashwani Pro'), findsOneWidget);
+
+      // Test asset swap & removal on PromoGfx.
+      LayoutDebugController.instance.applyImageToElement(
+        'PromoGfx',
+        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+      );
+      await tester.pump();
+      expect(
+        find.byKey(
+          const ValueKey(
+            'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+          ),
+        ),
+        findsOneWidget,
+      );
+      LayoutDebugController.instance.removeImageFromElement('PromoGfx');
+      await tester.pump();
+
+      // Open Assets tray.
+      await tester.tap(find.text('Assets'));
+      await tester.pump();
+      expect(find.text('Upload PNG'), findsOneWidget);
+
       LayoutDebugController.instance.update(
         fontScale: 1.15,
         borderWidthDelta: 1.0,
@@ -76,11 +120,12 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // Toggle off restores normal clean UI.
+      // Toggle off restores normal clean UI (with no debug chrome).
       await tester.tap(find.text('DBG:ON'));
       await tester.pump();
       expect(find.text('DBG'), findsOneWidget);
       expect(find.text('Live Layout Tuner'), findsNothing);
+      expect(find.text('Upload PNG'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

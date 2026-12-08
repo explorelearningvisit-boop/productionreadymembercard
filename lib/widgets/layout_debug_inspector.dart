@@ -1,17 +1,252 @@
 import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Global controller for the Figma-style visual layout inspector & live tuner.
+/// Animation preset available per element in the visual debug studio.
+enum DebugAnimType { none, pulse, floatY, slideX, popScale, fade }
+
+/// Per-element live visual overrides (position, scale, text, border, image, anim).
+class ElementOverride {
+  const ElementOverride({
+    this.dx = 0.0,
+    this.dy = 0.0,
+    this.scale = 1.0,
+    this.widthScale = 1.0,
+    this.heightScale = 1.0,
+    this.fontSizeDelta = 0.0,
+    this.fontWeightLevel,
+    this.textOverride,
+    this.textColorValue,
+    this.borderColorValue,
+    this.bgColorValue,
+    this.borderWidth,
+    this.borderRadius,
+    this.opacity = 1.0,
+    this.hidden = false,
+    this.imageSource,
+    this.animType = DebugAnimType.none,
+    this.animSpeed = 1.0,
+  });
+
+  final double dx;
+  final double dy;
+  final double scale;
+  final double widthScale;
+  final double heightScale;
+  final double fontSizeDelta;
+  final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
+  final String? textOverride;
+  final int? textColorValue;
+  final int? borderColorValue;
+  final int? bgColorValue;
+  final double? borderWidth;
+  final double? borderRadius;
+  final double opacity;
+  final bool hidden;
+  final String? imageSource; // asset path, file path, or '' (removed)
+  final DebugAnimType animType;
+  final double animSpeed;
+
+  bool get isDefault =>
+      dx == 0.0 &&
+      dy == 0.0 &&
+      scale == 1.0 &&
+      widthScale == 1.0 &&
+      heightScale == 1.0 &&
+      fontSizeDelta == 0.0 &&
+      fontWeightLevel == null &&
+      textOverride == null &&
+      textColorValue == null &&
+      borderColorValue == null &&
+      bgColorValue == null &&
+      borderWidth == null &&
+      borderRadius == null &&
+      opacity == 1.0 &&
+      !hidden &&
+      imageSource == null &&
+      animType == DebugAnimType.none &&
+      animSpeed == 1.0;
+
+  FontWeight? get resolvedFontWeight {
+    switch (fontWeightLevel) {
+      case 0:
+        return FontWeight.w400;
+      case 1:
+        return FontWeight.w600;
+      case 2:
+        return FontWeight.w700;
+      case 3:
+        return FontWeight.w900;
+      default:
+        return null;
+    }
+  }
+
+  ElementOverride copyWith({
+    double? dx,
+    double? dy,
+    double? scale,
+    double? widthScale,
+    double? heightScale,
+    double? fontSizeDelta,
+    int? fontWeightLevel,
+    bool clearFontWeight = false,
+    String? textOverride,
+    bool clearTextOverride = false,
+    int? textColorValue,
+    bool clearTextColor = false,
+    int? borderColorValue,
+    bool clearBorderColor = false,
+    int? bgColorValue,
+    bool clearBgColor = false,
+    double? borderWidth,
+    bool clearBorderWidth = false,
+    double? borderRadius,
+    bool clearBorderRadius = false,
+    double? opacity,
+    bool? hidden,
+    String? imageSource,
+    bool clearImageSource = false,
+    DebugAnimType? animType,
+    double? animSpeed,
+  }) {
+    return ElementOverride(
+      dx: dx ?? this.dx,
+      dy: dy ?? this.dy,
+      scale: scale ?? this.scale,
+      widthScale: widthScale ?? this.widthScale,
+      heightScale: heightScale ?? this.heightScale,
+      fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
+      fontWeightLevel: clearFontWeight
+          ? null
+          : (fontWeightLevel ?? this.fontWeightLevel),
+      textOverride: clearTextOverride
+          ? null
+          : (textOverride ?? this.textOverride),
+      textColorValue: clearTextColor
+          ? null
+          : (textColorValue ?? this.textColorValue),
+      borderColorValue: clearBorderColor
+          ? null
+          : (borderColorValue ?? this.borderColorValue),
+      bgColorValue: clearBgColor ? null : (bgColorValue ?? this.bgColorValue),
+      borderWidth: clearBorderWidth ? null : (borderWidth ?? this.borderWidth),
+      borderRadius: clearBorderRadius
+          ? null
+          : (borderRadius ?? this.borderRadius),
+      opacity: opacity ?? this.opacity,
+      hidden: hidden ?? this.hidden,
+      imageSource: clearImageSource ? null : (imageSource ?? this.imageSource),
+      animType: animType ?? this.animType,
+      animSpeed: animSpeed ?? this.animSpeed,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    if (dx != 0) 'dx': double.parse(dx.toStringAsFixed(1)),
+    if (dy != 0) 'dy': double.parse(dy.toStringAsFixed(1)),
+    if (scale != 1.0) 'scale': double.parse(scale.toStringAsFixed(2)),
+    if (widthScale != 1.0)
+      'widthScale': double.parse(widthScale.toStringAsFixed(2)),
+    if (heightScale != 1.0)
+      'heightScale': double.parse(heightScale.toStringAsFixed(2)),
+    if (fontSizeDelta != 0)
+      'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
+    if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
+    if (textOverride != null) 'textOverride': textOverride,
+    if (textColorValue != null) 'textColorValue': textColorValue,
+    if (borderColorValue != null) 'borderColorValue': borderColorValue,
+    if (bgColorValue != null) 'bgColorValue': bgColorValue,
+    if (borderWidth != null)
+      'borderWidth': double.parse(borderWidth!.toStringAsFixed(1)),
+    if (borderRadius != null)
+      'borderRadius': double.parse(borderRadius!.toStringAsFixed(1)),
+    if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
+    if (hidden) 'hidden': true,
+    if (imageSource != null) 'imageSource': imageSource,
+    if (animType != DebugAnimType.none) 'animType': animType.name,
+    if (animSpeed != 1.0)
+      'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
+  };
+
+  factory ElementOverride.fromJson(Map<String, dynamic> json) {
+    final animName = json['animType'] as String?;
+    return ElementOverride(
+      dx: (json['dx'] as num?)?.toDouble() ?? 0.0,
+      dy: (json['dy'] as num?)?.toDouble() ?? 0.0,
+      scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
+      widthScale: (json['widthScale'] as num?)?.toDouble() ?? 1.0,
+      heightScale: (json['heightScale'] as num?)?.toDouble() ?? 1.0,
+      fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
+      fontWeightLevel: json['fontWeightLevel'] as int?,
+      textOverride: json['textOverride'] as String?,
+      textColorValue: json['textColorValue'] as int?,
+      borderColorValue: json['borderColorValue'] as int?,
+      bgColorValue: json['bgColorValue'] as int?,
+      borderWidth: (json['borderWidth'] as num?)?.toDouble(),
+      borderRadius: (json['borderRadius'] as num?)?.toDouble(),
+      opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
+      hidden: (json['hidden'] as bool?) ?? false,
+      imageSource: json['imageSource'] as String?,
+      animType: DebugAnimType.values.firstWhere(
+        (e) => e.name == animName,
+        orElse: () => DebugAnimType.none,
+      ),
+      animSpeed: (json['animSpeed'] as num?)?.toDouble() ?? 1.0,
+    );
+  }
+}
+
+/// Curated PulseVault transparent cutouts & shells available in the Studio tray.
+const kBundledStudioAssets = <String>[
+  'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+  'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+  'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+  'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+  'assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png',
+  'assets/material_pack/inbox/PulseVault/06_whey_recovery_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png',
+  'assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png',
+  'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
+  'assets/material_pack/inbox/PulseVault/hydration_7up_camel_cutout.png',
+  'assets/material_pack/inbox/PulseVault/litchi_drink_camel_cutout.png',
+  'assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png',
+  'assets/material_pack/inbox/PulseVault/amazon_parcel_box_cutout.png',
+  'assets/material_pack/inbox/PulseVault/flipkart_tech_bundle_cutout.png',
+  'assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png',
+  'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
+  'assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png',
+  'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
+  'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+  'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+];
+
+/// Global controller for the Figma-style visual layout inspector, live tuner,
+/// tap-to-select studio, drag-and-drop asset manager, and persistence.
 class LayoutDebugController extends ChangeNotifier {
-  LayoutDebugController._();
+  LayoutDebugController._() {
+    loadPersisted();
+  }
   static final LayoutDebugController instance = LayoutDebugController._();
+  static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
 
   bool _enabled = false;
+  bool _editMode = true;
   bool _showGrid = true;
   bool _showBounds = true;
   bool _panelExpanded = false;
+  bool _assetsTrayOpen = false;
+  String? _selectedId;
+  Size? _selectedSize;
 
   double _fontScale = 1.0;
   double _borderWidthDelta = 0.0;
@@ -25,26 +260,108 @@ class LayoutDebugController extends ChangeNotifier {
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
 
+  final Map<String, ElementOverride> _overrides = {};
+  final Map<String, Size> _measuredSizes = {};
+  final List<String> _uploadedImages = [];
+
   bool get enabled => _enabled;
+  bool get editMode => _enabled && _editMode;
   bool get showGrid => _showGrid;
   bool get showBounds => _showBounds;
   bool get panelExpanded => _panelExpanded;
+  bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
+  String? get selectedId => _enabled ? _selectedId : null;
+  Size? get selectedSize => _selectedSize;
+  List<String> get uploadedImages => List.unmodifiable(_uploadedImages);
 
-  double get fontScale => _enabled ? _fontScale : 1.0;
-  double get borderWidthDelta => _enabled ? _borderWidthDelta : 0.0;
-  double get radiusDelta => _enabled ? _radiusDelta : 0.0;
-  double get graphicScale => _enabled ? _graphicScale : 1.0;
-  double get graphicOffsetX => _enabled ? _graphicOffsetX : 0.0;
-  double get graphicOffsetY => _enabled ? _graphicOffsetY : 0.0;
-  double get animSpeed => _enabled ? _animSpeed : 1.0;
-  double get topStripHeightDelta => _enabled ? _topStripHeightDelta : 0.0;
-  double get paymentHeightDelta => _enabled ? _paymentHeightDelta : 0.0;
-  double get kpiHeightDelta => _enabled ? _kpiHeightDelta : 0.0;
-  double get railWidthDelta => _enabled ? _railWidthDelta : 0.0;
+  // Keep user's live visual customizations active even when DBG overlay is hidden
+  // so they can preview the clean screen; Reset All restores defaults.
+  double get fontScale => _fontScale;
+  double get borderWidthDelta => _borderWidthDelta;
+  double get radiusDelta => _radiusDelta;
+  double get graphicScale => _graphicScale;
+  double get graphicOffsetX => _graphicOffsetX;
+  double get graphicOffsetY => _graphicOffsetY;
+  double get animSpeed => _animSpeed;
+  double get topStripHeightDelta => _topStripHeightDelta;
+  double get paymentHeightDelta => _paymentHeightDelta;
+  double get kpiHeightDelta => _kpiHeightDelta;
+  double get railWidthDelta => _railWidthDelta;
+
+  ElementOverride overrideFor(String id) =>
+      _overrides[id] ?? const ElementOverride();
+
+  Size? sizeFor(String id) => _measuredSizes[id];
+
+  void reportSize(String id, Size size) {
+    if (_measuredSizes[id] != size) {
+      _measuredSizes[id] = size;
+      if (_selectedId == id) _selectedSize = size;
+    }
+  }
+
+  String effectiveText(String id, String fallback) {
+    final custom = _overrides[id]?.textOverride;
+    return (custom != null && custom.isNotEmpty) ? custom : fallback;
+  }
+
+  String? effectiveImage(String id, String? fallback) {
+    final ov = _overrides[id];
+    if (ov == null) return fallback;
+    if (ov.hidden || ov.imageSource == '') return null;
+    return ov.imageSource ?? fallback;
+  }
+
+  /// Renders either a bundled asset or a phone-uploaded local file image.
+  Widget buildResolvedImage(
+    String id,
+    String fallbackAsset, {
+    Key? key,
+    BoxFit fit = BoxFit.contain,
+    AlignmentGeometry alignment = Alignment.center,
+    double? width,
+    double? height,
+  }) {
+    final src = effectiveImage(id, fallbackAsset);
+    if (src == null || src.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    if (src.startsWith('/') || src.startsWith('file://')) {
+      final path = src.replaceFirst('file://', '');
+      return Image.file(
+        File(path),
+        key: key ?? ValueKey('file-$src'),
+        fit: fit,
+        alignment: alignment,
+        width: width,
+        height: height,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (_, __, ___) =>
+            Image.asset(fallbackAsset, fit: fit, alignment: alignment),
+      );
+    }
+    return Image.asset(
+      src,
+      key: key,
+      fit: fit,
+      alignment: alignment,
+      width: width,
+      height: height,
+      filterQuality: FilterQuality.high,
+    );
+  }
 
   void toggleEnabled() {
     _enabled = !_enabled;
-    if (!_enabled) _panelExpanded = false;
+    if (!_enabled) {
+      _panelExpanded = false;
+      _assetsTrayOpen = false;
+    }
+    notifyListeners();
+  }
+
+  void toggleEditMode() {
+    _editMode = !_editMode;
     notifyListeners();
   }
 
@@ -60,6 +377,59 @@ class LayoutDebugController extends ChangeNotifier {
 
   void togglePanel() {
     _panelExpanded = !_panelExpanded;
+    if (_panelExpanded) _assetsTrayOpen = false;
+    notifyListeners();
+  }
+
+  void toggleAssetsTray() {
+    _assetsTrayOpen = !_assetsTrayOpen;
+    if (_assetsTrayOpen) _panelExpanded = false;
+    notifyListeners();
+  }
+
+  void selectElement(String? id) {
+    _selectedId = id;
+    _selectedSize = id == null ? null : _measuredSizes[id];
+    if (id != null && !_assetsTrayOpen) {
+      _panelExpanded = true;
+    }
+    notifyListeners();
+  }
+
+  void updateElement(String id, ElementOverride next) {
+    if (next.isDefault) {
+      _overrides.remove(id);
+    } else {
+      _overrides[id] = next;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void nudgeElement(String id, double deltaX, double deltaY) {
+    final cur = overrideFor(id);
+    updateElement(
+      id,
+      cur.copyWith(
+        dx: (cur.dx + deltaX).clamp(-180.0, 180.0),
+        dy: (cur.dy + deltaY).clamp(-260.0, 260.0),
+      ),
+    );
+  }
+
+  void applyImageToElement(String id, String sourcePath) {
+    final cur = overrideFor(id);
+    updateElement(id, cur.copyWith(imageSource: sourcePath, hidden: false));
+  }
+
+  void removeImageFromElement(String id) {
+    final cur = overrideFor(id);
+    updateElement(id, cur.copyWith(imageSource: '', hidden: false));
+  }
+
+  void resetElement(String id) {
+    _overrides.remove(id);
+    savePersisted();
     notifyListeners();
   }
 
@@ -87,6 +457,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (paymentHeightDelta != null) _paymentHeightDelta = paymentHeightDelta;
     if (kpiHeightDelta != null) _kpiHeightDelta = kpiHeightDelta;
     if (railWidthDelta != null) _railWidthDelta = railWidthDelta;
+    savePersisted();
     notifyListeners();
   }
 
@@ -102,10 +473,102 @@ class LayoutDebugController extends ChangeNotifier {
     _paymentHeightDelta = 0.0;
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
+    _overrides.clear();
+    _selectedId = null;
+    savePersisted();
     notifyListeners();
   }
 
+  Future<String?> pickAndUploadImage() async {
+    try {
+      final path = await _channel.invokeMethod<String>('pickImage');
+      if (path != null && path.isNotEmpty) {
+        if (!_uploadedImages.contains(path)) {
+          _uploadedImages.insert(0, path);
+        }
+        if (_selectedId != null) {
+          applyImageToElement(_selectedId!, path);
+        }
+        notifyListeners();
+      }
+      return path;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> refreshUploadedImages() async {
+    try {
+      final list = await _channel.invokeListMethod<String>(
+        'listUploadedImages',
+      );
+      if (list != null) {
+        _uploadedImages
+          ..clear()
+          ..addAll(list);
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  Future<void> deleteUploadedImage(String path) async {
+    try {
+      await _channel.invokeMethod<void>('deleteUploadedImage', {'path': path});
+      _uploadedImages.remove(path);
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> savePersisted() async {
+    try {
+      await _channel.invokeMethod<void>('saveOverrides', {
+        'json': exportJson(),
+      });
+    } catch (_) {}
+  }
+
+  Future<void> loadPersisted() async {
+    try {
+      await refreshUploadedImages();
+      final raw = await _channel.invokeMethod<String>('loadOverrides');
+      if (raw == null || raw.isEmpty) return;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _fontScale = (decoded['fontScale'] as num?)?.toDouble() ?? 1.0;
+      _borderWidthDelta =
+          (decoded['borderWidthDelta'] as num?)?.toDouble() ?? 0.0;
+      _radiusDelta = (decoded['radiusDelta'] as num?)?.toDouble() ?? 0.0;
+      _graphicScale = (decoded['graphicScale'] as num?)?.toDouble() ?? 1.0;
+      _graphicOffsetX = (decoded['graphicOffsetX'] as num?)?.toDouble() ?? 0.0;
+      _graphicOffsetY = (decoded['graphicOffsetY'] as num?)?.toDouble() ?? 0.0;
+      _animSpeed = (decoded['animSpeed'] as num?)?.toDouble() ?? 1.0;
+      _topStripHeightDelta =
+          (decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0;
+      _paymentHeightDelta =
+          (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
+      _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
+      _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
+      final rawOv = decoded['elements'] as Map<String, dynamic>?;
+      if (rawOv != null) {
+        _overrides.clear();
+        for (final entry in rawOv.entries) {
+          if (entry.value is Map<String, dynamic>) {
+            _overrides[entry.key] = ElementOverride.fromJson(
+              entry.value as Map<String, dynamic>,
+            );
+          }
+        }
+      }
+      notifyListeners();
+    } catch (_) {}
+  }
+
   String exportJson() {
+    final elementsMap = <String, dynamic>{};
+    for (final entry in _overrides.entries) {
+      if (!entry.value.isDefault) {
+        elementsMap[entry.key] = entry.value.toJson();
+      }
+    }
     return const JsonEncoder.withIndent('  ').convert({
       'fontScale': double.parse(_fontScale.toStringAsFixed(2)),
       'borderWidthDelta': double.parse(_borderWidthDelta.toStringAsFixed(1)),
@@ -122,12 +585,14 @@ class LayoutDebugController extends ChangeNotifier {
       ),
       'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
+      if (elementsMap.isNotEmpty) 'elements': elementsMap,
     });
   }
 }
 
-/// Wraps a widget to display its live rendered W×H, border, radius, font,
-/// and graphic info when [LayoutDebugController.instance.enabled] is true.
+/// Interactive wrapper for any dashboard component, image, border, or text.
+/// Supports Figma measurement tags, tap-to-select, finger drag-and-drop move,
+/// drag-and-drop asset swapping, per-element animations, and live styling.
 class DebugBoundsTag extends StatefulWidget {
   const DebugBoundsTag({
     super.key,
@@ -138,6 +603,7 @@ class DebugBoundsTag extends StatefulWidget {
     this.fontSize,
     this.isGraphic = false,
     this.bottomTag = false,
+    this.defaultText,
     this.color = const Color(0xFFEF4444),
   });
 
@@ -148,6 +614,7 @@ class DebugBoundsTag extends StatefulWidget {
   final double? fontSize;
   final bool isGraphic;
   final bool bottomTag;
+  final String? defaultText;
   final Color color;
 
   @override
@@ -165,10 +632,63 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final box = ctx.findRenderObject() as RenderBox?;
     if (box != null && box.hasSize) {
       final newSize = box.size;
+      LayoutDebugController.instance.reportSize(widget.label, newSize);
       if (_size != newSize) {
         setState(() => _size = newSize);
       }
     }
+  }
+
+  Widget _applyElementTransforms(Widget child, ElementOverride ov) {
+    if (ov.hidden) {
+      return const SizedBox.shrink();
+    }
+    Widget out = child;
+    if (ov.animType != DebugAnimType.none) {
+      out = _StudioAnimWrapper(
+        animType: ov.animType,
+        speed: ov.animSpeed,
+        child: out,
+      );
+    }
+    if (ov.bgColorValue != null ||
+        ov.borderColorValue != null ||
+        ov.borderWidth != null ||
+        ov.borderRadius != null) {
+      out = Container(
+        decoration: BoxDecoration(
+          color: ov.bgColorValue != null
+              ? Color(ov.bgColorValue!).withValues(alpha: 0.28)
+              : null,
+          borderRadius: ov.borderRadius != null
+              ? BorderRadius.circular(ov.borderRadius!)
+              : null,
+          border: (ov.borderColorValue != null || ov.borderWidth != null)
+              ? Border.all(
+                  color: ov.borderColorValue != null
+                      ? Color(ov.borderColorValue!)
+                      : widget.color,
+                  width: ov.borderWidth ?? 1.5,
+                )
+              : null,
+        ),
+        child: out,
+      );
+    }
+    if (ov.widthScale != 1.0 || ov.heightScale != 1.0 || ov.scale != 1.0) {
+      out = Transform.scale(
+        scaleX: ov.scale * ov.widthScale,
+        scaleY: ov.scale * ov.heightScale,
+        child: out,
+      );
+    }
+    if (ov.dx != 0.0 || ov.dy != 0.0) {
+      out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
+    }
+    if (ov.opacity < 0.99) {
+      out = Opacity(opacity: ov.opacity.clamp(0.05, 1.0), child: out);
+    }
+    return out;
   }
 
   @override
@@ -177,85 +697,224 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) {
-        if (!ctrl.enabled || !ctrl.showBounds) {
-          return widget.child;
-        }
-        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-        final sizeText = _size == null
-            ? '...'
-            : '${_size!.width.toStringAsFixed(0)}×${_size!.height.toStringAsFixed(0)}';
-        final extra = <String>[
-          if (widget.borderWidth != null)
-            'B${(widget.borderWidth! + ctrl.borderWidthDelta).clamp(0, 6).toStringAsFixed(1)}',
-          if (widget.radius != null)
-            'R${(widget.radius! + ctrl.radiusDelta).clamp(0, 40).toStringAsFixed(0)}',
-          if (widget.fontSize != null)
-            'F${(widget.fontSize! * ctrl.fontScale).toStringAsFixed(1)}',
-          if (widget.isGraphic) 'G${ctrl.graphicScale.toStringAsFixed(2)}x',
-        ].join(' ');
-        final tag = extra.isEmpty
-            ? '${widget.label} $sizeText'
-            : '${widget.label} $sizeText $extra';
-
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            KeyedSubtree(key: _key, child: widget.child),
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: widget.color.withValues(alpha: 0.78),
-                      width: 1.0,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: widget.bottomTag ? null : 0,
-              bottom: widget.bottomTag ? 0 : null,
-              left: 0,
-              child: IgnorePointer(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 3.5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: widget.color.withValues(alpha: 0.90),
-                    borderRadius: BorderRadius.only(
-                      bottomRight: widget.bottomTag
-                          ? Radius.zero
-                          : const Radius.circular(4),
-                      topRight: widget.bottomTag
-                          ? const Radius.circular(4)
-                          : Radius.zero,
-                    ),
-                  ),
-                  child: Text(
-                    tag,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 7.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.05,
-                      letterSpacing: 0.05,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+        final ov = ctrl.overrideFor(widget.label);
+        final transformed = _applyElementTransforms(
+          KeyedSubtree(key: _key, child: widget.child),
+          ov,
         );
+
+        if (!ctrl.enabled) {
+          return transformed;
+        }
+
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        final isSelected = ctrl.selectedId == widget.label;
+        final isEdit = ctrl.editMode;
+
+        Widget interactive = DragTarget<String>(
+          onWillAcceptWithDetails: (_) => true,
+          onAcceptWithDetails: (details) {
+            ctrl.applyImageToElement(widget.label, details.data);
+            ctrl.selectElement(widget.label);
+          },
+          builder: (context, candidateData, _) {
+            final isHoveringDrop = candidateData.isNotEmpty;
+            final borderColor = isHoveringDrop
+                ? const Color(0xFF22C55E)
+                : isSelected
+                ? const Color(0xFF06B6D4)
+                : widget.color.withValues(alpha: 0.78);
+
+            final sizeText = _size == null
+                ? '...'
+                : '${_size!.width.toStringAsFixed(0)}×${_size!.height.toStringAsFixed(0)}';
+            final extra = <String>[
+              if (ov.dx != 0 || ov.dy != 0)
+                '(${ov.dx.toStringAsFixed(0)},${ov.dy.toStringAsFixed(0)})',
+              if (ov.borderWidth != null || widget.borderWidth != null)
+                'B${(ov.borderWidth ?? (widget.borderWidth! + ctrl.borderWidthDelta)).clamp(0, 8).toStringAsFixed(1)}',
+              if (ov.borderRadius != null || widget.radius != null)
+                'R${(ov.borderRadius ?? (widget.radius! + ctrl.radiusDelta)).clamp(0, 40).toStringAsFixed(0)}',
+              if (widget.fontSize != null)
+                'F${((widget.fontSize! + ov.fontSizeDelta) * ctrl.fontScale).toStringAsFixed(1)}',
+              if (widget.isGraphic)
+                'G${(ctrl.graphicScale * ov.scale).toStringAsFixed(2)}x',
+            ].join(' ');
+            final tag = extra.isEmpty
+                ? '${widget.label} $sizeText'
+                : '${widget.label} $sizeText $extra';
+
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                transformed,
+                if (ctrl.showBounds || isSelected || isHoveringDrop)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isHoveringDrop
+                              ? const Color(0xFF22C55E).withValues(alpha: 0.18)
+                              : isSelected
+                              ? const Color(0xFF06B6D4).withValues(alpha: 0.08)
+                              : null,
+                          border: Border.all(
+                            color: borderColor,
+                            width: isSelected || isHoveringDrop ? 1.8 : 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (ctrl.showBounds || isSelected)
+                  Positioned(
+                    top: widget.bottomTag ? null : 0,
+                    bottom: widget.bottomTag ? 0 : null,
+                    left: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3.5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF0891B2)
+                              : widget.color.withValues(alpha: 0.90),
+                          borderRadius: BorderRadius.only(
+                            bottomRight: widget.bottomTag
+                                ? Radius.zero
+                                : const Radius.circular(4),
+                            topRight: widget.bottomTag
+                                ? const Radius.circular(4)
+                                : Radius.zero,
+                          ),
+                        ),
+                        child: Text(
+                          isSelected ? '★ $tag' : tag,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                            letterSpacing: 0.05,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
+
+        if (isEdit) {
+          interactive = GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => ctrl.selectElement(widget.label),
+            onPanUpdate: (details) {
+              if (ctrl.selectedId != widget.label) {
+                ctrl.selectElement(widget.label);
+              }
+              ctrl.nudgeElement(
+                widget.label,
+                details.delta.dx,
+                details.delta.dy,
+              );
+            },
+            child: interactive,
+          );
+        }
+
+        return interactive;
+      },
+    );
+  }
+}
+
+class _StudioAnimWrapper extends StatefulWidget {
+  const _StudioAnimWrapper({
+    required this.animType,
+    required this.speed,
+    required this.child,
+  });
+
+  final DebugAnimType animType;
+  final double speed;
+  final Widget child;
+
+  @override
+  State<_StudioAnimWrapper> createState() => _StudioAnimWrapperState();
+}
+
+class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: _durationForSpeed(widget.speed),
+    )..repeat(reverse: true);
+  }
+
+  Duration _durationForSpeed(double speed) =>
+      Duration(milliseconds: (1200 / speed).round().clamp(250, 4000));
+
+  @override
+  void didUpdateWidget(covariant _StudioAnimWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.speed != widget.speed) {
+      _controller.duration = _durationForSpeed(widget.speed);
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final v = Curves.easeInOut.transform(_controller.value);
+        switch (widget.animType) {
+          case DebugAnimType.none:
+            return child!;
+          case DebugAnimType.pulse:
+            return Transform.scale(scale: 0.94 + 0.12 * v, child: child);
+          case DebugAnimType.floatY:
+            return Transform.translate(
+              offset: Offset(0, -6.0 + 12.0 * v),
+              child: child,
+            );
+          case DebugAnimType.slideX:
+            return Transform.translate(
+              offset: Offset(-8.0 + 16.0 * v, 0),
+              child: child,
+            );
+          case DebugAnimType.popScale:
+            return Transform.scale(
+              scale: 0.85 + 0.25 * math.sin(v * math.pi),
+              child: child,
+            );
+          case DebugAnimType.fade:
+            return Opacity(opacity: 0.45 + 0.55 * v, child: child);
+        }
       },
     );
   }
 }
 
 /// Paints Figma-style faded vertical column bands, horizontal row bands,
-/// 16dp horizontal & vertical grid lines, center crosshairs, and dp ruler ticks.
+/// 16dp horizontal & vertical grid lines, and center alignment crosshairs.
 class FigmaGridOverlay extends StatelessWidget {
   const FigmaGridOverlay({super.key});
 
@@ -284,7 +943,6 @@ class _FigmaGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // 1) 4-column Figma-style faded pink vertical bands
     const margin = 12.0;
     const gutter = 8.0;
     const cols = 4;
@@ -305,7 +963,6 @@ class _FigmaGridPainter extends CustomPainter {
       );
     }
 
-    // 2) Horizontal alternating 24dp faded cyan bands
     final rowBandPaint = Paint()
       ..color = const Color(0xFF0EA5E9).withValues(alpha: 0.045)
       ..style = PaintingStyle.fill;
@@ -319,7 +976,6 @@ class _FigmaGridPainter extends CustomPainter {
       }
     }
 
-    // 3) 16dp horizontal & vertical faded grid lines
     final linePaint = Paint()
       ..color = const Color(0xFF3B82F6).withValues(alpha: 0.18)
       ..strokeWidth = 0.6;
@@ -344,7 +1000,6 @@ class _FigmaGridPainter extends CustomPainter {
       );
     }
 
-    // 4) Center alignment crosshairs
     final centerPaint = Paint()
       ..color = const Color(0xFF10B981).withValues(alpha: 0.45)
       ..strokeWidth = 1.0;
@@ -364,7 +1019,7 @@ class _FigmaGridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Floating compact toggle pill + expandable live tuning panel.
+/// Floating compact toggle pill + contextual element studio + asset drawer.
 class DebugInspectorOverlay extends StatelessWidget {
   const DebugInspectorOverlay({super.key});
 
@@ -378,12 +1033,19 @@ class DebugInspectorOverlay extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             const FigmaGridOverlay(),
+            if (ctrl.assetsTrayOpen)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _AssetDrawerPanel(ctrl: ctrl),
+              ),
             if (ctrl.enabled && ctrl.panelExpanded)
               Positioned(
                 left: 8,
                 right: 8,
                 bottom: 42,
-                child: _TuningPanel(ctrl: ctrl),
+                child: _StudioInspectorPanel(ctrl: ctrl),
               ),
             Positioned(
               left: 8,
@@ -398,6 +1060,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                     children: [
                       if (ctrl.enabled) ...[
                         _MiniPill(
+                          label: ctrl.editMode ? 'Edit' : 'Tap',
+                          active: ctrl.editMode,
+                          onTap: ctrl.toggleEditMode,
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniPill(
                           label: ctrl.showGrid ? 'Grid:ON' : 'Grid:OFF',
                           active: ctrl.showGrid,
                           onTap: ctrl.toggleGrid,
@@ -407,6 +1075,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: ctrl.showBounds ? 'Box:ON' : 'Box:OFF',
                           active: ctrl.showBounds,
                           onTap: ctrl.toggleBounds,
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniPill(
+                          label: 'Assets',
+                          active: ctrl.assetsTrayOpen,
+                          onTap: ctrl.toggleAssetsTray,
                         ),
                         const SizedBox(width: 4),
                         _MiniPill(
@@ -480,47 +1154,220 @@ class _MiniPill extends StatelessWidget {
   }
 }
 
-class _TuningPanel extends StatelessWidget {
-  const _TuningPanel({required this.ctrl});
+class _AssetDrawerPanel extends StatelessWidget {
+  const _AssetDrawerPanel({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
   Widget build(BuildContext context) {
+    final selected = ctrl.selectedId;
+    final allAssets = <String>[...ctrl.uploadedImages, ...kBundledStudioAssets];
+
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.95),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
       borderRadius: BorderRadius.circular(14),
-      elevation: 8,
+      elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 280),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: const Color(0xFF334155)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Live Layout Tuner',
+                    selected == null
+                        ? 'Drag PNG onto any slot or Upload'
+                        : 'Apply or Drag to: $selected',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: ctrl.pickAndUploadImage,
+                  icon: const Icon(Icons.upload_file_rounded, size: 14),
+                  label: const Text(
+                    'Upload PNG',
+                    style: TextStyle(fontSize: 10),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF22C55E),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                if (selected != null)
+                  TextButton(
+                    onPressed: () => ctrl.removeImageFromElement(selected),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFF87171),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 24),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Remove', style: TextStyle(fontSize: 10)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 64,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: allAssets.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 6),
+                itemBuilder: (context, idx) {
+                  final src = allAssets[idx];
+                  final isFile = src.startsWith('/');
+                  final thumb = isFile
+                      ? Image.file(File(src), fit: BoxFit.contain)
+                      : Image.asset(src, fit: BoxFit.contain);
+                  final tile = Container(
+                    width: 56,
+                    height: 56,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isFile
+                            ? const Color(0xFF22C55E)
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: thumb,
+                  );
+
+                  return Draggable<String>(
+                    data: src,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: SizedBox(width: 56, height: 56, child: thumb),
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: selected == null
+                          ? null
+                          : () => ctrl.applyImageToElement(selected, src),
+                      child: tile,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudioInspectorPanel extends StatefulWidget {
+  const _StudioInspectorPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_StudioInspectorPanel> createState() => _StudioInspectorPanelState();
+}
+
+class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
+  int _tabIndex = 0; // 0: Global / Move, 1: Text, 2: Box, 3: Img/Anim
+  final TextEditingController _textController = TextEditingController();
+  String? _syncedId;
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _syncTextController(String? id) {
+    if (id != _syncedId) {
+      _syncedId = id;
+      _textController.text = id == null
+          ? ''
+          : (widget.ctrl.overrideFor(id).textOverride ?? '');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final selectedId = ctrl.selectedId;
+    _syncTextController(selectedId);
+    final ov = selectedId == null
+        ? const ElementOverride()
+        : ctrl.overrideFor(selectedId);
+    final size = selectedId == null ? null : ctrl.sizeFor(selectedId);
+    final title = selectedId == null
+        ? 'Live Layout Tuner'
+        : '$selectedId ${size != null ? '${size.width.toStringAsFixed(0)}×${size.height.toStringAsFixed(0)}' : ''}';
+
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 280),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selectedId != null
+                ? const Color(0xFF06B6D4)
+                : const Color(0xFF334155),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                if (selectedId != null)
+                  TextButton(
+                    onPressed: () => ctrl.selectElement(null),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white70,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      minimumSize: const Size(0, 22),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Global', style: TextStyle(fontSize: 10)),
+                  ),
                 TextButton(
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: ctrl.exportJson()));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Debug values copied to clipboard'),
+                        content: Text('Studio values copied to clipboard'),
                         duration: Duration(seconds: 2),
                       ),
                     );
@@ -535,7 +1382,9 @@ class _TuningPanel extends StatelessWidget {
                   child: const Text('Copy', style: TextStyle(fontSize: 11)),
                 ),
                 TextButton(
-                  onPressed: ctrl.resetAll,
+                  onPressed: selectedId != null
+                      ? () => ctrl.resetElement(selectedId)
+                      : ctrl.resetAll,
                   style: TextButton.styleFrom(
                     foregroundColor: const Color(0xFFF87171),
                     padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -543,113 +1392,546 @@ class _TuningPanel extends StatelessWidget {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     visualDensity: VisualDensity.compact,
                   ),
-                  child: const Text('Reset', style: TextStyle(fontSize: 11)),
+                  child: Text(
+                    selectedId != null ? 'Reset El' : 'Reset',
+                    style: const TextStyle(fontSize: 11),
+                  ),
                 ),
               ],
             ),
+            if (selectedId != null) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  _TabChip(
+                    label: 'Move/Size',
+                    active: _tabIndex == 0,
+                    onTap: () => setState(() => _tabIndex = 0),
+                  ),
+                  const SizedBox(width: 4),
+                  _TabChip(
+                    label: 'Text',
+                    active: _tabIndex == 1,
+                    onTap: () => setState(() => _tabIndex = 1),
+                  ),
+                  const SizedBox(width: 4),
+                  _TabChip(
+                    label: 'Border',
+                    active: _tabIndex == 2,
+                    onTap: () => setState(() => _tabIndex = 2),
+                  ),
+                  const SizedBox(width: 4),
+                  _TabChip(
+                    label: 'Img/Anim',
+                    active: _tabIndex == 3,
+                    onTap: () => setState(() => _tabIndex = 3),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+            ],
             Flexible(
               child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SliderRow(
-                      label: 'Font',
-                      valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',
-                      value: ctrl.fontScale,
-                      min: 0.75,
-                      max: 1.40,
-                      onChanged: (v) => ctrl.update(fontScale: v),
-                    ),
-                    _SliderRow(
-                      label: 'Border',
-                      valueText:
-                          '${ctrl.borderWidthDelta.toStringAsFixed(1)}dp',
-                      value: ctrl.borderWidthDelta,
-                      min: -1.0,
-                      max: 3.0,
-                      onChanged: (v) => ctrl.update(borderWidthDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'Radius',
-                      valueText: '${ctrl.radiusDelta.toStringAsFixed(0)}dp',
-                      value: ctrl.radiusDelta,
-                      min: -8,
-                      max: 12,
-                      onChanged: (v) => ctrl.update(radiusDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'Strip H',
-                      valueText:
-                          '${ctrl.topStripHeightDelta.toStringAsFixed(0)}dp',
-                      value: ctrl.topStripHeightDelta,
-                      min: -10,
-                      max: 28,
-                      onChanged: (v) => ctrl.update(topStripHeightDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'Pay H',
-                      valueText:
-                          '${ctrl.paymentHeightDelta.toStringAsFixed(0)}dp',
-                      value: ctrl.paymentHeightDelta,
-                      min: -8,
-                      max: 20,
-                      onChanged: (v) => ctrl.update(paymentHeightDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'KPI H',
-                      valueText: '${ctrl.kpiHeightDelta.toStringAsFixed(0)}dp',
-                      value: ctrl.kpiHeightDelta,
-                      min: -12,
-                      max: 24,
-                      onChanged: (v) => ctrl.update(kpiHeightDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'Rail W',
-                      valueText: '${ctrl.railWidthDelta.toStringAsFixed(0)}dp',
-                      value: ctrl.railWidthDelta,
-                      min: -12,
-                      max: 24,
-                      onChanged: (v) => ctrl.update(railWidthDelta: v),
-                    ),
-                    _SliderRow(
-                      label: 'Gfx Size',
-                      valueText: '${ctrl.graphicScale.toStringAsFixed(2)}x',
-                      value: ctrl.graphicScale,
-                      min: 0.70,
-                      max: 1.60,
-                      onChanged: (v) => ctrl.update(graphicScale: v),
-                    ),
-                    _SliderRow(
-                      label: 'Gfx X',
-                      valueText: '${ctrl.graphicOffsetX.toStringAsFixed(0)}dp',
-                      value: ctrl.graphicOffsetX,
-                      min: -24,
-                      max: 24,
-                      onChanged: (v) => ctrl.update(graphicOffsetX: v),
-                    ),
-                    _SliderRow(
-                      label: 'Gfx Y',
-                      valueText: '${ctrl.graphicOffsetY.toStringAsFixed(0)}dp',
-                      value: ctrl.graphicOffsetY,
-                      min: -24,
-                      max: 24,
-                      onChanged: (v) => ctrl.update(graphicOffsetY: v),
-                    ),
-                    _SliderRow(
-                      label: 'Anim',
-                      valueText: '${ctrl.animSpeed.toStringAsFixed(2)}x',
-                      value: ctrl.animSpeed,
-                      min: 0.25,
-                      max: 3.00,
-                      onChanged: (v) => ctrl.update(animSpeed: v),
-                    ),
-                  ],
-                ),
+                child: selectedId == null
+                    ? _buildGlobalSliders(ctrl)
+                    : _buildElementInspector(ctrl, selectedId, ov),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildElementInspector(
+    LayoutDebugController ctrl,
+    String id,
+    ElementOverride ov,
+  ) {
+    switch (_tabIndex) {
+      case 1: // Text tab
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 30,
+              child: TextField(
+                controller: _textController,
+                onChanged: (val) => ctrl.updateElement(
+                  id,
+                  ov.copyWith(
+                    textOverride: val.isEmpty ? null : val,
+                    clearTextOverride: val.isEmpty,
+                  ),
+                ),
+                style: const TextStyle(color: Colors.white, fontSize: 11),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Rename / Edit label text...',
+                  hintStyle: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 10.5,
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white10,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Colors.white24),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            _SliderRow(
+              label: 'Font Δ',
+              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
+              value: ov.fontSizeDelta,
+              min: -6,
+              max: 14,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(fontSizeDelta: v)),
+            ),
+            Row(
+              children: [
+                const Text(
+                  'Weight ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final entry in const [
+                  (0, 'Reg'),
+                  (1, 'Semi'),
+                  (2, 'Bold'),
+                  (3, 'Black'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: entry.$2,
+                      active: ov.fontWeightLevel == entry.$1,
+                      onTap: () => ctrl.updateElement(
+                        id,
+                        ov.copyWith(fontWeightLevel: entry.$1),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'Txt Clr',
+              selected: ov.textColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearTextColor: true)
+                    : ov.copyWith(textColorValue: c),
+              ),
+            ),
+          ],
+        );
+      case 2: // Border & BG tab
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SliderRow(
+              label: 'Border',
+              valueText: '${(ov.borderWidth ?? 1.2).toStringAsFixed(1)}dp',
+              value: ov.borderWidth ?? 1.2,
+              min: 0.0,
+              max: 6.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(borderWidth: v)),
+            ),
+            _SliderRow(
+              label: 'Radius',
+              valueText: '${(ov.borderRadius ?? 14.0).toStringAsFixed(0)}dp',
+              value: ov.borderRadius ?? 14.0,
+              min: 0.0,
+              max: 36.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(borderRadius: v)),
+            ),
+            _SliderRow(
+              label: 'Opacity',
+              valueText: ov.opacity.toStringAsFixed(2),
+              value: ov.opacity,
+              min: 0.1,
+              max: 1.0,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(opacity: v)),
+            ),
+            _ColorSwatchRow(
+              label: 'Border',
+              selected: ov.borderColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearBorderColor: true)
+                    : ov.copyWith(borderColorValue: c),
+              ),
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'BG Tint',
+              selected: ov.bgColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearBgColor: true)
+                    : ov.copyWith(bgColorValue: c),
+              ),
+            ),
+          ],
+        );
+      case 3: // Image & Animation tab
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _ActionChip(
+                  label: 'Upload PNG',
+                  color: const Color(0xFF22C55E),
+                  onTap: ctrl.pickAndUploadImage,
+                ),
+                _ActionChip(
+                  label: 'Asset Pack',
+                  color: const Color(0xFF38BDF8),
+                  onTap: ctrl.toggleAssetsTray,
+                ),
+                _ActionChip(
+                  label: ov.hidden ? 'Show Element' : 'Hide Element',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () =>
+                      ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden)),
+                ),
+                _ActionChip(
+                  label: 'Remove Img',
+                  color: const Color(0xFFF87171),
+                  onTap: () => ctrl.removeImageFromElement(id),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final anim in DebugAnimType.values)
+                  _TabChip(
+                    label: anim.name,
+                    active: ov.animType == anim,
+                    onTap: () =>
+                        ctrl.updateElement(id, ov.copyWith(animType: anim)),
+                  ),
+              ],
+            ),
+            _SliderRow(
+              label: 'Anim Spd',
+              valueText: '${ov.animSpeed.toStringAsFixed(2)}x',
+              value: ov.animSpeed,
+              min: 0.25,
+              max: 3.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(animSpeed: v)),
+            ),
+          ],
+        );
+      case 0: // Move / Size tab
+      default:
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SliderRow(
+              label: 'Move X',
+              valueText: '${ov.dx.toStringAsFixed(0)}dp',
+              value: ov.dx,
+              min: -80,
+              max: 80,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dx: v)),
+            ),
+            _SliderRow(
+              label: 'Move Y',
+              valueText: '${ov.dy.toStringAsFixed(0)}dp',
+              value: ov.dy,
+              min: -80,
+              max: 80,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dy: v)),
+            ),
+            _SliderRow(
+              label: 'Scale',
+              valueText: '${ov.scale.toStringAsFixed(2)}x',
+              value: ov.scale,
+              min: 0.5,
+              max: 1.8,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(scale: v)),
+            ),
+            _SliderRow(
+              label: 'Width ×',
+              valueText: '${ov.widthScale.toStringAsFixed(2)}x',
+              value: ov.widthScale,
+              min: 0.5,
+              max: 1.8,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(widthScale: v)),
+            ),
+            _SliderRow(
+              label: 'Height ×',
+              valueText: '${ov.heightScale.toStringAsFixed(2)}x',
+              value: ov.heightScale,
+              min: 0.5,
+              max: 1.8,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(heightScale: v)),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _buildGlobalSliders(LayoutDebugController ctrl) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SliderRow(
+          label: 'Font',
+          valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',
+          value: ctrl.fontScale,
+          min: 0.75,
+          max: 1.40,
+          onChanged: (v) => ctrl.update(fontScale: v),
+        ),
+        _SliderRow(
+          label: 'Border',
+          valueText: '${ctrl.borderWidthDelta.toStringAsFixed(1)}dp',
+          value: ctrl.borderWidthDelta,
+          min: -1.0,
+          max: 3.0,
+          onChanged: (v) => ctrl.update(borderWidthDelta: v),
+        ),
+        _SliderRow(
+          label: 'Radius',
+          valueText: '${ctrl.radiusDelta.toStringAsFixed(0)}dp',
+          value: ctrl.radiusDelta,
+          min: -8,
+          max: 12,
+          onChanged: (v) => ctrl.update(radiusDelta: v),
+        ),
+        _SliderRow(
+          label: 'Strip H',
+          valueText: '${ctrl.topStripHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.topStripHeightDelta,
+          min: -10,
+          max: 28,
+          onChanged: (v) => ctrl.update(topStripHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'Pay H',
+          valueText: '${ctrl.paymentHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.paymentHeightDelta,
+          min: -8,
+          max: 20,
+          onChanged: (v) => ctrl.update(paymentHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'KPI H',
+          valueText: '${ctrl.kpiHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.kpiHeightDelta,
+          min: -12,
+          max: 24,
+          onChanged: (v) => ctrl.update(kpiHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'Rail W',
+          valueText: '${ctrl.railWidthDelta.toStringAsFixed(0)}dp',
+          value: ctrl.railWidthDelta,
+          min: -12,
+          max: 24,
+          onChanged: (v) => ctrl.update(railWidthDelta: v),
+        ),
+        _SliderRow(
+          label: 'Gfx Size',
+          valueText: '${ctrl.graphicScale.toStringAsFixed(2)}x',
+          value: ctrl.graphicScale,
+          min: 0.70,
+          max: 1.60,
+          onChanged: (v) => ctrl.update(graphicScale: v),
+        ),
+        _SliderRow(
+          label: 'Gfx X',
+          valueText: '${ctrl.graphicOffsetX.toStringAsFixed(0)}dp',
+          value: ctrl.graphicOffsetX,
+          min: -24,
+          max: 24,
+          onChanged: (v) => ctrl.update(graphicOffsetX: v),
+        ),
+        _SliderRow(
+          label: 'Gfx Y',
+          valueText: '${ctrl.graphicOffsetY.toStringAsFixed(0)}dp',
+          value: ctrl.graphicOffsetY,
+          min: -24,
+          max: 24,
+          onChanged: (v) => ctrl.update(graphicOffsetY: v),
+        ),
+        _SliderRow(
+          label: 'Anim',
+          valueText: '${ctrl.animSpeed.toStringAsFixed(2)}x',
+          value: ctrl.animSpeed,
+          min: 0.25,
+          max: 3.00,
+          onChanged: (v) => ctrl.update(animSpeed: v),
+        ),
+      ],
+    );
+  }
+}
+
+class _TabChip extends StatelessWidget {
+  const _TabChip({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF06B6D4) : Colors.white10,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.black : Colors.white70,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.20),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ColorSwatchRow extends StatelessWidget {
+  const _ColorSwatchRow({
+    required this.label,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String label;
+  final int? selected;
+  final ValueChanged<int?> onSelect;
+
+  static const _swatches = <int>[
+    0xFF0F172A,
+    0xFFFFFFFF,
+    0xFF10B981,
+    0xFF3B82F6,
+    0xFF8B5CF6,
+    0xFFF59E0B,
+    0xFFEF4444,
+    0xFF06B6D4,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 46,
+          child: Text(
+            label,
+            style: const TextStyle(color: Colors.white70, fontSize: 10),
+          ),
+        ),
+        InkWell(
+          onTap: () => onSelect(null),
+          child: Container(
+            width: 18,
+            height: 18,
+            margin: const EdgeInsets.only(right: 4),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: selected == null ? const Color(0xFF06B6D4) : Colors.grey,
+                width: 1.5,
+              ),
+            ),
+            child: const Icon(Icons.close, size: 11, color: Colors.white70),
+          ),
+        ),
+        for (final val in _swatches)
+          InkWell(
+            onTap: () => onSelect(val),
+            child: Container(
+              width: 18,
+              height: 18,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                color: Color(val),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected == val
+                      ? const Color(0xFF22C55E)
+                      : Colors.white30,
+                  width: selected == val ? 2 : 1,
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

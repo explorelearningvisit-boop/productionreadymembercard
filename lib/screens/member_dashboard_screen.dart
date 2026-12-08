@@ -833,6 +833,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ? (itemHeight * 0.25).clamp(7.8, 9.4)
               : (itemHeight * 0.23).clamp(9.6, 11.4);
 
+          final dbg = LayoutDebugController.instance;
           return Column(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -841,87 +842,109 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // reference rail where Nutrition is visibly taller than the
                   // other five destinations.
                   flex: _selectedSubmenu == i ? 6 : 4,
-                  child: Semantics(
-                    button: true,
-                    selected: _selectedSubmenu == i,
-                    label:
-                        '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
-                    child: InkWell(
-                      key: ValueKey(
-                        DashboardNavigation.keyFor(_activeModule, i),
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => _selectSubmenu(i),
-                      child: Transform.translate(
-                        offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
-                        child: AnimatedContainer(
-                          duration: reduceMotion
-                              ? Duration.zero
-                              : const Duration(milliseconds: 180),
-                          curve: Curves.easeOutCubic,
-                          margin: const EdgeInsets.symmetric(vertical: 1.5),
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            gradient: _selectedSubmenu == i
-                                ? const LinearGradient(
-                                    colors: [
-                                      Color(0xFFFDFEEF),
-                                      Color(0xFFF1F8C9),
-                                    ],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                  )
-                                : null,
-                            color: _selectedSubmenu == i
-                                ? null
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                            border: _selectedSubmenu == i
-                                ? Border.all(
-                                    color: const Color(0xFFE6DA8C),
-                                    width: 1.3,
-                                  )
-                                : null,
-                            boxShadow: _selectedSubmenu == i
-                                ? const [
-                                    BoxShadow(
-                                      color: Color(0x22044E20),
-                                      blurRadius: 4,
-                                      offset: Offset(0, 1.5),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                          child: Center(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    items[i].icon,
-                                    color: _selectedSubmenu == i
-                                        ? palette.accent
-                                        : Colors.white,
-                                    size: iconSize,
-                                  ),
-                                  const SizedBox(height: 1.5),
-                                  Text(
-                                    items[i].label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      color: _selectedSubmenu == i
-                                          ? MemberTheme.ink
-                                          : Colors.white,
-                                      fontSize: labelSize,
-                                      height: 1.02,
-                                      fontWeight: _selectedSubmenu == i
-                                          ? FontWeight.w900
-                                          : FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                  child: DebugBoundsTag(
+                    label: 'Rail:${items[i].label}',
+                    fontSize: labelSize,
+                    color: const Color(0xFF7C3AED),
+                    child: Semantics(
+                      button: true,
+                      selected: _selectedSubmenu == i,
+                      label:
+                          '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
+                      child: InkWell(
+                        key: ValueKey(
+                          DashboardNavigation.keyFor(_activeModule, i),
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _selectSubmenu(i),
+                        child: Transform.translate(
+                          offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
+                          child: AnimatedContainer(
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 180),
+                            curve: Curves.easeOutCubic,
+                            margin: const EdgeInsets.symmetric(vertical: 1.5),
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              gradient: _selectedSubmenu == i
+                                  ? const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFDFEEF),
+                                        Color(0xFFF1F8C9),
+                                      ],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                    )
+                                  : null,
+                              color: _selectedSubmenu == i
+                                  ? null
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                              border: _selectedSubmenu == i
+                                  ? Border.all(
+                                      color: const Color(0xFFE6DA8C),
+                                      width: 1.3,
+                                    )
+                                  : null,
+                              boxShadow: _selectedSubmenu == i
+                                  ? const [
+                                      BoxShadow(
+                                        color: Color(0x22044E20),
+                                        blurRadius: 4,
+                                        offset: Offset(0, 1.5),
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: Center(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Builder(
+                                  builder: (_) {
+                                    final itemId = 'Rail:${items[i].label}';
+                                    final ov = dbg.overrideFor(itemId);
+                                    final resolvedLabel = dbg.effectiveText(
+                                      itemId,
+                                      items[i].label,
+                                    );
+                                    return Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          items[i].icon,
+                                          color: _selectedSubmenu == i
+                                              ? palette.accent
+                                              : Colors.white,
+                                          size: iconSize,
+                                        ),
+                                        const SizedBox(height: 1.5),
+                                        Text(
+                                          resolvedLabel,
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            color: ov.textColorValue != null
+                                                ? Color(ov.textColorValue!)
+                                                : _selectedSubmenu == i
+                                                ? MemberTheme.ink
+                                                : Colors.white,
+                                            fontSize:
+                                                (labelSize + ov.fontSizeDelta)
+                                                    .clamp(6.0, 22.0),
+                                            height: 1.02,
+                                            fontWeight:
+                                                ov.resolvedFontWeight ??
+                                                (_selectedSubmenu == i
+                                                    ? FontWeight.w900
+                                                    : FontWeight.w700),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),
@@ -1024,7 +1047,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 dbg.graphicOffsetX * 0.25,
                                 dbg.graphicOffsetY * 0.25,
                               ),
-                              child: Image.asset(
+                              child: dbg.buildResolvedImage(
+                                'RailAd',
                                 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
                                 width: 18 * dbg.graphicScale,
                                 height: 24 * dbg.graphicScale,
@@ -1032,12 +1056,29 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                             const SizedBox(width: 2),
-                            const Text(
-                              '20%',
+                            Text(
+                              dbg.effectiveText('RailAd', '20%'),
                               style: TextStyle(
-                                color: Color(0xFFFFEA47),
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w900,
+                                color:
+                                    dbg.overrideFor('RailAd').textColorValue !=
+                                        null
+                                    ? Color(
+                                        dbg
+                                            .overrideFor('RailAd')
+                                            .textColorValue!,
+                                      )
+                                    : const Color(0xFFFFEA47),
+                                fontSize:
+                                    (8.5 +
+                                            dbg
+                                                .overrideFor('RailAd')
+                                                .fontSizeDelta)
+                                        .clamp(6.0, 18.0),
+                                fontWeight:
+                                    dbg
+                                        .overrideFor('RailAd')
+                                        .resolvedFontWeight ??
+                                    FontWeight.w900,
                               ),
                             ),
                           ],

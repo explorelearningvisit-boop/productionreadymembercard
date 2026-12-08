@@ -133,6 +133,12 @@ class DashboardMetricTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
+    final tagId = label == 'Attendance'
+        ? 'Attend'
+        : label == 'Payment'
+        ? 'PayKPI'
+        : label;
+    final ov = dbg.overrideFor(tagId);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
@@ -169,16 +175,21 @@ class DashboardMetricTile extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              displayLabel ?? label,
+              dbg.effectiveText(tagId, displayLabel ?? label),
               maxLines: 1,
               softWrap: false,
               style: TextStyle(
-                color: MemberTheme.ink,
-                fontSize: compact ? 9.6 : 11.2,
+                color: ov.textColorValue != null
+                    ? Color(ov.textColorValue!)
+                    : MemberTheme.ink,
+                fontSize: ((compact ? 9.6 : 11.2) + ov.fontSizeDelta).clamp(
+                  6.0,
+                  24.0,
+                ),
                 height: 1,
-                fontWeight: label == 'Payment'
-                    ? FontWeight.w800
-                    : FontWeight.w700,
+                fontWeight:
+                    ov.resolvedFontWeight ??
+                    (label == 'Payment' ? FontWeight.w800 : FontWeight.w700),
               ),
             ),
           ),
@@ -337,7 +348,8 @@ class DashboardMetricTile extends StatelessWidget {
                                         child: ArtworkEntrance(
                                           key: ValueKey('artwork-$label'),
                                           motion: metricMotion,
-                                          child: Image.asset(
+                                          child: dbg.buildResolvedImage(
+                                            tagId,
                                             shellAsset,
                                             // Fill the tile width so the supplied
                                             // product art reads at reference size.
@@ -346,7 +358,6 @@ class DashboardMetricTile extends StatelessWidget {
                                             // that the native offer pill covers.
                                             fit: BoxFit.cover,
                                             alignment: Alignment.topCenter,
-                                            filterQuality: FilterQuality.high,
                                           ),
                                         ),
                                       ),

@@ -467,13 +467,13 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     child: IgnorePointer(
                                       child: ClipRRect(
                                         borderRadius: radius,
-                                        child: Image.asset(
+                                        child: dbg.buildResolvedImage(
+                                          'CheckIn',
                                           'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
                                           key: const ValueKey(
                                             'checkin-art-shell',
                                           ),
                                           fit: BoxFit.fill,
-                                          filterQuality: FilterQuality.high,
                                         ),
                                       ),
                                     ),
@@ -585,15 +585,45 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
-                                                activityTitle.toUpperCase(),
+                                                dbg
+                                                    .effectiveText(
+                                                      'CheckIn',
+                                                      activityTitle,
+                                                    )
+                                                    .toUpperCase(),
                                                 maxLines: 1,
                                                 style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: compact
-                                                      ? 12.5
-                                                      : 16.0,
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'CheckIn',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'CheckIn',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white,
+                                                  fontSize:
+                                                      ((compact ? 12.5 : 16.0) +
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'CheckIn',
+                                                                  )
+                                                                  .fontSizeDelta)
+                                                          .clamp(8.0, 28.0),
                                                   height: 1.0,
-                                                  fontWeight: FontWeight.w800,
+                                                  fontWeight:
+                                                      dbg
+                                                          .overrideFor(
+                                                            'CheckIn',
+                                                          )
+                                                          .resolvedFontWeight ??
+                                                      FontWeight.w800,
                                                   shadows: useArtShell
                                                       ? const [
                                                           Shadow(
@@ -767,13 +797,13 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     child: IgnorePointer(
                                       child: ClipRRect(
                                         borderRadius: radius,
-                                        child: Image.asset(
+                                        child: dbg.buildResolvedImage(
+                                          'Freeze',
                                           'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
                                           key: const ValueKey(
                                             'freeze-art-shell',
                                           ),
                                           fit: BoxFit.fill,
-                                          filterQuality: FilterQuality.high,
                                         ),
                                       ),
                                     ),
@@ -1387,11 +1417,11 @@ class MemberIdentityCard extends StatelessWidget {
                                             ),
                                         child: Transform.translate(
                                           offset: const Offset(0, 2.0),
-                                          child: Image.asset(
+                                          child: dbg.buildResolvedImage(
+                                            'Portrait',
                                             'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
                                             fit: BoxFit.contain,
                                             alignment: Alignment.bottomCenter,
-                                            filterQuality: FilterQuality.high,
                                           ),
                                         ),
                                       ),
@@ -1435,16 +1465,48 @@ class MemberIdentityCard extends StatelessWidget {
                                                         alignment: Alignment
                                                             .centerLeft,
                                                         child: Text(
-                                                          member.name,
+                                                          dbg.effectiveText(
+                                                            'Info',
+                                                            member.name,
+                                                          ),
                                                           maxLines: 1,
                                                           style: TextStyle(
                                                             color:
-                                                                MemberTheme.ink,
-                                                            fontSize: compact
-                                                                ? 15.5
-                                                                : 18.0,
+                                                                dbg
+                                                                        .overrideFor(
+                                                                          'Info',
+                                                                        )
+                                                                        .textColorValue !=
+                                                                    null
+                                                                ? Color(
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Info',
+                                                                        )
+                                                                        .textColorValue!,
+                                                                  )
+                                                                : MemberTheme
+                                                                      .ink,
+                                                            fontSize:
+                                                                ((compact
+                                                                            ? 15.5
+                                                                            : 18.0) +
+                                                                        dbg
+                                                                            .overrideFor(
+                                                                              'Info',
+                                                                            )
+                                                                            .fontSizeDelta)
+                                                                    .clamp(
+                                                                      10.0,
+                                                                      30.0,
+                                                                    ),
                                                             height: 1.04,
                                                             fontWeight:
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Info',
+                                                                    )
+                                                                    .resolvedFontWeight ??
                                                                 FontWeight.w800,
                                                           ),
                                                         ),
@@ -1804,10 +1866,10 @@ class HangingPassTag extends StatelessWidget {
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          Image.asset(
+                          LayoutDebugController.instance.buildResolvedImage(
+                            'Spark',
                             'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
                             fit: BoxFit.contain,
-                            filterQuality: FilterQuality.high,
                           ),
                           Positioned(
                             top: th * 0.43,
@@ -1818,7 +1880,10 @@ class HangingPassTag extends StatelessWidget {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  title,
+                                  LayoutDebugController.instance.effectiveText(
+                                    'Spark',
+                                    title,
+                                  ),
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   style: const TextStyle(
@@ -2572,12 +2637,12 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                         ],
                       );
                     },
-                    child: Image.asset(
+                    child: dbg.buildResolvedImage(
+                      'PromoGfx',
                       activeOffer.asset,
                       key: ValueKey('pop-${activeOffer.asset}'),
                       fit: BoxFit.contain,
                       alignment: Alignment.centerRight,
-                      filterQuality: FilterQuality.high,
                     ),
                   ),
                 ),
@@ -2941,7 +3006,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                     borderRadius: radius,
                                     child: Transform.scale(
                                       scale: dbg.graphicScale,
-                                      child: Image.asset(
+                                      child: dbg.buildResolvedImage(
+                                        'PerfAd',
                                         slide.backgroundAsset,
                                         // The performance creative already carries
                                         // the athlete and the three product tubs.
@@ -2955,7 +3021,6 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                         alignment: isPerformanceSeries
                                             ? Alignment.centerLeft
                                             : Alignment.center,
-                                        filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
