@@ -1408,7 +1408,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     (1, 'Text'),
                     (2, 'Border'),
                     (3, 'Img/Anim'),
-                  ].indexed) ...[
+                  ]) ...[
                     if (index > 0) const SizedBox(width: 4),
                     Expanded(
                       child: FittedBox(
