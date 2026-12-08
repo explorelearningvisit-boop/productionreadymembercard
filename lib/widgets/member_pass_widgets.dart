@@ -2341,10 +2341,10 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                 clipBehavior: Clip.none,
                                 children: [
                                   Positioned(
-                                    top: -20,
-                                    bottom: -4,
-                                    left: -6,
-                                    right: -8,
+                                    top: -2,
+                                    bottom: h * 0.30,
+                                    left: -2,
+                                    right: -4,
                                     child: IgnorePointer(
                                       child: Image.asset(
                                         'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
