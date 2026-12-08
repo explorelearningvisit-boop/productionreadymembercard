@@ -375,6 +375,7 @@ class DebugInspectorOverlay extends StatelessWidget {
       listenable: ctrl,
       builder: (context, _) {
         return Stack(
+          fit: StackFit.expand,
           children: [
             const FigmaGridOverlay(),
             if (ctrl.enabled && ctrl.panelExpanded)
@@ -444,7 +445,7 @@ class _MiniPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(999),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: active
                 ? const Color(0xFF0F172A).withValues(alpha: 0.92)

@@ -283,7 +283,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       },
                     ),
                   ),
-                  const DebugInspectorOverlay(),
+                  const Positioned.fill(
+                    child: SafeArea(child: DebugInspectorOverlay()),
+                  ),
                 ],
               ),
             ),
