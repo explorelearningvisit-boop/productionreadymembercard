@@ -1403,29 +1403,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               const SizedBox(height: 4),
               Row(
                 children: [
-                  _TabChip(
-                    label: 'Move/Size',
-                    active: _tabIndex == 0,
-                    onTap: () => setState(() => _tabIndex = 0),
-                  ),
-                  const SizedBox(width: 4),
-                  _TabChip(
-                    label: 'Text',
-                    active: _tabIndex == 1,
-                    onTap: () => setState(() => _tabIndex = 1),
-                  ),
-                  const SizedBox(width: 4),
-                  _TabChip(
-                    label: 'Border',
-                    active: _tabIndex == 2,
-                    onTap: () => setState(() => _tabIndex = 2),
-                  ),
-                  const SizedBox(width: 4),
-                  _TabChip(
-                    label: 'Img/Anim',
-                    active: _tabIndex == 3,
-                    onTap: () => setState(() => _tabIndex = 3),
-                  ),
+                  for (final (index, label) in [
+                    (0, 'Move/Size'),
+                    (1, 'Text'),
+                    (2, 'Border'),
+                    (3, 'Img/Anim'),
+                  ].indexed) ...[
+                    if (index > 0) const SizedBox(width: 4),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: _TabChip(
+                          label: label,
+                          active: _tabIndex == index,
+                          onTap: () => setState(() => _tabIndex = index),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 4),
