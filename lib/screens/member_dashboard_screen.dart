@@ -11,6 +11,7 @@ import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
+import '../widgets/layout_debug_inspector.dart';
 import '../widgets/member_pass_widgets.dart';
 import '../widgets/sponsored_campaign.dart';
 import 'activity_center_screen.dart';
@@ -219,43 +220,71 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   end: Alignment.bottomCenter,
                 ),
               ),
-              child: SafeArea(
-                child: LayoutBuilder(
-                  builder: (context, bounds) {
-                    final compact = bounds.maxHeight <= 650;
-                    final heightProgress = ((bounds.maxHeight - 560.0) / 220.0)
-                        .clamp(0.0, 1.0);
-                    final railWidth = bounds.maxWidth < 340
-                        ? 48.0
-                        : bounds.maxWidth < 380
-                        ? 52.0
-                        : 56.0;
-
-                    final horizPad = bounds.maxWidth < 340 ? 5.0 : 7.0;
-
-                    return Align(
-                      alignment: Alignment.topCenter,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: Container(
-                          key: const ValueKey('dashboard-shell'),
-                          padding: EdgeInsets.fromLTRB(
-                            horizPad,
-                            compact ? 3 : 5,
-                            horizPad,
-                            compact ? 3 : 5,
+              child: Stack(
+                children: [
+                  SafeArea(
+                    child: ListenableBuilder(
+                      listenable: LayoutDebugController.instance,
+                      builder: (context, _) {
+                        final dbg = LayoutDebugController.instance;
+                        return MediaQuery(
+                          data: MediaQuery.of(context).copyWith(
+                            textScaler: TextScaler.linear(dbg.fontScale),
                           ),
-                          child: _buildDashboardHome(
-                            compact: compact,
-                            heightProgress: heightProgress,
-                            railWidth: railWidth,
-                            palette: palette,
+                          child: LayoutBuilder(
+                            builder: (context, bounds) {
+                              final compact = bounds.maxHeight <= 650;
+                              final heightProgress =
+                                  ((bounds.maxHeight - 560.0) / 220.0).clamp(
+                                    0.0,
+                                    1.0,
+                                  );
+                              final baseRailWidth = bounds.maxWidth < 340
+                                  ? 48.0
+                                  : bounds.maxWidth < 380
+                                  ? 52.0
+                                  : 56.0;
+                              final railWidth =
+                                  (baseRailWidth + dbg.railWidthDelta).clamp(
+                                    40.0,
+                                    92.0,
+                                  );
+
+                              final horizPad = bounds.maxWidth < 340
+                                  ? 5.0
+                                  : 7.0;
+
+                              return Align(
+                                alignment: Alignment.topCenter,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 420,
+                                  ),
+                                  child: Container(
+                                    key: const ValueKey('dashboard-shell'),
+                                    padding: EdgeInsets.fromLTRB(
+                                      horizPad,
+                                      compact ? 3 : 5,
+                                      horizPad,
+                                      compact ? 3 : 5,
+                                    ),
+                                    child: _buildDashboardHome(
+                                      compact: compact,
+                                      heightProgress: heightProgress,
+                                      railWidth: railWidth,
+                                      palette: palette,
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                        );
+                      },
+                    ),
+                  ),
+                  const DebugInspectorOverlay(),
+                ],
               ),
             ),
           ),
@@ -778,78 +807,78 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       child: Transform.translate(
                         offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
                         child: AnimatedContainer(
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        margin: const EdgeInsets.symmetric(vertical: 1.5),
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        decoration: BoxDecoration(
-                          gradient: _selectedSubmenu == i
-                              ? const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFDFEEF),
-                                    Color(0xFFF1F8C9),
-                                  ],
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                )
-                              : null,
-                          color: _selectedSubmenu == i
-                              ? null
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          border: _selectedSubmenu == i
-                              ? Border.all(
-                                  color: const Color(0xFFE6DA8C),
-                                  width: 1.3,
-                                )
-                              : null,
-                          boxShadow: _selectedSubmenu == i
-                              ? const [
-                                  BoxShadow(
-                                    color: Color(0x22044E20),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1.5),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  items[i].icon,
-                                  color: _selectedSubmenu == i
-                                      ? palette.accent
-                                      : Colors.white,
-                                  size: iconSize,
-                                ),
-                                const SizedBox(height: 1.5),
-                                Text(
-                                  items[i].label,
-                                  maxLines: 1,
-                                  style: TextStyle(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          margin: const EdgeInsets.symmetric(vertical: 1.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            gradient: _selectedSubmenu == i
+                                ? const LinearGradient(
+                                    colors: [
+                                      Color(0xFFFDFEEF),
+                                      Color(0xFFF1F8C9),
+                                    ],
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                  )
+                                : null,
+                            color: _selectedSubmenu == i
+                                ? null
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(12),
+                            border: _selectedSubmenu == i
+                                ? Border.all(
+                                    color: const Color(0xFFE6DA8C),
+                                    width: 1.3,
+                                  )
+                                : null,
+                            boxShadow: _selectedSubmenu == i
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x22044E20),
+                                      blurRadius: 4,
+                                      offset: Offset(0, 1.5),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    items[i].icon,
                                     color: _selectedSubmenu == i
-                                        ? MemberTheme.ink
+                                        ? palette.accent
                                         : Colors.white,
-                                    fontSize: labelSize,
-                                    height: 1.02,
-                                    fontWeight: _selectedSubmenu == i
-                                        ? FontWeight.w900
-                                        : FontWeight.w700,
+                                    size: iconSize,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 1.5),
+                                  Text(
+                                    items[i].label,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      color: _selectedSubmenu == i
+                                          ? MemberTheme.ink
+                                          : Colors.white,
+                                      fontSize: labelSize,
+                                      height: 1.02,
+                                      fontWeight: _selectedSubmenu == i
+                                          ? FontWeight.w900
+                                          : FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                     ),
                   ),
                 ),
@@ -906,7 +935,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   child: Container(
                     height: 32,
-                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.16),
                       borderRadius: BorderRadius.circular(10),
