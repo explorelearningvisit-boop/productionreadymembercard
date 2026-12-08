@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
@@ -1212,9 +1214,8 @@ class MemberIdentityCard extends StatelessWidget {
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
-          // Match target 360dp proportions: ~56dp top action capsules above
-          // ~76dp member identity row with crisp 68dp portrait and pass tag.
-          identityHeight = h * 0.56;
+          // Give Check-in & Freeze more vertical breathing room in the top white space.
+          identityHeight = h * 0.50;
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
@@ -1664,10 +1665,10 @@ class HangingPassTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tagH = (maxHeight ?? (compact ? 56.0 : 70.0)).clamp(48.0, 72.0);
+    final tagH = (maxHeight ?? (compact ? 58.0 : 76.0)).clamp(52.0, 80.0);
     final useEmeraldShell =
         palette.planName == 'Spark' || title.toUpperCase().contains('SPARK');
-    final tagW = (tagH * (useEmeraldShell ? 0.72 : 0.75)).clamp(36.0, 56.0);
+    final tagW = (tagH * (useEmeraldShell ? 0.78 : 0.80)).clamp(40.0, 62.0);
     final ringGrad = palette.planBadgeGradient;
     final inkColor = palette.planBadgeText;
 
@@ -1945,7 +1946,7 @@ class _VectorCrownPainter extends CustomPainter {
 
 /// Crimson-to-orange glossy Payment Due + MuscleBlaze shaker banner with
 /// 3D shaker pop-out and 100% native editable Flutter typography.
-class PaymentShakerPromoBanner extends StatelessWidget {
+class PaymentShakerPromoBanner extends StatefulWidget {
   const PaymentShakerPromoBanner({
     required this.member,
     required this.onTapPayment,
@@ -1960,7 +1961,74 @@ class PaymentShakerPromoBanner extends StatelessWidget {
   final bool compact;
 
   @override
+  State<PaymentShakerPromoBanner> createState() =>
+      _PaymentShakerPromoBannerState();
+}
+
+class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
+  int _offerIndex = 0;
+  Timer? _timer;
+
+  static const _offers = <({
+    String lead,
+    String highlight,
+    String sub,
+    String cta,
+    String asset,
+  })>[
+    (
+      lead: 'Pay Now & Get',
+      highlight: '10% Cashback',
+      sub: 'on Digital Payment',
+      cta: 'Pay Now',
+      asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+    ),
+    (
+      lead: 'Whey Protein',
+      highlight: '25% OFF',
+      sub: 'MuscleBlaze 1kg',
+      cta: 'Buy Now',
+      asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+    ),
+    (
+      lead: 'Creatine Pro',
+      highlight: '15% OFF',
+      sub: '250g Lab-Tested',
+      cta: 'Grab Now',
+      asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+    ),
+    (
+      lead: 'Fat Loss Pack',
+      highlight: '20% OFF',
+      sub: 'OZiva Support',
+      cta: 'Shop Now',
+      asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted) return;
+      if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+      setState(() => _offerIndex = (_offerIndex + 1) % _offers.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final member = widget.member;
+    final compact = widget.compact;
+    final onTapPayment = widget.onTapPayment;
+    final onTapPromo = widget.onTapPromo;
+    final activeOffer = _offers[_offerIndex];
     final dueValue = double.tryParse(
       member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
     );
@@ -2188,7 +2256,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      member.paymentOfferLead,
+                                      activeOffer.lead,
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: Colors.white,
@@ -2223,7 +2291,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                         ],
                                       ),
                                       child: Text(
-                                        member.paymentOfferHighlight,
+                                        activeOffer.highlight,
                                         maxLines: 1,
                                         style: TextStyle(
                                           color: const Color(0xFF10151C),
@@ -2236,7 +2304,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 1.5),
                                     Text(
-                                      'on Digital Payment',
+                                      activeOffer.sub,
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: Colors.white.withOpacity(0.95),
@@ -2262,11 +2330,15 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                     left: -4,
                                     right: -6,
                                     child: IgnorePointer(
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.centerRight,
-                                        filterQuality: FilterQuality.high,
+                                      child: AnimatedSwitcher(
+                                        duration: const Duration(milliseconds: 300),
+                                        child: Image.asset(
+                                          activeOffer.asset,
+                                          key: ValueKey(activeOffer.asset),
+                                          fit: BoxFit.contain,
+                                          alignment: Alignment.centerRight,
+                                          filterQuality: FilterQuality.high,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -2293,7 +2365,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            member.paymentOfferTail,
+                                            activeOffer.cta,
                                             maxLines: 1,
                                             style: TextStyle(
                                               color: const Color(0xFF0A1E12),
