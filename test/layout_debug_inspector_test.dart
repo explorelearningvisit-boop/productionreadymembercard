@@ -26,14 +26,14 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
-      // Verify PaymentShakerPromoBanner renders only one promo cutout (no duplicate).
+      // Owner b51: payment promo art removed with the banner ads.
       expect(
         find.byKey(
           const ValueKey(
             'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
           ),
         ),
-        findsOneWidget,
+        findsNothing,
       );
 
       expect(find.text('DBG'), findsOneWidget);

@@ -1049,7 +1049,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     String? badgeA,
     Color badgeColorA = MemberTheme.emerald,
   }) => SizedBox(
-    height: compact ? 44 : 58,
+    height: compact ? 48 : 62,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
