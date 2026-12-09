@@ -337,11 +337,18 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void selectElement(String? id) {
-    if (_selectedId == id && (id == null || _panelExpanded)) return;
+    if (_selectedId == id &&
+        (id == null || _panelExpanded) &&
+        !_layersPanelOpen) {
+      return;
+    }
     _selectedId = id;
     _selectedSize = id == null ? null : _measuredSizes[id];
-    if (id != null && !_assetsTrayOpen && !_layersPanelOpen) {
-      _panelExpanded = true;
+    if (id != null) {
+      _layersPanelOpen = false;
+      if (!_assetsTrayOpen) {
+        _panelExpanded = true;
+      }
     }
     notifyListeners();
   }

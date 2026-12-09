@@ -1248,6 +1248,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             Row(
               children: [
                 Expanded(
+                  flex: 2,
                   child: Text(
                     title,
                     maxLines: 1,
@@ -1259,55 +1260,74 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
                 ),
-                if (selectedId != null)
-                  _HeaderBtn(
-                    label: 'Global',
-                    color: Colors.white70,
-                    onTap: () => ctrl.selectElement(null),
-                  ),
-                _HeaderBtn(
-                  label: 'Copy',
-                  color: const Color(0xFF38BDF8),
-                  onTap: () {
-                    Clipboard.setData(
-                      ClipboardData(text: ctrl.exportFullCodeSpecJson()),
-                    );
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Full Studio spec copied to clipboard'),
-                        duration: Duration(seconds: 2),
+                const SizedBox(width: 6),
+                Expanded(
+                  flex: 3,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (selectedId != null)
+                            _HeaderBtn(
+                              label: 'Global',
+                              color: Colors.white70,
+                              onTap: () => ctrl.selectElement(null),
+                            ),
+                          _HeaderBtn(
+                            label: 'Copy',
+                            color: const Color(0xFF38BDF8),
+                            onTap: () {
+                              Clipboard.setData(
+                                ClipboardData(
+                                  text: ctrl.exportFullCodeSpecJson(),
+                                ),
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Full Studio spec copied to clipboard',
+                                  ),
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            },
+                          ),
+                          _HeaderBtn(
+                            label: 'Save',
+                            color: const Color(0xFF22C55E),
+                            onTap: () async {
+                              final path = await ctrl.saveSpecToDownloads();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    path == null
+                                        ? 'Copied spec to clipboard'
+                                        : 'Saved spec: $path',
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            },
+                          ),
+                          if (selectedId != null)
+                            _HeaderBtn(
+                              label: 'Reset El',
+                              color: const Color(0xFFF59E0B),
+                              onTap: () => ctrl.resetElement(selectedId),
+                            ),
+                          _HeaderBtn(
+                            label: 'Reset All',
+                            color: const Color(0xFFF87171),
+                            onTap: ctrl.resetAll,
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                ),
-                _HeaderBtn(
-                  label: 'Save',
-                  color: const Color(0xFF22C55E),
-                  onTap: () async {
-                    final path = await ctrl.saveSpecToDownloads();
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          path == null
-                              ? 'Copied spec to clipboard'
-                              : 'Saved spec: $path',
-                        ),
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
-                  },
-                ),
-                if (selectedId != null)
-                  _HeaderBtn(
-                    label: 'Reset El',
-                    color: const Color(0xFFF59E0B),
-                    onTap: () => ctrl.resetElement(selectedId),
+                    ),
                   ),
-                _HeaderBtn(
-                  label: 'Reset All',
-                  color: const Color(0xFFF87171),
-                  onTap: ctrl.resetAll,
                 ),
               ],
             ),
