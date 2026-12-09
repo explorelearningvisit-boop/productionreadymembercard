@@ -391,3 +391,27 @@ and the SBI/payment creative could not be re-typed.
   (negative persisted values clamp to 0), and drag/pinch scale + corner resize
   clamp to 0.6–2.5 so a stray gesture cannot collapse a card.
 - Version `1.0.5+30`.
+
+## Stage — b31 geometry selection barrier (2026-12-09)
+
+On-device testing of b30 showed selection taps still reached the dashboard:
+tapping the Payment KPI card navigated to the Payment workspace, which moved
+the page under the finger and made repeat-tap drill-down unpredictable.
+
+- Added a transparent edit-mode barrier above the dashboard. It claims every
+  pointer, so member cards, workspace tabs, scroll views and page transitions
+  never fire while the owner is designing.
+- Tap resolution now uses measured global rects: the front-most painted layer
+  under the finger is found, then its ancestor chain is walked outward. The
+  first tap selects the whole component, a repeat tap on the same spot drills
+  one layer inward (`PayKPI → PayKPI:Val`), and the innermost layer stays put.
+- Rects follow the element's own move/scale overrides and the zoom transform,
+  and are released when a tag unmounts so page changes cannot leave stale hit
+  areas behind.
+- Dragging a selected component and grabbing its corner handles still work;
+  resize is clamped to 0.6–2.5.
+- The inspector no longer auto-opens over a component in the lower half of the
+  canvas (taps below ~52% height keep the ring only); the Tune pill opens it.
+- KPI trend pills (`SBI • 5% OFF`, `+6%`, `-0.8 kg`) are now studio text
+  layers with editable copy, colour and size.
+- Version `1.0.5+31`.

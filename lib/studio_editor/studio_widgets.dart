@@ -66,17 +66,55 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   Size? _size;
   double _gestureStartScale = 1.0;
 
+  @override
+  void initState() {
+    super.initState();
+    LayoutDebugController.instance.claimElement(widget.label);
+  }
+
+  @override
+  void didUpdateWidget(covariant DebugBoundsTag oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.label != widget.label) {
+      LayoutDebugController.instance.claimElement(widget.label);
+      LayoutDebugController.instance.releaseElement(oldWidget.label);
+    }
+  }
+
+  @override
+  void dispose() {
+    LayoutDebugController.instance.releaseElement(widget.label);
+    super.dispose();
+  }
+
   void _measure() {
     if (!mounted) return;
     final ctx = _key.currentContext;
     if (ctx == null) return;
     final box = ctx.findRenderObject() as RenderBox?;
     if (box != null && box.hasSize) {
+      final ctrl = LayoutDebugController.instance;
       final newSize = box.size;
-      LayoutDebugController.instance.reportSize(widget.label, newSize);
+      ctrl.reportSize(widget.label, newSize);
       if (_size != newSize) {
         setState(() => _size = newSize);
       }
+      // Global rect in the same space the edit-mode barrier uses. The
+      // element's own move/scale overrides sit above this box, so mirror them
+      // here to keep hit testing aligned with what the owner sees.
+      final ov = ctrl.overrideFor(widget.label);
+      final origin = box.localToGlobal(Offset.zero);
+      final scaled = Size(
+        newSize.width * (ov.scale * ov.widthScale),
+        newSize.height * (ov.scale * ov.heightScale),
+      );
+      final center = origin + Offset(newSize.width / 2, newSize.height / 2);
+      final rect = Rect.fromCenter(
+        center: center + Offset(ov.dx, ov.dy),
+        width: scaled.width,
+        height: scaled.height,
+      );
+      ctrl.reportRect(widget.label, rect);
     }
   }
 
@@ -685,6 +723,7 @@ class DebugInspectorOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ctrl = LayoutDebugController.instance;
+    ctrl.reportViewport(MediaQuery.sizeOf(context));
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) {
@@ -692,6 +731,24 @@ class DebugInspectorOverlay extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             const FigmaGridOverlay(),
+            // Edit mode owns every pointer over the dashboard. The barrier
+            // resolves taps by measured geometry, so member cards, tabs and
+            // page transitions never fire while the owner is designing.
+            if (ctrl.editMode)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) =>
+                      ctrl.selectAtPosition(details.globalPosition),
+                  onPanStart: (details) =>
+                      ctrl.beginCanvasDrag(details.globalPosition),
+                  onPanUpdate: (details) =>
+                      ctrl.canvasDragUpdate(details.delta),
+                  onPanEnd: (_) => ctrl.endCanvasDrag(),
+                  onPanCancel: ctrl.endCanvasDrag,
+                  child: const SizedBox.expand(),
+                ),
+              ),
             if (ctrl.layersPanelOpen)
               Positioned(
                 left: 8,

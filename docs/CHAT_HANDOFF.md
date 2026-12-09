@@ -331,3 +331,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - `topStripHeightDelta` can no longer shrink the Check-in/Freeze strip, and
   element scale is clamped to 0.6–2.5.
 - Version `1.0.5+30`; next step is CI + on-device gesture verification.
+
+## 2026-12-09 — b31 geometry selection barrier
+
+- Edit mode now owns all pointers through a transparent barrier, so studio
+  taps no longer navigate the dashboard; selection uses measured rects and a
+  front-most → ancestor-chain walk with repeat-tap drill-down.
+- Inspector stays closed for taps in the lower ~half of the canvas so the
+  selected component is not hidden by the panel.
+- KPI trend copy is editable. Version `1.0.5+31`.

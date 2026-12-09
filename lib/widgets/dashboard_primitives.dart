@@ -204,35 +204,48 @@ class DashboardMetricTile extends StatelessWidget {
       );
     }
 
-    Widget buildTrendBadge({required bool isInline}) => Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 4.8 : 6.0,
-        vertical: compact ? 1.5 : 2.0,
-      ),
-      decoration: BoxDecoration(
-        color:
-            trendPillColor ??
-            (trendColor ?? MemberTheme.green).withOpacity(0.14),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: (trendColor ?? MemberTheme.green).withOpacity(0.28),
-          width: 0.7,
-        ),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          trend!,
-          maxLines: 1,
-          style: TextStyle(
-            color: trendColor ?? MemberTheme.green,
-            fontSize: compact ? 7.6 : (isInline ? 8.6 : 8.6),
-            height: 1,
-            fontWeight: FontWeight.w700,
+    Widget buildTrendBadge({required bool isInline}) {
+      final trendId = '$tagId:Trend';
+      final trendOv = dbg.overrideFor(trendId);
+      return DebugBoundsTag(
+        label: trendId,
+        fontSize: compact ? 7.6 : 8.6,
+        color: const Color(0xFF0891B2),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 4.8 : 6.0,
+            vertical: compact ? 1.5 : 2.0,
+          ),
+          decoration: BoxDecoration(
+            color:
+                trendPillColor ??
+                (trendColor ?? MemberTheme.green).withOpacity(0.14),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: (trendColor ?? MemberTheme.green).withOpacity(0.28),
+              width: 0.7,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              dbg.effectiveText(trendId, trend!),
+              maxLines: 1,
+              style: TextStyle(
+                color: trendOv.textColorValue != null
+                    ? Color(trendOv.textColorValue!)
+                    : trendColor ?? MemberTheme.green,
+                fontSize:
+                    (compact ? 7.6 : (isInline ? 8.6 : 8.6)) +
+                    trendOv.fontSizeDelta,
+                height: 1,
+                fontWeight: trendOv.resolvedFontWeight ?? FontWeight.w700,
+              ),
+            ),
           ),
         ),
-      ),
-    );
+      );
+    }
 
     Widget buildValueSection() {
       if (inlineTrend && trend != null) {

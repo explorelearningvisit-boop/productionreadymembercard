@@ -46,6 +46,9 @@ class LayoutDebugController extends ChangeNotifier {
 
   final Map<String, ElementOverride> _overrides = {};
   final Map<String, Size> _measuredSizes = {};
+  final Map<String, Rect> _measuredRects = {};
+  final Map<String, int> _buildOrder = {};
+  int _orderSeq = 0;
   final List<String> _registeredIds = [];
   final List<String> _uploadedImages = [];
   final List<String> _bundledAssets = [];
@@ -205,6 +208,38 @@ class LayoutDebugController extends ChangeNotifier {
     if (!_registeredIds.contains(id)) {
       _registeredIds.add(id);
     }
+    // Build order stands in for paint order: outer tags register before their
+    // children and later siblings register after earlier ones, so ordering by
+    // this counter reproduces the front-to-back stack used for hit testing.
+    _buildOrder.putIfAbsent(id, () => _orderSeq++);
+  }
+
+  /// Every tag reports its global rect after layout. Together they let the
+  /// edit-mode barrier resolve a tap without the dashboard's own buttons,
+  /// scroll views or navigation ever seeing the pointer.
+  void reportRect(String id, Rect rect) {
+    registerElement(id);
+    _measuredRects[id] = rect;
+  }
+
+  final Map<String, int> _rectOwners = {};
+
+  /// Tags claim their label for as long as they are mounted, so a stale rect
+  /// from a page that has been replaced can never steal a tap from the page
+  /// currently on screen.
+  void claimElement(String id) {
+    _rectOwners[id] = (_rectOwners[id] ?? 0) + 1;
+  }
+
+  void releaseElement(String id) {
+    final count = (_rectOwners[id] ?? 0) - 1;
+    if (count > 0) {
+      _rectOwners[id] = count;
+      return;
+    }
+    _rectOwners.remove(id);
+    _measuredRects.remove(id);
+    _measuredSizes.remove(id);
   }
 
   void reportSize(String id, Size size) {
@@ -342,7 +377,9 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectElement(String? id) {
+  void reportViewport(Size size) => _viewport = size;
+
+  void selectElement(String? id, {bool openPanel = true}) {
     if (_selectedId == id &&
         (id == null || _panelExpanded) &&
         !_layersPanelOpen) {
@@ -353,7 +390,10 @@ class LayoutDebugController extends ChangeNotifier {
     if (id != null) {
       _layersPanelOpen = false;
       if (!_assetsTrayOpen) {
-        _panelExpanded = true;
+        // Keep the lower half of the canvas visible: if the tap lands where
+        // the inspector would sit, show only the selection ring and let the
+        // owner open the inspector with the Tune pill when ready.
+        if (openPanel) _panelExpanded = true;
       }
     }
     notifyListeners();
@@ -406,7 +446,142 @@ class LayoutDebugController extends ChangeNotifier {
     }
     _lastTapPosition = position;
     _lastTapTarget = target;
+    if (_selectedId != target) {
+      selectElement(target, openPanel: position.dy < _viewport.height * 0.52);
+    }
+  }
+
+  /// Front-most-first hit testing for the edit-mode barrier. A tap picks the
+  /// whole component that owns the painted layer under the finger; repeating
+  /// the tap on the same spot walks one layer inward (`card → label → value`).
+  void selectAtPosition(Offset position) {
+    final hits = <String>[
+      for (final entry in _measuredRects.entries)
+        if (entry.value.inflate(1.0).contains(position)) entry.key,
+    ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+    if (hits.isEmpty) return;
+
+    // The last hit is the layer painted on top (deepest / front-most). Collect
+    // the chain of ancestors that fully contain it, outermost first.
+    final chain = <String>[hits.last];
+    for (var i = hits.length - 2; i >= 0; i--) {
+      final candidate = hits[i];
+      final outer = _measuredRects[candidate]!.inflate(1.5);
+      final inner = _measuredRects[chain.first]!;
+      if (outer.contains(inner.topLeft) && outer.contains(inner.bottomRight)) {
+        chain.insert(0, candidate);
+      }
+    }
+
+    final filtered = chain.where((id) => !overrideFor(id).hidden).toList();
+    final editable = filtered
+        .where(
+          (id) => id != 'Workspace' && id != 'Rail' && !overrideFor(id).locked,
+        )
+        .toList();
+    if (filtered.isEmpty) return;
+    final target = editable.isEmpty ? filtered.first : editable.first;
+
+    final sameSpot =
+        _lastTapTarget == target &&
+        _lastTapPosition != null &&
+        (_lastTapPosition! - position).distance < 22;
+    if (sameSpot && _selectedId != null && editable.length > 1) {
+      final current = editable.indexOf(_selectedId);
+      if (current >= 0) {
+        if (current + 1 < editable.length) {
+          _lastTapPosition = position;
+          selectElement(
+            editable[current + 1],
+            openPanel: position.dy < _viewport.height * 0.52,
+          );
+        }
+        // Already at the innermost layer: stay put instead of cycling back
+        // out to the whole component.
+        return;
+      }
+    }
+    _lastTapPosition = position;
+    _lastTapTarget = target;
     if (_selectedId != target) selectElement(target);
+  }
+
+  int _orderOf(String id) => _buildOrder[id] ?? (1 << 20);
+
+  // Canvas drag state for the edit-mode barrier: moving an already selected
+  // component stays possible even though the barrier now owns every pointer.
+  Size _viewport = const Size(360, 780);
+  bool _canvasDragActive = false;
+  int _resizeCornerX = 0;
+  int _resizeCornerY = 0;
+  Size _resizeBase = Size.zero;
+
+  void beginCanvasDrag(Offset position) {
+    _canvasDragActive = false;
+    _resizeCornerX = 0;
+    _resizeCornerY = 0;
+    final id = _selectedId;
+    if (id == null) return;
+    final rect = _measuredRects[id];
+    if (rect == null) return;
+
+    const grab = 30.0;
+    final nearLeft = (position.dx - rect.left).abs() < grab;
+    final nearRight = (position.dx - rect.right).abs() < grab;
+    final nearTop = (position.dy - rect.top).abs() < grab;
+    final nearBottom = (position.dy - rect.bottom).abs() < grab;
+    if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
+      _resizeCornerX = nearLeft ? -1 : 1;
+      _resizeCornerY = nearTop ? -1 : 1;
+      _resizeBase = _measuredSizes[id] ?? rect.size;
+      if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
+      _canvasDragActive = true;
+      beginEditTransaction();
+      return;
+    }
+    if (!rect.inflate(4.0).contains(position)) return;
+    _canvasDragActive = true;
+    beginEditTransaction();
+  }
+
+  void canvasDragUpdate(Offset delta) {
+    if (!_canvasDragActive) return;
+    final id = _selectedId;
+    if (id == null) return;
+    final cur = overrideFor(id);
+    if (cur.locked) return;
+    if (_resizeCornerX != 0) {
+      final current = overrideFor(id);
+      updateElement(
+        id,
+        current.copyWith(
+          widthScale:
+              (current.widthScale +
+                      delta.dx * _resizeCornerX / _resizeBase.width)
+                  .clamp(0.6, 2.5),
+          heightScale:
+              (current.heightScale +
+                      delta.dy * _resizeCornerY / _resizeBase.height)
+                  .clamp(0.6, 2.5),
+        ),
+      );
+      return;
+    }
+    updateElement(
+      id,
+      cur.copyWith(
+        dx: (cur.dx + delta.dx).clamp(-220.0, 220.0),
+        dy: (cur.dy + delta.dy).clamp(-320.0, 320.0),
+      ),
+    );
+  }
+
+  void endCanvasDrag() {
+    _resizeCornerX = 0;
+    _resizeCornerY = 0;
+    if (!_canvasDragActive) return;
+    _canvasDragActive = false;
+    endEditTransaction();
   }
 
   /// Resolves the layer that actually renders editable copy for a component,
