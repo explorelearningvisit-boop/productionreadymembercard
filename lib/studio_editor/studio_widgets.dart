@@ -285,8 +285,6 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         decoration: BoxDecoration(
                           color: isHoveringDrop
                               ? const Color(0xFF22C55E).withValues(alpha: 0.18)
-                              : isSelected
-                              ? const Color(0xFF3B82F6).withValues(alpha: 0.06)
                               : null,
                           border: Border.all(
                             color: isSelected
@@ -299,17 +297,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                     ),
                   ),
                 if (isSelected) ...[
-                  // Tri-tone ring: near-black outside, white middle, electric
-                  // blue inside. Always readable on pearl, lime, indigo or
-                  // crimson artwork instead of one colour blending away.
+                  // Slim selection outline only: a thin white edge with an
+                  // electric-blue inner line. No fill, no pill-sized block
+                  // covering the content — the outline stays readable on
+                  // lime/indigo/crimson art without hiding the element.
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Container(
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: const Color(0xCC0B1220),
-                            width: 4.6,
-                          ),
+                          border: Border.all(color: Colors.white, width: 2.5),
                         ),
                       ),
                     ),
@@ -317,21 +313,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: Container(
-                        margin: const EdgeInsets.all(1.0),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white, width: 2.6),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        margin: const EdgeInsets.all(2.4),
+                        margin: const EdgeInsets.all(1.2),
                         decoration: BoxDecoration(
                           border: Border.all(
                             color: const Color(0xFF2563EB),
-                            width: 2.0,
+                            width: 1.6,
                           ),
                         ),
                       ),

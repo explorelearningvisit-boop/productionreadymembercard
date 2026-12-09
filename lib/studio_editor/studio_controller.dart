@@ -22,7 +22,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _enabled = false;
   bool _editMode = true;
   bool _showGrid = true;
-  bool _showBounds = true;
+  bool _showBounds = false;
   bool _showAllTags = false;
   bool _canvasZoomEnabled = false;
   bool _panelExpanded = false;
@@ -413,8 +413,10 @@ class LayoutDebugController extends ChangeNotifier {
       if (!_assetsTrayOpen) {
         // Keep the lower half of the canvas visible: if the tap lands where
         // the inspector would sit, show only the selection ring and let the
-        // owner open the inspector with the Tune pill when ready.
-        if (openPanel) _panelExpanded = true;
+        // owner open the inspector with the Tune pill when ready. A closed
+        // request also closes an already-open inspector so it never covers
+        // the element the owner just tapped in the lower canvas.
+        _panelExpanded = openPanel;
       }
     }
     notifyListeners();

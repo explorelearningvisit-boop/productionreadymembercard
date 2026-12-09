@@ -368,3 +368,9 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   ring staying behind while the body moved/scaled.
 - Transforms now wrap body+ring+pill+handles together; corner grab 20dp.
 - Version `1.0.5+35`.
+
+## 2026-12-09 — b36 calmer selection chrome
+
+- Box bounds off by default; slim selected-only outline; lower selections
+  close the inspector instead of hiding under it.
+- Version `1.0.5+36` (includes b35 ring-follows-transform fix).

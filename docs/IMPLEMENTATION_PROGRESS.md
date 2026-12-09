@@ -488,3 +488,19 @@ a small ring left behind.
 - Canvas corner-resize grab zone tightened from 30dp to 20dp so ordinary
   drags starting near an edge do not accidentally resize.
 - Version `1.0.5+35`.
+
+## Stage — b36 calmer selection chrome (2026-12-09)
+
+Owner feedback on b34: rectangles were drawn on every element and at the tap
+spot, the selected ring stayed behind when a component grew, and the
+inspector covered bottom elements being edited.
+
+- Bounds rectangles are off by default (`Box` pill still toggles them for
+  layout debugging). Only the selected element gets an outline.
+- The selected outline is now slim (2.5dp white edge + 1.6dp electric-blue
+  inner line, no fill tint) instead of the thick tri-tone block, so it
+  follows the b35 whole-stack transform without hiding content.
+- Selecting a lower-canvas element now also closes an already-open
+  inspector, so the panel never sits over the element being edited; the
+  Tune pill reopens it on demand.
+- Version `1.0.5+36` (includes b35).
