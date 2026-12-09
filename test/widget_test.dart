@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderFlex, RenderObject;
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderFlex, RenderObject;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
@@ -58,7 +59,7 @@ String? findOverflowingFlex(WidgetTester tester) {
     if (object is RenderFlex) {
       var total = 0.0;
       var count = 0;
-      RenderObject? child = object.firstChild;
+      RenderBox? child = object.firstChild;
       while (child != null) {
         final s = child.size;
         total += object.direction == Axis.horizontal ? s.width : s.height;
