@@ -560,6 +560,10 @@ void main() {
     String? navigated;
     ctrl.onPrototypeNavigate = (module) => navigated = module;
     if (ctrl.editMode) ctrl.toggleEditMode();
+    // Let the Tap-mode overlay (prototype Listener) build before tapping;
+    // without a frame the tap would land on the pre-toggle edit barrier.
+    await tester.pump();
+    await tester.pump();
     await tester.tapAt(ctrl.rectFor('Body')!.center);
     await tester.pump();
     expect(navigated, 'payment');
