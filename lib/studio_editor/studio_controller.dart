@@ -1281,19 +1281,6 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  /// On-screen nudge (mobile alternative to arrow keys), 1dp per tap.
-  void nudgeElement(String id, double dx, double dy) {
-    final ov = overrideFor(id);
-    if (ov.locked) return;
-    updateElement(
-      id,
-      ov.copyWith(
-        dx: (ov.dx + dx).clamp(-220.0, 220.0),
-        dy: (ov.dy + dy).clamp(-320.0, 320.0),
-      ),
-    );
-  }
-
   void setShapeSquare(String id) {
     final shape = shapeById(id);
     if (shape == null) return;
@@ -1454,10 +1441,10 @@ class LayoutDebugController extends ChangeNotifier {
       final g = out[i + 1].toDouble();
       final b = out[i + 2].toDouble();
       final gray = 0.299 * r + 0.587 * g + 0.114 * b;
-      num adjust(double c) {
+      int adjust(double c) {
         final saturated = gray + (c - gray) * 1.15;
         final contrasted = (saturated - 128) * 1.22 + 128;
-        return contrasted.clamp(0, 255).round();
+        return contrasted.round().clamp(0, 255);
       }
 
       out[i] = adjust(r);
