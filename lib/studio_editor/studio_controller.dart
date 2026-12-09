@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -684,18 +683,17 @@ class LayoutDebugController extends ChangeNotifier {
     );
   }
 
-  void canvasGestureUpdate(ScaleGestureDetails details) {
+  /// Primitive-typed pinch/move update (avoids depending on the
+  /// ScaleGestureDetails type in this layer).
+  void canvasGestureUpdate(Offset focalDelta, double scale, int pointerCount) {
     if (!_canvasDragActive) return;
     final id = _gestureTargetId;
     if (id == null) return;
-    final pinching =
-        details.pointerCount > 1 || (details.scale - 1).abs() > 0.01;
+    final pinching = pointerCount > 1 || (scale - 1).abs() > 0.01;
     _applyGestureDelta(
       id,
-      details.focalPointDelta,
-      pinchScale: pinching
-          ? (_pinchStartScale * details.scale).clamp(0.6, 2.5)
-          : null,
+      focalDelta,
+      pinchScale: pinching ? (_pinchStartScale * scale).clamp(0.6, 2.5) : null,
     );
   }
 

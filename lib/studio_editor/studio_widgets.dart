@@ -111,11 +111,17 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         Offset(0, newSize.height),
         newSize.bottomRight(Offset.zero),
       ].map(box.localToGlobal).toList();
-      var rect = Rect.fromPoints(corners.first, corners.last);
+      var minX = corners.first.dx;
+      var minY = corners.first.dy;
+      var maxX = corners.first.dx;
+      var maxY = corners.first.dy;
       for (final c in corners) {
-        rect = rect.expandToInclude(c);
+        if (c.dx < minX) minX = c.dx;
+        if (c.dy < minY) minY = c.dy;
+        if (c.dx > maxX) maxX = c.dx;
+        if (c.dy > maxY) maxY = c.dy;
       }
-      ctrl.reportRect(widget.label, rect);
+      ctrl.reportRect(widget.label, Rect.fromLTRB(minX, minY, maxX, maxY));
     }
   }
 
@@ -764,9 +770,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                       ctrl.selectAtPosition(details.globalPosition),
                   onScaleStart: (details) =>
                       ctrl.beginCanvasGesture(details.focalPoint),
-                  onScaleUpdate: ctrl.canvasGestureUpdate,
+                  onScaleUpdate: (details) => ctrl.canvasGestureUpdate(
+                    details.focalPointDelta,
+                    details.scale,
+                    details.pointerCount,
+                  ),
                   onScaleEnd: (_) => ctrl.endCanvasGesture(),
-                  onScaleCancel: ctrl.endCanvasGesture,
                   child: const SizedBox.expand(),
                 ),
               ),
