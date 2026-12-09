@@ -957,11 +957,15 @@ class LayoutDebugController extends ChangeNotifier {
     final stepX = src.width + 12;
     final stepY = (src.height < 4 ? 12.0 : src.height) + 12;
     final created = <StudioShape>[];
+    // Copies are built before any of them enter _shapes, so reserve the
+    // id sequence locally — _nextShapeSeq alone would hand every copy
+    // the same number.
+    var nextSeq = _nextShapeSeq(src.kind);
     for (var row = 0; row < r; row++) {
       for (var col = 0; col < c; col++) {
         if (row == 0 && col == 0) continue;
         final copy = src.copyWith(
-          id: 'Shape:${src.kind.name}${_nextShapeSeq(src.kind)}',
+          id: 'Shape:${src.kind.name}${nextSeq++}',
           x: (src.x + col * stepX).clamp(0.0, 720.0),
           y: (src.y + row * stepY).clamp(0.0, 1600.0),
         );
