@@ -409,3 +409,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   Image components. Copy/Save spec pipeline already existed.
 - Honest limit: dashboard paint order is tree-fixed; zLayer controls tap
   priority there, shapes reorder visually. Version `1.0.5+40`.
+
+## 2026-12-09 — b40 verified; DBG shrink root-caused
+
+- Tag Stack loosening tight constraints caused the DBG-on shrink
+  (65.5->41.1dp); ConstrainedBox min-floor fix verified on device.
+- Delete/Restore, Bring Front/Send Back/Remove BG, crop sliders,
+  preset components all device-verified on v40.
+- Next b41: Neon Iron dark surfaces + pixel dimensions per
+  PIXEL_PERFECT_DASHBOARD_PLAN.md Stage 1.

@@ -630,3 +630,24 @@ Version `1.0.5+38`.
   files include masters for every component. Stage 1 (b41) = Neon Iron
   theme + dimension alignment (payment ~58dp, banner ~61dp, KPI ratio
   0.68, portrait ~64dp, strip floor ~50dp), contracts preserved.
+
+## Stage — b40 device verification + DBG shrink root cause (2026-12-09)
+
+- CI run 48356754714 green (tag-fix commit). APK `1.0.5+40` installed
+  fresh on emulator-5554 and verified:
+  - **Top strip shrink real cause**: `DebugBoundsTag`'s loose selection
+    `Stack` dropped tight parent constraints, collapsing tight-sized
+    shells to content height when DBG turned on (check-in shell
+    65.5dp -> 41.1dp, settled, both CI and device). Fix: LayoutBuilder +
+    ConstrainedBox re-applying incoming minWidth/minHeight inside the
+    tag Stack. Device capture confirms identical strip heights with
+    DBG off vs on; settled geometry widget test passes.
+  - Header **Delete** button deletes Body tile (ghost 0.18 in edit
+    mode, button flips to green **Restore**, Undo appears).
+  - Img/Anim tab shows **Bring Front / Send Back / Remove BG** chips
+    and Crop x/X/Y sliders.
+  - Shapes drawer preset components (+Button verified: adds selected
+    labelled rect, Delete shape + header Delete both present).
+- Next: b41 Stage 1 of `docs/PIXEL_PERFECT_DASHBOARD_PLAN.md` — Neon
+  Iron dark theme surfaces + dimension alignment (payment ~58dp,
+  banner ~61dp, strip floor), contracts preserved.
