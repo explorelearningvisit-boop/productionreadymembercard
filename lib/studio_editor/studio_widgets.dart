@@ -1051,6 +1051,7 @@ class _ShapeLayerItem extends StatelessWidget {
     final textOv = ctrl.overrideFor(textId);
     final label = ctrl.effectiveText(textId, shape.text);
     final textStyle = TextStyle(
+      fontFamily: textOv.fontFamily,
       color: textOv.textColorValue != null
           ? Color(textOv.textColorValue!)
           : (shape.kind == StudioShapeKind.text
@@ -1634,6 +1635,9 @@ class _ShapesDrawerPanel extends StatelessWidget {
                     ('badge', 'Badge', Color(0xFFF87171)),
                     ('card', 'Card', Color(0xFF94A3B8)),
                     ('image', 'Image', Color(0xFF334155)),
+                    ('banner', 'Banner', Color(0xFF064E24)),
+                    ('pricetag', 'Price', Color(0xFFFACC15)),
+                    ('avatar', 'Avatar', Color(0xFF475569)),
                   ])
                     _ActionChip(
                       label: '+ ${preset.$2}',
@@ -2156,6 +2160,21 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.brightness_high_rounded,
+                color: Color(0xFF22C55E),
+                size: 18,
+              ),
+              title: const Text(
+                'Enhance (contrast/saturation)',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await ctrl.enhanceImageFromFile(path);
+              },
             ),
             ListTile(
               leading: const Icon(
@@ -2790,6 +2809,43 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            Row(
+              children: [
+                const Text(
+                  'Font ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final f in const [
+                  null,
+                  'PlusJakartaSans',
+                  'Roboto',
+                  'serif',
+                  'monospace',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: f == null
+                          ? 'Default'
+                          : f == 'PlusJakartaSans'
+                          ? 'Jakarta'
+                          : f == 'serif'
+                          ? 'Serif'
+                          : f == 'monospace'
+                          ? 'Mono'
+                          : f,
+                      active: targetOv.fontFamily == f,
+                      onTap: () => ctrl.updateElement(
+                        targetId,
+                        f == null
+                            ? targetOv.copyWith(clearFontFamily: true)
+                            : targetOv.copyWith(fontFamily: f),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
             if (targetId != id)
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
@@ -3122,6 +3178,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   color: const Color(0xFFA855F7),
                   onTap: () => ctrl.removeBackgroundFromElement(id),
                 ),
+                _ActionChip(
+                  label: 'Enhance',
+                  color: const Color(0xFF22C55E),
+                  onTap: () => ctrl.enhanceImageOnElement(id),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -3373,6 +3434,26 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   label: 'Centre V',
                   color: const Color(0xFF38BDF8),
                   onTap: () => ctrl.alignToCenter(id, horizontal: false),
+                ),
+                _ActionChip(
+                  label: '←',
+                  color: const Color(0xFF94A3B8),
+                  onTap: () => ctrl.nudgeElement(id, -1, 0),
+                ),
+                _ActionChip(
+                  label: '↑',
+                  color: const Color(0xFF94A3B8),
+                  onTap: () => ctrl.nudgeElement(id, 0, -1),
+                ),
+                _ActionChip(
+                  label: '↓',
+                  color: const Color(0xFF94A3B8),
+                  onTap: () => ctrl.nudgeElement(id, 0, 1),
+                ),
+                _ActionChip(
+                  label: '→',
+                  color: const Color(0xFF94A3B8),
+                  onTap: () => ctrl.nudgeElement(id, 1, 0),
                 ),
                 if (shape != null) ...[
                   _ActionChip(

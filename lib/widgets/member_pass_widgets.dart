@@ -1502,6 +1502,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       30.0,
                                                                     ),
                                                             height: 1.04,
+                                                            fontFamily: dbg
+                                                                .overrideFor(
+                                                                  'Info',
+                                                                )
+                                                                .fontFamily,
                                                             fontWeight:
                                                                 dbg
                                                                     .overrideFor(
@@ -1553,6 +1558,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                     ? 9.8
                                                                     : 11.0,
                                                                 height: 1,
+                                                                fontFamily: dbg
+                                                                    .overrideFor(
+                                                                      'Info',
+                                                                    )
+                                                                    .fontFamily,
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .w700,
@@ -1599,6 +1609,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                     ? 9.8
                                                                     : 11.0,
                                                                 height: 1,
+                                                                fontFamily: dbg
+                                                                    .overrideFor(
+                                                                      'Info',
+                                                                    )
+                                                                    .fontFamily,
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .w700,
@@ -1634,6 +1649,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                     ? 9.8
                                                                     : 11.0,
                                                                 height: 1,
+                                                                fontFamily: dbg
+                                                                    .overrideFor(
+                                                                      'Info',
+                                                                    )
+                                                                    .fontFamily,
                                                                 fontWeight:
                                                                     FontWeight
                                                                         .w800,
@@ -2898,6 +2918,7 @@ class MembershipProgressCard extends StatelessWidget {
                         color: const Color(0xFFF4FBF7),
                         fontSize: compact ? 11.0 : 12.6,
                         height: 1,
+                        fontFamily: dbg.overrideFor('Progress').fontFamily,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -2931,6 +2952,7 @@ class MembershipProgressCard extends StatelessWidget {
                           color: Colors.white,
                           fontSize: compact ? 8.0 : 9.0,
                           height: 1,
+                          fontFamily: dbg.overrideFor('Progress').fontFamily,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
@@ -2950,6 +2972,7 @@ class MembershipProgressCard extends StatelessWidget {
                     color: const Color(0xFFF4FBF7),
                     fontSize: compact ? 12.5 : 14.2,
                     height: 1,
+                    fontFamily: dbg.overrideFor('Progress').fontFamily,
                     fontWeight: FontWeight.w900,
                   ),
                 ),

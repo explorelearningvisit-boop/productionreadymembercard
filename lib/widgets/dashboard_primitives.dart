@@ -200,6 +200,7 @@ class DashboardMetricTile extends StatelessWidget {
                   color: lblOv.textColorValue != null
                       ? Color(lblOv.textColorValue!)
                       : labelColor ?? MemberTheme.ink,
+                  fontFamily: lblOv.fontFamily,
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
                   height: 1,
@@ -245,6 +246,7 @@ class DashboardMetricTile extends StatelessWidget {
                 color: trendOv.textColorValue != null
                     ? Color(trendOv.textColorValue!)
                     : trendColor ?? MemberTheme.green,
+                fontFamily: trendOv.fontFamily,
                 fontSize:
                     (compact ? 7.6 : (isInline ? 8.6 : 8.6)) +
                     trendOv.fontSizeDelta,
@@ -304,6 +306,7 @@ class DashboardMetricTile extends StatelessWidget {
                   ? Color(valOv.textColorValue!)
                   : valueColor,
               weight: valOv.resolvedFontWeight,
+              fontFamily: valOv.fontFamily,
             ),
           ),
           if (trend != null) ...[
@@ -593,7 +596,13 @@ class DashboardMetricTile extends StatelessWidget {
     );
   }
 
-  Widget _fit(String text, double size, Color color, {FontWeight? weight}) {
+  Widget _fit(
+    String text,
+    double size,
+    Color color, {
+    FontWeight? weight,
+    String? fontFamily,
+  }) {
     return SizedBox(
       width: double.infinity,
       child: FittedBox(
@@ -603,6 +612,7 @@ class DashboardMetricTile extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             color: color,
+            fontFamily: fontFamily,
             fontSize: size,
             height: 1,
             fontWeight:

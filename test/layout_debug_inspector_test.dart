@@ -570,4 +570,37 @@ void main() {
     ctrl.onPrototypeNavigate = null;
     expect(tester.takeException(), isNull);
   });
+
+  test('font family, nudge, enhance core, extra presets (b47)', () {
+    final ctrl = LayoutDebugController.instance;
+
+    const ov = ElementOverride(fontFamily: 'Roboto');
+    expect(ElementOverride.fromJson(ov.toJson()).fontFamily, 'Roboto');
+    expect(ov.copyWith(clearFontFamily: true).fontFamily, isNull);
+    expect(ov.isDefault, isFalse);
+
+    ctrl.nudgeElement('PayKPI', 1, 0);
+    ctrl.nudgeElement('PayKPI', 1, 2);
+    expect(ctrl.overrideFor('PayKPI').dx, 2);
+    expect(ctrl.overrideFor('PayKPI').dy, 2);
+    ctrl.nudgeElement('PayKPI', -1, 0);
+    expect(ctrl.overrideFor('PayKPI').dx, 1);
+
+    // Enhance: neutral gray is contrast-stretched around 128, pure
+    // black/white stay clamped, alpha untouched.
+    final px = LayoutDebugController.enhanceRgba(
+      Uint8List.fromList([200, 200, 200, 255, 0, 0, 0, 128]),
+    );
+    expect(px[0], 216);
+    expect(px[1], 216);
+    expect(px[4], 0);
+    expect(px[7], 128);
+
+    for (final preset in ['banner', 'pricetag', 'avatar']) {
+      final shape = ctrl.addPresetComponent(preset);
+      expect(shape, isNotNull, reason: preset);
+      expect(ctrl.shapeById(shape!.id), isNotNull);
+    }
+    ctrl.resetAll();
+  });
 }

@@ -824,3 +824,25 @@ Studio Phase-2 remainder, professionally scoped:
   gone, check-in text visible); Shapes drawer visual check and
   b44/b46 grouped verification pending a stable unlocked screen
   (device kept dozing between adb taps; CI covers the logic).
+
+## Stage — b47 Phase 4: font families, nudge pad, enhance, more templates (2026-12-09)
+
+- **Font families per element**: `ElementOverride.fontFamily`
+  (Default / PlusJakartaSans bundled / Roboto / Serif / Mono) with
+  Text-tab chips. Wired into the main text sites: KPI label/value/
+  trend, shape text, member Info name+meta, membership progress
+  texts. JSON round-trip + clear.
+- **Nudge pad**: arrow chips in Move/Size move the selection 1dp per
+  tap (locked elements ignored) — mobile arrow-key equivalent.
+- **Image Enhance**: contrast/saturation pixel op (pure-Dart core,
+  tested) run through the processed-image pipeline into the
+  `edited` folder; available from Img/Anim (element image) and the
+  asset long-press sheet.
+- **More preset templates**: Banner, PriceTag and Avatar join
+  Button/Badge/Card/Image in the Shapes drawer presets.
+- Tests: font round-trip, nudge math, enhance pixel math, preset
+  creation. Version `1.0.5+47`.
+- Remaining roadmap is now only long-tail items: pen/vector freeform
+  tool, lasso multi-select, named design-token sets (curated swatch
+  palette + Copy/Paste Style already act as token-lite), AI artwork
+  generation hook. All device-critical flows are covered.

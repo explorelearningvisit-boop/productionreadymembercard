@@ -1281,6 +1281,19 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  /// On-screen nudge (mobile alternative to arrow keys), 1dp per tap.
+  void nudgeElement(String id, double dx, double dy) {
+    final ov = overrideFor(id);
+    if (ov.locked) return;
+    updateElement(
+      id,
+      ov.copyWith(
+        dx: (ov.dx + dx).clamp(-220.0, 220.0),
+        dy: (ov.dy + dy).clamp(-320.0, 320.0),
+      ),
+    );
+  }
+
   void setShapeSquare(String id) {
     final shape = shapeById(id);
     if (shape == null) return;
@@ -1317,6 +1330,33 @@ class LayoutDebugController extends ChangeNotifier {
         0xFF0F172A,
         0.0,
         'Image',
+      ),
+      'banner' => (
+        StudioShapeKind.rect,
+        260.0,
+        64.0,
+        0xFF064E24,
+        0xFF0F172A,
+        0.0,
+        'Offer Banner',
+      ),
+      'pricetag' => (
+        StudioShapeKind.ellipse,
+        76.0,
+        76.0,
+        0xFFFACC15,
+        0xFF0F172A,
+        0.0,
+        '%',
+      ),
+      'avatar' => (
+        StudioShapeKind.ellipse,
+        72.0,
+        72.0,
+        0xFF475569,
+        0xFF0F172A,
+        0.0,
+        'Photo',
       ),
       _ => (
         StudioShapeKind.rect,
@@ -1406,7 +1446,31 @@ class LayoutDebugController extends ChangeNotifier {
     return out;
   }
 
-  Future<Uint8List?> _pngWithoutBackground(String filePath) async {
+  /// Contrast + saturation enhancement on raw RGBA pixels.
+  static Uint8List enhanceRgba(Uint8List rgba) {
+    final out = Uint8List.fromList(rgba);
+    for (var i = 0; i + 3 < out.length; i += 4) {
+      final r = out[i].toDouble();
+      final g = out[i + 1].toDouble();
+      final b = out[i + 2].toDouble();
+      final gray = 0.299 * r + 0.587 * g + 0.114 * b;
+      num adjust(double c) {
+        final saturated = gray + (c - gray) * 1.15;
+        final contrasted = (saturated - 128) * 1.22 + 128;
+        return contrasted.clamp(0, 255).round();
+      }
+
+      out[i] = adjust(r);
+      out[i + 1] = adjust(g);
+      out[i + 2] = adjust(b);
+    }
+    return out;
+  }
+
+  Future<Uint8List?> _processImagePng(
+    String filePath,
+    Uint8List Function(Uint8List, int, int) transform,
+  ) async {
     try {
       final bytes = await File(filePath).readAsBytes();
       final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
@@ -1414,11 +1478,7 @@ class LayoutDebugController extends ChangeNotifier {
       final img = frame.image;
       final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (data == null) return null;
-      final clean = removeBackgroundFromRgba(
-        data.buffer.asUint8List(),
-        img.width,
-        img.height,
-      );
+      final clean = transform(data.buffer.asUint8List(), img.width, img.height);
       final completer = Completer<ui.Image>();
       ui.decodeImageFromPixels(
         clean,
@@ -1451,7 +1511,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// the `edited` folder. Returns the new file path.
   Future<String?> removeBackgroundFromFile(String path) async {
     if (!path.startsWith('/')) return null;
-    final png = await _pngWithoutBackground(path);
+    final png = await _processImagePng(path, removeBackgroundFromRgba);
     if (png == null) return null;
     final saved = await _saveProcessedImage(
       'nobg_${DateTime.now().millisecondsSinceEpoch}.png',
@@ -1469,6 +1529,34 @@ class LayoutDebugController extends ChangeNotifier {
     final src = asBg ? ov.bgImageSource : ov.imageSource;
     if (src == null || !src.startsWith('/')) return null;
     final saved = await removeBackgroundFromFile(src);
+    if (saved == null) return null;
+    if (asBg) {
+      applyBgImageToElement(id, saved);
+    } else {
+      applyImageToElement(id, saved);
+    }
+    return saved;
+  }
+
+  /// Enhances an uploaded file (contrast/saturation) into `edited`.
+  Future<String?> enhanceImageFromFile(String path) async {
+    if (!path.startsWith('/')) return null;
+    final png = await _processImagePng(path, (rgba, w, h) => enhanceRgba(rgba));
+    if (png == null) return null;
+    final saved = await _saveProcessedImage(
+      'enh_${DateTime.now().millisecondsSinceEpoch}.png',
+      png,
+    );
+    if (saved != null) await refreshUploadedImages();
+    return saved;
+  }
+
+  Future<String?> enhanceImageOnElement(String id) async {
+    final ov = overrideFor(id);
+    final asBg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+    final src = asBg ? ov.bgImageSource : ov.imageSource;
+    if (src == null || !src.startsWith('/')) return null;
+    final saved = await enhanceImageFromFile(src);
     if (saved == null) return null;
     if (asBg) {
       applyBgImageToElement(id, saved);

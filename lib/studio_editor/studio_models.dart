@@ -104,6 +104,7 @@ class ElementOverride {
     this.imgDx = 0.0,
     this.imgDy = 0.0,
     this.tapModule,
+    this.fontFamily,
   });
 
   final double dx;
@@ -152,6 +153,10 @@ class ElementOverride {
   /// when tapped in Tap (preview) mode. Null = no link.
   final String? tapModule;
 
+  /// Optional font family override ('PlusJakartaSans', 'Roboto',
+  /// 'serif', 'monospace'). Null = inherit the widget's own style.
+  final String? fontFamily;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -184,7 +189,8 @@ class ElementOverride {
       imgScale == 1.0 &&
       imgDx == 0.0 &&
       imgDy == 0.0 &&
-      tapModule == null;
+      tapModule == null &&
+      fontFamily == null;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -233,6 +239,7 @@ class ElementOverride {
     imgDx: source.imgDx,
     imgDy: source.imgDy,
     tapModule: source.tapModule,
+    fontFamily: source.fontFamily,
   );
 
   ElementOverride copyWith({
@@ -281,6 +288,8 @@ class ElementOverride {
     double? imgDy,
     String? tapModule,
     bool clearTapModule = false,
+    String? fontFamily,
+    bool clearFontFamily = false,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -329,6 +338,7 @@ class ElementOverride {
       imgDx: imgDx ?? this.imgDx,
       imgDy: imgDy ?? this.imgDy,
       tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
+      fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
     );
   }
 
@@ -374,6 +384,7 @@ class ElementOverride {
     if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
     if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
     if (tapModule != null) 'tapModule': tapModule,
+    if (fontFamily != null) 'fontFamily': fontFamily,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -423,6 +434,7 @@ class ElementOverride {
       imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
       imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
       tapModule: json['tapModule'] as String?,
+      fontFamily: json['fontFamily'] as String?,
     );
   }
 }

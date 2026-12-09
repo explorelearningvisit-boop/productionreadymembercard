@@ -453,3 +453,10 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - v45 home verified on device; drawer/b46 visual verification next
   unlock. Version `1.0.5+46`. Remaining: Phase 4 fonts/tokens/
   templates/pen tool, lasso select.
+
+## 2026-12-09 — b47 Phase 4 fonts/nudge/enhance/templates
+
+- Per-element font families wired into KPI/Info/Progress/shape text;
+  nudge arrow chips; Enhance image op (edited folder); Banner/
+  PriceTag/Avatar presets. Version `1.0.5+47`.
+- Remaining: pen tool, lasso, named token sets, AI-gen hook (roadmap).

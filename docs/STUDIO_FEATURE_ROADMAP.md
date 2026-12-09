@@ -30,7 +30,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 | Shapes: rectangle, line | Shapes drawer + fill/stroke/text editing | Done (b34) |
 | Triangle, ellipse | Painted primitives, same select/drag/resize | Done (b34) / ellipse **b38** |
 | Star, polygon, arrow, pen/vector edit | Star + Arrow + Polygon (sides 3-12 slider) painters with fill/stroke/text, duplicate, square, z-order | Done (b43/b45); pen/vector **Phase 2** |
-| Text tool, font, size, weight, colour | Text tab edits the visible text layer (`:Val`/`:Label`) | Done; font *family* per element **Phase 4** (each text widget must consume it) |
+| Text tool, font, size, weight, colour | Text tab edits the visible text layer; font family chips (Default/Jakarta/Roboto/Serif/Mono) wired into KPI/Info/Progress/shape styles | Done (b47) |
 | Duplicate (Cmd+D) | Shape duplicate (+16,+16) & select | **b38** |
 | Repeat grid (XD) | Repeat 3×2 chip tiles copies (rows/cols clamp 1–6) | Done (b39) |
 | Components & variants (same part, many states) | Per-element overrides act as variants today | Variant sets **Phase 3** |
@@ -68,12 +68,12 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Asset panel / library | Bundled PulseVault art + uploaded images + search | Done |
 | Project folders & branches for assets | Real folders under `uploaded_assets/<folder>/`: recursive listing, folder chips with counts, New folder dialog, upload/ZIP lands in selected folder, long-press move with override rewiring | Done (b39) |
-| Design tokens / variables (colour, spacing, type) | Global sliders (font/border/radius/graphic) | Named token presets **Phase 4** |
-| Templates / variants gallery (Framer marketplace) | Shapes drawer is the seed | Template presets **Phase 4** |
+| Design tokens / variables (colour, spacing, type) | Global sliders + curated swatch palette + Copy/Paste Style act as token-lite; named token sets deferred | Partial (b47 note) |
+| Templates / variants gallery (Framer marketplace) | Preset components: Button/Badge/Card/Image/Banner/PriceTag/Avatar | Done (b40/b47) |
 | Comments, multiplayer cursors, FigJam/Sites/Slides | Out of scope for an on-device standalone editor | — |
 | Dev Mode / design specs / code export | Full JSON spec export + save to Downloads (`BADGYM_STUDIO_SPEC.json`) | Done |
 | Version history | Undo/redo stacks (60 snapshots) | Named versions **Phase 4** |
-| AI image generation / background removal in-canvas | Art is generated outside and imported via Assets | AI convert/enhance hook **Phase 4** |
+| AI image generation / background removal in-canvas | Remove BG + Enhance (contrast/saturation) run in-app into the edited folder; generation itself stays external | Done (b40/b47); AI-gen hook future |
 | Plugins | Out of scope | — |
 | Publish/hosting (Framer) | Export spec + APK build is the publish path | — |
 
