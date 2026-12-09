@@ -465,7 +465,12 @@ class LayoutDebugController extends ChangeNotifier {
       for (final entry in _measuredRects.entries)
         if (entry.value.inflate(1.0).contains(position)) entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
-    if (hits.isEmpty) return;
+    if (hits.isEmpty) {
+      // Tapped truly empty canvas (no tagged rect under the finger): clear
+      // the selection like Figma instead of keeping a stale ring alive.
+      _deselect();
+      return;
+    }
 
     // The last hit is the layer painted on top (deepest / front-most). Collect
     // the chain of ancestors that fully contain it, outermost first.
@@ -490,14 +495,7 @@ class LayoutDebugController extends ChangeNotifier {
       // Shell-only tap (Workspace/Rail background or a locked shell): clear
       // the selection instead of selecting the whole workspace, which used
       // to open the inspector over whatever the owner tapped next.
-      _lastTapPosition = null;
-      _lastTapTarget = null;
-      if (_selectedId != null || _panelExpanded) {
-        _selectedId = null;
-        _selectedSize = null;
-        _panelExpanded = false;
-        notifyListeners();
-      }
+      _deselect();
       return;
     }
     final String target = editable.first;
@@ -527,6 +525,17 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapTarget = target;
     if (_selectedId != target) {
       selectElement(target, openPanel: tap.dy < _viewport.height * 0.52);
+    }
+  }
+
+  void _deselect() {
+    _lastTapPosition = null;
+    _lastTapTarget = null;
+    if (_selectedId != null || _panelExpanded) {
+      _selectedId = null;
+      _selectedSize = null;
+      _panelExpanded = false;
+      notifyListeners();
     }
   }
 

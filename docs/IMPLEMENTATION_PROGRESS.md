@@ -433,3 +433,21 @@ tab visibly replaced the KPI amount. Two defects found in the same session:
   shell-only taps deselect instead of selecting the shell. Shells remain
   reachable from the Layers panel.
 - Version `1.0.5+32`.
+
+## Stage — b32 on-device verification + b33 empty-tap deselect (2026-12-09)
+
+b32 (CI `48321924945`, fresh install on emulator-5554, 1080×2400 @440dpi):
+
+- First tap on Payment KPI selected `PayKPI` with the tri-tone ring and no
+  navigation; repeat tap drilled to `PayKPI:Val` and the value stayed fully
+  visible (name pill hidden while the inspector is open).
+- After Hide, the `★ PayKPI:Val` pill floated above the value instead of
+  covering `₹500 Due`.
+- Tapping the lower Membership-balance note selected
+  `pay0:note-membership-balance`, kept the inspector closed, and showed the
+  pill above the note.
+- Repeat-tap on the `SBI • 5% OFF` pill drilled `PayKPI → PayKPI:Trend`.
+
+One gap found: tapping canvas with no tagged rect under the finger kept the
+previous selection. b33 clears the selection (and closes the inspector) on
+no-hit and shell-only taps. Version `1.0.5+33`.

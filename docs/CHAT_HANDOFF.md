@@ -349,3 +349,9 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - Name pill no longer covers the selected text layer; lower-half selections
   stay ring-only; empty/shell taps deselect.
 - Version `1.0.5+32`.
+
+## 2026-12-09 — b32 verified on emulator; b33 empty-tap deselect
+
+- b32 verified live: component-first tap, drill-down to Val/Trend, pill off
+  the selected text, lower-half ring-only selection.
+- Empty no-hit taps now deselect. Version `1.0.5+33`.
