@@ -374,3 +374,16 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - Box bounds off by default; slim selected-only outline; lower selections
   close the inspector instead of hiding under it.
 - Version `1.0.5+37` (includes b35 ring-follows-transform fix; Box pill label fix for widget-test contract).
+
+## 2026-12-09 — b38 pointer bugfix + effects batch
+
+- Drag-then-tap ghost rect fixed (measured rect no longer double-counts
+  dx/dy); barrier is the only pointer owner for dashboard + shapes, so
+  first-touch drag works everywhere; drill-down cycles back out at the
+  innermost layer instead of trapping.
+- New per-element: rotation, shadow, press/hover scale, z-order;
+  align-to-centre + snap guide; ellipse shape, shape duplicate/arrange.
+- `docs/STUDIO_FEATURE_ROADMAP.md` = Figma/Framer/XD parity list with
+  phases; `lib/studio_editor/README.md` = portable-module lift guide.
+- Next (b39): folder/asset library per project.
+- Version `1.0.5+38`.

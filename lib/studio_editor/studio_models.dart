@@ -95,6 +95,10 @@ class ElementOverride {
     this.iconName,
     this.animType = DebugAnimType.none,
     this.animSpeed = 1.0,
+    this.rotationDeg = 0.0,
+    this.shadowBlur = 0.0,
+    this.shadowColorValue,
+    this.pressScale = 1.0,
   });
 
   final double dx;
@@ -121,6 +125,13 @@ class ElementOverride {
   final String? iconName; // key in kStudioIcons
   final DebugAnimType animType;
   final double animSpeed;
+  final double rotationDeg;
+  final double shadowBlur;
+  final int? shadowColorValue;
+
+  /// Hover/press feedback scale (mobile press = Figma hover state).
+  /// 1.0 = off; e.g. 0.94 gently shrinks the element while pressed.
+  final double pressScale;
 
   bool get isDefault =>
       dx == 0.0 &&
@@ -145,7 +156,11 @@ class ElementOverride {
       bgImageSource == null &&
       iconName == null &&
       animType == DebugAnimType.none &&
-      animSpeed == 1.0;
+      animSpeed == 1.0 &&
+      rotationDeg == 0.0 &&
+      shadowBlur == 0.0 &&
+      shadowColorValue == null &&
+      pressScale == 1.0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -184,6 +199,11 @@ class ElementOverride {
     opacity: source.opacity,
     animType: source.animType,
     animSpeed: source.animSpeed,
+    rotationDeg: source.rotationDeg,
+    shadowBlur: source.shadowBlur,
+    shadowColorValue: source.shadowColorValue,
+    clearShadowColor: source.shadowColorValue == null,
+    pressScale: source.pressScale,
   );
 
   ElementOverride copyWith({
@@ -221,6 +241,11 @@ class ElementOverride {
     bool clearIconName = false,
     DebugAnimType? animType,
     double? animSpeed,
+    double? rotationDeg,
+    double? shadowBlur,
+    int? shadowColorValue,
+    bool clearShadowColor = false,
+    double? pressScale,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -258,6 +283,12 @@ class ElementOverride {
       iconName: clearIconName ? null : (iconName ?? this.iconName),
       animType: animType ?? this.animType,
       animSpeed: animSpeed ?? this.animSpeed,
+      rotationDeg: rotationDeg ?? this.rotationDeg,
+      shadowBlur: shadowBlur ?? this.shadowBlur,
+      shadowColorValue: clearShadowColor
+          ? null
+          : (shadowColorValue ?? this.shadowColorValue),
+      pressScale: pressScale ?? this.pressScale,
     );
   }
 
@@ -291,6 +322,13 @@ class ElementOverride {
     if (animType != DebugAnimType.none) 'animType': animType.name,
     if (animSpeed != 1.0)
       'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
+    if (rotationDeg != 0)
+      'rotationDeg': double.parse(rotationDeg.toStringAsFixed(1)),
+    if (shadowBlur != 0)
+      'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
+    if (shadowColorValue != null) 'shadowColorValue': shadowColorValue,
+    if (pressScale != 1.0)
+      'pressScale': double.parse(pressScale.toStringAsFixed(2)),
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -322,13 +360,26 @@ class ElementOverride {
         orElse: () => DebugAnimType.none,
       ),
       animSpeed: (json['animSpeed'] as num?)?.toDouble() ?? 1.0,
+      rotationDeg: ((json['rotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
+        -360.0,
+        360.0,
+      ),
+      shadowBlur: ((json['shadowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        48.0,
+      ),
+      shadowColorValue: json['shadowColorValue'] as int?,
+      pressScale: ((json['pressScale'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.5,
+        1.0,
+      ),
     );
   }
 }
 
 /// Free-form canvas primitives the studio can add on top of the dashboard:
 /// rectangles, triangles, divider lines and standalone text blocks.
-enum StudioShapeKind { rect, triangle, line, text }
+enum StudioShapeKind { rect, triangle, line, text, ellipse }
 
 /// A persisted user-added shape. Position is the resting top-left in overlay
 /// logical dp; live move/resize still flows through [ElementOverride] on the
@@ -361,6 +412,7 @@ class StudioShape {
   final double fontSize;
 
   StudioShape copyWith({
+    String? id,
     double? x,
     double? y,
     double? width,
@@ -371,7 +423,7 @@ class StudioShape {
     String? text,
     double? fontSize,
   }) => StudioShape(
-    id: id,
+    id: id ?? this.id,
     kind: kind,
     x: x ?? this.x,
     y: y ?? this.y,

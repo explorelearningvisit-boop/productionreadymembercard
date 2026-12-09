@@ -172,4 +172,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('repeat tap cycles out of the innermost layer and drag moves the '
+      'measured rect exactly once (b38)', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    await tester.tap(find.text('DBG'));
+    await tester.pump();
+    await tester.pump();
+
+    final rect = ctrl.rectFor('PayKPI');
+    expect(rect, isNotNull, reason: 'PayKPI must be measured on screen');
+    final center = rect!.center;
+
+    // First tap selects the whole component.
+    ctrl.selectAtPosition(center);
+    final first = ctrl.selectedId;
+    expect(first, isNotNull);
+    expect(first, startsWith('PayKPI'));
+
+    // Repeating the same spot drills inward, then must cycle back out to
+    // the component instead of staying trapped on the innermost layer.
+    var cycledBack = false;
+    for (var i = 0; i < 6; i++) {
+      ctrl.selectAtPosition(center);
+      if (ctrl.selectedId == first) {
+        cycledBack = true;
+        break;
+      }
+      expect(ctrl.selectedId, isNotNull);
+    }
+    expect(
+      cycledBack,
+      isTrue,
+      reason: 'repeat tap at innermost layer must return to $first',
+    );
+
+    // Drag regression: the measured rect must follow the finger delta
+    // once (the old mirroring double-counted dx/dy and stranded taps on
+    // a ghost rect). Tolerance absorbs the 6dp centre snap guide.
+    ctrl.selectElement(first);
+    await tester.pump();
+    final before = ctrl.rectFor(first!)!;
+    ctrl.beginCanvasDrag(before.center);
+    ctrl.canvasDragUpdate(const Offset(24, 16));
+    ctrl.canvasDragUpdate(const Offset(6, 4));
+    ctrl.endCanvasDrag();
+    await tester.pump();
+    await tester.pump();
+    final after = ctrl.rectFor(first)!;
+    expect(after.center.dx - before.center.dx, closeTo(30, 6));
+    expect(after.center.dy - before.center.dy, closeTo(20, 6));
+    expect(ctrl.overrideFor(first).dx, closeTo(30, 6));
+    expect(tester.takeException(), isNull);
+  });
+
+  test('shape duplicate/z-order and effect fields round-trip (b38)', () {
+    final ctrl = LayoutDebugController.instance;
+    final shape = ctrl.addShape(StudioShapeKind.ellipse);
+    final copy = ctrl.duplicateShape(shape.id);
+    expect(copy, isNotNull);
+    expect(copy!.id, isNot(equals(shape.id)));
+    expect(ctrl.shapes.length, 2);
+
+    // Later shapes paint on top; sending the copy backward swaps the stack.
+    ctrl.moveShapeInStack(copy.id, forward: false);
+    expect(ctrl.shapes.first.id, copy.id);
+
+    const ov = ElementOverride(
+      rotationDeg: 15,
+      shadowBlur: 8,
+      shadowColorValue: 0xFF000000,
+      pressScale: 0.94,
+      zLayer: 1,
+    );
+    final restored = ElementOverride.fromJson(ov.toJson());
+    expect(restored.rotationDeg, 15);
+    expect(restored.shadowBlur, 8);
+    expect(restored.shadowColorValue, 0xFF000000);
+    expect(restored.pressScale, 0.94);
+    expect(restored.zLayer, 1);
+    expect(restored.isDefault, isFalse);
+    ctrl.resetAll();
+  });
 }

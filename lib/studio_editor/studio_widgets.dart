@@ -64,7 +64,7 @@ class DebugBoundsTag extends StatefulWidget {
 class _DebugBoundsTagState extends State<DebugBoundsTag> {
   final GlobalKey _key = GlobalKey();
   Size? _size;
-  double _gestureStartScale = 1.0;
+  bool _pressed = false;
 
   @override
   void initState() {
@@ -99,23 +99,50 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       if (_size != newSize) {
         setState(() => _size = newSize);
       }
-      // Global rect in the same space the edit-mode barrier uses. The
-      // element's own move/scale overrides sit above this box, so mirror them
-      // here to keep hit testing aligned with what the owner sees.
-      final ov = ctrl.overrideFor(widget.label);
-      final origin = box.localToGlobal(Offset.zero);
-      final scaled = Size(
-        newSize.width * (ov.scale * ov.widthScale),
-        newSize.height * (ov.scale * ov.heightScale),
-      );
-      final center = origin + Offset(newSize.width / 2, newSize.height / 2);
-      final rect = Rect.fromCenter(
-        center: center + Offset(ov.dx, ov.dy),
-        width: scaled.width,
-        height: scaled.height,
-      );
+      // Global rect in the same space the edit-mode barrier uses.
+      // localToGlobal already includes every ancestor transform (move,
+      // scale, rotate, animation, canvas zoom), so build the axis-aligned
+      // bounds from the transformed corners and mirror nothing by hand.
+      // (The old manual dx/scale mirroring double-counted the offset as
+      // soon as an element was dragged, so taps landed on a ghost rect.)
+      final corners = <Offset>[
+        Offset.zero,
+        Offset(newSize.width, 0),
+        Offset(0, newSize.height),
+        newSize.bottomRight(Offset.zero),
+      ].map(box.localToGlobal).toList();
+      var rect = Rect.fromPoints(corners.first, corners.last);
+      for (final c in corners) {
+        rect = rect.expandToInclude(c);
+      }
       ctrl.reportRect(widget.label, rect);
     }
+  }
+
+  /// Mobile press feedback (the Figma/Framer hover state on a touch
+  /// screen): gently shrinks the element while the finger is down. A
+  /// translucent Listener observes pointers without entering the gesture
+  /// arena, so child buttons/drag targets still receive their taps.
+  Widget _withPressFeedback(Widget child, ElementOverride ov) {
+    if (ov.pressScale >= 0.999) return child;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) {
+        if (mounted && !_pressed) setState(() => _pressed = true);
+      },
+      onPointerUp: (_) {
+        if (mounted && _pressed) setState(() => _pressed = false);
+      },
+      onPointerCancel: (_) {
+        if (mounted && _pressed) setState(() => _pressed = false);
+      },
+      child: AnimatedScale(
+        scale: _pressed ? ov.pressScale : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
+        child: child,
+      ),
+    );
   }
 
   Widget _applyElementTransforms(
@@ -182,6 +209,25 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
+    if (ov.shadowBlur > 0) {
+      out = Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(
+            ov.borderRadius ?? widget.radius ?? 0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: ov.shadowColorValue != null
+                  ? Color(ov.shadowColorValue!)
+                  : const Color(0x66000000),
+              blurRadius: ov.shadowBlur,
+              offset: Offset(0, ov.shadowBlur / 3),
+            ),
+          ],
+        ),
+        child: out,
+      );
+    }
     if (ov.animType != DebugAnimType.none) {
       out = _StudioAnimWrapper(
         animType: ov.animType,
@@ -195,6 +241,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         scaleY: ov.scale * ov.heightScale,
         child: out,
       );
+    }
+    if (ov.rotationDeg != 0.0) {
+      out = Transform.rotate(angle: ov.rotationDeg * math.pi / 180, child: out);
     }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
@@ -217,7 +266,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
-          return transformed;
+          return _withPressFeedback(transformed, ov);
         }
 
         WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
@@ -403,51 +452,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         // at the layout position while the body moved away.
         interactive = _applyElementTransforms(ctrl, interactive, ov);
 
-        if (isEdit && !ctrl.canvasZoomEnabled) {
-          interactive = GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onScaleStart: (_) {
-              if (ctrl.selectedId != widget.label) return;
-              ctrl.beginEditTransaction();
-              _gestureStartScale = ctrl.overrideFor(widget.label).scale;
-            },
-            onScaleUpdate: (details) {
-              if (ctrl.selectedId != widget.label) return;
-              final current = ctrl.overrideFor(widget.label);
-              ctrl.updateElement(
-                widget.label,
-                current.copyWith(
-                  dx: (current.dx + details.focalPointDelta.dx).clamp(
-                    -180.0,
-                    180.0,
-                  ),
-                  dy: (current.dy + details.focalPointDelta.dy).clamp(
-                    -260.0,
-                    260.0,
-                  ),
-                  scale: (_gestureStartScale * details.scale).clamp(0.6, 2.5),
-                ),
-              );
-            },
-            onScaleEnd: (_) => ctrl.endEditTransaction(),
-            child: interactive,
-          );
-        }
-
-        return Listener(
-          behavior: HitTestBehavior.deferToChild,
-          onPointerDown: ctrl.editMode
-              ? (event) => ctrl.selectHitElement(
-                  event.pointer,
-                  widget.label,
-                  event.position,
-                )
-              : null,
-          onPointerUp: (event) => ctrl.finishSelectionPointer(event.pointer),
-          onPointerCancel: (event) =>
-              ctrl.finishSelectionPointer(event.pointer),
-          child: interactive,
-        );
+        // The edit-mode barrier is the single pointer owner: it selects on
+        // tap-down and runs move/pinch/corner-resize for the locked target.
+        // Per-tag recognizers are gone — they only fought the barrier in
+        // the gesture arena and dropped first-touch drags on shapes
+        // (shapes selected on pointer-up, after the drag had already
+        // been rejected as "not selected yet").
+        return _withPressFeedback(interactive, ov);
       },
     );
   }
@@ -734,23 +745,10 @@ class DebugInspectorOverlay extends StatelessWidget {
             // Edit mode owns every pointer over the dashboard. The barrier
             // resolves taps by measured geometry, so member cards, tabs and
             // page transitions never fire while the owner is designing.
-            if (ctrl.editMode)
-              Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) =>
-                      ctrl.selectAtPosition(details.globalPosition),
-                  onPanStart: (details) =>
-                      ctrl.beginCanvasDrag(details.globalPosition),
-                  onPanUpdate: (details) =>
-                      ctrl.canvasDragUpdate(details.delta),
-                  onPanEnd: (_) => ctrl.endCanvasDrag(),
-                  onPanCancel: ctrl.endCanvasDrag,
-                  child: const SizedBox.expand(),
-                ),
-              ),
-            // User-added canvas primitives render above the barrier so their
-            // measured rects join the same hit-test stack as the dashboard.
+            // User-added canvas primitives sit just below the barrier:
+            // the barrier paints nothing, so shapes stay fully visible,
+            // but every pointer (dashboard, image or shape) is resolved
+            // by the one barrier hit-test instead of competing arenas.
             if (ctrl.enabled)
               for (final shape in ctrl.shapes)
                 Positioned(
@@ -758,6 +756,20 @@ class DebugInspectorOverlay extends StatelessWidget {
                   top: shape.y,
                   child: _ShapeLayerItem(shape: shape),
                 ),
+            if (ctrl.editMode && !ctrl.canvasZoomEnabled)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (details) =>
+                      ctrl.selectAtPosition(details.globalPosition),
+                  onScaleStart: (details) =>
+                      ctrl.beginCanvasGesture(details.focalPoint),
+                  onScaleUpdate: ctrl.canvasGestureUpdate,
+                  onScaleEnd: (_) => ctrl.endCanvasGesture(),
+                  onScaleCancel: ctrl.endCanvasGesture,
+                  child: const SizedBox.expand(),
+                ),
+              ),
             if (ctrl.shapesPanelOpen)
               Positioned(
                 left: 8,
@@ -914,6 +926,22 @@ class _ShapeLayerItem extends StatelessWidget {
         decoration: BoxDecoration(
           color: Color(shape.fillValue),
           borderRadius: BorderRadius.circular(10),
+          border: shape.strokeWidth > 0
+              ? Border.all(
+                  color: Color(shape.strokeValue),
+                  width: shape.strokeWidth,
+                )
+              : null,
+        ),
+        child: textChild,
+      ),
+      StudioShapeKind.ellipse => Container(
+        width: shape.width,
+        height: shape.height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Color(shape.fillValue),
+          shape: BoxShape.circle,
           border: shape.strokeWidth > 0
               ? Border.all(
                   color: Color(shape.strokeValue),
@@ -1083,6 +1111,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
                       Icons.horizontal_rule_rounded,
                     ),
                     (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
+                    (StudioShapeKind.ellipse, 'Ellipse', Icons.circle_outlined),
                   ]) ...[
                     Expanded(
                       child: InkWell(
@@ -2074,6 +2103,25 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 1.0,
               onChanged: (v) => ctrl.updateElement(id, ov.copyWith(opacity: v)),
             ),
+            _SliderRow(
+              label: 'Shadow',
+              valueText: '${ov.shadowBlur.toStringAsFixed(0)}dp',
+              value: ov.shadowBlur,
+              min: 0.0,
+              max: 24.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(shadowBlur: v)),
+            ),
+            _ColorSwatchRow(
+              label: 'ShdwClr',
+              selected: ov.shadowColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearShadowColor: true)
+                    : ov.copyWith(shadowColorValue: c),
+              ),
+            ),
             Wrap(
               spacing: 6,
               runSpacing: 4,
@@ -2229,6 +2277,17 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               onChanged: (v) =>
                   ctrl.updateElement(id, ov.copyWith(animSpeed: v)),
             ),
+            _SliderRow(
+              label: 'Press',
+              valueText: ov.pressScale >= 0.999
+                  ? 'off'
+                  : '${(ov.pressScale * 100).toStringAsFixed(0)}%',
+              value: ov.pressScale,
+              min: 0.8,
+              max: 1.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(pressScale: v)),
+            ),
           ],
         );
       case 0: // Move / Size
@@ -2323,6 +2382,73 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 2.2,
               onChanged: (v) =>
                   ctrl.updateElement(id, ov.copyWith(heightScale: v)),
+            ),
+            _SliderRow(
+              label: 'Rotate',
+              valueText: '${ov.rotationDeg.toStringAsFixed(0)}°',
+              value: ov.rotationDeg,
+              min: -180,
+              max: 180,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(rotationDeg: v)),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Text(
+                  'Layer ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final entry in const [
+                  (-1, 'Back'),
+                  (0, 'Normal'),
+                  (1, 'Front'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: entry.$2,
+                      active: ov.zLayer == entry.$1,
+                      onTap: () =>
+                          ctrl.updateElement(id, ov.copyWith(zLayer: entry.$1)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _ActionChip(
+                  label: 'Centre H',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () => ctrl.alignToCenter(id, horizontal: true),
+                ),
+                _ActionChip(
+                  label: 'Centre V',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () => ctrl.alignToCenter(id, horizontal: false),
+                ),
+                if (shape != null) ...[
+                  _ActionChip(
+                    label: 'Duplicate',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.duplicateShape(shape.id),
+                  ),
+                  _ActionChip(
+                    label: 'Forward',
+                    color: const Color(0xFFA78BFA),
+                    onTap: () => ctrl.moveShapeInStack(shape.id, forward: true),
+                  ),
+                  _ActionChip(
+                    label: 'Backward',
+                    color: const Color(0xFFA78BFA),
+                    onTap: () =>
+                        ctrl.moveShapeInStack(shape.id, forward: false),
+                  ),
+                ],
+              ],
             ),
           ],
         );

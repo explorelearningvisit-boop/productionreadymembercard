@@ -504,3 +504,45 @@ inspector covered bottom elements being edited.
   inspector, so the panel never sits over the element being edited; the
   Tune pill reopens it on demand.
 - Version `1.0.5+37` (includes b35; pill label stays `Box` with active state showing on/off, and `Tags:All` pills are independent of the Box toggle).
+
+## Stage — b38 pointer unification + effects batch + feature roadmap (2026-12-09)
+
+Owner reports on b34–b37: after dragging, re-tapping missed the element
+("drag kahin aur, wapas tap par select nahi"), and earlier selections felt
+unreachable. Root causes found in `DebugBoundsTag`/`LayoutDebugController`:
+
+- `_measure()` built the hit rect from `localToGlobal` (which already
+  includes move/scale transforms) and then manually added dx/dy and scaled
+  size again — double-counting the offset after every drag. Rects are now
+  the AABB of the four transformed corners (rotation-correct too).
+- Two competing pointer paths existed: the barrier (dashboard) selected on
+  tap-down, per-tag recognizers selected shapes on pointer-up — so a shape
+  could not be drag-moved on first touch ("not selected yet" rejected the
+  drag), while the barrier and tag recognizers fought in the arena for
+  dashboard elements. The barrier is now the single owner for everything
+  (shapes render just below it): tap-down selects, one scale recognizer
+  does move / corner-resize / pinch-scale with the target locked per
+  gesture. Per-tag GestureDetector + Listener removed. The barrier also
+  yields while canvas Zoom is on so InteractiveViewer can pan/pinch.
+- Repeat-tap drill trapped the innermost layer forever ("previous wala
+  select nahi hota"): at the innermost layer a repeat tap now cycles back
+  out to the whole component. Unknown/stale rects rank at the back of hit
+  testing instead of `(1 << 20)` front-most.
+
+Feature batch (Figma/Framer parity, native Flutter):
+- Per-element **rotation** slider, **drop shadow** blur+colour, **press**
+  feedback scale (mobile hover state, also active in the clean app),
+  **z-order** Back/Normal/Front wired into hit-testing order.
+- **Align-to-centre** H/V buttons; drag **snap-to-centre** guide (±6dp).
+- Shapes: **ellipse** kind, **duplicate** (Cmd+D), **Forward/Backward**
+  stack moves.
+- New widget/unit tests: drill cycle-back, drag-rect-follows-once
+  regression, shape duplicate/z-order, effect-field JSON round-trip.
+
+Research + plan recorded in `docs/STUDIO_FEATURE_ROADMAP.md`
+(Figma/Framer/Adobe XD feature-by-feature mapping with phases). The studio
+stays a portable folder module — integration guide in
+`lib/studio_editor/README.md`. Next phase (b39): per-project
+folder/asset library (real folders, upload-into-folder, move asset),
+then multi-select/distribute and more shape kinds.
+Version `1.0.5+38`.

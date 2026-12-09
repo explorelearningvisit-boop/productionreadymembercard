@@ -1,0 +1,85 @@
+# Studio Feature Roadmap — Figma / Framer / Adobe XD parity plan
+
+Researched 2026-12-09 from figma.com/features and framer.com (Adobe XD is
+discontinued by Adobe; its feature set — repeat grid, components/states,
+auto-animate, design specs — is listed because the owner asked for it, but
+no new work targets XD itself). Everything below is translated to native
+Flutter: no React/Framer/GSAP runtime is ever imported into the app
+(AGENTS.md rule). Status: **Done** = live in the studio today,
+**b38** = shipped in this batch, **Phase 2/3/4** = planned in order.
+
+## Selection & canvas (the editor core)
+
+| Figma / Framer / XD feature | Ours | Status |
+|---|---|---|
+| Click selects top-level frame/component; click again drills in | Barrier tap: 1st tap = whole component, repeats drill `card → label → value`, repeat at innermost cycles back out | Done (b31–b33), cycle-back **b38** |
+| Front-most object wins (no selecting what's behind) | Measured-rect hit test sorted by paint order + zLayer band | Done (b31), zLayer wired **b38** |
+| Drag to move, corner drag to resize, pinch to scale | Unified barrier recognizer (1 finger move, corners resize, 2 fingers pinch-scale), target locked per gesture | Done (b31), unified **b38** |
+| Smart guides / snapping to centre | Snap-to-canvas-centre while dragging (±6dp stick) over the grid cross lines | **b38** |
+| Infinite canvas, pan & zoom | Zoom pill → InteractiveViewer pan/pinch (barrier yields while Zoom is on) | Done, barrier conflict fixed **b38** |
+| Multi-select, align & distribute panels | Align-to-centre H/V exists; lasso/multi-select + distribute | Align **b38**; multi-select **Phase 2** |
+| Layers panel, rename, hide/lock | Layers drawer, hide/lock per element | Done |
+| Arrow-key nudge, keyboard shortcuts | Nudge API exists (sliders cover touch) | Phase 3 (on-screen nudge pad) |
+| Frames/artboards & pages | Single dashboard canvas; per-project "pages" = named spec files | **Phase 3** |
+| Branching & merging | Branch = named studio spec (folder package, see Phase 2) | **Phase 2** |
+
+## Building blocks
+
+| Feature | Ours | Status |
+|---|---|---|
+| Shapes: rectangle, line | Shapes drawer + fill/stroke/text editing | Done (b34) |
+| Triangle, ellipse | Painted primitives, same select/drag/resize | Done (b34) / ellipse **b38** |
+| Star, polygon, arrow, pen/vector edit | — | **Phase 2** |
+| Text tool, font, size, weight, colour | Text tab edits the visible text layer (`:Val`/`:Label`) | Done; font *family* per element **Phase 4** (each text widget must consume it) |
+| Duplicate (Cmd+D) | Shape duplicate (+16,+16) & select | **b38** |
+| Repeat grid (XD) | Duplicate exists; 3×N grid repeat | **Phase 2** |
+| Components & variants (same part, many states) | Per-element overrides act as variants today | Variant sets **Phase 3** |
+| Auto layout / constraints (Figma) | dx/dy + width/height scale per element | Constraints-lite **Phase 3** |
+| Breakpoints (Framer responsive preview) | 320/360/390dp are design-checked widths | Width preview switcher **Phase 3** |
+
+## Look & feel per element
+
+| Feature | Ours | Status |
+|---|---|---|
+| Fill, stroke, border width/radius, opacity, clip | Box/BG tab swatches + sliders | Done |
+| Drop shadow (Figma effects) | Shadow blur + colour, rendered in the transform pipeline (also in clean app) | **b38** |
+| Blur / glass / gradient fills | — | **Phase 2** |
+| Rotation | Rotate slider −180°…180°, hit rect follows true rotated bounds | **b38** |
+| Z-order arrange (forward/back) | Layer Back/Normal/Front for every element; shape Forward/Backward stack moves | **b38** |
+| Icon swap | Icon tab, curated catalog | Done |
+| Image / background swap, upload PNG/ZIP | Assets tray, drag-drop onto elements | Done |
+
+## Motion & interaction (Framer/Figma prototyping)
+
+| Feature | Ours | Status |
+|---|---|---|
+| Animation presets (pulse, float, slide, pop, fade) + speed | Img/Anim tab presets | Done |
+| Hover state | Mobile equivalent = press feedback: element shrinks to Press % while finger is down (works in the clean app too) | **b38** |
+| Tap transitions between screens/states (prototype links) | Studio Tap mode navigates the real app | Prototype links **Phase 3** |
+| Scroll/appear animations, timeline motion (Figma Motion) | Presets only | **Phase 3** |
+| Smart-animate / shared-element transitions | Hero exists in dashboard | Phase 3 |
+
+## Projects, assets & handoff
+
+| Feature | Ours | Status |
+|---|---|---|
+| Asset panel / library | Bundled PulseVault art + uploaded images + search | Done |
+| Project folders & branches for assets | Flat upload dir today | **Phase 2 (next)** — real folders `uploaded_assets/<folder>/`, folder chips, create folder, upload into selected folder, long-press move asset to folder |
+| Design tokens / variables (colour, spacing, type) | Global sliders (font/border/radius/graphic) | Named token presets **Phase 4** |
+| Templates / variants gallery (Framer marketplace) | Shapes drawer is the seed | Template presets **Phase 4** |
+| Comments, multiplayer cursors, FigJam/Sites/Slides | Out of scope for an on-device standalone editor | — |
+| Dev Mode / design specs / code export | Full JSON spec export + save to Downloads (`BADGYM_STUDIO_SPEC.json`) | Done |
+| Version history | Undo/redo stacks (60 snapshots) | Named versions **Phase 4** |
+| AI image generation / background removal in-canvas | Art is generated outside and imported via Assets | AI convert/enhance hook **Phase 4** |
+| Plugins | Out of scope | — |
+| Publish/hosting (Framer) | Export spec + APK build is the publish path | — |
+
+## Portable module (use in any project)
+
+`lib/studio_editor/` is the whole editor (barrel: `studio_editor.dart`).
+It imports only Flutter + its own files. To lift it into another Flutter
+project: copy the folder, add the overlay + `DebugBoundsTag` wrappers —
+full steps in `lib/studio_editor/README.md`. The optional Android
+`bad_gym/asset_picker` channel only adds file picking/persistence; without
+it the editor still runs (overrides just don't survive an app restart).
+Rename the channel + spec filename per project if desired.

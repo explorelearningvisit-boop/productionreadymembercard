@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -467,6 +468,16 @@ class LayoutDebugController extends ChangeNotifier {
         selectElement(next);
         return;
       }
+      // Already at the innermost layer: cycle back out to the whole
+      // component so the previous (outer) selection stays reachable by
+      // tapping the same spot again instead of being trapped inside.
+      _lastTapPosition = position;
+      _lastTapTarget = target;
+      selectElement(
+        target,
+        openPanel: (position?.dy ?? 0) < _viewport.height * 0.52,
+      );
+      return;
     }
     _lastTapPosition = position;
     _lastTapTarget = target;
@@ -530,15 +541,20 @@ class LayoutDebugController extends ChangeNotifier {
     if (sameSpot && _selectedId != null && editable.length > 1) {
       final current = editable.indexWhere((id) => id == _selectedId);
       if (current >= 0) {
+        _lastTapPosition = tap;
         if (current + 1 < editable.length) {
-          _lastTapPosition = tap;
+          // Drill one layer deeper: component -> label -> value ...
           selectElement(
             editable[current + 1],
             openPanel: tap.dy < _viewport.height * 0.52,
           );
+        } else {
+          // At the innermost layer a repeat tap cycles back out to the
+          // whole component. Without this escape hatch the inner layer
+          // could never be left by tapping the same spot again.
+          _lastTapTarget = target;
+          selectElement(target, openPanel: tap.dy < _viewport.height * 0.52);
         }
-        // Already at the innermost layer: stay put instead of cycling back
-        // out to the whole component.
         return;
       }
     }
@@ -564,11 +580,16 @@ class LayoutDebugController extends ChangeNotifier {
     // Shapes paint above the whole dashboard stack, and later shapes paint
     // above earlier ones. Rank them front-most regardless of when their ids
     // happened to register (persisted shapes load before the first frame).
+    // zLayer nudges an element forward/back within its own stack band:
+    // Front elements always beat Normal siblings, Back always loses.
+    final z = overrideFor(id).zLayer * (1 << 18);
     if (id.startsWith('Shape:')) {
       final index = _shapes.indexWhere((s) => s.id == id);
-      if (index >= 0) return (1 << 19) + index;
+      if (index >= 0) return (1 << 19) + index + z;
     }
-    return _buildOrder[id] ?? (1 << 20);
+    // Unknown ids (stale rects from a replaced page) rank at the very back
+    // so they can never steal a tap from a real, registered element.
+    return (_buildOrder[id] ?? -1000000) + z;
   }
 
   // Canvas drag state for the edit-mode barrier: moving an already selected
@@ -578,9 +599,15 @@ class LayoutDebugController extends ChangeNotifier {
   int _resizeCornerX = 0;
   int _resizeCornerY = 0;
   Size _resizeBase = Size.zero;
+  String? _gestureTargetId;
+  double _pinchStartScale = 1.0;
 
-  void beginCanvasDrag(Offset position) {
+  /// Starts a barrier gesture (move / corner-resize) for whichever element
+  /// the preceding tap-down just selected. The target is locked for the
+  /// whole gesture so a mid-drag selection change can never redirect it.
+  void beginCanvasGesture(Offset position) {
     _canvasDragActive = false;
+    _gestureTargetId = null;
     _resizeCornerX = 0;
     _resizeCornerY = 0;
     final id = _selectedId;
@@ -598,53 +625,125 @@ class LayoutDebugController extends ChangeNotifier {
       _resizeCornerY = nearTop ? -1 : 1;
       _resizeBase = _measuredSizes[id] ?? rect.size;
       if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
+      _gestureTargetId = id;
+      _pinchStartScale = overrideFor(id).scale;
       _canvasDragActive = true;
       beginEditTransaction();
       return;
     }
     if (!rect.inflate(4.0).contains(position)) return;
+    _gestureTargetId = id;
+    _pinchStartScale = overrideFor(id).scale;
     _canvasDragActive = true;
     beginEditTransaction();
   }
 
-  void canvasDragUpdate(Offset delta) {
-    if (!_canvasDragActive) return;
-    final id = _selectedId;
-    if (id == null) return;
+  /// Legacy entry point kept for callers/tests: one-finger move/resize.
+  void beginCanvasDrag(Offset position) => beginCanvasGesture(position);
+
+  void _applyGestureDelta(String id, Offset delta, {double? pinchScale}) {
     final cur = overrideFor(id);
     if (cur.locked) return;
-    if (_resizeCornerX != 0) {
-      final current = overrideFor(id);
+    if (_resizeCornerX != 0 && pinchScale == null) {
       updateElement(
         id,
-        current.copyWith(
+        cur.copyWith(
           widthScale:
-              (current.widthScale +
-                      delta.dx * _resizeCornerX / _resizeBase.width)
+              (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
                   .clamp(0.6, 2.5),
           heightScale:
-              (current.heightScale +
-                      delta.dy * _resizeCornerY / _resizeBase.height)
+              (cur.heightScale + delta.dy * _resizeCornerY / _resizeBase.height)
                   .clamp(0.6, 2.5),
         ),
       );
       return;
     }
+    var step = delta;
+    if (pinchScale == null) {
+      // Snap-guide: gently stick to the canvas centre lines (the green
+      // cross the grid already draws) once within 6dp, like Figma.
+      final rect = _measuredRects[id];
+      if (rect != null) {
+        final c = rect.center + delta;
+        var adjX = delta.dx;
+        var adjY = delta.dy;
+        final offX = c.dx - _viewport.width / 2;
+        final offY = c.dy - _viewport.height / 2;
+        if (offX.abs() < 6) adjX -= offX;
+        if (offY.abs() < 6) adjY -= offY;
+        step = Offset(adjX, adjY);
+      }
+    }
     updateElement(
       id,
       cur.copyWith(
-        dx: (cur.dx + delta.dx).clamp(-220.0, 220.0),
-        dy: (cur.dy + delta.dy).clamp(-320.0, 320.0),
+        dx: (cur.dx + step.dx).clamp(-220.0, 220.0),
+        dy: (cur.dy + step.dy).clamp(-320.0, 320.0),
+        scale: pinchScale ?? cur.scale,
       ),
     );
   }
 
-  void endCanvasDrag() {
+  void canvasGestureUpdate(ScaleGestureDetails details) {
+    if (!_canvasDragActive) return;
+    final id = _gestureTargetId;
+    if (id == null) return;
+    final pinching =
+        details.pointerCount > 1 || (details.scale - 1).abs() > 0.01;
+    _applyGestureDelta(
+      id,
+      details.focalPointDelta,
+      pinchScale: pinching
+          ? (_pinchStartScale * details.scale).clamp(0.6, 2.5)
+          : null,
+    );
+  }
+
+  void canvasDragUpdate(Offset delta) {
+    if (!_canvasDragActive) return;
+    final id = _gestureTargetId;
+    if (id == null) return;
+    _applyGestureDelta(id, delta);
+  }
+
+  void endCanvasGesture() {
     _resizeCornerX = 0;
     _resizeCornerY = 0;
+    _gestureTargetId = null;
     if (!_canvasDragActive) return;
     _canvasDragActive = false;
     endEditTransaction();
+  }
+
+  void endCanvasDrag() => endCanvasGesture();
+
+  /// Figma "Align to centre" for the selected element. Uses the measured
+  /// global rect, so it lands exactly where the owner sees the element.
+  void alignToCenter(String id, {required bool horizontal}) {
+    final rect = _measuredRects[id];
+    if (rect == null) return;
+    final cur = overrideFor(id);
+    if (horizontal) {
+      updateElement(
+        id,
+        cur.copyWith(
+          dx: (cur.dx + _viewport.width / 2 - rect.center.dx).clamp(
+            -220.0,
+            220.0,
+          ),
+        ),
+      );
+    } else {
+      updateElement(
+        id,
+        cur.copyWith(
+          dy: (cur.dy + _viewport.height / 2 - rect.center.dy).clamp(
+            -320.0,
+            320.0,
+          ),
+        ),
+      );
+    }
   }
 
   /// Resolves the layer that actually renders editable copy for a component,
@@ -722,6 +821,7 @@ class LayoutDebugController extends ChangeNotifier {
       StudioShapeKind.triangle => (110.0, 90.0, 0xFF8B5CF6, 0.0, ''),
       StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, 3.0, ''),
       StudioShapeKind.text => (170.0, 36.0, 0xFF0F172A, 0.0, 'Text'),
+      StudioShapeKind.ellipse => (120.0, 80.0, 0xFF3B82F6, 0.0, ''),
     };
     final shape = StudioShape(
       id: id,
@@ -748,6 +848,45 @@ class LayoutDebugController extends ChangeNotifier {
     if (index < 0) return;
     _recordUndo();
     _shapes[index] = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Figma Cmd+D for shapes: a copy offset by (+16,+16) becomes the new
+  /// topmost shape and is selected immediately.
+  StudioShape? duplicateShape(String id) {
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index < 0) return null;
+    _recordUndo();
+    final src = _shapes[index];
+    final copy = src.copyWith(
+      id: 'Shape:${src.kind.name}${_nextShapeSeq(src.kind)}',
+      x: (src.x + 16).clamp(0.0, 720.0),
+      y: (src.y + 16).clamp(0.0, 1600.0),
+    );
+    _shapes.insert(index + 1, copy);
+    registerElement(copy.id);
+    if (copy.kind != StudioShapeKind.line) {
+      registerElement('${copy.id}:Text');
+    }
+    final srcOv = _overrides[src.id];
+    if (srcOv != null) _overrides[copy.id] = srcOv;
+    _selectedId = copy.id;
+    savePersisted();
+    notifyListeners();
+    return copy;
+  }
+
+  /// Bring forward / send backward within the shape stack (later shapes
+  /// paint on top, front-most hit testing follows the same order).
+  void moveShapeInStack(String id, {required bool forward}) {
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index < 0) return;
+    final target = forward ? index + 1 : index - 1;
+    if (target < 0 || target >= _shapes.length) return;
+    _recordUndo();
+    final item = _shapes.removeAt(index);
+    _shapes.insert(target, item);
     savePersisted();
     notifyListeners();
   }
