@@ -228,18 +228,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             systemNavigationBarDividerColor: Color(0xFFD0ECDD),
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFFEAF8F1),
+            backgroundColor: const Color(0xFF0B8A5F),
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  // Owner b44: light glass canvas (white/pale mint, green
-                  // removed) so the dark glass cards float on a bright
-                  // frosted background instead of a saturated green wash.
+                  // Owner b51: neon emerald cyberpunk canvas (green
+                  // everywhere, neumorphic soft shadows on cards).
                   colors: [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF2F8F4),
-                    Color(0xFFEAF5EE),
-                    Color(0xFFFFFFFF),
+                    Color(0xFF12B981),
+                    Color(0xFF0B8A5F),
+                    Color(0xFF07754E),
+                    Color(0xFF0A6642),
                   ],
                   stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
@@ -296,7 +295,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           final dbg = LayoutDebugController.instance;
                           return MediaQuery(
                             data: MediaQuery.of(context).copyWith(
-                              textScaler: TextScaler.linear(dbg.fontScale),
+                              textScaler: TextScaler.linear(
+                                dbg.fontScale * 1.1,
+                              ),
                             ),
                             child: LayoutBuilder(
                               builder: (context, bounds) {
@@ -429,7 +430,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final kpiH =
-                ((92.0 + 34.0 * t).clamp(92.0, 126.0) + dbg.kpiHeightDelta)
+                ((108.0 + 36.0 * t).clamp(96.0, 172.0) + dbg.kpiHeightDelta)
                     .clamp(78.0, 155.0);
 
             return Column(
@@ -522,34 +523,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ],
                 ),
                 SizedBox(height: sectionGap),
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, box) => TweenAnimationBuilder<double>(
-                      tween: Tween<double>(
-                        begin: _detailsExpanded ? 1 : 0,
-                        end: _detailsExpanded ? 1 : 0,
-                      ),
-                      duration: MediaQuery.of(context).disableAnimations
-                          ? Duration.zero
-                          : const Duration(milliseconds: 320),
-                      curve: Curves.easeInOutCubic,
-                      builder: (context, value, child) => Align(
-                        alignment: Alignment.topCenter,
-                        child: SizedBox(
-                          height: box.maxHeight * value,
-                          // Fully collapsed: unmount the workspace so
-                          // the tree matches the pre-b48 collapsed state.
-                          child: ClipRect(
-                            child: value < 0.01
-                                ? const SizedBox.shrink()
-                                : child,
-                          ),
-                        ),
-                      ),
-                      child: _expandedWorkspace(railWidth: railWidth),
-                    ),
-                  ),
-                ),
+                if (_detailsExpanded)
+                  Expanded(child: _expandedWorkspace(railWidth: railWidth)),
                 if (!_detailsExpanded)
                   Align(
                     alignment: Alignment.center,
@@ -650,22 +625,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Workout',
                   displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFFA78BFA),
+                  headerIconColor: const Color(0xFF6EE7B7),
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
                   inlineTrend: false,
-                  trendColor: const Color(0xFFC4B5FD),
-                  trendPillColor: const Color(0xFF3B1470),
-                  valueColor: const Color(0xFFA78BFA),
+                  trendColor: const Color(0xFFA7F3D0),
+                  trendPillColor: const Color(0xFF064E3B),
+                  valueColor: const Color(0xFF6EE7B7),
                   labelColor: const Color(0xFFF4FBF7),
-                  shellTint: const Color(0x73170B33),
+                  shellTint: const Color(0x73064E3B),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
-                  gradientColors: const [Color(0xFF2B1454), Color(0xFF170B33)],
+                  gradientColors: const [Color(0xFF0F766E), Color(0xFF064E3B)],
                   asset: DashboardCampaigns.creatineWorkout.asset,
                   campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: const Color(0xFF560AC4),
+                  selectionColor: const Color(0xFF0F766E),
                   selected: _activeModule == DashboardModule.workout,
                   onTap: () => _selectModule(DashboardModule.workout),
                 ),
@@ -677,24 +652,24 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Payment',
                   displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF38BDF8),
+                  headerIconColor: const Color(0xFF6EE7B7),
                   compact: compact,
                   value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
                   trend: 'SBI • 5% OFF',
                   inlineTrend: false,
-                  trendColor: const Color(0xFF7DD3FC),
-                  trendPillColor: const Color(0xFF0C3A5E),
+                  trendColor: const Color(0xFFA7F3D0),
+                  trendPillColor: const Color(0xFF064E3B),
                   labelColor: const Color(0xFFF4FBF7),
-                  shellTint: const Color(0x73071E38),
+                  shellTint: const Color(0x73064E3B),
                   note: 'SBI',
                   valueColor: paymentIsDue
                       ? const Color(0xFFFF4D5E)
                       : const Color(0xFF4ADE80),
                   color: MemberTheme.sky,
-                  gradientColors: const [Color(0xFF0B2F52), Color(0xFF071E38)],
+                  gradientColors: const [Color(0xFF0F766E), Color(0xFF065F46)],
                   asset: DashboardCampaigns.sbiPayment.asset,
                   campaign: DashboardCampaigns.sbiPayment,
-                  selectionColor: const Color(0xFF0E68E6),
+                  selectionColor: const Color(0xFF0F766E),
                   selected: _activeModule == DashboardModule.payment,
                   onTap: () => _selectModule(DashboardModule.payment),
                 ),
@@ -823,8 +798,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Colors.white.withOpacity(0.55),
-                workspaceAccent.withOpacity(0.06),
+                const Color(0xFFE4F7EC).withOpacity(0.92),
+                const Color(0xFFBFEEDD).withOpacity(0.85),
+                workspaceAccent.withOpacity(0.10),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -1118,13 +1094,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   List<Color> get _railGradientForModule {
     switch (_activeModule) {
       case DashboardModule.attendance:
-        return const [Color(0xFF0C9B49), Color(0xFF055A29)];
+        return const [Color(0xFF12B981), Color(0xFF065F46)];
       case DashboardModule.workout:
-        return const [Color(0xFF6B21D9), Color(0xFF340C7B)];
+        return const [Color(0xFF0DBD8C), Color(0xFF047857)];
       case DashboardModule.payment:
-        return const [Color(0xFF1976E2), Color(0xFF0B3C8A)];
+        return const [Color(0xFF10B981), Color(0xFF0A6642)];
       case DashboardModule.body:
-        return const [Color(0xFF0F9C84), Color(0xFF055D52)];
+        return const [Color(0xFF13B57F), Color(0xFF065F46)];
     }
   }
 

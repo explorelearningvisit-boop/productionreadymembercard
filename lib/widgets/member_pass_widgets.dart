@@ -59,16 +59,16 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFF111827),
-                  Color(0xFF0C1322),
-                  Color(0xFF070D16),
+                  Color(0xFF15C084),
+                  Color(0xFF0B9D68),
+                  Color(0xFF07754E),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0x4D94A3B8),
+                color: const Color(0x59FFFFFF),
                 width: frameBorderW,
               ),
               boxShadow: const [
@@ -78,7 +78,7 @@ class GoldMemberPassFrame extends StatelessWidget {
                   offset: Offset(0, 4),
                 ),
                 BoxShadow(
-                  color: Color(0x00000000),
+                  color: Color(0xB3FFFFFF),
                   blurRadius: 6,
                   offset: Offset(-2, -2),
                 ),
@@ -1194,7 +1194,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                             freezeTitle,
                             maxLines: 1,
                             style: TextStyle(
-                              color: const Color(0xFF111827),
+                              color: const Color(0xFF15C084),
                               fontSize: 16 * textScale,
                               fontWeight: FontWeight.w800,
                             ),
@@ -2246,68 +2246,8 @@ class PaymentShakerPromoBanner extends StatefulWidget {
 }
 
 class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
-  int _offerIndex = 0;
-  Timer? _timer;
-
-  static const _offers =
-      <({String lead, String highlight, String sub, String cta, String asset})>[
-        (
-          lead: 'Pay Now & Get',
-          highlight: '10% Cashback',
-          sub: 'on Digital Payment',
-          cta: 'Pay Now',
-          asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-        ),
-        (
-          lead: 'Whey Protein',
-          highlight: '25% OFF',
-          sub: 'MuscleBlaze 1kg',
-          cta: 'Buy Now',
-          asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-        ),
-        (
-          lead: 'Creatine Pro',
-          highlight: '15% OFF',
-          sub: '250g Lab-Tested',
-          cta: 'Grab Now',
-          asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
-        ),
-        (
-          lead: 'Fat Loss Pack',
-          highlight: '20% OFF',
-          sub: 'OZiva Support',
-          cta: 'Shop Now',
-          asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
-        ),
-      ];
-
-  @override
-  void initState() {
-    super.initState();
-    LayoutDebugController.instance.addListener(_onDebugChanged);
-    _scheduleTimer();
-  }
-
-  void _onDebugChanged() {
-    if (!mounted) return;
-    _scheduleTimer();
-  }
-
-  void _scheduleTimer() {
-    _timer?.cancel();
-    final speed = LayoutDebugController.instance.animSpeed;
-    final ms = (2000 / speed).round().clamp(350, 8000);
-    _timer = Timer.periodic(Duration(milliseconds: ms), (_) {
-      if (!mounted) return;
-      if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
-      setState(() => _offerIndex = (_offerIndex + 1) % _offers.length);
-    });
-  }
-
   @override
   void dispose() {
-    LayoutDebugController.instance.removeListener(_onDebugChanged);
-    _timer?.cancel();
     super.dispose();
   }
 
@@ -2317,8 +2257,6 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
     final member = widget.member;
     final compact = widget.compact;
     final onTapPayment = widget.onTapPayment;
-    final onTapPromo = widget.onTapPromo;
-    final activeOffer = _offers[_offerIndex];
     final dueValue = double.tryParse(
       member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
     );
@@ -2331,9 +2269,6 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
       'Pay+Promo:Label',
       'Pay+Promo:Val',
       'Pay+Promo:Sub',
-      'Pay+Promo:OfferLead',
-      'Pay+Promo:OfferVal',
-      'Pay+Promo:OfferSub',
     ]) {
       dbg.registerElement(slot);
     }
@@ -2376,7 +2311,6 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                   children: [
                     // Left Payment Due crimson action zone
                     Expanded(
-                      flex: 44,
                       child: SpringTapCard(
                         onTap: onTapPayment,
                         borderRadius: BorderRadius.horizontal(
@@ -2392,9 +2326,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFFF3652),
-                                    Color(0xFFE0102E),
-                                    Color(0xFFB5081E),
+                                    Color(0xFF15C084),
+                                    Color(0xFF0B9D68),
+                                    Color(0xFF066E4A),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -2424,9 +2358,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                     ),
                                     child: Icon(
                                       Icons.account_balance_wallet_rounded,
-                                      color: paymentIsDue
-                                          ? const Color(0xFFDA1232)
-                                          : MemberTheme.emerald,
+                                      color: const Color(0xFF066E4A),
                                       size: compact ? 18 : 22,
                                     ),
                                   ),
@@ -2566,7 +2498,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                     ),
                                     child: Icon(
                                       Icons.chevron_right_rounded,
-                                      color: const Color(0xFFC80C2C),
+                                      color: const Color(0xFF066E4A),
                                       size: compact ? 13 : 16,
                                     ),
                                   ),
@@ -2577,249 +2509,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                         ),
                       ),
                     ),
-                    Container(
-                      width: 1,
-                      height: h,
-                      color: Colors.white.withOpacity(0.6),
-                    ),
-                    // Right Digital Payment UPI Cashback emerald offer zone
-                    Expanded(
-                      flex: 56,
-                      child: SpringTapCard(
-                        onTap: onTapPromo,
-                        borderRadius: BorderRadius.horizontal(
-                          right: Radius.circular(compact ? 14 : 17),
-                        ),
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: const ValueKey('payment-shaker-offer'),
-                            onTap: onTapPromo,
-                            child: Container(
-                              height: h,
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Color(0xFF0A662E),
-                                    Color(0xFF087A37),
-                                    Color(0xFF033E1A),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                              ),
-                              padding: EdgeInsets.fromLTRB(
-                                compact ? 6 : 8,
-                                compact ? 2.5 : 3.5,
-                                compact ? 4 : 5,
-                                compact ? 2 : 3,
-                              ),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    flex: 54,
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      alignment: Alignment.centerLeft,
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            dbg.effectiveText(
-                                              'Pay+Promo:OfferLead',
-                                              activeOffer.lead,
-                                            ),
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: compact ? 8.8 : 10.0,
-                                              height: 1.0,
-                                              fontWeight: FontWeight.w800,
-                                              fontStyle: FontStyle.italic,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 1.5),
-                                          Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: compact ? 5 : 6.5,
-                                              vertical: compact ? 1.5 : 2.0,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              gradient: const LinearGradient(
-                                                colors: [
-                                                  Color(0xFFFFEA47),
-                                                  Color(0xFFFFC814),
-                                                ],
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(5),
-                                              boxShadow: const [
-                                                BoxShadow(
-                                                  color: Color(0x33000000),
-                                                  blurRadius: 2.5,
-                                                  offset: Offset(0, 1),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Text(
-                                              dbg.effectiveText(
-                                                'Pay+Promo:OfferVal',
-                                                activeOffer.highlight,
-                                              ),
-                                              maxLines: 1,
-                                              style: TextStyle(
-                                                color: const Color(0xFF10151C),
-                                                fontSize: compact ? 10.8 : 12.6,
-                                                height: 1.0,
-                                                fontWeight: FontWeight.w900,
-                                                fontStyle: FontStyle.italic,
-                                              ),
-                                            ),
-                                          ),
-                                          const SizedBox(height: 1.5),
-                                          Text(
-                                            dbg.effectiveText(
-                                              'Pay+Promo:OfferSub',
-                                              activeOffer.sub,
-                                            ),
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              color: Colors.white.withOpacity(
-                                                0.95,
-                                              ),
-                                              fontSize: compact ? 7.6 : 8.6,
-                                              height: 1.0,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Expanded(
-                                    flex: 46,
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        Positioned(
-                                          right: 2,
-                                          bottom: 2,
-                                          child: Container(
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: compact ? 6.0 : 7.5,
-                                              vertical: compact ? 2.0 : 2.5,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              gradient: const LinearGradient(
-                                                colors: [
-                                                  Color(0xFFFFFFFF),
-                                                  Color(0xFFEEF6F1),
-                                                ],
-                                                begin: Alignment.topCenter,
-                                                end: Alignment.bottomCenter,
-                                              ),
-                                              borderRadius:
-                                                  BorderRadius.circular(10),
-                                              border: Border.all(
-                                                color: Colors.white,
-                                                width: 0.8,
-                                              ),
-                                              boxShadow: const [
-                                                BoxShadow(
-                                                  color: Color(0x40022B12),
-                                                  blurRadius: 4,
-                                                  offset: Offset(0, 1.5),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  activeOffer.cta,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: const Color(
-                                                      0xFF0A1E12,
-                                                    ),
-                                                    fontSize: compact
-                                                        ? 7.8
-                                                        : 8.8,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w900,
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 1),
-                                                Icon(
-                                                  Icons.chevron_right_rounded,
-                                                  color: const Color(
-                                                    0xFF0A1E12,
-                                                  ),
-                                                  size: compact ? 9.5 : 11,
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                   ],
-                ),
-              ),
-            ),
-            Positioned(
-              right: -1 - dbg.graphicOffsetX,
-              top: -12 + dbg.graphicOffsetY,
-              bottom: 12 - dbg.graphicOffsetY,
-              width: (compact ? 68 : 78) * dbg.graphicScale,
-              child: IgnorePointer(
-                child: DebugBoundsTag(
-                  label: 'PromoGfx',
-                  isGraphic: true,
-                  bottomTag: true,
-                  color: const Color(0xFFF97316),
-                  child: GentleMotion(
-                    floatDy: 3,
-                    child: AnimatedSwitcher(
-                      duration: Duration(
-                        milliseconds: (240 / dbg.animSpeed).round().clamp(
-                          80,
-                          1000,
-                        ),
-                      ),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      layoutBuilder: (currentChild, previousChildren) {
-                        return Stack(
-                          alignment: Alignment.centerRight,
-                          children: <Widget>[
-                            if (currentChild != null) currentChild,
-                          ],
-                        );
-                      },
-                      child: dbg.buildResolvedImage(
-                        'PromoGfx',
-                        activeOffer.asset,
-                        key: ValueKey('pop-${activeOffer.asset}'),
-                        fit: BoxFit.contain,
-                        alignment: Alignment.centerRight,
-                      ),
-                    ),
-                  ),
                 ),
               ),
             ),
@@ -2866,12 +2556,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF111827), Color(0xFF0C1322), Color(0xFF070D16)],
+            colors: [Color(0xFF15C084), Color(0xFF0B9D68), Color(0xFF07754E)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0x4D94A3B8), width: borderW),
+          border: Border.all(color: const Color(0x59FFFFFF), width: borderW),
           boxShadow: const [
             BoxShadow(
               color: Color(0x190A6633),
@@ -2879,7 +2569,7 @@ class MembershipProgressCard extends StatelessWidget {
               offset: Offset(0, 3),
             ),
             BoxShadow(
-              color: Color(0x00000000),
+              color: Color(0xB3FFFFFF),
               blurRadius: 4,
               offset: Offset(-1.5, -1.5),
             ),

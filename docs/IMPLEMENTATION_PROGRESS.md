@@ -915,3 +915,33 @@ Owner screenshot review of b45, all items addressed:
 - Version `1.0.5+50`. All planned stages through Phase 4 core are
   implemented and CI-green; remaining roadmap items are long-tail
   (pen tool, lasso select, named token sets, AI generation hook).
+
+## Stage — b51 neon emerald redesign (owner direction 2026-12-09)
+
+Owner's latest direction supersedes the light-glass canvas:
+**neon cyberpunk emerald green neumorphic everywhere, no dark
+backgrounds, bigger text, no animations, no payment ads.**
+
+- Canvas: deep emerald gradient (#12B981 -> #07754E) with soft
+  mint glows; scaffold bg matched.
+- Header board + progress card: charcoal -> emerald neumorphic
+  gradients (#15C084 family) with light bevel shadows; pearl text.
+- Payment banner: **all advertising removed** (promo side, rotating
+  offers, PromoGfx art and its rotation timer deleted). The banner
+  is now a single full-width emerald payment-due action (amount
+  italic w900 kept case, Days Left bolder). Tests updated to
+  absence asserts for promo texts/key (owner-directed).
+- KPI row taller (108-144dp vs 92-126dp) — horizontal menu height
+  increased per owner. Tile tints unified into the emerald family
+  (teal/emerald for Workout/Payment instead of purple/blue).
+- Whole-dashboard text +10% via the screen text scaler
+  (fontScale * 1.1); style-level font sizes unchanged for tests.
+- Animations removed: GentleMotion is now a static pass-through
+  (KPI pill pulse + promo float gone), workspace expand/collapse is
+  instant (no tween), collapsed pill sits **just below the KPI row**
+  with the short label ('Show Nutrition') + fitted text (also fixes
+  the 320px overflow found via a temporary render-tree diagnostic,
+  since removed).
+- Rail gradients unified to emerald shades; workspace shell is
+  light emerald glass on the green canvas.
+- Version `1.0.5+51`.

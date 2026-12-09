@@ -147,16 +147,12 @@ void main() {
       expect(paymentBannerAmount.style?.fontSize, 21.5);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
-      expect(find.text('Pay Now & Get'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('payment-shaker-offer')),
-          matching: find.text('10% Cashback'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('on Digital Payment'), findsOneWidget);
-      expect(find.text('Pay Now'), findsOneWidget);
+      // Owner b51: all advertising removed from the payment banner —
+      // only the payment-due action remains (full width).
+      expect(find.text('Pay Now & Get'), findsNothing);
+      expect(find.byKey(const ValueKey('payment-shaker-offer')), findsNothing);
+      expect(find.text('on Digital Payment'), findsNothing);
+      expect(find.text('Pay Now'), findsNothing);
 
       // Dynamic membership progress
       expect(find.text('Membership 22 / 30 Days'), findsOneWidget);

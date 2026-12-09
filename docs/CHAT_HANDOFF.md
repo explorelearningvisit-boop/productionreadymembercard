@@ -477,3 +477,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   (Star/Arrow/Polygon entries, Star add/select, Grad row) verified.
 - b50: drawer tile labels fitted single-line. Version `1.0.5+50`.
 - Feature-complete vs roadmap except long-tail pen/lasso/tokens/AI-gen.
+
+## 2026-12-09 — b51 neon emerald redesign
+
+- Emerald cyberpunk neumorphic everywhere (canvas, header, payment,
+  KPI tints, rail, workspace shell); dark backgrounds removed.
+- Payment ads gone (full-width due action), animations removed
+  (static GentleMotion, instant workspace toggle), KPI taller,
+  text +10% globally, collapsed pill right below KPI row.
+- Version `1.0.5+51`.
