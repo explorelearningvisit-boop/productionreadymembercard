@@ -80,8 +80,7 @@ String? findOverflowingFlex(WidgetTester tester) {
     object.visitChildren(visit);
   }
 
-  final view = tester.binding.renderView;
-  if (view != null) visit(view);
+  visit(tester.binding.renderView);
   return found;
 }
 
