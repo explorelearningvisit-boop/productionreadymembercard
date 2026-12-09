@@ -64,9 +64,10 @@ void main() {
       expect(find.textContaining('PayKPI:Val '), findsOneWidget);
       expect(find.textContaining('PlanPill '), findsOneWidget);
       expect(find.textContaining('StatusPill '), findsOneWidget);
-      expect(find.textContaining('PerfAd '), findsOneWidget);
+      // Owner b44: performance banner + rail mini-ad removed.
+      expect(find.textContaining('PerfAd '), findsNothing);
       expect(find.textContaining('Rail '), findsOneWidget);
-      expect(find.textContaining('RailAd '), findsOneWidget);
+      expect(find.textContaining('RailAd '), findsNothing);
       expect(find.textContaining('Workspace '), findsOneWidget);
 
       // Open live tuner panel and adjust values via controller.

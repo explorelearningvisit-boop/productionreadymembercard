@@ -1727,6 +1727,52 @@ class MemberIdentityCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  // Owner b44: the large hanging Spark Pass tag was
+                  // removed; this compact ticket button keeps the
+                  // member-pass sheet (Gate QR toggle) reachable.
+                  DebugBoundsTag(
+                    label: 'Spark',
+                    isGraphic: true,
+                    fontSize: 9.8,
+                    color: const Color(0xFF16A34A),
+                    child: Tooltip(
+                      message: 'Member Pass',
+                      child: InkWell(
+                        key: const ValueKey('hanging-pass-tag'),
+                        onTap: onTapPassTag,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFFD84D), Color(0xFFF5B921)],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.7),
+                              width: 1,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.card_membership_rounded,
+                            color: Color(0xFF7C4A03),
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

@@ -125,10 +125,14 @@ void main() {
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      // Owner b44: the hanging Spark Pass tag was removed (too large);
+      // Owner b44: the large hanging Spark Pass tag was replaced by a
+      // compact ticket icon button (same key/entry point, 32dp not 67dp);
       // the compact bell beside the name/meta row stays.
       expect(find.text('SPARK\nPASS'), findsNothing);
-      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      final passRect = tester.getRect(
+        find.byKey(const ValueKey('hanging-pass-tag')),
+      );
+      expect(passRect.height, lessThan(40));
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
@@ -490,9 +494,9 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    // Owner b44: Spark Pass tag and the wide performance banner (the
-    // old member-pass / sponsored-preview entry points) were removed.
-    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+    // Owner b44: the large Spark Pass tag became a compact ticket
+    // button (entry point kept); the wide performance banner is gone.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
     expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
     expect(tester.takeException(), isNull);
   });

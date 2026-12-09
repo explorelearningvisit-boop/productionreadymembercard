@@ -759,3 +759,12 @@ here (b43 star/arrow rides along in the same install cycle):
   spark tag, sponsored preview via whey banner). All other contracts
   (texts, keys, geometry, KPI equality) unchanged.
 - Version `1.0.5+44`.
+
+- b44 repair (same stage): the large Spark Pass tag is replaced by a
+  compact 32dp ticket-icon button keeping the `hanging-pass-tag` key
+  and member-pass/Gate-QR entry point (owner wanted the big tag gone,
+  not the feature). KPI footer pill allocated height raised
+  12.5% -> 16% of tile height (natural pill height 17dp) fixing a
+  3px RenderFlex overflow at 320x640; header column top adjusted to
+  21%. Studio-tag expectations updated: PerfAd/RailAd pills now
+  findsNothing (banner + rail ad removed).
