@@ -822,12 +822,14 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             if (ctrl.enabled && !ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
-                child: GestureDetector(
+                // Raw Listener (not a recognizer): prototype navigation
+                // fires on pointer-down regardless of the gesture arena,
+                // so tile InkWells cannot swallow it. Built-in taps still
+                // receive their events (translucent).
+                child: Listener(
                   behavior: HitTestBehavior.translucent,
-                  onTapDown: (details) {
-                    final module = ctrl.prototypeTargetAt(
-                      details.globalPosition,
-                    );
+                  onPointerDown: (event) {
+                    final module = ctrl.prototypeTargetAt(event.position);
                     if (module != null) {
                       ctrl.onPrototypeNavigate?.call(module);
                     }
