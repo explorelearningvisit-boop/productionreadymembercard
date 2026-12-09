@@ -678,3 +678,18 @@ that flip safely without touching shell art):
 - Version `1.0.5+41`. Next: screenshot check of b41a, then Stage 2
   asset-fit audit (banner safe zones, KPI shells) and workspace/rail
   dark surfaces.
+
+## Stage — b41a device verification (2026-12-09)
+
+- CI run 48360490298 green; APK `1.0.5+41` installed on emulator-5554.
+  Clean-app capture verified: dark charcoal-green canvas, dark-glass
+  top frame with pearl identity text (name/meta readable), Gold Plan /
+  Active pills unchanged, Spark Pass tag intact, payment split with
+  creatine tub pop-out and Grab Now pill fully visible, dark progress
+  card with pearl text and green bar. No clipping, no scroll, bottom
+  system nav visible. Performance banner at new ~61dp height shows
+  man + tubs + badge without side clipping.
+- Remaining deltas vs Neon Iron references: KPI tiles still light
+  shells and Nutrition workspace panel still light. Stage 2 (b42):
+  KPI shell tint overlay + pearl labels/bright values, workspace dark
+  glass with pearl headings (search field stays white like refs).
