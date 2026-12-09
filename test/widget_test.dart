@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart'
+    show RenderBox, RenderFlex, RenderObject;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
@@ -46,6 +48,41 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
     await tester.pumpAndSettle();
   }
   expect(target.hitTestable(), findsOneWidget);
+}
+
+/// TEMP diagnostic (b51): first overflowing RenderFlex in the tree.
+String? findOverflowingFlex(WidgetTester tester) {
+  String? found;
+  void visit(RenderObject object) {
+    if (found != null) return;
+    if (object is RenderFlex) {
+      var total = 0.0;
+      var count = 0;
+      final childSizes = <String>[];
+      RenderBox? child = object.firstChild;
+      while (child != null) {
+        final sz = child.size;
+        total += object.direction == Axis.horizontal ? sz.width : sz.height;
+        count++;
+        childSizes.add('${child.runtimeType}(${sz.width}x${sz.height})');
+        child = object.childAfter(child);
+      }
+      if (count > 1) total += object.spacing * (count - 1);
+      final mainExtent = object.direction == Axis.horizontal
+          ? object.size.width
+          : object.size.height;
+      if (total > mainExtent + 0.5) {
+        found =
+            '${object.debugCreator} total=$total extent=$mainExtent '
+            'dir=${object.direction} size=${object.size} children=$childSizes';
+        return;
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  visit(tester.binding.renderView);
+  return found;
 }
 
 void main() {
@@ -392,6 +429,7 @@ void main() {
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Nutrition & Wellness'), findsOneWidget);
 
+      String? overflowInfo;
       // Switch through all 4 KPI modules and their 6 contextual vertical rail tabs
       for (final module in DashboardNavigation.modules) {
         await tester.tap(find.byKey(ValueKey('metric-${module.name}')));
@@ -402,6 +440,7 @@ void main() {
             find.byKey(ValueKey(DashboardNavigation.keyFor(module, i))),
           );
           await tester.pumpAndSettle();
+          overflowInfo ??= findOverflowingFlex(tester);
           expect(find.text(items[i].title), findsOneWidget);
         }
       }
@@ -410,6 +449,7 @@ void main() {
       // sheet (Gate QR toggle) is no longer reachable from home.
       expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
       expect(find.byKey(const ValueKey('member-pass-sheet')), findsNothing);
+      expect(overflowInfo, isNull, reason: 'Flex overflow: $overflowInfo');
       expect(tester.takeException(), isNull);
     },
   );

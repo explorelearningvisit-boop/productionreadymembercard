@@ -136,13 +136,14 @@ void main() {
         'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
       );
       await tester.pump();
+      // Owner b51: PromoGfx art removed with the payment ads.
       expect(
         find.byKey(
           const ValueKey(
             'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
           ),
         ),
-        findsOneWidget,
+        findsNothing,
       );
       LayoutDebugController.instance.removeImageFromElement('PromoGfx');
       await tester.pump();
