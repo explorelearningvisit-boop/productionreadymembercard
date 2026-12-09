@@ -210,10 +210,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // pale like the owner reference so the white cards separate
                   // without the page reading as a green tint.
                   colors: [
-                    Color(0xFFE2F5EC),
-                    Color(0xFFEDF9F3),
-                    Color(0xFFF6FCF9),
-                    Color(0xFFEAF8F0),
+                    Color(0xFF02120B),
+                    Color(0xFF06231A),
+                    Color(0xFF0A3524),
+                    Color(0xFF04170F),
                   ],
                   stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
@@ -355,14 +355,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         dbg.topStripHeightDelta)
                     .clamp(96.0, 175.0);
             final paymentH =
-                ((42.0 + 12.0 * t).clamp(42.0, 54.0) + dbg.paymentHeightDelta)
+                ((46.0 + 12.0 * t).clamp(46.0, 58.0) + dbg.paymentHeightDelta)
                     .clamp(36.0, 78.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final kpiH =
                 ((92.0 + 34.0 * t).clamp(92.0, 126.0) + dbg.kpiHeightDelta)
                     .clamp(78.0, 155.0);
-            final promoBannerH = (68.0 + 10.0 * t).clamp(68.0, 78.0);
+            final promoBannerH = (58.0 + 5.0 * t).clamp(58.0, 63.0);
 
             return Column(
               children: [

@@ -651,3 +651,30 @@ Version `1.0.5+38`.
 - Next: b41 Stage 1 of `docs/PIXEL_PERFECT_DASHBOARD_PLAN.md` — Neon
   Iron dark theme surfaces + dimension alignment (payment ~58dp,
   banner ~61dp, strip floor), contracts preserved.
+
+## Stage — b41a Neon Iron surfaces + dimension alignment (2026-12-09)
+
+Stage 1 of `docs/PIXEL_PERFECT_DASHBOARD_PLAN.md`, first slice (surfaces
+that flip safely without touching shell art):
+
+- Screen canvas gradient: light mint -> deep charcoal-green
+  (#02120B -> #06231A -> #0A3524 -> #04170F).
+- `GoldMemberPassFrame`: pearl fill -> dark glass
+  (#0C2E21 -> #07271A -> #04170F), lime-tinted border, white glow
+  shadow removed/transparified.
+- Identity text on the dark frame: member name + age/gender and meta
+  icons/text flipped ink -> pearl (#F4FBF7 / #D9EBE0 / muted #A9C6B6);
+  Gold Plan / Active pills keep their own colours.
+- `MembershipProgressCard`: white -> dark glass, ink texts -> pearl,
+  divider/track darkened; red Days-Left pill and green bar unchanged.
+- Dimensions toward reference ratios: payment banner height
+  42-54dp -> 46-58dp (ref ~58dp), performance banner 68-78dp ->
+  58-63dp (ref ~61dp), check-in/freeze strip minimum 28dp -> 34dp
+  (30dp compact) so shell art is not squeezed at small heights.
+- KPI shell tiles intentionally stay light in this slice: their art is
+  supplied light shell PNGs (cover-fit), so darkening them needs the
+  Stage-2 asset pass, not a colour swap. Contracts (texts/keys/top
+  geometry/KPI aspect) untouched.
+- Version `1.0.5+41`. Next: screenshot check of b41a, then Stage 2
+  asset-fit audit (banner safe zones, KPI shells) and workspace/rail
+  dark surfaces.

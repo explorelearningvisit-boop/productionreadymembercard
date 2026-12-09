@@ -58,16 +58,16 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFEFFFE),
-                  Color(0xFFF3FBF6),
-                  Color(0xFFE7F7EE),
+                  Color(0xFF0C2E21),
+                  Color(0xFF07271A),
+                  Color(0xFF04170F),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xCCFFFFFF),
+                color: const Color(0x59A7F7C3),
                 width: frameBorderW,
               ),
               boxShadow: const [
@@ -77,7 +77,7 @@ class GoldMemberPassFrame extends StatelessWidget {
                   offset: Offset(0, 4),
                 ),
                 BoxShadow(
-                  color: Color(0xF0FFFFFF),
+                  color: Color(0x00000000),
                   blurRadius: 6,
                   offset: Offset(-2, -2),
                 ),
@@ -1310,7 +1310,7 @@ class MemberIdentityCard extends StatelessWidget {
         // Check-in/Freeze shells more of the integrated card height.
         final stripGap = compact ? 4.0 : 5.0;
         const identityMin = 56.0;
-        final stripMin = compact ? 24.0 : 28.0;
+        final stripMin = compact ? 30.0 : 34.0;
         var identityHeight = h;
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
@@ -1485,8 +1485,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                         )
                                                                         .textColorValue!,
                                                                   )
-                                                                : MemberTheme
-                                                                      .ink,
+                                                                : const Color(
+                                                                    0xFFF4FBF7,
+                                                                  ),
                                                             fontSize:
                                                                 ((compact
                                                                             ? 15.5
@@ -1532,7 +1533,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   : 11,
                                                               color:
                                                                   const Color(
-                                                                    0xFF1F293D,
+                                                                    0xFFA9C6B6,
                                                                   ),
                                                             ),
                                                             const SizedBox(
@@ -1545,7 +1546,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                               style: TextStyle(
                                                                 color:
                                                                     const Color(
-                                                                      0xFF1E293B,
+                                                                      0xFFD9EBE0,
                                                                     ),
                                                                 fontSize:
                                                                     compact
@@ -1565,7 +1566,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                               height: 9,
                                                               color:
                                                                   const Color(
-                                                                    0xFFB9C6BE,
+                                                                    0xFF3E6B57,
                                                                   ),
                                                             ),
                                                             const SizedBox(
@@ -1579,7 +1580,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   : 11,
                                                               color:
                                                                   const Color(
-                                                                    0xFF1F293D,
+                                                                    0xFFA9C6B6,
                                                                   ),
                                                             ),
                                                             const SizedBox(
@@ -1590,8 +1591,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                               maxLines: 1,
                                                               style: TextStyle(
                                                                 color:
-                                                                    MemberTheme
-                                                                        .ink,
+                                                                    const Color(
+                                                                      0xFFF4FBF7,
+                                                                    ),
                                                                 fontSize:
                                                                     compact
                                                                     ? 9.8
@@ -1613,7 +1615,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   : 11,
                                                               color:
                                                                   const Color(
-                                                                    0xFF1F293D,
+                                                                    0xFFA9C6B6,
                                                                   ),
                                                             ),
                                                             const SizedBox(
@@ -1624,8 +1626,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                               maxLines: 1,
                                                               style: TextStyle(
                                                                 color:
-                                                                    MemberTheme
-                                                                        .ink,
+                                                                    const Color(
+                                                                      0xFFF4FBF7,
+                                                                    ),
                                                                 fontSize:
                                                                     compact
                                                                     ? 9.8
@@ -2820,12 +2823,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF3FAF6), Color(0xFFE9F6EE)],
+            colors: [Color(0xFF0C2E21), Color(0xFF07271A), Color(0xFF04170F)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xD8FFFFFF), width: borderW),
+          border: Border.all(color: const Color(0x4DA7F7C3), width: borderW),
           boxShadow: const [
             BoxShadow(
               color: Color(0x190A6633),
@@ -2833,7 +2836,7 @@ class MembershipProgressCard extends StatelessWidget {
               offset: Offset(0, 3),
             ),
             BoxShadow(
-              color: Color(0xE8FFFFFF),
+              color: Color(0x00000000),
               blurRadius: 4,
               offset: Offset(-1.5, -1.5),
             ),
@@ -2869,7 +2872,7 @@ class MembershipProgressCard extends StatelessWidget {
                       'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
                       maxLines: 1,
                       style: TextStyle(
-                        color: MemberTheme.ink,
+                        color: const Color(0xFFF4FBF7),
                         fontSize: compact ? 11.0 : 12.6,
                         height: 1,
                         fontWeight: FontWeight.w900,
@@ -2915,13 +2918,13 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFFB4C3BA),
+                  color: const Color(0xFF33594A),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 Text(
                   '$pct%',
                   style: TextStyle(
-                    color: MemberTheme.ink,
+                    color: const Color(0xFFF4FBF7),
                     fontSize: compact ? 12.5 : 14.2,
                     height: 1,
                     fontWeight: FontWeight.w900,
@@ -2934,9 +2937,9 @@ class MembershipProgressCard extends StatelessWidget {
               height: compact ? 7.5 : 8.5,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: const Color(0xFFE3ECE7),
+                color: const Color(0xFF0E2E20),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
+                border: Border.all(color: const Color(0xFF2E5C46), width: 0.7),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
