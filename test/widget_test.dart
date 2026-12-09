@@ -48,6 +48,41 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
   expect(target.hitTestable(), findsOneWidget);
 }
 
+/// TEMP diagnostic (b48): walks the render tree and returns the
+/// debugCreator of the first overflowing RenderFlex, if any.
+String? findOverflowingFlex(WidgetTester tester) {
+  String? found;
+  void visit(RenderObject object) {
+    if (found != null) return;
+    if (object is RenderFlex) {
+      var total = 0.0;
+      var count = 0;
+      RenderObject? child = object.firstChild;
+      while (child != null) {
+        final s = child.size;
+        total += object.direction == Axis.horizontal ? s.width : s.height;
+        count++;
+        child = object.childAfter(child);
+      }
+      if (count > 1) total += object.spacing * (count - 1);
+      final mainExtent = object.direction == Axis.horizontal
+          ? object.size.width
+          : object.size.height;
+      if (total > mainExtent + 0.5) {
+        found =
+            '${object.debugCreator} total=$total extent=$mainExtent '
+            'dir=${object.direction} size=${object.size}';
+        return;
+      }
+    }
+    object.visitChildren(visit);
+  }
+
+  final view = tester.binding.renderView;
+  if (view != null) visit(view);
+  return found;
+}
+
 void main() {
   testWidgets(
     'Two-menu dashboard renders KPI shells and Nutrition workspace without bottom bar',
@@ -432,7 +467,15 @@ void main() {
     ]) {
       setPhoneViewport(tester, size);
       await tester.pumpWidget(const BadGymApp());
+      // TEMP diagnostic (b48): step through frames (collapse animation)
+      // and report the first overflowing flex with its creator chain.
+      String? overflowAt;
+      for (var i = 0; i < 40 && overflowAt == null; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        overflowAt = findOverflowingFlex(tester);
+      }
       await tester.pumpAndSettle();
+      expect(overflowAt, isNull, reason: 'Flex overflow at $size: $overflowAt');
       expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
       expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
       final kpiSize = tester.getSize(
