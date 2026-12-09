@@ -13,7 +13,6 @@ import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/layout_debug_inspector.dart';
 import '../widgets/member_pass_widgets.dart';
-import '../widgets/sponsored_campaign.dart';
 import 'activity_center_screen.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
