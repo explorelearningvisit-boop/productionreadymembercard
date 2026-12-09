@@ -447,7 +447,10 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapPosition = position;
     _lastTapTarget = target;
     if (_selectedId != target) {
-      selectElement(target, openPanel: position.dy < _viewport.height * 0.52);
+      selectElement(
+        target,
+        openPanel: (position?.dy ?? 0) < _viewport.height * 0.52,
+      );
     }
   }
 
@@ -480,20 +483,22 @@ class LayoutDebugController extends ChangeNotifier {
         )
         .toList();
     if (filtered.isEmpty) return;
-    final target = editable.isEmpty ? filtered.first : editable.first;
+    final String target = editable.isEmpty ? filtered.first : editable.first;
 
+    final Offset tap = position;
+    final Offset? lastTap = _lastTapPosition;
     final sameSpot =
         _lastTapTarget == target &&
-        _lastTapPosition != null &&
-        (_lastTapPosition! - position).distance < 22;
+        lastTap != null &&
+        (lastTap - tap).distance < 22;
     if (sameSpot && _selectedId != null && editable.length > 1) {
       final current = editable.indexOf(_selectedId);
       if (current >= 0) {
         if (current + 1 < editable.length) {
-          _lastTapPosition = position;
+          _lastTapPosition = tap;
           selectElement(
             editable[current + 1],
-            openPanel: position.dy < _viewport.height * 0.52,
+            openPanel: tap.dy < _viewport.height * 0.52,
           );
         }
         // Already at the innermost layer: stay put instead of cycling back
@@ -501,7 +506,7 @@ class LayoutDebugController extends ChangeNotifier {
         return;
       }
     }
-    _lastTapPosition = position;
+    _lastTapPosition = tap;
     _lastTapTarget = target;
     if (_selectedId != target) selectElement(target);
   }
