@@ -895,3 +895,23 @@ Owner screenshot review of b45, all items addressed:
   freeze date range visible, unified KPI ramp, pulsing offer pill
   under values, bigger rail icons, no performance banner, no rail
   bottle ad, workspace expanded at 780dp. Version `1.0.5+49`.
+
+## Stage — b49/b50 grouped device verification + drawer label polish (2026-12-09)
+
+- v49 (CI 48394668152) installed on emulator-5554 after unlock.
+  Verified on device: light glass canvas, charcoal header, compact
+  bell only (no ticket symbol), freeze date range visible, unified
+  KPI type ramp, offer pill under the value with product art below
+  (larger after b49 top-36% raise), pulsing pill (timer-driven),
+  bigger rail icons, no wall banner/bottle ad, workspace
+  default-collapsed on small heights with centre pill.
+- Studio verified on device: pills row shows W:Auto / Multi / Pages;
+  Pages drawer (name field, Save page, Blank, empty hint) opens;
+  Shapes drawer lists Rect/Triangle/Line/Text/Ellipse/Star/Arrow/
+  Polygon; Star adds, selects and shows Fill/Grad/Stroke inspector
+  with Delete shape. Preset components verified in b40.
+- b50 cosmetic: shape drawer labels fitted to one line (no mid-word
+  wrap at 8 tiles across).
+- Version `1.0.5+50`. All planned stages through Phase 4 core are
+  implemented and CI-green; remaining roadmap items are long-tail
+  (pen tool, lasso select, named token sets, AI generation hook).

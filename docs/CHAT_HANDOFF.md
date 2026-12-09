@@ -470,3 +470,10 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   small-screen workspace default-collapsed with animated toggle.
 - Version `1.0.5+48`. Device grouped verification pending next
   unlocked install (v47/v48 together).
+
+## 2026-12-09 — b50 final polish; grouped verification done
+
+- v49 on-device: home fixes + Pages drawer + Shapes drawer
+  (Star/Arrow/Polygon entries, Star add/select, Grad row) verified.
+- b50: drawer tile labels fitted single-line. Version `1.0.5+50`.
+- Feature-complete vs roadmap except long-tail pen/lasso/tokens/AI-gen.

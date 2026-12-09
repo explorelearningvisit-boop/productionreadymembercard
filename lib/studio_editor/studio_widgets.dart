@@ -1596,12 +1596,16 @@ class _ShapesDrawerPanel extends StatelessWidget {
                             children: [
                               Icon(entry.$3, color: Colors.white, size: 18),
                               const SizedBox(height: 3),
-                              Text(
-                                entry.$2,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  entry.$2,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
