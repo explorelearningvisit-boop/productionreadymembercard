@@ -945,3 +945,15 @@ backgrounds, bigger text, no animations, no payment ads.**
 - Rail gradients unified to emerald shades; workspace shell is
   light emerald glass on the green canvas.
 - Version `1.0.5+51`.
+
+## Stage — b51 device verification + b52 glow polish (2026-12-09)
+
+- v51 (CI 48399111227 green after repairs; final 48401169468) installed
+  and verified on device: neon emerald canvas/header/payment/KPI/rail,
+  full-width payment banner with no ads, taller KPI tiles with
+  unified type, offer pills under values, freeze date range visible,
+  collapsed workspace pill ('Show Nutrition') directly below the KPI
+  row. One visual defect: the bottom-left glow circle rendered as a
+  large pale semicircle on the collapsed emerald canvas.
+- b52 removes that glow blob and softens the top-right glow.
+  Version `1.0.5+52`.

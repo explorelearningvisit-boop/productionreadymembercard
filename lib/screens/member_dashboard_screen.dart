@@ -256,31 +256,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         height: 240,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFFD9F2E3).withOpacity(0.55),
+                          color: const Color(0xFFD9F2E3).withOpacity(0.32),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFD9F2E3).withOpacity(0.65),
+                              color: const Color(0xFFD9F2E3).withOpacity(0.38),
                               blurRadius: 70,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -110,
-                    left: -80,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 260,
-                        height: 260,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFDCEEFF).withOpacity(0.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFDCEEFF).withOpacity(0.6),
-                              blurRadius: 80,
                             ),
                           ],
                         ),
