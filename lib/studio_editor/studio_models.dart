@@ -325,3 +325,96 @@ class ElementOverride {
     );
   }
 }
+
+/// Free-form canvas primitives the studio can add on top of the dashboard:
+/// rectangles, triangles, divider lines and standalone text blocks.
+enum StudioShapeKind { rect, triangle, line, text }
+
+/// A persisted user-added shape. Position is the resting top-left in overlay
+/// logical dp; live move/resize still flows through [ElementOverride] on the
+/// same id, so drag, corner handles and zoom keep working unchanged.
+class StudioShape {
+  const StudioShape({
+    required this.id,
+    required this.kind,
+    this.x = 16,
+    this.y = 120,
+    this.width = 120,
+    this.height = 64,
+    this.fillValue = 0xFF10B981,
+    this.strokeValue = 0xFF0F172A,
+    this.strokeWidth = 0,
+    this.text = '',
+    this.fontSize = 14,
+  });
+
+  final String id;
+  final StudioShapeKind kind;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final int fillValue;
+  final int strokeValue;
+  final double strokeWidth;
+  final String text;
+  final double fontSize;
+
+  StudioShape copyWith({
+    double? x,
+    double? y,
+    double? width,
+    double? height,
+    int? fillValue,
+    int? strokeValue,
+    double? strokeWidth,
+    String? text,
+    double? fontSize,
+  }) => StudioShape(
+    id: id,
+    kind: kind,
+    x: x ?? this.x,
+    y: y ?? this.y,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    fillValue: fillValue ?? this.fillValue,
+    strokeValue: strokeValue ?? this.strokeValue,
+    strokeWidth: strokeWidth ?? this.strokeWidth,
+    text: text ?? this.text,
+    fontSize: fontSize ?? this.fontSize,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind.name,
+    'x': double.parse(x.toStringAsFixed(1)),
+    'y': double.parse(y.toStringAsFixed(1)),
+    'w': double.parse(width.toStringAsFixed(1)),
+    'h': double.parse(height.toStringAsFixed(1)),
+    'fill': fillValue,
+    'stroke': strokeValue,
+    'strokeW': double.parse(strokeWidth.toStringAsFixed(1)),
+    'text': text,
+    'fontSize': double.parse(fontSize.toStringAsFixed(1)),
+  };
+
+  factory StudioShape.fromJson(Map<String, dynamic> json) {
+    final kindName = json['kind'] as String?;
+    return StudioShape(
+      id: json['id'] as String? ?? 'Shape:Unknown',
+      kind: StudioShapeKind.values.firstWhere(
+        (e) => e.name == kindName,
+        orElse: () => StudioShapeKind.rect,
+      ),
+      x: (json['x'] as num?)?.toDouble() ?? 16,
+      y: (json['y'] as num?)?.toDouble() ?? 120,
+      width: ((json['w'] as num?)?.toDouble() ?? 120).clamp(8, 720),
+      height: ((json['h'] as num?)?.toDouble() ?? 64).clamp(8, 720),
+      fillValue: json['fill'] as int? ?? 0xFF10B981,
+      strokeValue: json['stroke'] as int? ?? 0xFF0F172A,
+      strokeWidth: ((json['strokeW'] as num?)?.toDouble() ?? 0).clamp(0, 24),
+      text: json['text'] as String? ?? '',
+      fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 96),
+    );
+  }
+}

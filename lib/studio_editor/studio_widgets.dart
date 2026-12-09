@@ -761,6 +761,22 @@ class DebugInspectorOverlay extends StatelessWidget {
                   child: const SizedBox.expand(),
                 ),
               ),
+            // User-added canvas primitives render above the barrier so their
+            // measured rects join the same hit-test stack as the dashboard.
+            if (ctrl.enabled)
+              for (final shape in ctrl.shapes)
+                Positioned(
+                  left: shape.x,
+                  top: shape.y,
+                  child: _ShapeLayerItem(shape: shape),
+                ),
+            if (ctrl.shapesPanelOpen)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _ShapesDrawerPanel(ctrl: ctrl),
+              ),
             if (ctrl.layersPanelOpen)
               Positioned(
                 left: 8,
@@ -837,6 +853,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          label: 'Shapes',
+                          active: ctrl.shapesPanelOpen,
+                          onTap: ctrl.toggleShapesPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           label: ctrl.panelExpanded ? 'Hide' : 'Tune',
                           active: ctrl.panelExpanded,
                           onTap: ctrl.togglePanel,
@@ -856,6 +878,327 @@ class DebugInspectorOverlay extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// One user-added primitive, positioned by its resting x/y and wrapped in
+/// the usual bounds tag so selection, drag, resize handles and the
+/// tri-tone ring all behave exactly like a dashboard component.
+class _ShapeLayerItem extends StatelessWidget {
+  const _ShapeLayerItem({required this.shape});
+
+  final StudioShape shape;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = LayoutDebugController.instance;
+    final textId = '${shape.id}:Text';
+    final textOv = ctrl.overrideFor(textId);
+    final label = ctrl.effectiveText(textId, shape.text);
+    final textStyle = TextStyle(
+      color: textOv.textColorValue != null
+          ? Color(textOv.textColorValue!)
+          : (shape.kind == StudioShapeKind.text
+                ? Color(shape.fillValue)
+                : Colors.white),
+      fontSize: (shape.fontSize + textOv.fontSizeDelta).clamp(6.0, 120.0),
+      fontWeight: textOv.resolvedFontWeight ?? FontWeight.w700,
+      height: 1.15,
+    );
+    final textChild = label.isEmpty
+        ? null
+        : Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: shape.kind == StudioShapeKind.text
+                ? TextAlign.start
+                : TextAlign.center,
+            style: textStyle,
+          );
+
+    final Widget body = switch (shape.kind) {
+      StudioShapeKind.rect => Container(
+        width: shape.width,
+        height: shape.height,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Color(shape.fillValue),
+          borderRadius: BorderRadius.circular(10),
+          border: shape.strokeWidth > 0
+              ? Border.all(
+                  color: Color(shape.strokeValue),
+                  width: shape.strokeWidth,
+                )
+              : null,
+        ),
+        child: textChild,
+      ),
+      StudioShapeKind.triangle => Container(
+        width: shape.width,
+        height: shape.height,
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _TriangleShapePainter(
+                  fill: Color(shape.fillValue),
+                  stroke: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth,
+                ),
+              ),
+            ),
+            if (textChild != null) Center(child: textChild),
+          ],
+        ),
+      ),
+      StudioShapeKind.line => Container(
+        width: shape.width,
+        height: shape.height < 24 ? 24 : shape.height,
+        color: Colors.transparent,
+        child: CustomPaint(
+          painter: _LineShapePainter(
+            color: Color(shape.strokeValue),
+            strokeWidth: shape.strokeWidth <= 0 ? 3 : shape.strokeWidth,
+          ),
+        ),
+      ),
+      StudioShapeKind.text => Container(
+        width: shape.width,
+        height: shape.height,
+        color: Colors.transparent,
+        alignment: Alignment.centerLeft,
+        child: textChild,
+      ),
+    };
+
+    return DebugBoundsTag(
+      label: shape.id,
+      radius: 10,
+      fontSize: shape.fontSize,
+      isGraphic: true,
+      color: const Color(0xFF0EA5E9),
+      child: body,
+    );
+  }
+}
+
+class _TriangleShapePainter extends CustomPainter {
+  const _TriangleShapePainter({
+    required this.fill,
+    required this.stroke,
+    required this.strokeWidth,
+  });
+
+  final Color fill;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width / 2, 2)
+      ..lineTo(size.width - 2, size.height - 2)
+      ..lineTo(2, size.height - 2)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fill);
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TriangleShapePainter old) =>
+      old.fill != fill ||
+      old.stroke != stroke ||
+      old.strokeWidth != strokeWidth;
+}
+
+class _LineShapePainter extends CustomPainter {
+  const _LineShapePainter({required this.color, required this.strokeWidth});
+
+  final Color color;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    canvas.drawLine(
+      Offset(strokeWidth / 2, y),
+      Offset(size.width - strokeWidth / 2, y),
+      Paint()
+        ..color = color
+        ..strokeWidth = strokeWidth
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _LineShapePainter old) =>
+      old.color != color || old.strokeWidth != strokeWidth;
+}
+
+/// Bottom drawer for creating and managing free-form shapes.
+class _ShapesDrawerPanel extends StatelessWidget {
+  const _ShapesDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 260),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF334155)),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Add shape',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (final entry in const [
+                    (StudioShapeKind.rect, 'Rect', Icons.crop_square_rounded),
+                    (
+                      StudioShapeKind.triangle,
+                      'Triangle',
+                      Icons.change_history_rounded,
+                    ),
+                    (
+                      StudioShapeKind.line,
+                      'Line',
+                      Icons.horizontal_rule_rounded,
+                    ),
+                    (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
+                  ]) ...[
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          final shape = ctrl.addShape(entry.$1);
+                          ctrl.selectElement(shape.id);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 9),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.07),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(entry.$3, color: Colors.white, size: 18),
+                              const SizedBox(height: 3),
+                              Text(
+                                entry.$2,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (ctrl.shapes.isEmpty)
+                const Text(
+                  'No shapes yet — tap one above, then drag it, resize from its corners, and edit fill/text in the inspector.',
+                  style: TextStyle(color: Colors.white54, fontSize: 10),
+                )
+              else
+                for (final shape in ctrl.shapes)
+                  InkWell(
+                    onTap: () => ctrl.selectElement(shape.id),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ctrl.selectedId == shape.id
+                            ? const Color(0xFF2563EB).withValues(alpha: 0.35)
+                            : Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: Color(shape.fillValue),
+                              shape: shape.kind == StudioShapeKind.triangle
+                                  ? BoxShape.circle
+                                  : BoxShape.rectangle,
+                              borderRadius: shape.kind == StudioShapeKind.rect
+                                  ? BorderRadius.circular(3)
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${shape.id}  ${shape.width.toStringAsFixed(0)}×${shape.height.toStringAsFixed(0)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              color: Color(0xFFF87171),
+                              size: 16,
+                            ),
+                            onPressed: () => ctrl.deleteShape(shape.id),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1902,9 +2245,55 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         );
       case 0: // Move / Size
       default:
+        final shape = ctrl.shapeById(id);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (shape != null) ...[
+              _ColorSwatchRow(
+                label: 'Fill',
+                selected: shape.fillValue,
+                onSelect: (c) {
+                  if (c != null) ctrl.updateShape(shape.copyWith(fillValue: c));
+                },
+              ),
+              _ColorSwatchRow(
+                label: 'Stroke',
+                selected: shape.strokeWidth > 0 ? shape.strokeValue : null,
+                onSelect: (c) => ctrl.updateShape(
+                  shape.copyWith(
+                    strokeValue: c ?? shape.strokeValue,
+                    strokeWidth: c == null
+                        ? 0
+                        : (shape.strokeWidth == 0 ? 2 : shape.strokeWidth),
+                  ),
+                ),
+              ),
+              _SliderRow(
+                label: 'Strk W',
+                valueText: shape.strokeWidth.toStringAsFixed(1),
+                value: shape.strokeWidth,
+                min: 0,
+                max: 12,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(strokeWidth: v)),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => ctrl.deleteShape(shape.id),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Color(0xFFF87171),
+                    size: 15,
+                  ),
+                  label: const Text(
+                    'Delete shape',
+                    style: TextStyle(color: Color(0xFFF87171), fontSize: 11),
+                  ),
+                ),
+              ),
+            ],
             _SliderRow(
               label: 'Move X',
               valueText: '${ov.dx.toStringAsFixed(0)}dp',

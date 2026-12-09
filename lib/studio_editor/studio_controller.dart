@@ -27,6 +27,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool _canvasZoomEnabled = false;
   bool _panelExpanded = false;
   bool _assetsTrayOpen = false;
+  bool _shapesPanelOpen = false;
+  final List<StudioShape> _shapes = [];
   bool _layersPanelOpen = false;
   String? _selectedId;
   Size? _selectedSize;
@@ -70,6 +72,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool get panelExpanded => _panelExpanded;
   bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
   bool get layersPanelOpen => _enabled && _layersPanelOpen;
+  bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
+  List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
   Size? get selectedSize => _selectedSize;
   bool get canPasteStyle => _copiedStyle != null;
@@ -195,6 +199,7 @@ class LayoutDebugController extends ChangeNotifier {
         }
       }
     }
+    _loadShapesFrom(decoded);
     savePersisted();
     notifyListeners();
   }
@@ -357,6 +362,17 @@ class LayoutDebugController extends ChangeNotifier {
     if (_panelExpanded) {
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
+      _shapesPanelOpen = false;
+    }
+    notifyListeners();
+  }
+
+  void toggleShapesPanel() {
+    _shapesPanelOpen = !_shapesPanelOpen;
+    if (_shapesPanelOpen) {
+      _panelExpanded = false;
+      _layersPanelOpen = false;
+      _assetsTrayOpen = false;
     }
     notifyListeners();
   }
@@ -366,6 +382,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (_assetsTrayOpen) {
       _panelExpanded = false;
       _layersPanelOpen = false;
+      _shapesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -375,6 +392,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (_layersPanelOpen) {
       _panelExpanded = false;
       _assetsTrayOpen = false;
+      _shapesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -391,6 +409,7 @@ class LayoutDebugController extends ChangeNotifier {
     _selectedSize = id == null ? null : _measuredSizes[id];
     if (id != null) {
       _layersPanelOpen = false;
+      _shapesPanelOpen = false;
       if (!_assetsTrayOpen) {
         // Keep the lower half of the canvas visible: if the tap lands where
         // the inspector would sit, show only the selection ring and let the
@@ -539,7 +558,16 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  int _orderOf(String id) => _buildOrder[id] ?? (1 << 20);
+  int _orderOf(String id) {
+    // Shapes paint above the whole dashboard stack, and later shapes paint
+    // above earlier ones. Rank them front-most regardless of when their ids
+    // happened to register (persisted shapes load before the first frame).
+    if (id.startsWith('Shape:')) {
+      final index = _shapes.indexWhere((s) => s.id == id);
+      if (index >= 0) return (1 << 19) + index;
+    }
+    return _buildOrder[id] ?? (1 << 20);
+  }
 
   // Canvas drag state for the edit-mode barrier: moving an already selected
   // component stays possible even though the barrier now owns every pointer.
@@ -663,6 +691,81 @@ class LayoutDebugController extends ChangeNotifier {
     updateElement(id, cur.applyStyleFrom(_copiedStyle!));
   }
 
+  StudioShape? shapeById(String id) {
+    for (final shape in _shapes) {
+      if (shape.id == id) return shape;
+    }
+    return null;
+  }
+
+  int _nextShapeSeq(StudioShapeKind kind) {
+    final prefix = 'Shape:${kind.name}';
+    var max = 0;
+    for (final shape in _shapes) {
+      if (!shape.id.startsWith(prefix)) continue;
+      final n = int.tryParse(shape.id.substring(prefix.length)) ?? 0;
+      if (n > max) max = n;
+    }
+    return max + 1;
+  }
+
+  /// Adds a free-form primitive near the canvas centre and returns it so the
+  /// caller can select it. Move/resize afterwards flow through the normal
+  /// ElementOverride on the shape id (drag + corner handles).
+  StudioShape addShape(StudioShapeKind kind) {
+    _recordUndo();
+    final id = 'Shape:${kind.name}${_nextShapeSeq(kind)}';
+    final (w, h, fill, strokeW, text) = switch (kind) {
+      StudioShapeKind.rect => (120.0, 64.0, 0xFF10B981, 0.0, ''),
+      StudioShapeKind.triangle => (110.0, 90.0, 0xFF8B5CF6, 0.0, ''),
+      StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, 3.0, ''),
+      StudioShapeKind.text => (170.0, 36.0, 0xFF0F172A, 0.0, 'Text'),
+    };
+    final shape = StudioShape(
+      id: id,
+      kind: kind,
+      x: ((_viewport.width - w) / 2).clamp(8.0, 720.0),
+      y: (_viewport.height * 0.35).clamp(60.0, 1400.0),
+      width: w,
+      height: h,
+      fillValue: fill,
+      strokeWidth: strokeW,
+      text: text,
+    );
+    _shapes.add(shape);
+    registerElement(id);
+    if (kind != StudioShapeKind.line) registerElement('$id:Text');
+    _shapesPanelOpen = false;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  void updateShape(StudioShape next) {
+    final index = _shapes.indexWhere((s) => s.id == next.id);
+    if (index < 0) return;
+    _recordUndo();
+    _shapes[index] = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void deleteShape(String id) {
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index < 0) return;
+    _recordUndo();
+    _shapes.removeAt(index);
+    _overrides.remove(id);
+    _overrides.remove('$id:Text');
+    if (_selectedId == id) {
+      _selectedId = null;
+      _selectedSize = null;
+      _panelExpanded = false;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
   void applyImageToElement(String id, String sourcePath) {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(imageSource: sourcePath, hidden: false));
@@ -751,7 +854,8 @@ class LayoutDebugController extends ChangeNotifier {
         _paymentHeightDelta != 0.0 ||
         _kpiHeightDelta != 0.0 ||
         _railWidthDelta != 0.0 ||
-        _overrides.isNotEmpty;
+        _overrides.isNotEmpty ||
+        _shapes.isNotEmpty;
     if (hasChanges) _recordUndo();
     _fontScale = 1.0;
     _borderWidthDelta = 0.0;
@@ -765,6 +869,7 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     _overrides.clear();
+    _shapes.clear();
     _selectedId = null;
     savePersisted();
     notifyListeners();
@@ -831,6 +936,22 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  void _loadShapesFrom(Map<String, dynamic> decoded) {
+    _shapes.clear();
+    final raw = decoded['shapes'] as List<dynamic>?;
+    if (raw == null) return;
+    for (final item in raw) {
+      if (item is Map<String, dynamic>) {
+        final shape = StudioShape.fromJson(item);
+        _shapes.add(shape);
+        registerElement(shape.id);
+        if (shape.kind != StudioShapeKind.line) {
+          registerElement('${shape.id}:Text');
+        }
+      }
+    }
+  }
+
   Future<void> loadPersisted() async {
     try {
       await refreshUploadedImages();
@@ -865,6 +986,7 @@ class LayoutDebugController extends ChangeNotifier {
           }
         }
       }
+      _loadShapesFrom(decoded);
       notifyListeners();
     } catch (_) {}
   }
@@ -893,6 +1015,8 @@ class LayoutDebugController extends ChangeNotifier {
       'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
+      if (_shapes.isNotEmpty)
+        'shapes': [for (final shape in _shapes) shape.toJson()],
     });
   }
 

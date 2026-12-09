@@ -355,3 +355,9 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - b32 verified live: component-first tap, drill-down to Val/Trend, pill off
   the selected text, lower-half ring-only selection.
 - Empty no-hit taps now deselect. Version `1.0.5+33`.
+
+## 2026-12-09 — b34 shapes foundation
+
+- Owner picked both toolbox phases in sequence: shapes/text first, folders/library next.
+- Rect/Triangle/Line/Text shapes: create via Shapes pill, select/drag/resize like components, fill/stroke/text editing in inspector, persisted + undoable.
+- Version `1.0.5+34`.

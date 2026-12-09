@@ -451,3 +451,25 @@ b32 (CI `48321924945`, fresh install on emulator-5554, 1080×2400 @440dpi):
 One gap found: tapping canvas with no tagged rect under the finger kept the
 previous selection. b33 clears the selection (and closes the inspector) on
 no-hit and shell-only taps. Version `1.0.5+33`.
+
+## Stage — b34 studio shapes foundation (2026-12-09)
+
+Owner chose both toolbox phases in sequence: shapes/text tools first, then
+per-project folders/asset library. b33 was verified on device (empty tap now
+deselects and closes the inspector; CI `48325501544`).
+
+- New persisted `StudioShape` model (rect / triangle / line / text) stored in
+  the same studio JSON (`shapes` key), so undo/redo snapshots and the export
+  spec include shapes automatically.
+- Shapes render as their own layer above the edit-mode barrier and are wrapped
+  in the normal bounds tag: tap-select, drag, corner resize, tri-tone ring,
+  Move/Size sliders and Text-tab editing (`Shape:…:Text`) all reuse existing
+  machinery. Shapes rank front-most in hit testing regardless of load order.
+- New **Shapes** pill + drawer: add Rect/Triangle/Line/Text, tap a shape in
+  the list to select it, or delete it from the list or the inspector.
+- Inspector Move/Size tab gains Fill + Stroke swatches, stroke-width slider
+  and Delete for shape selections. Rect = filled rounded box, Triangle =
+  painted path, Line = stroked divider (min 24dp hit height), Text =
+  standalone editable text block.
+- Shapes are visible only while DBG is on (clean dashboard otherwise).
+- Version `1.0.5+34`.
