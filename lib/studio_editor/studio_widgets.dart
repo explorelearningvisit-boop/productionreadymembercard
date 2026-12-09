@@ -229,7 +229,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         // `PayKPI:Val` are never covered by their own label.
         final showTagPill =
             (isSelected && !ctrl.panelExpanded) ||
-            (ctrl.showBounds && ctrl.showAllTags && !isSelected);
+            (ctrl.showAllTags && !isSelected);
         final rectTop = ctrl.rectFor(widget.label)?.top;
         final placeAbove =
             isSelected &&
@@ -811,7 +811,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
-                          label: ctrl.showBounds ? 'Box' : 'NoBox',
+                          label: 'Box',
                           active: ctrl.showBounds,
                           onTap: ctrl.toggleBounds,
                         ),

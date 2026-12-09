@@ -373,4 +373,4 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 
 - Box bounds off by default; slim selected-only outline; lower selections
   close the inspector instead of hiding under it.
-- Version `1.0.5+36` (includes b35 ring-follows-transform fix).
+- Version `1.0.5+37` (includes b35 ring-follows-transform fix; Box pill label fix for widget-test contract).

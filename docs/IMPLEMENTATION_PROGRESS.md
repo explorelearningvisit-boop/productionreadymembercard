@@ -503,4 +503,4 @@ inspector covered bottom elements being edited.
 - Selecting a lower-canvas element now also closes an already-open
   inspector, so the panel never sits over the element being edited; the
   Tune pill reopens it on demand.
-- Version `1.0.5+36` (includes b35).
+- Version `1.0.5+37` (includes b35; pill label stays `Box` with active state showing on/off, and `Tags:All` pills are independent of the Box toggle).
