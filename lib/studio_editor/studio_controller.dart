@@ -472,10 +472,7 @@ class LayoutDebugController extends ChangeNotifier {
       // tapping the same spot again instead of being trapped inside.
       _lastTapPosition = position;
       _lastTapTarget = target;
-      selectElement(
-        target,
-        openPanel: (position?.dy ?? 0) < _viewport.height * 0.52,
-      );
+      selectElement(target, openPanel: position.dy < _viewport.height * 0.52);
       return;
     }
     _lastTapPosition = position;
