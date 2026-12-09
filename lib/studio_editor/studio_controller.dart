@@ -217,6 +217,8 @@ class LayoutDebugController extends ChangeNotifier {
   /// Every tag reports its global rect after layout. Together they let the
   /// edit-mode barrier resolve a tap without the dashboard's own buttons,
   /// scroll views or navigation ever seeing the pointer.
+  Rect? rectFor(String id) => _measuredRects[id];
+
   void reportRect(String id, Rect rect) {
     registerElement(id);
     _measuredRects[id] = rect;
@@ -425,7 +427,8 @@ class LayoutDebugController extends ChangeNotifier {
     final shellFree = candidates
         .where((id) => id != 'Workspace' && id != 'Rail')
         .toList();
-    final ordered = shellFree.isEmpty ? candidates : shellFree;
+    if (shellFree.isEmpty) return;
+    final ordered = shellFree;
 
     final target = ordered.last;
     final sameSpot =
@@ -483,7 +486,21 @@ class LayoutDebugController extends ChangeNotifier {
         )
         .toList();
     if (filtered.isEmpty) return;
-    final String target = editable.isEmpty ? filtered.first : editable.first;
+    if (editable.isEmpty) {
+      // Shell-only tap (Workspace/Rail background or a locked shell): clear
+      // the selection instead of selecting the whole workspace, which used
+      // to open the inspector over whatever the owner tapped next.
+      _lastTapPosition = null;
+      _lastTapTarget = null;
+      if (_selectedId != null || _panelExpanded) {
+        _selectedId = null;
+        _selectedSize = null;
+        _panelExpanded = false;
+        notifyListeners();
+      }
+      return;
+    }
+    final String target = editable.first;
 
     final Offset tap = position;
     final Offset? lastTap = _lastTapPosition;
@@ -508,7 +525,9 @@ class LayoutDebugController extends ChangeNotifier {
     }
     _lastTapPosition = tap;
     _lastTapTarget = target;
-    if (_selectedId != target) selectElement(target);
+    if (_selectedId != target) {
+      selectElement(target, openPanel: tap.dy < _viewport.height * 0.52);
+    }
   }
 
   int _orderOf(String id) => _buildOrder[id] ?? (1 << 20);

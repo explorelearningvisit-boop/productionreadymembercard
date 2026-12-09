@@ -226,7 +226,19 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
         final isSelected = ctrl.selectedId == widget.label;
         final isEdit = ctrl.editMode && !ov.locked;
-        final showTagPill = isSelected || (ctrl.showBounds && ctrl.showAllTags);
+        // While the inspector is open it already names the selection and its
+        // size, so the floating pill is only needed when it is closed. It
+        // then sits just above the element so small text layers such as
+        // `PayKPI:Val` are never covered by their own label.
+        final showTagPill =
+            (isSelected && !ctrl.panelExpanded) ||
+            (ctrl.showBounds && ctrl.showAllTags && !isSelected);
+        final rectTop = ctrl.rectFor(widget.label)?.top;
+        final placeAbove =
+            isSelected &&
+            !ctrl.panelExpanded &&
+            !widget.bottomTag &&
+            (rectTop == null || rectTop > 44);
 
         Widget interactive = DragTarget<String>(
           onWillAcceptWithDetails: (_) => true,
@@ -331,7 +343,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 ],
                 if (showTagPill)
                   Positioned(
-                    top: widget.bottomTag ? null : 0,
+                    top: widget.bottomTag ? null : (placeAbove ? -19.0 : 0),
                     bottom: widget.bottomTag ? 0 : null,
                     left: 0,
                     child: IgnorePointer(

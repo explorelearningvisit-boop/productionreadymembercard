@@ -415,3 +415,21 @@ the page under the finger and made repeat-tap drill-down unpredictable.
 - KPI trend pills (`SBI • 5% OFF`, `+6%`, `-0.8 kg`) are now studio text
   layers with editable copy, colour and size.
 - Version `1.0.5+31`.
+
+## Stage — b32 selection pill + shell-tap guard (2026-12-09)
+
+Verified live on b31 (physical device): the edit-mode barrier stopped taps
+from navigating (Payment KPI tap stayed on Home), first tap selected
+`PayKPI`, repeat tap drilled to `PayKPI:Val`, and typing `DUE999` in the Text
+tab visibly replaced the KPI amount. Two defects found in the same session:
+
+- The floating name pill sat on top of the selected text layer (e.g. it
+  covered the `₹500 Due` value). The pill now hides while the inspector is
+  open (the header already names the selection) and otherwise floats 19dp
+  above the element instead of covering it.
+- A first tap on a lower-canvas element still auto-opened the inspector
+  (`selectElement` default), and a tap on empty workspace background selected
+  the `Workspace` shell. Lower-half taps now keep only the ring, and
+  shell-only taps deselect instead of selecting the shell. Shells remain
+  reachable from the Layers panel.
+- Version `1.0.5+32`.

@@ -340,3 +340,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - Inspector stays closed for taps in the lower ~half of the canvas so the
   selected component is not hidden by the panel.
 - KPI trend copy is editable. Version `1.0.5+31`.
+
+## 2026-12-09 — b32 selection pill + shell-tap guard
+
+- b31 verified on device: barrier blocks navigation taps, component-first
+  selection with repeat-tap drill-down works, and Text-tab edits render
+  (`PayKPI:Val` = DUE999 test).
+- Name pill no longer covers the selected text layer; lower-half selections
+  stay ring-only; empty/shell taps deselect.
+- Version `1.0.5+32`.
