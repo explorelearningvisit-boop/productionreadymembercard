@@ -125,14 +125,11 @@ void main() {
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      // Owner b44: the large hanging Spark Pass tag was replaced by a
-      // compact ticket icon button (same key/entry point, 32dp not 67dp);
-      // the compact bell beside the name/meta row stays.
+      // Owner b48: the yellow ticket/pass symbol beside the bell was
+      // removed entirely; the compact bell beside the name/meta row
+      // stays.
       expect(find.text('SPARK\nPASS'), findsNothing);
-      final passRect = tester.getRect(
-        find.byKey(const ValueKey('hanging-pass-tag')),
-      );
-      expect(passRect.height, lessThan(40));
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
@@ -201,8 +198,10 @@ void main() {
           matching: find.text('₹500 Due'),
         ),
       );
-      expect(paymentKpiAmount.style?.fontSize, 22.5);
-      expect(paymentKpiAmount.style?.fontWeight, FontWeight.w900);
+      // Owner b48: KPI type ramp unified (Payment uses the same
+      // 21.5dp/w800 as Attendance/Workout/Body values).
+      expect(paymentKpiAmount.style?.fontSize, 21.5);
+      expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
       expect(find.text('SBI • 5% OFF'), findsOneWidget);
       expect(find.text('Get 5% OFF'), findsWidgets);
 
@@ -411,24 +410,10 @@ void main() {
         }
       }
 
-      // Tap hanging pass tag -> Gate QR & Check-in/Check-out toggle
-      await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
-      final gateBtn = find.byKey(const ValueKey('scan-toggle-visit-btn'));
-      expect(gateBtn, findsOneWidget);
-      expect(find.text('IN GYM'), findsOneWidget);
-      await tester.ensureVisible(gateBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(gateBtn);
-      await tester.pumpAndSettle();
-      expect(find.text('READY'), findsOneWidget);
-      await tester.tap(gateBtn);
-      await tester.pumpAndSettle();
-      expect(find.text('IN GYM'), findsOneWidget);
-
-      await tester.tap(find.text('Done'));
-      await tester.pumpAndSettle();
+      // Owner b48: yellow ticket/pass symbol removed — the member-pass
+      // sheet (Gate QR toggle) is no longer reachable from home.
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      expect(find.byKey(const ValueKey('member-pass-sheet')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -494,9 +479,8 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    // Owner b44: the large Spark Pass tag became a compact ticket
-    // button (entry point kept); the wide performance banner is gone.
-    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
+    // Owner b48: ticket/pass symbol removed; wide banner also gone.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
     expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
     expect(tester.takeException(), isNull);
   });

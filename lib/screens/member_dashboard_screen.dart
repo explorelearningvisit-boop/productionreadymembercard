@@ -49,6 +49,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     LayoutDebugController.instance.onPrototypeNavigate = _navigateToModuleName;
     WidgetsBinding.instance.addObserver(this);
     GymActivityStore.instance.addListener(_handleActivityStoreChanged);
+    // Small screens start collapsed by default (owner b48): the user
+    // sees the cards/KPI menu first and opens the workspace via the
+    // centre arrow pill. Large screens keep the expanded default.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final view = WidgetsBinding.instance.platformDispatcher.views.first;
+      final logicalHeight = view.physicalSize.height / view.devicePixelRatio;
+      if (logicalHeight < 700) {
+        setState(() => _detailsExpanded = false);
+      }
+    });
     _moduleProgress = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
@@ -296,10 +307,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       1.0,
                                     );
                                 final baseRailWidth = bounds.maxWidth < 340
-                                    ? 48.0
+                                    ? 54.0
                                     : bounds.maxWidth < 380
-                                    ? 52.0
-                                    : 56.0;
+                                    ? 58.0
+                                    : 62.0;
                                 final railWidth =
                                     (baseRailWidth + dbg.railWidthDelta).clamp(
                                       40.0,
@@ -511,9 +522,35 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ],
                 ),
                 SizedBox(height: sectionGap),
-                if (_detailsExpanded)
-                  Expanded(child: _expandedWorkspace(railWidth: railWidth))
-                else
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, box) => TweenAnimationBuilder<double>(
+                      tween: Tween<double>(
+                        begin: _detailsExpanded ? 1 : 0,
+                        end: _detailsExpanded ? 1 : 0,
+                      ),
+                      duration: MediaQuery.of(context).disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 320),
+                      curve: Curves.easeInOutCubic,
+                      builder: (context, value, child) => Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          height: box.maxHeight * value,
+                          // Fully collapsed: unmount the workspace so
+                          // the tree matches the pre-b48 collapsed state.
+                          child: ClipRect(
+                            child: value < 0.01
+                                ? const SizedBox.shrink()
+                                : child,
+                          ),
+                        ),
+                      ),
+                      child: _expandedWorkspace(railWidth: railWidth),
+                    ),
+                  ),
+                ),
+                if (!_detailsExpanded)
                   Align(
                     alignment: Alignment.center,
                     child: InkWell(
@@ -881,11 +918,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           final itemHeight = navH / items.length;
           final tightRail = itemHeight < 30;
           final iconSize = tightRail
-              ? (itemHeight * 0.40).clamp(13.0, 17.0)
-              : (itemHeight * 0.42).clamp(18.0, 23.0);
+              ? (itemHeight * 0.42).clamp(15.0, 19.0)
+              : (itemHeight * 0.44).clamp(20.0, 27.0);
           final labelSize = tightRail
-              ? (itemHeight * 0.25).clamp(7.8, 9.4)
-              : (itemHeight * 0.23).clamp(9.6, 11.4);
+              ? (itemHeight * 0.27).clamp(8.4, 10.2)
+              : (itemHeight * 0.25).clamp(10.4, 12.0);
 
           final dbg = LayoutDebugController.instance;
           return Column(

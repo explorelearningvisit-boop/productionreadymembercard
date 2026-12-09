@@ -846,3 +846,38 @@ Studio Phase-2 remainder, professionally scoped:
   tool, lasso multi-select, named design-token sets (curated swatch
   palette + Copy/Paste Style already act as token-lite), AI artwork
   generation hook. All device-critical flows are covered.
+
+## Stage — b48 owner polish round (2026-12-09)
+
+Owner screenshot review of b45, all items addressed:
+
+- **Rail**: wider (54/58/62dp by screen width), icons up to 27dp,
+  labels up to 12dp; Attendance workspace unchanged otherwise.
+- **Active/Gold pills slimmer** (height 18/21dp, was 24dp class).
+- **KPI type ramp unified**: Payment value now uses the same
+  21.5dp/w800 as Attendance/Workout/Body (was 22.5/w900) — owner
+  asked for one consistent font/spacing across the row. Test
+  expectation updated to the unified ramp.
+- **KPI graphics bigger + offer pill attention**: product art scale
+  1.12 (1.18 selected); offer pill wrapped in a gentle timer-driven
+  pulse (GentleMotion, reduced-motion aware, pumpAndSettle-safe).
+- **Payment banner**: amount italic + tracking, Days Left and promo
+  sub bolder; promo artwork (PromoGfx) gently floats while offers
+  rotate inside the same component height.
+- **Check-in readability**: soft dark scrim behind the CHECK-IN /
+  Today text block and wider right padding so text ends before the
+  bodybuilder art.
+- **Freeze details**: art shell now shows the freeze date range
+  (e.g. 12 Dec – 18 Dec) above the days/offer pill.
+- **Yellow ticket symbol beside the bell removed entirely** (owner
+  b48) — member-pass sheet/Gate QR is no longer reachable from home
+  (sheet code kept). Tests updated to absence asserts.
+- **Header board optimized**: frame + progress card neutral
+  charcoal (#111827 family) instead of green-tinted glass; lime
+  border -> slate. Canvas stays light glass from b44.
+- **Workspace default + animation**: on screens <700dp tall the
+  workspace starts collapsed (centre pill with section title opens
+  it); expand/collapse animates height (320ms, reduced-motion
+  aware) and fully unmounts content at value 0, preserving the
+  collapsed-tree contract. Large screens keep expanded default.
+- Version `1.0.5+48`.

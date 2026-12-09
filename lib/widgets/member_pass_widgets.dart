@@ -6,6 +6,7 @@ import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
 import 'layout_debug_inspector.dart';
+import 'sponsored_campaign.dart';
 import 'spring_motion.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
@@ -58,16 +59,16 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFF0C2E21),
-                  Color(0xFF07271A),
-                  Color(0xFF04170F),
+                  Color(0xFF111827),
+                  Color(0xFF0C1322),
+                  Color(0xFF070D16),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0x59A7F7C3),
+                color: const Color(0x4D94A3B8),
                 width: frameBorderW,
               ),
               boxShadow: const [
@@ -524,7 +525,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                         ? ch * 0.13
                                         : (compact ? 3 : 3.5),
                                     useArtShell
-                                        ? cw * 0.31
+                                        ? cw * 0.37
                                         : (h * 0.72).clamp(24.0, 38.0),
                                     useArtShell
                                         ? ch * 0.30
@@ -577,137 +578,153 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                         child: FittedBox(
                                           fit: BoxFit.scaleDown,
                                           alignment: Alignment.centerLeft,
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                dbg
-                                                    .effectiveText(
-                                                      'CheckIn',
-                                                      activityTitle,
-                                                    )
-                                                    .toUpperCase(),
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color:
-                                                      dbg
-                                                              .overrideFor(
-                                                                'CheckIn',
-                                                              )
-                                                              .textColorValue !=
-                                                          null
-                                                      ? Color(
-                                                          dbg
-                                                              .overrideFor(
-                                                                'CheckIn',
-                                                              )
-                                                              .textColorValue!,
-                                                        )
-                                                      : Colors.white,
-                                                  fontSize:
-                                                      ((compact ? 12.5 : 16.0) +
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'CheckIn',
-                                                                  )
-                                                                  .fontSizeDelta)
-                                                          .clamp(8.0, 28.0),
-                                                  height: 1.0,
-                                                  fontWeight:
-                                                      dbg
-                                                          .overrideFor(
-                                                            'CheckIn',
+                                          child: Container(
+                                            decoration: BoxDecoration(
+                                              color: const Color(0x33001408),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 3,
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  dbg
+                                                      .effectiveText(
+                                                        'CheckIn',
+                                                        activityTitle,
+                                                      )
+                                                      .toUpperCase(),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color:
+                                                        dbg
+                                                                .overrideFor(
+                                                                  'CheckIn',
+                                                                )
+                                                                .textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'CheckIn',
+                                                                )
+                                                                .textColorValue!,
                                                           )
-                                                          .resolvedFontWeight ??
-                                                      FontWeight.w800,
-                                                  shadows: useArtShell
-                                                      ? const [
-                                                          Shadow(
-                                                            color: Color(
-                                                              0x9900220C,
-                                                            ),
-                                                            blurRadius: 2,
-                                                            offset: Offset(
-                                                              0,
-                                                              1,
-                                                            ),
-                                                          ),
-                                                        ]
-                                                      : null,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Container(
-                                                    width: compact ? 10 : 13,
-                                                    height: compact ? 10 : 13,
-                                                    decoration: BoxDecoration(
-                                                      color: isUrgentAlert
-                                                          ? const Color(
-                                                              0xFFEF4444,
+                                                        : Colors.white,
+                                                    fontSize:
+                                                        ((compact
+                                                                    ? 12.5
+                                                                    : 16.0) +
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'CheckIn',
+                                                                    )
+                                                                    .fontSizeDelta)
+                                                            .clamp(8.0, 28.0),
+                                                    height: 1.0,
+                                                    fontWeight:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'CheckIn',
                                                             )
-                                                          : const Color(
-                                                              0xFF22E054,
+                                                            .resolvedFontWeight ??
+                                                        FontWeight.w800,
+                                                    shadows: useArtShell
+                                                        ? const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x9900220C,
+                                                              ),
+                                                              blurRadius: 2,
+                                                              offset: Offset(
+                                                                0,
+                                                                1,
+                                                              ),
                                                             ),
-                                                      shape: BoxShape.circle,
-                                                      border: Border.all(
+                                                          ]
+                                                        : null,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Container(
+                                                      width: compact ? 10 : 13,
+                                                      height: compact ? 10 : 13,
+                                                      decoration: BoxDecoration(
+                                                        color: isUrgentAlert
+                                                            ? const Color(
+                                                                0xFFEF4444,
+                                                              )
+                                                            : const Color(
+                                                                0xFF22E054,
+                                                              ),
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: Colors.white,
+                                                          width: 0.9,
+                                                        ),
+                                                      ),
+                                                      child: Icon(
+                                                        isUrgentAlert
+                                                            ? Icons
+                                                                  .priority_high_rounded
+                                                            : isCheckOut
+                                                            ? Icons
+                                                                  .north_east_rounded
+                                                            : Icons
+                                                                  .check_rounded,
                                                         color: Colors.white,
-                                                        width: 0.9,
+                                                        size: compact ? 7 : 8.5,
                                                       ),
                                                     ),
-                                                    child: Icon(
-                                                      isUrgentAlert
-                                                          ? Icons
-                                                                .priority_high_rounded
-                                                          : isCheckOut
-                                                          ? Icons
-                                                                .north_east_rounded
-                                                          : Icons.check_rounded,
-                                                      color: Colors.white,
-                                                      size: compact ? 7 : 8.5,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 3),
-                                                  Text(
-                                                    activityTime,
-                                                    key: const ValueKey(
-                                                      'checkin-activity-time',
-                                                    ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color: Colors.white
-                                                          .withOpacity(0.95),
-                                                      fontSize: compact
-                                                          ? 9.5
-                                                          : 11.5,
-                                                      height: 1.05,
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      shadows: useArtShell
-                                                          ? const [
-                                                              Shadow(
-                                                                color: Color(
-                                                                  0x9900220C,
+                                                    const SizedBox(width: 3),
+                                                    Text(
+                                                      activityTime,
+                                                      key: const ValueKey(
+                                                        'checkin-activity-time',
+                                                      ),
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color: Colors.white
+                                                            .withOpacity(0.95),
+                                                        fontSize: compact
+                                                            ? 9.5
+                                                            : 11.5,
+                                                        height: 1.05,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        shadows: useArtShell
+                                                            ? const [
+                                                                Shadow(
+                                                                  color: Color(
+                                                                    0x9900220C,
+                                                                  ),
+                                                                  blurRadius: 2,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1,
+                                                                      ),
                                                                 ),
-                                                                blurRadius: 2,
-                                                                offset: Offset(
-                                                                  0,
-                                                                  1,
-                                                                ),
-                                                              ),
-                                                            ]
-                                                          : null,
+                                                              ]
+                                                            : null,
+                                                      ),
                                                     ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ],
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -916,6 +933,31 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                       : null,
                                                 ),
                                               ),
+                                              if (useArtShell) ...[
+                                                const SizedBox(height: 1.5),
+                                                Text(
+                                                  freezeDateRange,
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: Colors.white
+                                                        .withOpacity(0.92),
+                                                    fontSize: compact
+                                                        ? 7.0
+                                                        : 8.0,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w800,
+                                                    shadows: const [
+                                                      Shadow(
+                                                        color: Color(
+                                                          0x99021A44,
+                                                        ),
+                                                        blurRadius: 2,
+                                                        offset: Offset(0, 1),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                               const SizedBox(height: 2.5),
                                               Container(
                                                 padding: EdgeInsets.symmetric(
@@ -1747,52 +1789,6 @@ class MemberIdentityCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  // Owner b44: the large hanging Spark Pass tag was
-                  // removed; this compact ticket button keeps the
-                  // member-pass sheet (Gate QR toggle) reachable.
-                  DebugBoundsTag(
-                    label: 'Spark',
-                    isGraphic: true,
-                    fontSize: 9.8,
-                    color: const Color(0xFF16A34A),
-                    child: Tooltip(
-                      message: 'Member Pass',
-                      child: InkWell(
-                        key: const ValueKey('hanging-pass-tag'),
-                        onTap: onTapPassTag,
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          width: 32,
-                          height: 32,
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD84D), Color(0xFFF5B921)],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: Colors.white.withOpacity(0.7),
-                              width: 1,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 4,
-                                offset: Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.card_membership_rounded,
-                            color: Color(0xFF7C4A03),
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -1848,7 +1844,7 @@ class _DynamicPill extends StatelessWidget {
         : gradient;
 
     return Container(
-      height: compact ? 20 : 24,
+      height: compact ? 18 : 21,
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -2524,6 +2520,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                       .fontSizeDelta,
                                               height: 0.98,
                                               fontWeight: FontWeight.w900,
+                                              fontStyle: FontStyle.italic,
                                               letterSpacing: -0.3,
                                             ),
                                           ),
@@ -2548,9 +2545,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                 style: TextStyle(
                                                   color: Colors.white
                                                       .withOpacity(0.95),
-                                                  fontSize: compact ? 7.8 : 8.8,
+                                                  fontSize: compact ? 8.4 : 9.4,
                                                   height: 1,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w800,
                                                 ),
                                               ),
                                             ],
@@ -2696,7 +2693,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ),
                                               fontSize: compact ? 7.6 : 8.6,
                                               height: 1.0,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w800,
                                             ),
                                           ),
                                         ],
@@ -2795,29 +2792,32 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                   isGraphic: true,
                   bottomTag: true,
                   color: const Color(0xFFF97316),
-                  child: AnimatedSwitcher(
-                    duration: Duration(
-                      milliseconds: (240 / dbg.animSpeed).round().clamp(
-                        80,
-                        1000,
+                  child: GentleMotion(
+                    floatDy: 3,
+                    child: AnimatedSwitcher(
+                      duration: Duration(
+                        milliseconds: (240 / dbg.animSpeed).round().clamp(
+                          80,
+                          1000,
+                        ),
                       ),
-                    ),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    layoutBuilder: (currentChild, previousChildren) {
-                      return Stack(
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      layoutBuilder: (currentChild, previousChildren) {
+                        return Stack(
+                          alignment: Alignment.centerRight,
+                          children: <Widget>[
+                            if (currentChild != null) currentChild,
+                          ],
+                        );
+                      },
+                      child: dbg.buildResolvedImage(
+                        'PromoGfx',
+                        activeOffer.asset,
+                        key: ValueKey('pop-${activeOffer.asset}'),
+                        fit: BoxFit.contain,
                         alignment: Alignment.centerRight,
-                        children: <Widget>[
-                          if (currentChild != null) currentChild,
-                        ],
-                      );
-                    },
-                    child: dbg.buildResolvedImage(
-                      'PromoGfx',
-                      activeOffer.asset,
-                      key: ValueKey('pop-${activeOffer.asset}'),
-                      fit: BoxFit.contain,
-                      alignment: Alignment.centerRight,
+                      ),
                     ),
                   ),
                 ),
@@ -2866,12 +2866,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF0C2E21), Color(0xFF07271A), Color(0xFF04170F)],
+            colors: [Color(0xFF111827), Color(0xFF0C1322), Color(0xFF070D16)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0x4DA7F7C3), width: borderW),
+          border: Border.all(color: const Color(0x4D94A3B8), width: borderW),
           boxShadow: const [
             BoxShadow(
               color: Color(0x190A6633),

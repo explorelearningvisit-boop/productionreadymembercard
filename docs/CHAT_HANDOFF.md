@@ -460,3 +460,13 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   nudge arrow chips; Enhance image op (edited folder); Banner/
   PriceTag/Avatar presets. Version `1.0.5+47`.
 - Remaining: pen tool, lasso, named token sets, AI-gen hook (roadmap).
+
+## 2026-12-09 — b48 owner polish
+
+- Rail bigger icons, slimmer pills, unified KPI font ramp, bigger
+  KPI art + pulsing offer pill, payment banner bolder/italic +
+  floating promo art, check-in scrim, freeze date range shown,
+  yellow ticket symbol removed, header charcoal-neutral,
+  small-screen workspace default-collapsed with animated toggle.
+- Version `1.0.5+48`. Device grouped verification pending next
+  unlocked install (v47/v48 together).

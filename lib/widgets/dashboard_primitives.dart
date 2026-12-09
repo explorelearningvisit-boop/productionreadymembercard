@@ -204,9 +204,7 @@ class DashboardMetricTile extends StatelessWidget {
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
                   height: 1,
-                  fontWeight:
-                      lblOv.resolvedFontWeight ??
-                      (label == 'Payment' ? FontWeight.w800 : FontWeight.w700),
+                  fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w700,
                 ),
               ),
             ],
@@ -289,9 +287,9 @@ class DashboardMetricTile extends StatelessWidget {
       }
       final valId = '$tagId:Val';
       final valOv = dbg.overrideFor(valId);
-      final baseValFont = label == 'Payment'
-          ? (compact ? 18.0 : 22.5)
-          : (compact ? 17.0 : 21.5);
+      // Unified KPI type ramp (owner b48): every tile's value uses the
+      // same size/weight so Payment reads like Attendance/Workout.
+      final baseValFont = compact ? 17.0 : 21.5;
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -325,9 +323,7 @@ class DashboardMetricTile extends StatelessWidget {
           : label,
       radius: 14,
       borderWidth: selected ? 2.0 : 1.2,
-      fontSize: label == 'Payment'
-          ? (compact ? 18.0 : 22.5)
-          : (compact ? 17.0 : 21.5),
+      fontSize: compact ? 17.0 : 21.5,
       isGraphic: true,
       color: const Color(0xFF0D9488),
       child: SpringTapCard(
@@ -547,7 +543,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     : tileH * 0.40,
                                 bottom: tileH * 0.01,
                                 child: AnimatedScale(
-                                  scale: selected ? 1.08 : 1.04,
+                                  scale: selected ? 1.18 : 1.12,
                                   alignment: Alignment.bottomCenter,
                                   duration: reduceMotion
                                       ? Duration.zero
@@ -577,9 +573,12 @@ class DashboardMetricTile extends StatelessWidget {
                                   // and larger instead of sitting under
                                   // a bottom pill.
                                   SizedBox(height: compact ? 2.0 : 3.0),
-                                  CampaignFooterLabel(
-                                    campaign: campaign,
-                                    compact: compact,
+                                  GentleMotion(
+                                    pulse: true,
+                                    child: CampaignFooterLabel(
+                                      campaign: campaign,
+                                      compact: compact,
+                                    ),
                                   ),
                                   const Spacer(),
                                 ],
@@ -615,9 +614,7 @@ class DashboardMetricTile extends StatelessWidget {
             fontFamily: fontFamily,
             fontSize: size,
             height: 1,
-            fontWeight:
-                weight ??
-                (label == 'Payment' ? FontWeight.w900 : FontWeight.w800),
+            fontWeight: weight ?? FontWeight.w800,
           ),
         ),
       ),

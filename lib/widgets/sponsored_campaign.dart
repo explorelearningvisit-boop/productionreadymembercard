@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
@@ -366,6 +368,62 @@ abstract final class CampaignPreviewSheet {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Subtle periodic motion (float / pulse) for ad artwork, driven by a
+/// timer + implicit animations so frames go idle between cycles
+/// (keeps pumpAndSettle-friendly and honours reduced motion).
+class GentleMotion extends StatefulWidget {
+  const GentleMotion({
+    required this.child,
+    this.floatDy = 0,
+    this.pulse = false,
+    super.key,
+  });
+
+  final Widget child;
+  final double floatDy;
+  final bool pulse;
+
+  @override
+  State<GentleMotion> createState() => _GentleMotionState();
+}
+
+class _GentleMotionState extends State<GentleMotion> {
+  Timer? _timer;
+  bool _on = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 1400), (_) {
+      if (mounted) setState(() => _on = !_on);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final phase = reduceMotion ? 0.0 : (_on ? 1.0 : 0.0);
+    final scale = widget.pulse && !reduceMotion ? 0.97 + 0.06 * phase : 1.0;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeInOut,
+      transform: Matrix4.translationValues(0, -widget.floatDy * phase, 0),
+      child: AnimatedScale(
+        scale: scale,
+        duration: const Duration(milliseconds: 650),
+        curve: Curves.easeInOut,
+        child: widget.child,
       ),
     );
   }
