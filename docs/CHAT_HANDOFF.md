@@ -319,3 +319,15 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   top-summary geometry.
 - CI evidence and APK checksum for the b17 build are recorded in
   `docs/IMPLEMENTATION_PROGRESS.md`.
+
+
+## 2026-12-09 — b30 studio selection + workspace editability
+
+- Active theme remains the b18 owner-approved bright Emerald + Pearl build.
+- Studio selection is component-first with repeat-tap drill-down; the
+  tri-tone outline keeps the selection visible on every surface.
+- Text editing resolves to the rendered text layer for container selections.
+- Payment/SBI banner copy and all module workspace blocks are studio layers.
+- `topStripHeightDelta` can no longer shrink the Check-in/Freeze strip, and
+  element scale is clamped to 0.6–2.5.
+- Version `1.0.5+30`; next step is CI + on-device gesture verification.

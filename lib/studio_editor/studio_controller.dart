@@ -53,7 +53,10 @@ class LayoutDebugController extends ChangeNotifier {
   final List<String> _redoHistory = [];
   bool _editTransactionOpen = false;
   DateTime? _lastUndoAt;
-  final Set<int> _selectionPointers = {};
+  final Map<int, List<String>> _pointerCandidates = {};
+  final Map<int, Offset> _pointerPositions = {};
+  Offset? _lastTapPosition;
+  String? _lastTapTarget;
 
   bool get enabled => _enabled;
   bool get editMode => _enabled && _editMode;
@@ -170,7 +173,10 @@ class LayoutDebugController extends ChangeNotifier {
     _graphicOffsetY = (decoded['graphicOffsetY'] as num?)?.toDouble() ?? 0.0;
     _animSpeed = (decoded['animSpeed'] as num?)?.toDouble() ?? 1.0;
     _topStripHeightDelta =
-        (decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0;
+        ((decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0).clamp(
+          0.0,
+          40.0,
+        );
     _paymentHeightDelta =
         (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
@@ -353,13 +359,66 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void selectHitElement(int pointer, String id) {
+  /// Collects every tagged element under a finger instead of letting the
+  /// first (deepest) [Listener] win. The pointer-up pass then resolves the
+  /// stack so a tap picks the whole component first and a second tap drills
+  /// into its inner layers, never the element painted behind it.
+  void selectHitElement(int pointer, String id, Offset position) {
     if (overrideFor(id).locked) return;
-    if (_selectionPointers.add(pointer)) selectElement(id);
+    final candidates = _pointerCandidates.putIfAbsent(
+      pointer,
+      () => <String>[],
+    );
+    if (!candidates.contains(id)) candidates.add(id);
+    _pointerPositions[pointer] = position;
   }
 
-  void finishSelectionPointer(int pointer) =>
-      _selectionPointers.remove(pointer);
+  void finishSelectionPointer(int pointer) {
+    final raw = _pointerCandidates.remove(pointer);
+    final position = _pointerPositions.remove(pointer);
+    if (raw == null || raw.isEmpty) return;
+
+    // Candidate order is deepest → outermost for the painted (front) stack,
+    // so the last usable entry is the whole component the owner expects.
+    final candidates = raw.where((id) => !overrideFor(id).locked).toList();
+    if (candidates.isEmpty) return;
+    final shellFree = candidates
+        .where((id) => id != 'Workspace' && id != 'Rail')
+        .toList();
+    final ordered = shellFree.isEmpty ? candidates : shellFree;
+
+    final target = ordered.last;
+    final sameSpot =
+        _lastTapTarget == target &&
+        _lastTapPosition != null &&
+        position != null &&
+        (_lastTapPosition! - position).distance < 22;
+    if (sameSpot && _selectedId == target && ordered.length > 1) {
+      // Drill one level deeper on a repeated tap on the selected component.
+      final current = ordered.indexOf(target);
+      final next = current > 0 ? ordered[current - 1] : target;
+      if (next != _selectedId) {
+        _lastTapPosition = position;
+        _lastTapTarget = next;
+        selectElement(next);
+        return;
+      }
+    }
+    _lastTapPosition = position;
+    _lastTapTarget = target;
+    if (_selectedId != target) selectElement(target);
+  }
+
+  /// Resolves the layer that actually renders editable copy for a component,
+  /// so typing in the Text tab updates a visible value (e.g. `PayKPI:Val`)
+  /// instead of an invisible container override.
+  String textTargetFor(String id) {
+    for (final suffix in const [':Val', ':Label', ':Title', ':Text']) {
+      final candidate = '$id$suffix';
+      if (_registeredIds.contains(candidate)) return candidate;
+    }
+    return id;
+  }
 
   void updateElement(String id, ElementOverride next) {
     if (overrideFor(id).toJson().toString() == next.toJson().toString()) return;
@@ -458,7 +517,12 @@ class LayoutDebugController extends ChangeNotifier {
     if (graphicOffsetX != null) _graphicOffsetX = graphicOffsetX;
     if (graphicOffsetY != null) _graphicOffsetY = graphicOffsetY;
     if (animSpeed != null) _animSpeed = animSpeed;
-    if (topStripHeightDelta != null) _topStripHeightDelta = topStripHeightDelta;
+    if (topStripHeightDelta != null) {
+      // Positive values enlarge the Check-in/Freeze strip. Negative values
+      // used to starve it and made the row silently shrink after a stray
+      // slider drag, so the strip can only grow now.
+      _topStripHeightDelta = topStripHeightDelta.clamp(0.0, 40.0);
+    }
     if (paymentHeightDelta != null) _paymentHeightDelta = paymentHeightDelta;
     if (kpiHeightDelta != null) _kpiHeightDelta = kpiHeightDelta;
     if (railWidthDelta != null) _railWidthDelta = railWidthDelta;
@@ -574,7 +638,10 @@ class LayoutDebugController extends ChangeNotifier {
       _graphicOffsetY = (decoded['graphicOffsetY'] as num?)?.toDouble() ?? 0.0;
       _animSpeed = (decoded['animSpeed'] as num?)?.toDouble() ?? 1.0;
       _topStripHeightDelta =
-          (decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0;
+          ((decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0).clamp(
+            0.0,
+            40.0,
+          );
       _paymentHeightDelta =
           (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
       _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;

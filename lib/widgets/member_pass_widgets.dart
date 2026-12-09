@@ -2285,6 +2285,16 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
     final statusLabel = paymentIsDue
         ? member.paymentDueLabel
         : 'Payment Status';
+    for (final slot in const [
+      'Pay+Promo:Label',
+      'Pay+Promo:Val',
+      'Pay+Promo:Sub',
+      'Pay+Promo:OfferLead',
+      'Pay+Promo:OfferVal',
+      'Pay+Promo:OfferSub',
+    ]) {
+      dbg.registerElement(slot);
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2392,11 +2402,34 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
                                               Text(
-                                                statusLabel,
+                                                dbg.effectiveText(
+                                                  'Pay+Promo:Label',
+                                                  statusLabel,
+                                                ),
                                                 maxLines: 1,
                                                 style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: compact ? 8.2 : 9.2,
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:Label',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:Label',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white,
+                                                  fontSize:
+                                                      (compact ? 8.2 : 9.2) +
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:Label',
+                                                          )
+                                                          .fontSizeDelta,
                                                   height: 1,
                                                   fontWeight: FontWeight.w800,
                                                 ),
@@ -2415,11 +2448,34 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                           ),
                                           const SizedBox(height: 1.5),
                                           Text(
-                                            amountText,
+                                            dbg.effectiveText(
+                                              'Pay+Promo:Val',
+                                              amountText,
+                                            ),
                                             maxLines: 1,
                                             style: TextStyle(
-                                              color: Colors.white,
-                                              fontSize: compact ? 18.0 : 21.5,
+                                              color:
+                                                  dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:Val',
+                                                          )
+                                                          .textColorValue !=
+                                                      null
+                                                  ? Color(
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:Val',
+                                                          )
+                                                          .textColorValue!,
+                                                    )
+                                                  : Colors.white,
+                                              fontSize:
+                                                  (compact ? 18.0 : 21.5) +
+                                                  dbg
+                                                      .overrideFor(
+                                                        'Pay+Promo:Val',
+                                                      )
+                                                      .fontSizeDelta,
                                               height: 0.98,
                                               fontWeight: FontWeight.w900,
                                               letterSpacing: -0.3,
@@ -2438,7 +2494,10 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ),
                                               const SizedBox(width: 2.5),
                                               Text(
-                                                '${member.daysRemaining} Days Left',
+                                                dbg.effectiveText(
+                                                  'Pay+Promo:Sub',
+                                                  '${member.daysRemaining} Days Left',
+                                                ),
                                                 maxLines: 1,
                                                 style: TextStyle(
                                                   color: Colors.white
@@ -2525,7 +2584,10 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            activeOffer.lead,
+                                            dbg.effectiveText(
+                                              'Pay+Promo:OfferLead',
+                                              activeOffer.lead,
+                                            ),
                                             maxLines: 1,
                                             style: TextStyle(
                                               color: Colors.white,
@@ -2561,7 +2623,10 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ],
                                             ),
                                             child: Text(
-                                              activeOffer.highlight,
+                                              dbg.effectiveText(
+                                                'Pay+Promo:OfferVal',
+                                                activeOffer.highlight,
+                                              ),
                                               maxLines: 1,
                                               style: TextStyle(
                                                 color: const Color(0xFF10151C),
@@ -2574,7 +2639,10 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                           ),
                                           const SizedBox(height: 1.5),
                                           Text(
-                                            activeOffer.sub,
+                                            dbg.effectiveText(
+                                              'Pay+Promo:OfferSub',
+                                              activeOffer.sub,
+                                            ),
                                             maxLines: 1,
                                             style: TextStyle(
                                               color: Colors.white.withOpacity(

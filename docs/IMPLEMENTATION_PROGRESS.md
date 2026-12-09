@@ -361,3 +361,33 @@ freeze and ad/promo graphics and improving text layout.
   text stays legible.
 - Verification: CI run named `fix(b17): stop promo CTA …` on `ae8d0fe`.
   APK saved as `bad-gym-b17-v1.0.5.apk` (version `1.0.5+17`).
+
+
+## Stage — b30 studio selection + workspace editability (2026-12-09)
+
+Owner feedback on the b29 mobile studio: taps sometimes selected the element
+behind the finger, the whole component did not lift, Draw/Border strokes
+vanished into the artwork, the Check-in/Freeze strip height silently shrank,
+and the SBI/payment creative could not be re-typed.
+
+- Selection now collects every tagged layer under the finger and resolves on
+  pointer-up: first tap selects the whole component (outermost non-shell tag),
+  a second tap on the same spot drills one layer inward. Frontmost paint order
+  wins, and locked layers are skipped.
+- Selected components draw a tri-tone ring (near-black / white / electric blue)
+  so the outline is readable on pearl, lime, indigo, crimson, or photo art.
+  The tag pill and resize handles use the same blue + white chrome.
+- The Figma grid lines moved from 0.18 alpha / 0.6px to 0.38 alpha / 0.9px so
+  they stay visible over the bright Emerald + Pearl dashboard.
+- Text tab routes container selections to the rendered text layer
+  (`PayKPI:Val`, `Pay+Promo:Val`, `…:Title`), so typing changes the visible
+  string instead of an invisible container override.
+- Payment banner text layers (`Pay+Promo:Label/Val/Sub` and the cashback
+  `OfferLead/OfferVal/OfferSub`) are registered studio layers.
+- Module workspaces now tag every building block: GlassMetricCard stats,
+  GlassChartFrame charts/history, goal rows, notes and `_assetFeature` promo
+  rows. Asset-tray drops and text overrides work on those workspace cards too.
+- Shrink guards: `topStripHeightDelta` can only grow the Check-in/Freeze strip
+  (negative persisted values clamp to 0), and drag/pinch scale + corner resize
+  clamp to 0.6–2.5 so a stray gesture cannot collapse a card.
+- Version `1.0.5+30`.

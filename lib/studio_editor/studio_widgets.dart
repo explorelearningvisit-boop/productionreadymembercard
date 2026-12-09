@@ -239,16 +239,58 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                           color: isHoveringDrop
                               ? const Color(0xFF22C55E).withValues(alpha: 0.18)
                               : isSelected
-                              ? const Color(0xFF06B6D4).withValues(alpha: 0.08)
+                              ? const Color(0xFF3B82F6).withValues(alpha: 0.06)
                               : null,
                           border: Border.all(
-                            color: borderColor,
-                            width: isSelected || isHoveringDrop ? 1.8 : 0.85,
+                            color: isSelected
+                                ? Colors.transparent
+                                : borderColor,
+                            width: isHoveringDrop ? 1.8 : 0.85,
                           ),
                         ),
                       ),
                     ),
                   ),
+                if (isSelected) ...[
+                  // Tri-tone ring: near-black outside, white middle, electric
+                  // blue inside. Always readable on pearl, lime, indigo or
+                  // crimson artwork instead of one colour blending away.
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: const Color(0xCC0B1220),
+                            width: 4.6,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        margin: const EdgeInsets.all(1.0),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: Colors.white, width: 2.6),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        margin: const EdgeInsets.all(2.4),
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: const Color(0xFF2563EB),
+                            width: 2.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 if (showTagPill)
                   Positioned(
                     top: widget.bottomTag ? null : 0,
@@ -262,7 +304,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? const Color(0xFF0891B2)
+                              ? const Color(0xFF2563EB)
                               : widget.color.withValues(alpha: 0.90),
                           borderRadius: BorderRadius.only(
                             bottomRight: widget.bottomTag
@@ -279,10 +321,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                               : isSelected
                               ? '★ $tag'
                               : tag,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Colors.white,
-                            fontSize: 7.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 8.2,
+                            fontWeight: isSelected
+                                ? FontWeight.w900
+                                : FontWeight.w700,
                             height: 1.05,
                             letterSpacing: 0.05,
                           ),
@@ -343,7 +387,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                     -260.0,
                     260.0,
                   ),
-                  scale: (_gestureStartScale * details.scale).clamp(0.25, 3.0),
+                  scale: (_gestureStartScale * details.scale).clamp(0.6, 2.5),
                 ),
               );
             },
@@ -355,7 +399,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         return Listener(
           behavior: HitTestBehavior.deferToChild,
           onPointerDown: ctrl.editMode
-              ? (event) => ctrl.selectHitElement(event.pointer, widget.label)
+              ? (event) => ctrl.selectHitElement(
+                  event.pointer,
+                  widget.label,
+                  event.position,
+                )
               : null,
           onPointerUp: (event) => ctrl.finishSelectionPointer(event.pointer),
           onPointerCancel: (event) =>
@@ -388,10 +436,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             current.copyWith(
               widthScale:
                   (current.widthScale + delta.dx * horizontalSign / size.width)
-                      .clamp(0.25, 3.0),
+                      .clamp(0.6, 2.5),
               heightScale:
                   (current.heightScale + delta.dy * verticalSign / size.height)
-                      .clamp(0.25, 3.0),
+                      .clamp(0.6, 2.5),
               dx: (current.dx + delta.dx / 2).clamp(-180.0, 180.0),
               dy: (current.dy + delta.dy / 2).clamp(-260.0, 260.0),
             ),
@@ -429,9 +477,12 @@ class _StudioResizeHandle extends StatelessWidget {
             width: 11,
             height: 11,
             decoration: BoxDecoration(
-              color: const Color(0xFF22C55E),
+              color: const Color(0xFF2563EB),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: Colors.white, width: 1.8),
+              boxShadow: const [
+                BoxShadow(color: Color(0x66000000), blurRadius: 3),
+              ],
             ),
           ),
         ),
@@ -560,7 +611,7 @@ class _FigmaGridPainter extends CustomPainter {
     );
     final colWidth = usableWidth / cols;
     final colBandPaint = Paint()
-      ..color = const Color(0xFFEF4444).withValues(alpha: 0.065)
+      ..color = const Color(0xFFEF4444).withValues(alpha: 0.09)
       ..style = PaintingStyle.fill;
 
     for (int i = 0; i < cols; i++) {
@@ -572,7 +623,7 @@ class _FigmaGridPainter extends CustomPainter {
     }
 
     final rowBandPaint = Paint()
-      ..color = const Color(0xFF0EA5E9).withValues(alpha: 0.045)
+      ..color = const Color(0xFF0EA5E9).withValues(alpha: 0.06)
       ..style = PaintingStyle.fill;
     const rowHeight = 24.0;
     for (double y = 0, idx = 0; y < size.height; y += rowHeight, idx += 1) {
@@ -585,8 +636,8 @@ class _FigmaGridPainter extends CustomPainter {
     }
 
     final linePaint = Paint()
-      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.18)
-      ..strokeWidth = 0.6;
+      ..color = const Color(0xFF2563EB).withValues(alpha: 0.38)
+      ..strokeWidth = 0.9;
     final majorLinePaint = Paint()
       ..color = const Color(0xFF2563EB).withValues(alpha: 0.28)
       ..strokeWidth = 0.85;
@@ -1246,7 +1297,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     final selectedId = ctrl.selectedId;
-    _syncTextController(selectedId);
+    _syncTextController(
+      selectedId == null ? null : ctrl.textTargetFor(selectedId),
+    );
     final ov = selectedId == null
         ? const ElementOverride()
         : ctrl.overrideFor(selectedId);
@@ -1453,9 +1506,34 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   ) {
     switch (_tabIndex) {
       case 1: // Text
+        // A container such as `PayKPI` has no rendered string of its own; the
+        // visible amount lives on `PayKPI:Val`. Route every Text-tab action to
+        // that layer so typing actually changes what the member sees.
+        final targetId = ctrl.textTargetFor(id);
+        final targetOv = ctrl.overrideFor(targetId);
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (targetId != id)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Editing text layer · $targetId',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF93C5FD),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             SizedBox(
               height: 30,
               child: Row(
@@ -1464,8 +1542,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     child: TextField(
                       controller: _textController,
                       onChanged: (val) => ctrl.updateElement(
-                        id,
-                        ov.copyWith(
+                        targetId,
+                        targetOv.copyWith(
                           textOverride: val.isEmpty ? null : val,
                           clearTextOverride: val.isEmpty,
                         ),
@@ -1491,14 +1569,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       ),
                     ),
                   ),
-                  if (ov.textOverride != null) ...[
+                  if (targetOv.textOverride != null) ...[
                     const SizedBox(width: 4),
                     IconButton(
                       onPressed: () {
                         _textController.clear();
                         ctrl.updateElement(
-                          id,
-                          ov.copyWith(clearTextOverride: true),
+                          targetId,
+                          targetOv.copyWith(clearTextOverride: true),
                         );
                       },
                       icon: const Icon(Icons.close_rounded, size: 15),
@@ -1516,12 +1594,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             const SizedBox(height: 4),
             _SliderRow(
               label: 'Font Δ',
-              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
-              value: ov.fontSizeDelta,
+              valueText: '${targetOv.fontSizeDelta.toStringAsFixed(1)}dp',
+              value: targetOv.fontSizeDelta,
               min: -6,
               max: 16,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(fontSizeDelta: v)),
+              onChanged: (v) => ctrl.updateElement(
+                targetId,
+                targetOv.copyWith(fontSizeDelta: v),
+              ),
             ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -1541,10 +1621,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       padding: const EdgeInsets.only(right: 4),
                       child: _TabChip(
                         label: entry.$2,
-                        active: ov.fontWeightLevel == entry.$1,
+                        active: targetOv.fontWeightLevel == entry.$1,
                         onTap: () => ctrl.updateElement(
-                          id,
-                          ov.copyWith(fontWeightLevel: entry.$1),
+                          targetId,
+                          targetOv.copyWith(fontWeightLevel: entry.$1),
                         ),
                       ),
                     ),
@@ -1554,12 +1634,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             const SizedBox(height: 4),
             _ColorSwatchRow(
               label: 'Txt Clr',
-              selected: ov.textColorValue,
+              selected: targetOv.textColorValue,
               onSelect: (c) => ctrl.updateElement(
-                id,
+                targetId,
                 c == null
-                    ? ov.copyWith(clearTextColor: true)
-                    : ov.copyWith(textColorValue: c),
+                    ? targetOv.copyWith(clearTextColor: true)
+                    : targetOv.copyWith(textColorValue: c),
               ),
             ),
           ],

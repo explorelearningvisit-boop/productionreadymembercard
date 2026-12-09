@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/dashboard_navigation.dart';
 import '../data/sample_member.dart';
+import '../studio_editor/studio_editor.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'member_charts.dart';
@@ -42,6 +43,26 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   MemberPlanPalette get palette => widget.palette;
   MemberSample get member => widget.member;
   double get gap => compact ? 1 : 4;
+
+  /// Stable, readable studio layer id for every module-view building block so
+  /// the visual editor can select, text-edit and re-skin workspace content.
+  String _sid(String kind, String name) {
+    final slug = name
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+        .replaceAll(RegExp(r'^-+|-+$'), '');
+    final module = widget.module.name;
+    return '${module.substring(0, 3)}${widget.sectionIndex}:$kind-$slug';
+  }
+
+  Widget _studioWrap(String id, Widget child, {double radius = 12}) =>
+      DebugBoundsTag(
+        label: id,
+        radius: radius,
+        isGraphic: true,
+        color: const Color(0xFF7C3AED),
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) => switch (widget.module) {
@@ -1066,6 +1087,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     caption: 'Demo / preview',
     badge: badge,
     badgeColor: badgeColor,
+    studioId: _sid('stat', label),
   );
 
   Widget _donutBreakdown(
@@ -1076,6 +1098,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     List<List<String>> labels,
   ) => Expanded(
     child: GlassChartFrame(
+      studioId: _sid('chart', title),
       title: title,
       subtitle: subtitle,
       child: Row(
@@ -1106,6 +1129,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _historyCard(String title, String message, IconData icon) => Expanded(
     child: GlassChartFrame(
+      studioId: _sid('history', title),
       title: title,
       subtitle: 'Verified records only',
       child: Padding(
@@ -1153,7 +1177,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     ),
   );
 
-  Widget _goal(String label, String subtitle, double value, Color tint) =>
+  Widget _goal(String label, String subtitle, double value, Color tint) {
+    final dbg = LayoutDebugController.instance;
+    final id = _sid('goal', label);
+    final labelOv = dbg.overrideFor('$id:Label');
+    final subOv = dbg.overrideFor('$id:Sub');
+    dbg.registerElement('$id:Label');
+    dbg.registerElement('$id:Sub');
+    return _studioWrap(
+      id,
       Container(
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 6),
         decoration: BoxDecoration(
@@ -1179,13 +1211,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
               children: [
                 Expanded(
                   child: Text(
-                    label,
+                    dbg.effectiveText('$id:Label', label),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
+                    style: TextStyle(
+                      color: labelOv.textColorValue != null
+                          ? Color(labelOv.textColorValue!)
+                          : MemberTheme.ink,
+                      fontSize: 10.5 + labelOv.fontSizeDelta,
+                      fontWeight: labelOv.resolvedFontWeight ?? FontWeight.w800,
                     ),
                   ),
                 ),
@@ -1221,18 +1255,22 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             ),
             const SizedBox(height: 3),
             Text(
-              subtitle,
+              dbg.effectiveText('$id:Sub', subtitle),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: MemberTheme.muted,
-                fontSize: 8,
+              style: TextStyle(
+                color: subOv.textColorValue != null
+                    ? Color(subOv.textColorValue!)
+                    : MemberTheme.muted,
+                fontSize: 8 + subOv.fontSizeDelta,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
         ),
-      );
+      ),
+    );
+  }
 
   Widget _assetFeature(
     String title,
@@ -1243,130 +1281,236 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     bool hero = false,
   }) {
     final assetFile = file;
-    return PerspectiveTilt(
-      maxTiltRadians: 0.032,
-      hoverDepth: 2,
-      pressedDepth: 4,
-      child: Container(
-        key: ValueKey('campaign-feature-$assetFile'),
-        width: double.infinity,
-        height: hero ? (compact ? 82 : 112) : (compact ? 48 : 64),
-        padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 9, vertical: 4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Colors.white,
-              tint.withOpacity(0.32),
-              tint.withOpacity(0.58),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: palette.accent.withOpacity(0.14),
-              blurRadius: 9,
-              offset: const Offset(0, 3),
+    final dbg = LayoutDebugController.instance;
+    final id = _sid('feat', title);
+    final titleOv = dbg.overrideFor('$id:Title');
+    final subOv = dbg.overrideFor('$id:Sub');
+    final capOv = dbg.overrideFor('$id:Cap');
+    dbg.registerElement('$id:Title');
+    dbg.registerElement('$id:Sub');
+    dbg.registerElement('$id:Cap');
+    return _studioWrap(
+      id,
+      PerspectiveTilt(
+        maxTiltRadians: 0.032,
+        hoverDepth: 2,
+        pressedDepth: 4,
+        child: Container(
+          key: ValueKey('campaign-feature-$assetFile'),
+          width: double.infinity,
+          height: hero ? (compact ? 82 : 112) : (compact ? 48 : 64),
+          padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 9, vertical: 4),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.white,
+                tint.withOpacity(0.32),
+                tint.withOpacity(0.58),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            const BoxShadow(
-              color: Color(0xAAFFFFFF),
-              blurRadius: 1.5,
-              offset: Offset(0, -0.5),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.95),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: palette.accent.withOpacity(0.14),
+                blurRadius: 9,
+                offset: const Offset(0, 3),
+              ),
+              const BoxShadow(
+                color: Color(0xAAFFFFFF),
+                blurRadius: 1.5,
+                offset: Offset(0, -0.5),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              GroundShadowWrapper(
+                shadowColor: palette.accent,
+                intensity: 0.22,
+                backlightColor: palette.accent.withOpacity(0.35),
+                child: ArtworkEntrance(
+                  motion: 2,
+                  child: dbg.buildResolvedImage(
+                    id,
+                    'assets/material_pack/inbox/PulseVault/$assetFile',
+                    width: hero ? (compact ? 84 : 112) : (compact ? 48 : 64),
+                    height: hero ? (compact ? 68 : 102) : (compact ? 40 : 54),
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        dbg.effectiveText('$id:Title', title),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: titleOv.textColorValue != null
+                              ? Color(titleOv.textColorValue!)
+                              : MemberTheme.ink,
+                          fontSize:
+                              (hero ? (compact ? 11.5 : 13.5) : 10.8) +
+                              titleOv.fontSizeDelta,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        dbg.effectiveText('$id:Sub', subtitle),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: subOv.textColorValue != null
+                              ? Color(subOv.textColorValue!)
+                              : MemberTheme.muted,
+                          fontSize: 8.4 + subOv.fontSizeDelta,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        dbg.effectiveText('$id:Cap', caption),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: capOv.textColorValue != null
+                              ? Color(capOv.textColorValue!)
+                              : palette.accent.withOpacity(0.82),
+                          fontSize: 7.5 + capOv.fontSizeDelta,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3.5,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF1BB85C), Color(0xFF0A823C)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withOpacity(0.8),
+                    width: 0.9,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x280A823C),
+                      blurRadius: 4,
+                      offset: Offset(0, 1.5),
+                    ),
+                  ],
+                ),
+                child: const Text(
+                  'DEMO',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 7.5,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _note(String title, String description, IconData icon) {
+    final dbg = LayoutDebugController.instance;
+    final id = _sid('note', title);
+    final titleOv = dbg.overrideFor('$id:Title');
+    final descOv = dbg.overrideFor('$id:Sub');
+    dbg.registerElement('$id:Title');
+    dbg.registerElement('$id:Sub');
+    return _studioWrap(
+      id,
+      Container(
+        width: double.infinity,
+        padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFFE7F7EE), Color(0xFFFFFFFF)],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x140FA958),
+              blurRadius: 6,
+              offset: Offset(0, 2),
             ),
           ],
         ),
         child: Row(
           children: [
-            GroundShadowWrapper(
-              shadowColor: palette.accent,
-              intensity: 0.22,
-              backlightColor: palette.accent.withOpacity(0.35),
-              child: ArtworkEntrance(
-                motion: 2,
-                child: Image.asset(
-                  'assets/material_pack/inbox/PulseVault/$assetFile',
-                  width: hero ? (compact ? 84 : 112) : (compact ? 48 : 64),
-                  height: hero ? (compact ? 68 : 102) : (compact ? 40 : 54),
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.high,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: hero ? (compact ? 11.5 : 13.5) : 10.8,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: MemberTheme.muted,
-                        fontSize: 8.4,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.accent.withOpacity(0.82),
-                        fontSize: 7.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              width: compact ? 22 : 26,
+              height: compact ? 22 : 26,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF1BB85C), Color(0xFF0A823C)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.8),
-                  width: 0.9,
-                ),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x280A823C),
-                    blurRadius: 4,
-                    offset: Offset(0, 1.5),
+                color: MemberTheme.emerald.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                icon,
+                color: MemberTheme.emerald,
+                size: compact ? 13.5 : 15.5,
+              ),
+            ),
+            const SizedBox(width: 7),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    dbg.effectiveText('$id:Title', title),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: titleOv.textColorValue != null
+                          ? Color(titleOv.textColorValue!)
+                          : MemberTheme.ink,
+                      fontSize: 9.4 + titleOv.fontSizeDelta,
+                      fontWeight: titleOv.resolvedFontWeight ?? FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    dbg.effectiveText('$id:Sub', description),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: descOv.textColorValue != null
+                          ? Color(descOv.textColorValue!)
+                          : MemberTheme.muted,
+                      fontSize: 7.8 + descOv.fontSizeDelta,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
-              ),
-              child: const Text(
-                'DEMO',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 7.5,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                ),
               ),
             ),
           ],
@@ -1374,72 +1518,6 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       ),
     );
   }
-
-  Widget _note(String title, String description, IconData icon) => Container(
-    width: double.infinity,
-    padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFE7F7EE), Color(0xFFFFFFFF)],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x140FA958),
-          blurRadius: 6,
-          offset: Offset(0, 2),
-        ),
-      ],
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: compact ? 22 : 26,
-          height: compact ? 22 : 26,
-          decoration: BoxDecoration(
-            color: MemberTheme.emerald.withOpacity(0.14),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            icon,
-            color: MemberTheme.emerald,
-            size: compact ? 13.5 : 15.5,
-          ),
-        ),
-        const SizedBox(width: 7),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: MemberTheme.ink,
-                  fontSize: 9.4,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                description,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: MemberTheme.muted,
-                  fontSize: 7.8,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
 
   Widget _legend(Color color, String label) => Padding(
     padding: const EdgeInsets.only(left: 3),

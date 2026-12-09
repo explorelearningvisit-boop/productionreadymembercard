@@ -1,6 +1,7 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+import '../studio_editor/studio_editor.dart';
 import '../theme/member_theme.dart';
 
 class GlassChartFrame extends StatelessWidget {
@@ -10,6 +11,7 @@ class GlassChartFrame extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.height,
+    this.studioId,
     super.key,
   });
 
@@ -18,10 +20,22 @@ class GlassChartFrame extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
   final double? height;
+  final String? studioId;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final dbg = LayoutDebugController.instance;
+    final titleId = studioId == null ? null : '$studioId:Title';
+    final subId = studioId == null ? null : '$studioId:Sub';
+    final titleOv = titleId == null
+        ? const ElementOverride()
+        : dbg.overrideFor(titleId);
+    final subOv = subId == null
+        ? const ElementOverride()
+        : dbg.overrideFor(subId);
+    if (titleId != null) dbg.registerElement(titleId);
+    if (subId != null) dbg.registerElement(subId);
+    final frame = Container(
       height: height,
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
@@ -55,23 +69,32 @@ class GlassChartFrame extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      titleId == null
+                          ? title
+                          : dbg.effectiveText(titleId, title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+                      style: TextStyle(
+                        color: titleOv.textColorValue != null
+                            ? Color(titleOv.textColorValue!)
+                            : MemberTheme.ink,
+                        fontSize: 12 + titleOv.fontSizeDelta,
+                        fontWeight:
+                            titleOv.resolvedFontWeight ?? FontWeight.w800,
                       ),
                     ),
                     if (subtitle != null)
                       Text(
-                        subtitle!,
+                        subId == null
+                            ? subtitle!
+                            : dbg.effectiveText(subId, subtitle!),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: MemberTheme.muted,
-                          fontSize: 9,
+                        style: TextStyle(
+                          color: subOv.textColorValue != null
+                              ? Color(subOv.textColorValue!)
+                              : MemberTheme.muted,
+                          fontSize: 9 + subOv.fontSizeDelta,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -86,6 +109,15 @@ class GlassChartFrame extends StatelessWidget {
         ],
       ),
     );
+    if (studioId == null) return frame;
+    return DebugBoundsTag(
+      label: studioId!,
+      radius: 15,
+      fontSize: 12,
+      isGraphic: true,
+      color: const Color(0xFF0EA5E9),
+      child: frame,
+    );
   }
 }
 
@@ -99,6 +131,7 @@ class GlassMetricCard extends StatelessWidget {
     this.badge,
     this.badgeColor = MemberTheme.emerald,
     this.compact = false,
+    this.studioId,
     super.key,
   });
 
@@ -110,10 +143,22 @@ class GlassMetricCard extends StatelessWidget {
   final IconData icon;
   final Color tint;
   final bool compact;
+  final String? studioId;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final dbg = LayoutDebugController.instance;
+    final labelId = studioId == null ? null : '$studioId:Label';
+    final valueId = studioId == null ? null : '$studioId:Val';
+    final labelOv = labelId == null
+        ? const ElementOverride()
+        : dbg.overrideFor(labelId);
+    final valueOv = valueId == null
+        ? const ElementOverride()
+        : dbg.overrideFor(valueId);
+    if (labelId != null) dbg.registerElement(labelId);
+    if (valueId != null) dbg.registerElement(valueId);
+    final card = Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 7 : 9,
         vertical: compact ? 2.5 : 4.0,
@@ -178,12 +223,17 @@ class GlassMetricCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          label,
+                          labelId == null
+                              ? label
+                              : dbg.effectiveText(labelId, label),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: MemberTheme.ink.withOpacity(0.78),
-                            fontSize: compact ? 8.0 : 9.0,
+                            color: labelOv.textColorValue != null
+                                ? Color(labelOv.textColorValue!)
+                                : MemberTheme.ink.withOpacity(0.78),
+                            fontSize:
+                                (compact ? 8.0 : 9.0) + labelOv.fontSizeDelta,
                             height: 1.05,
                             fontWeight: FontWeight.w800,
                           ),
@@ -199,12 +249,19 @@ class GlassMetricCard extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            value,
+                            valueId == null
+                                ? value
+                                : dbg.effectiveText(valueId, value),
                             style: TextStyle(
-                              color: MemberTheme.ink,
-                              fontSize: compact ? 14.5 : 17.5,
+                              color: valueOv.textColorValue != null
+                                  ? Color(valueOv.textColorValue!)
+                                  : MemberTheme.ink,
+                              fontSize:
+                                  (compact ? 14.5 : 17.5) +
+                                  valueOv.fontSizeDelta,
                               height: 1,
-                              fontWeight: FontWeight.w800,
+                              fontWeight:
+                                  valueOv.resolvedFontWeight ?? FontWeight.w800,
                             ),
                           ),
                         ),
@@ -259,6 +316,15 @@ class GlassMetricCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (studioId == null) return card;
+    return DebugBoundsTag(
+      label: studioId!,
+      radius: 14,
+      fontSize: compact ? 14.5 : 17.5,
+      isGraphic: true,
+      color: const Color(0xFF7C3AED),
+      child: card,
     );
   }
 }
