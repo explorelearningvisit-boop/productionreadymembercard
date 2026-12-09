@@ -610,3 +610,23 @@ Version `1.0.5+38`.
     clipboard, Save writes BADGYM_STUDIO_SPEC.json to Downloads.
 - Version `1.0.5+40`. Next (b41): multi-select + distribute, star/arrow
   shapes, gradient fills; then Phase 3.
+
+## Stage — b40 CI repair + pixel-perfect reference plan (2026-12-09)
+
+- b40 first CI failed on an unnecessary `dart:typed_data` import in the
+  controller (analyzer info = failure); removed, repushed (7852895).
+- Retry failed two tests: remove-BG synthetic used a 4x4 canvas whose
+  corner samples were the red centre (flood removed nothing) — test now
+  uses 8x8; DBG geometry test measured 65.5dp -> 41.1dp mid-animation —
+  test now settles 40x25ms frames before both measurements. One guarded
+  repair per AGENTS.md.
+- Owner supplied three dashboard references and asked for pixel-perfect
+  alignment (no clipping/scroll, readable text, visible graphics).
+  Deep analysis + staged plan recorded in
+  `docs/PIXEL_PERFECT_DASHBOARD_PLAN.md`: dark Neon Iron references
+  (images 1/3 with dimensions) win per the 2026-12-07 override; the
+  light image-2 elements conflict with locked contracts and are
+  excluded pending explicit owner reversal. Asset audit: 109 PulseVault
+  files include masters for every component. Stage 1 (b41) = Neon Iron
+  theme + dimension alignment (payment ~58dp, banner ~61dp, KPI ratio
+  0.68, portrait ~64dp, strip floor ~50dp), contracts preserved.

@@ -359,22 +359,24 @@ void main() {
     expect(restored.isDefault, isFalse);
 
     // Background removal: border-connected white goes transparent,
-    // the enclosed red centre survives.
-    final rgba = Uint8List(4 * 4 * 4);
-    for (var i = 0; i < 16; i++) {
+    // the enclosed red centre survives. 8x8 canvas so the corner colour
+    // samples land on the white border, not on the centre (in a 4x4 the
+    // samples ARE the centre, which averaged to red and removed nothing).
+    final rgba = Uint8List(8 * 8 * 4);
+    for (var i = 0; i < 64; i++) {
       rgba[i * 4] = 255;
       rgba[i * 4 + 1] = 255;
       rgba[i * 4 + 2] = 255;
       rgba[i * 4 + 3] = 255;
     }
-    for (final idx in [5, 6, 9, 10]) {
+    for (final idx in [27, 28, 35, 36]) {
       rgba[idx * 4] = 255;
       rgba[idx * 4 + 1] = 0;
       rgba[idx * 4 + 2] = 0;
     }
-    final clean = LayoutDebugController.removeBackgroundFromRgba(rgba, 4, 4);
+    final clean = LayoutDebugController.removeBackgroundFromRgba(rgba, 8, 8);
     expect(clean[3], 0, reason: 'corner pixel must become transparent');
-    expect(clean[5 * 4 + 3], 255, reason: 'centre pixel must stay opaque');
+    expect(clean[27 * 4 + 3], 255, reason: 'centre pixel must stay opaque');
     ctrl.resetAll();
   });
 
@@ -388,20 +390,27 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    // Let entrance/size animations settle before measuring, both times,
+    // so a mid-animation frame can never masquerade as a DBG shrink.
+    Future<void> settle() async {
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 25));
+      }
+    }
+
     await tester.pumpWidget(const BadGymApp());
-    await tester.pump();
+    await settle();
     final ctrl = LayoutDebugController.instance;
     if (ctrl.enabled) {
       await tester.tap(find.text('DBG:ON'));
-      await tester.pump();
+      await settle();
     }
     final shell = find.byKey(const ValueKey('checkin-art-shell'));
     expect(shell, findsOneWidget);
     final before = tester.getSize(shell);
 
     await tester.tap(find.text('DBG'));
-    await tester.pump();
-    await tester.pump();
+    await settle();
     expect(ctrl.enabled, isTrue);
     final after = tester.getSize(shell);
     expect(
