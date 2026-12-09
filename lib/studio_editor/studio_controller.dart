@@ -492,7 +492,7 @@ class LayoutDebugController extends ChangeNotifier {
         lastTap != null &&
         (lastTap - tap).distance < 22;
     if (sameSpot && _selectedId != null && editable.length > 1) {
-      final current = editable.indexOf(_selectedId);
+      final current = editable.indexWhere((id) => id == _selectedId);
       if (current >= 0) {
         if (current + 1 < editable.length) {
           _lastTapPosition = tap;
