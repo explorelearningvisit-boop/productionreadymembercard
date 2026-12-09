@@ -445,7 +445,13 @@ void main() {
             'KPI card should stay balanced without vertical stretch at $size',
       );
       final err = tester.takeException();
-      expect(err, isNull, reason: 'Overflow or layout error at $size: $err');
+      expect(
+        err,
+        isNull,
+        reason:
+            'Overflow or layout error at $size: '
+            '${err is FlutterError ? err.toStringDeep() : err}',
+      );
     }
     addViewportReset(tester);
   });
