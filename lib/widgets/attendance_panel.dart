@@ -104,7 +104,7 @@ class AttendancePanel extends StatelessWidget {
     final ringSize = compact ? 54.0 : 72.0;
     final miniStatHeight = compact ? 22.0 : 30.0;
     final recoveryHeight = compact ? 25.0 : 35.0;
-    final calendarTitleHeight = compact ? 24.0 : 32.0;
+    final calendarTitleHeight = compact ? 28.0 : 36.0;
     final cellHeight = compact ? 18.0 : 27.0;
 
     return Container(
