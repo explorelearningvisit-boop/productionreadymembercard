@@ -148,9 +148,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         : campaigns;
     return LayoutBuilder(
       builder: (context, constraints) {
+        // Threshold raised 225 -> 240 (b44): removing the performance
+        // banner gave the workspace ~63dp more height, which pushed the
+        // 320x640 layout just past the old threshold into the fixed-height
+        // branch whose children sum to 234dp — a 3px RenderFlex overflow.
+        // Below 240dp the compact scroll composition is used instead;
+        // at the 360x780 reference the store is ~390dp tall, unaffected.
         final tightLayout =
             constraints.hasBoundedHeight &&
-            (constraints.maxHeight < 225 ||
+            (constraints.maxHeight < 240 ||
                 MediaQuery.textScalerOf(context).scale(1.0) > 1.02);
         final compact = widget.compact || tightLayout;
         final content = Column(
