@@ -29,7 +29,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Shapes: rectangle, line | Shapes drawer + fill/stroke/text editing | Done (b34) |
 | Triangle, ellipse | Painted primitives, same select/drag/resize | Done (b34) / ellipse **b38** |
-| Star, polygon, arrow, pen/vector edit | — | **Phase 2 (b40)** |
+| Star, polygon, arrow, pen/vector edit | Star + Arrow painter shapes with fill/stroke/text, duplicate, square, z-order | Star/Arrow done (b43); polygon/pen **Phase 2** |
 | Text tool, font, size, weight, colour | Text tab edits the visible text layer (`:Val`/`:Label`) | Done; font *family* per element **Phase 4** (each text widget must consume it) |
 | Duplicate (Cmd+D) | Shape duplicate (+16,+16) & select | **b38** |
 | Repeat grid (XD) | Repeat 3×2 chip tiles copies (rows/cols clamp 1–6) | Done (b39) |

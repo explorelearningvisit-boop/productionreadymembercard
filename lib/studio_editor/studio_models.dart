@@ -417,7 +417,7 @@ class ElementOverride {
 
 /// Free-form canvas primitives the studio can add on top of the dashboard:
 /// rectangles, triangles, divider lines and standalone text blocks.
-enum StudioShapeKind { rect, triangle, line, text, ellipse }
+enum StudioShapeKind { rect, triangle, line, text, ellipse, star, arrow }
 
 /// A persisted user-added shape. Position is the resting top-left in overlay
 /// logical dp; live move/resize still flows through [ElementOverride] on the

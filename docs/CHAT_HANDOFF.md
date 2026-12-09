@@ -418,3 +418,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   preset components all device-verified on v40.
 - Next b41: Neon Iron dark surfaces + pixel dimensions per
   PIXEL_PERFECT_DASHBOARD_PLAN.md Stage 1.
+
+## 2026-12-09 — b42 verified (KPI dark glass); b43 star/arrow
+
+- Dashboard now matches dark refs top-to-bottom on device: dark frame,
+  payment split, progress, dark KPI tiles, performance banner, green
+  rail, light Nutrition workspace (as in refs).
+- b43: Star + Arrow shape kinds with painters and drawer entries.
+- Next: multi-select/distribute, gradient fills (Phase 2 remainder),
+  then Phase 3. Version `1.0.5+43`.

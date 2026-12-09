@@ -708,3 +708,21 @@ that flip safely without touching shell art):
 - Version `1.0.5+42`. Next (b43): workspace shell dark glass +
   GymStoreDiscovery/AttendancePanel headings pearl sweep, rail check,
   then final screenshot iteration vs references.
+
+## Stage — b42 device verification + b43 star/arrow shapes (2026-12-09)
+
+- CI run 48363799174 green; APK `1.0.5+42` on emulator-5554 verified:
+  KPI tiles are now dark glass (deep green/purple/blue/green) with
+  pearl labels, bright readable values/trends and visible product
+  jars; full dashboard top-to-workspace matches the dark references
+  closely with no clipping or scroll. Workspace panel stays light,
+  which also matches the references (white Nutrition card on the
+  dark canvas).
+- b43 studio shapes: **Star** (5-point painter, gold default) and
+  **Arrow** (right-arrow polygon painter, orange default) added to
+  `StudioShapeKind`, the add-shape defaults and the Shapes drawer,
+  with fill/stroke/text editing like every other kind.
+- Version `1.0.5+43`. Remaining roadmap: multi-select/distribute,
+  gradient fills, Phase 3 pages/breakpoints/prototype links,
+  Phase 4 fonts/tokens/templates. Pixel-perfect Stage 3 screenshot
+  iteration continues from owner captures.

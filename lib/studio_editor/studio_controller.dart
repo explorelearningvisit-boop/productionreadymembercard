@@ -898,6 +898,8 @@ class LayoutDebugController extends ChangeNotifier {
       StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, 3.0, ''),
       StudioShapeKind.text => (170.0, 36.0, 0xFF0F172A, 0.0, 'Text'),
       StudioShapeKind.ellipse => (120.0, 80.0, 0xFF3B82F6, 0.0, ''),
+      StudioShapeKind.star => (120.0, 110.0, 0xFFFACC15, 0.0, ''),
+      StudioShapeKind.arrow => (170.0, 64.0, 0xFFF97316, 0.0, ''),
     };
     final shape = StudioShape(
       id: id,

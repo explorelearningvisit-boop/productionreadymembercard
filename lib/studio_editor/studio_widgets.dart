@@ -1020,6 +1020,44 @@ class _ShapeLayerItem extends StatelessWidget {
           ],
         ),
       ),
+      StudioShapeKind.star => Container(
+        width: shape.width,
+        height: shape.height,
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _StarShapePainter(
+                  fill: Color(shape.fillValue),
+                  stroke: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth,
+                ),
+              ),
+            ),
+            if (textChild != null) Center(child: textChild),
+          ],
+        ),
+      ),
+      StudioShapeKind.arrow => Container(
+        width: shape.width,
+        height: shape.height,
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _ArrowShapePainter(
+                  fill: Color(shape.fillValue),
+                  stroke: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth,
+                ),
+              ),
+            ),
+            if (textChild != null) Center(child: textChild),
+          ],
+        ),
+      ),
       StudioShapeKind.line => Container(
         width: shape.width,
         height: shape.height < 24 ? 24 : shape.height,
@@ -1084,6 +1122,101 @@ class _TriangleShapePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TriangleShapePainter old) =>
+      old.fill != fill ||
+      old.stroke != stroke ||
+      old.strokeWidth != strokeWidth;
+}
+
+class _StarShapePainter extends CustomPainter {
+  const _StarShapePainter({
+    required this.fill,
+    required this.stroke,
+    required this.strokeWidth,
+  });
+
+  final Color fill;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outer = math.min(size.width, size.height) / 2 - 2;
+    final inner = outer * 0.45;
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? outer : inner;
+      final angle = -math.pi / 2 + i * math.pi / 5;
+      final point = Offset(
+        center.dx + r * math.cos(angle),
+        center.dy + r * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = fill);
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StarShapePainter old) =>
+      old.fill != fill ||
+      old.stroke != stroke ||
+      old.strokeWidth != strokeWidth;
+}
+
+class _ArrowShapePainter extends CustomPainter {
+  const _ArrowShapePainter({
+    required this.fill,
+    required this.stroke,
+    required this.strokeWidth,
+  });
+
+  final Color fill;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(2, h * 0.35)
+      ..lineTo(w * 0.6, h * 0.35)
+      ..lineTo(w * 0.6, h * 0.08)
+      ..lineTo(w - 2, h * 0.5)
+      ..lineTo(w * 0.6, h * 0.92)
+      ..lineTo(w * 0.6, h * 0.65)
+      ..lineTo(2, h * 0.65)
+      ..close();
+    canvas.drawPath(path, Paint()..color = fill);
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ArrowShapePainter old) =>
       old.fill != fill ||
       old.stroke != stroke ||
       old.strokeWidth != strokeWidth;
@@ -1162,6 +1295,12 @@ class _ShapesDrawerPanel extends StatelessWidget {
                     ),
                     (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
                     (StudioShapeKind.ellipse, 'Ellipse', Icons.circle_outlined),
+                    (StudioShapeKind.star, 'Star', Icons.star_border_rounded),
+                    (
+                      StudioShapeKind.arrow,
+                      'Arrow',
+                      Icons.arrow_forward_rounded,
+                    ),
                   ]) ...[
                     Expanded(
                       child: InkWell(

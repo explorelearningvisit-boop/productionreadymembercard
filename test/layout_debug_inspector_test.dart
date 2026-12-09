@@ -380,6 +380,20 @@ void main() {
     ctrl.resetAll();
   });
 
+  test('star and arrow shapes add/duplicate/square (b43)', () {
+    final ctrl = LayoutDebugController.instance;
+    final star = ctrl.addShape(StudioShapeKind.star);
+    expect(star.kind, StudioShapeKind.star);
+    final arrow = ctrl.addShape(StudioShapeKind.arrow);
+    expect(arrow.kind, StudioShapeKind.arrow);
+    final copy = ctrl.duplicateShape(star.id);
+    expect(copy, isNotNull);
+    expect(copy!.kind, StudioShapeKind.star);
+    ctrl.setShapeSquare(arrow.id);
+    expect(ctrl.shapeById(arrow.id)!.height, ctrl.shapeById(arrow.id)!.width);
+    ctrl.resetAll();
+  });
+
   testWidgets('DBG toggle keeps top strip geometry identical (b40)', (
     tester,
   ) async {
