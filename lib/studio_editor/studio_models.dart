@@ -103,6 +103,7 @@ class ElementOverride {
     this.imgScale = 1.0,
     this.imgDx = 0.0,
     this.imgDy = 0.0,
+    this.tapModule,
   });
 
   final double dx;
@@ -147,6 +148,10 @@ class ElementOverride {
   final double imgDx;
   final double imgDy;
 
+  /// Prototype link: dashboard module name this element navigates to
+  /// when tapped in Tap (preview) mode. Null = no link.
+  final String? tapModule;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -178,7 +183,8 @@ class ElementOverride {
       blur == 0.0 &&
       imgScale == 1.0 &&
       imgDx == 0.0 &&
-      imgDy == 0.0;
+      imgDy == 0.0 &&
+      tapModule == null;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -226,6 +232,7 @@ class ElementOverride {
     imgScale: source.imgScale,
     imgDx: source.imgDx,
     imgDy: source.imgDy,
+    tapModule: source.tapModule,
   );
 
   ElementOverride copyWith({
@@ -272,6 +279,8 @@ class ElementOverride {
     double? imgScale,
     double? imgDx,
     double? imgDy,
+    String? tapModule,
+    bool clearTapModule = false,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -319,6 +328,7 @@ class ElementOverride {
       imgScale: imgScale ?? this.imgScale,
       imgDx: imgDx ?? this.imgDx,
       imgDy: imgDy ?? this.imgDy,
+      tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
     );
   }
 
@@ -363,6 +373,7 @@ class ElementOverride {
     if (imgScale != 1.0) 'imgScale': double.parse(imgScale.toStringAsFixed(2)),
     if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
     if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
+    if (tapModule != null) 'tapModule': tapModule,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -411,6 +422,7 @@ class ElementOverride {
       imgScale: ((json['imgScale'] as num?)?.toDouble() ?? 1.0).clamp(1.0, 3.0),
       imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
       imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
+      tapModule: json['tapModule'] as String?,
     );
   }
 }

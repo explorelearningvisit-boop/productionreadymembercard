@@ -820,6 +820,21 @@ class DebugInspectorOverlay extends StatelessWidget {
                   child: const SizedBox.expand(),
                 ),
               ),
+            if (ctrl.enabled && !ctrl.editMode && !ctrl.canvasZoomEnabled)
+              Positioned.fill(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTapDown: (details) {
+                    final module = ctrl.prototypeTargetAt(
+                      details.globalPosition,
+                    );
+                    if (module != null) {
+                      ctrl.onPrototypeNavigate?.call(module);
+                    }
+                  },
+                  child: const SizedBox.expand(),
+                ),
+              ),
             if (ctrl.shapesPanelOpen)
               Positioned(
                 left: 8,
@@ -847,6 +862,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                 right: 8,
                 bottom: 42,
                 child: _StudioInspectorPanel(ctrl: ctrl),
+              ),
+            if (ctrl.pagesPanelOpen)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _PagesDrawerPanel(ctrl: ctrl),
               ),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
@@ -949,6 +971,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          label: ctrl.previewWidth == 0
+                              ? 'W:Auto'
+                              : 'W:${ctrl.previewWidth.toInt()}',
+                          active: ctrl.previewWidth > 0,
+                          onTap: ctrl.cyclePreviewWidth,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           label: 'Layers',
                           active: ctrl.layersPanelOpen,
                           onTap: ctrl.toggleLayersPanel,
@@ -972,6 +1002,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                               : 'Multi',
                           active: ctrl.multiMode,
                           onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Pages',
+                          active: ctrl.pagesPanelOpen,
+                          onTap: ctrl.togglePagesPanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -1876,6 +1912,145 @@ class _LayersDrawerPanel extends StatelessWidget {
                 },
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Named spec pages (branches): save the current design under a name,
+/// load it back, start blank, or delete a page. Pages persist inside
+/// the studio spec JSON.
+class _PagesDrawerPanel extends StatefulWidget {
+  const _PagesDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_PagesDrawerPanel> createState() => _PagesDrawerPanelState();
+}
+
+class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
+  final TextEditingController _nameController = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final names = ctrl.pageNames;
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 280),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF334155)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Pages (branches)',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _nameController,
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Page name (e.g. Promo Layout)',
+                      hintStyle: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 10.5,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white10,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Colors.white24),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                _MiniPill(
+                  label: 'Save page',
+                  active: false,
+                  onTap: () {
+                    ctrl.savePage(_nameController.text);
+                    _nameController.clear();
+                  },
+                ),
+                const SizedBox(width: 4),
+                _MiniPill(
+                  label: 'Blank',
+                  active: false,
+                  onTap: ctrl.newBlankPage,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (names.isEmpty)
+              const Text(
+                'No saved pages yet — name the current design and tap Save page.',
+                style: TextStyle(color: Colors.white54, fontSize: 10),
+              )
+            else
+              Flexible(
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: names.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
+                  itemBuilder: (context, index) {
+                    final name = names[index];
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        _MiniPill(
+                          label: 'Load',
+                          active: false,
+                          onTap: () => ctrl.loadPage(name),
+                        ),
+                        const SizedBox(width: 4),
+                        _MiniPill(
+                          label: 'Delete',
+                          active: false,
+                          onTap: () => ctrl.deletePage(name),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
           ],
         ),
       ),
@@ -2945,6 +3120,35 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   color: const Color(0xFFA855F7),
                   onTap: () => ctrl.removeBackgroundFromElement(id),
                 ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Text(
+                  'Link ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final module in const [
+                  null,
+                  'attendance',
+                  'workout',
+                  'payment',
+                  'body',
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: module ?? 'None',
+                      active: ov.tapModule == module,
+                      onTap: () => ctrl.updateElement(
+                        id,
+                        module == null
+                            ? ov.copyWith(clearTapModule: true)
+                            : ov.copyWith(tapModule: module),
+                      ),
+                    ),
+                  ),
               ],
             ),
             const SizedBox(height: 6),

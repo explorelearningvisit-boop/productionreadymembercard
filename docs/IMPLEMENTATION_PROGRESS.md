@@ -793,3 +793,34 @@ Studio Phase-2 remainder, professionally scoped:
   phone unlock (device locked at install time); b44+b45 will be
   verified together on the next unlock. Remaining roadmap: Phase 3
   pages/breakpoints/prototype links, Phase 4 fonts/tokens/templates.
+
+## Stage — b46 Phase 3: breakpoints, pages, prototype links (2026-12-09)
+
+- **Breakpoint preview widths**: W pill cycles Auto -> 320 -> 360 ->
+  390; the dashboard ConstrainedBox honours the width while DBG is on
+  (320/360/390dp check without resizing the device).
+- **Pages (branches)**: Pages drawer saves the current spec under a
+  name, loads it back, deletes it, or starts Blank (resetAll keeping
+  saved pages). Pages persist inside the studio spec JSON
+  (`pages` map). Spec application unified into `_applySpecMap`
+  (load/undo/page-load share one parser; page loads keep the current
+  page collection).
+- **Prototype links**: `ElementOverride.tapModule` + Link chips
+  (None/Attendance/Workout/Payment/Body) in the Img/Anim tab. In Tap
+  (preview) mode a translucent barrier resolves the hit chain
+  (shared `_resolveChain` with selection) and calls the host screen's
+  module navigation on tap-down; built-in widget taps still fire, so
+  links are fully effective on shapes/passive elements and advisory
+  on self-tapping tiles (documented in code).
+- **KPI non-shell layout fix** (found on device v45): KPI tiles use
+  the non-shell branch, so the b44 pill move is applied there too —
+  offer pill now sits under the value/trend (the empty space the
+  owner pointed at) and product art starts higher (40%/44%) so jars
+  render larger and uncovered.
+- Tests: pages save/load/delete, preview cycle, tapModule round-trip,
+  pumped Tap-mode prototype navigation.
+- Version `1.0.5+46`. Device verification: v45 home verified on
+  device (light glass canvas, compact ticket button, banner/rail-ad
+  gone, check-in text visible); Shapes drawer visual check and
+  b44/b46 grouped verification pending a stable unlocked screen
+  (device kept dozing between adb taps; CI covers the logic).

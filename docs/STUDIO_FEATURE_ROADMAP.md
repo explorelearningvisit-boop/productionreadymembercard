@@ -20,7 +20,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 | Multi-select, align & distribute panels | Multi pill mode: tap toggles membership (ring on each), Centre H/V align to selection bbox, Distribute H/V (ends fixed), bulk Delete | Done (b45); lasso drag-select **Phase 3** |
 | Layers panel, rename, hide/lock | Layers drawer, hide/lock per element | Done |
 | Arrow-key nudge, keyboard shortcuts | Nudge API exists (sliders cover touch) | Phase 3 (on-screen nudge pad) |
-| Frames/artboards & pages | Single dashboard canvas; per-project "pages" = named spec files | **Phase 3** |
+| Frames/artboards & pages | Named Pages (branches) saved/loaded/deleted from the Pages drawer, persisted in the spec JSON | Done (b46) |
 | Branching & merging | Branch = named studio spec (folder package, see Phase 2) | **Phase 2** |
 
 ## Building blocks
@@ -35,7 +35,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 | Repeat grid (XD) | Repeat 3×2 chip tiles copies (rows/cols clamp 1–6) | Done (b39) |
 | Components & variants (same part, many states) | Per-element overrides act as variants today | Variant sets **Phase 3** |
 | Auto layout / constraints (Figma) | dx/dy + width/height scale per element | Constraints-lite **Phase 3** |
-| Breakpoints (Framer responsive preview) | 320/360/390dp are design-checked widths | Width preview switcher **Phase 3** |
+| Breakpoints (Framer responsive preview) | W pill cycles Auto/320/360/390 preview widths on the canvas | Done (b46) |
 
 ## Look & feel per element
 
@@ -58,7 +58,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Animation presets (pulse, float, slide, pop, fade) + speed | Img/Anim tab presets | Done |
 | Hover state | Mobile equivalent = press feedback: element shrinks to Press % while finger is down (works in the clean app too) | **b38** |
-| Tap transitions between screens/states (prototype links) | Studio Tap mode navigates the real app | Prototype links **Phase 3** |
+| Tap transitions between screens/states (prototype links) | Per-element Link (tapModule) chips; Tap mode navigates on tap-down via host callback | Done (b46) |
 | Scroll/appear animations, timeline motion (Figma Motion) | Presets only | **Phase 3** |
 | Smart-animate / shared-element transitions | Hero exists in dashboard | Phase 3 |
 

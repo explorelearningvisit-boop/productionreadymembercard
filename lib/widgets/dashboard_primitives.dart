@@ -540,8 +540,8 @@ class DashboardMetricTile extends StatelessWidget {
                                 left: tileW * 0.01,
                                 right: tileW * 0.01,
                                 top: label == 'Payment'
-                                    ? tileH * 0.49
-                                    : tileH * 0.45,
+                                    ? tileH * 0.44
+                                    : tileH * 0.40,
                                 bottom: tileH * 0.01,
                                 child: AnimatedScale(
                                   scale: selected ? 1.08 : 1.04,
@@ -568,11 +568,17 @@ class DashboardMetricTile extends StatelessWidget {
                                   buildHeaderRow(),
                                   SizedBox(height: compact ? 1.5 : 3.0),
                                   buildValueSection(),
-                                  const Spacer(),
+                                  // Offer pill integrated in the empty
+                                  // space under the value (owner b46):
+                                  // the jar art below stays fully visible
+                                  // and larger instead of sitting under
+                                  // a bottom pill.
+                                  SizedBox(height: compact ? 2.0 : 3.0),
                                   CampaignFooterLabel(
                                     campaign: campaign,
                                     compact: compact,
                                   ),
+                                  const Spacer(),
                                 ],
                               ),
                             ],

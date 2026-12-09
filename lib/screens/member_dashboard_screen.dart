@@ -45,6 +45,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   void initState() {
     super.initState();
     _member = widget.member;
+    // Prototype links (Tap mode): element tapModule -> module navigation.
+    LayoutDebugController.instance.onPrototypeNavigate = _navigateToModuleName;
     WidgetsBinding.instance.addObserver(this);
     GymActivityStore.instance.addListener(_handleActivityStoreChanged);
     _moduleProgress = AnimationController(
@@ -118,8 +120,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     _moduleProgress.forward(from: 0);
   }
 
+  void _navigateToModuleName(String name) {
+    for (final module in DashboardModule.values) {
+      if (module.name == name) {
+        _selectModule(module);
+        return;
+      }
+    }
+  }
+
   @override
   void dispose() {
+    if (identical(
+      LayoutDebugController.instance.onPrototypeNavigate,
+      _navigateToModuleName,
+    )) {
+      LayoutDebugController.instance.onPrototypeNavigate = null;
+    }
     WidgetsBinding.instance.removeObserver(this);
     GymActivityStore.instance.removeListener(_handleActivityStoreChanged);
     _activityTimer?.cancel();
@@ -296,8 +313,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 return Align(
                                   alignment: Alignment.topCenter,
                                   child: ConstrainedBox(
-                                    constraints: const BoxConstraints(
-                                      maxWidth: 420,
+                                    constraints: BoxConstraints(
+                                      maxWidth:
+                                          dbg.enabled && dbg.previewWidth > 0
+                                          ? dbg.previewWidth
+                                          : 420,
                                     ),
                                     child: Container(
                                       key: const ValueKey('dashboard-shell'),

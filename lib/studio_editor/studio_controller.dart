@@ -36,6 +36,13 @@ class LayoutDebugController extends ChangeNotifier {
   String? _selectedId;
   bool _multiMode = false;
   final Set<String> _multiSelected = {};
+  bool _pagesPanelOpen = false;
+  final Map<String, String> _pages = {};
+  double _previewWidth = 0;
+
+  /// Set by the host screen: invoked with a dashboard module name when a
+  /// prototype-linked element is tapped in Tap (preview) mode.
+  void Function(String module)? onPrototypeNavigate;
   Size? _selectedSize;
   ElementOverride? _copiedStyle;
 
@@ -95,6 +102,58 @@ class LayoutDebugController extends ChangeNotifier {
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
   bool get multiMode => _enabled && _multiMode;
+  bool get pagesPanelOpen => _enabled && _pagesPanelOpen;
+  List<String> get pageNames => _pages.keys.toList()..sort();
+  double get previewWidth => _previewWidth;
+
+  void togglePagesPanel() {
+    _pagesPanelOpen = !_pagesPanelOpen;
+    notifyListeners();
+  }
+
+  /// Cycles the breakpoint preview width: auto -> 320 -> 360 -> 390 -> auto.
+  void cyclePreviewWidth() {
+    _previewWidth = switch (_previewWidth) {
+      0 => 320,
+      320 => 360,
+      360 => 390,
+      _ => 0,
+    };
+    notifyListeners();
+  }
+
+  /// Saves the current spec as a named page (branch).
+  void savePage(String name) {
+    final key = name.trim();
+    if (key.isEmpty) return;
+    _pages[key] = exportJson();
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Loads a saved page spec (current pages collection is kept).
+  bool loadPage(String name) {
+    final raw = _pages[name];
+    if (raw == null) return false;
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      _applySpecMap(decoded, restorePages: false);
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void deletePage(String name) {
+    if (_pages.remove(name) != null) {
+      savePersisted();
+      notifyListeners();
+    }
+  }
+
+  /// Starts a fresh page: resets all design edits but keeps saved pages.
+  void newBlankPage() => resetAll();
   List<String> get multiSelectedIds =>
       List.unmodifiable(_multiSelected.toList());
   bool isMultiSelected(String id) => _multiSelected.contains(id);
@@ -371,6 +430,18 @@ class LayoutDebugController extends ChangeNotifier {
   void _restoreSnapshot(String snapshot) {
     _lastUndoAt = null;
     final decoded = jsonDecode(snapshot) as Map<String, dynamic>;
+    _applySpecMap(decoded, restorePages: true);
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Applies a decoded spec map (globals + elements + shapes). Pages are
+  /// only replaced when [restorePages] is set (load/undo), so loading a
+  /// saved page never loses the other saved pages.
+  void _applySpecMap(
+    Map<String, dynamic> decoded, {
+    required bool restorePages,
+  }) {
     _fontScale = (decoded['fontScale'] as num?)?.toDouble() ?? 1.0;
     _borderWidthDelta =
         (decoded['borderWidthDelta'] as num?)?.toDouble() ?? 0.0;
@@ -400,8 +471,15 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     _loadShapesFrom(decoded);
-    savePersisted();
-    notifyListeners();
+    if (restorePages) {
+      final rawPages = decoded['pages'] as Map<String, dynamic>?;
+      _pages.clear();
+      if (rawPages != null) {
+        for (final entry in rawPages.entries) {
+          if (entry.value is String) _pages[entry.key] = entry.value as String;
+        }
+      }
+    }
   }
 
   ElementOverride overrideFor(String id) =>
@@ -688,18 +766,19 @@ class LayoutDebugController extends ChangeNotifier {
   /// Front-most-first hit testing for the edit-mode barrier. A tap picks the
   /// whole component that owns the painted layer under the finger; repeating
   /// the tap on the same spot walks one layer inward (`card → label → value`).
-  void selectAtPosition(Offset position) {
+  /// Resolves the editable ancestor chain at [position], outermost first.
+  /// [allHidden] distinguishes "everything under the finger is hidden"
+  /// (keep current selection) from a genuine empty/shell-only tap.
+  ({List<String> editable, bool allHidden, bool noHits}) _resolveChain(
+    Offset position,
+  ) {
     final hits = <String>[
       for (final entry in _measuredRects.entries)
         if (entry.value.inflate(1.0).contains(position)) entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     if (hits.isEmpty) {
-      // Tapped truly empty canvas (no tagged rect under the finger): clear
-      // the selection like Figma instead of keeping a stale ring alive.
-      _deselect();
-      return;
+      return (editable: const [], allHidden: false, noHits: true);
     }
-
     // The last hit is the layer painted on top (deepest / front-most). Collect
     // the chain of ancestors that fully contain it, outermost first.
     final chain = <String>[hits.last];
@@ -711,14 +790,36 @@ class LayoutDebugController extends ChangeNotifier {
         chain.insert(0, candidate);
       }
     }
-
     final filtered = chain.where((id) => !overrideFor(id).hidden).toList();
     final editable = filtered
         .where(
           (id) => id != 'Workspace' && id != 'Rail' && !overrideFor(id).locked,
         )
         .toList();
-    if (filtered.isEmpty) return;
+    return (editable: editable, allHidden: filtered.isEmpty, noHits: false);
+  }
+
+  /// Prototype link lookup for Tap (preview) mode: the first linked
+  /// module along the hit chain (outermost wins), if any.
+  String? prototypeTargetAt(Offset position) {
+    final resolved = _resolveChain(position);
+    for (final id in resolved.editable) {
+      final link = overrideFor(id).tapModule;
+      if (link != null && link.isNotEmpty) return link;
+    }
+    return null;
+  }
+
+  void selectAtPosition(Offset position) {
+    final resolved = _resolveChain(position);
+    if (resolved.noHits) {
+      // Tapped truly empty canvas (no tagged rect under the finger): clear
+      // the selection like Figma instead of keeping a stale ring alive.
+      _deselect();
+      return;
+    }
+    final editable = resolved.editable;
+    if (resolved.allHidden) return;
     if (editable.isEmpty) {
       // Shell-only tap (Workspace/Rail background or a locked shell): clear
       // the selection instead of selecting the whole workspace, which used
@@ -1644,35 +1745,7 @@ class LayoutDebugController extends ChangeNotifier {
       final raw = await _channel.invokeMethod<String>('loadOverrides');
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      _fontScale = (decoded['fontScale'] as num?)?.toDouble() ?? 1.0;
-      _borderWidthDelta =
-          (decoded['borderWidthDelta'] as num?)?.toDouble() ?? 0.0;
-      _radiusDelta = (decoded['radiusDelta'] as num?)?.toDouble() ?? 0.0;
-      _graphicScale = (decoded['graphicScale'] as num?)?.toDouble() ?? 1.0;
-      _graphicOffsetX = (decoded['graphicOffsetX'] as num?)?.toDouble() ?? 0.0;
-      _graphicOffsetY = (decoded['graphicOffsetY'] as num?)?.toDouble() ?? 0.0;
-      _animSpeed = (decoded['animSpeed'] as num?)?.toDouble() ?? 1.0;
-      _topStripHeightDelta =
-          ((decoded['topStripHeightDelta'] as num?)?.toDouble() ?? 0.0).clamp(
-            0.0,
-            40.0,
-          );
-      _paymentHeightDelta =
-          (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
-      _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
-      _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
-      final rawOv = decoded['elements'] as Map<String, dynamic>?;
-      if (rawOv != null) {
-        _overrides.clear();
-        for (final entry in rawOv.entries) {
-          if (entry.value is Map<String, dynamic>) {
-            _overrides[entry.key] = ElementOverride.fromJson(
-              entry.value as Map<String, dynamic>,
-            );
-          }
-        }
-      }
-      _loadShapesFrom(decoded);
+      _applySpecMap(decoded, restorePages: true);
       notifyListeners();
     } catch (_) {}
   }
@@ -1703,6 +1776,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],
+      if (_pages.isNotEmpty) 'pages': Map<String, dynamic>.from(_pages),
     });
   }
 

@@ -505,4 +505,65 @@ void main() {
     ctrl.setMultiMode(false);
     expect(tester.takeException(), isNull);
   });
+
+  test('pages save/load/delete + preview width cycle (b46)', () {
+    final ctrl = LayoutDebugController.instance;
+    ctrl.updateElement('PayKPI', const ElementOverride(dx: 12));
+    ctrl.savePage('Home Hero');
+    expect(ctrl.pageNames, contains('Home Hero'));
+    expect(ctrl.exportJson(), contains('Home Hero'));
+
+    ctrl.updateElement('PayKPI', const ElementOverride(dx: 40));
+    expect(ctrl.loadPage('Home Hero'), isTrue);
+    expect(ctrl.overrideFor('PayKPI').dx, 12);
+
+    ctrl.deletePage('Home Hero');
+    expect(ctrl.pageNames, isNot(contains('Home Hero')));
+    expect(ctrl.loadPage('Home Hero'), isFalse);
+
+    expect(ctrl.previewWidth, 0);
+    ctrl.cyclePreviewWidth();
+    expect(ctrl.previewWidth, 320);
+    ctrl.cyclePreviewWidth();
+    expect(ctrl.previewWidth, 360);
+    ctrl.cyclePreviewWidth();
+    expect(ctrl.previewWidth, 390);
+    ctrl.cyclePreviewWidth();
+    expect(ctrl.previewWidth, 0);
+
+    // Prototype model round-trip.
+    const ov = ElementOverride(tapModule: 'payment');
+    expect(ElementOverride.fromJson(ov.toJson()).tapModule, 'payment');
+    expect(ov.copyWith(clearTapModule: true).tapModule, isNull);
+    ctrl.resetAll();
+  });
+
+  testWidgets('prototype tap navigates in Tap mode (b46)', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    if (!ctrl.enabled) {
+      await tester.tap(find.text('DBG'));
+      await tester.pump();
+      await tester.pump();
+    }
+    ctrl.updateElement('Body', const ElementOverride(tapModule: 'payment'));
+    expect(ctrl.prototypeTargetAt(ctrl.rectFor('Body')!.center), 'payment');
+
+    String? navigated;
+    ctrl.onPrototypeNavigate = (module) => navigated = module;
+    if (ctrl.editMode) ctrl.toggleEditMode();
+    await tester.tapAt(ctrl.rectFor('Body')!.center);
+    await tester.pump();
+    expect(navigated, 'payment');
+    ctrl.onPrototypeNavigate = null;
+    expect(tester.takeException(), isNull);
+  });
 }

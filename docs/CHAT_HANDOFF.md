@@ -444,3 +444,12 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   slider, Multi-select mode with align/distribute/delete action bar.
 - b44+b45 device verification pending phone unlock (MIUI keyguard
   blocked adb install; code+CI green). Version `1.0.5+45`.
+
+## 2026-12-09 — b46 Phase 3 (widths/pages/prototype links)
+
+- Breakpoint preview pill (Auto/320/360/390), named Pages drawer
+  backed by spec JSON, prototype tapModule links with Tap-mode
+  navigation callback. KPI non-shell pill moved under the value.
+- v45 home verified on device; drawer/b46 visual verification next
+  unlock. Version `1.0.5+46`. Remaining: Phase 4 fonts/tokens/
+  templates/pen tool, lasso select.
