@@ -576,12 +576,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               size: 18,
                             ),
                             const SizedBox(width: 4),
-                            Text(
-                              'Show ${DashboardNavigation.itemsFor(_activeModule)[_selectedSubmenu].title}',
-                              style: TextStyle(
-                                color: palette.accent,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Show ${DashboardNavigation.itemsFor(_activeModule)[_selectedSubmenu].label}',
+                                  style: TextStyle(
+                                    color: palette.accent,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ],

@@ -1,7 +1,5 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart'
-    show RenderBox, RenderFlex, RenderObject;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
@@ -48,49 +46,6 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
     await tester.pumpAndSettle();
   }
   expect(target.hitTestable(), findsOneWidget);
-}
-
-/// TEMP diagnostic (b48): walks the render tree and returns the
-/// debugCreator of the first overflowing RenderFlex, if any.
-String? findOverflowingFlex(WidgetTester tester) {
-  String? found;
-  void visit(RenderObject object) {
-    if (found != null) return;
-    if (object is RenderFlex) {
-      var total = 0.0;
-      var count = 0;
-      final childSizes = <String>[];
-      RenderBox? child = object.firstChild;
-      while (child != null) {
-        final s = child.size;
-        total += object.direction == Axis.horizontal ? s.width : s.height;
-        count++;
-        childSizes.add('${child.runtimeType}(${s.width}x${s.height})');
-        child = object.childAfter(child);
-      }
-      if (count > 1) total += object.spacing * (count - 1);
-      final mainExtent = object.direction == Axis.horizontal
-          ? object.size.width
-          : object.size.height;
-      if (total > mainExtent + 0.5) {
-        final parents = <String>[];
-        RenderObject? p = object.parent;
-        while (p != null && parents.length < 14) {
-          parents.add('${p.debugCreator}');
-          p = p.parent;
-        }
-        found =
-            '${object.debugCreator} total=$total extent=$mainExtent '
-            'dir=${object.direction} size=${object.size} '
-            'children=$childSizes parents=${parents.join(' <- ')}';
-        return;
-      }
-    }
-    object.visitChildren(visit);
-  }
-
-  visit(tester.binding.renderView);
-  return found;
 }
 
 void main() {
@@ -477,15 +432,7 @@ void main() {
     ]) {
       setPhoneViewport(tester, size);
       await tester.pumpWidget(const BadGymApp());
-      // TEMP diagnostic (b48): step through frames (collapse animation)
-      // and report the first overflowing flex with its creator chain.
-      String? overflowAt;
-      for (var i = 0; i < 40 && overflowAt == null; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-        overflowAt = findOverflowingFlex(tester);
-      }
       await tester.pumpAndSettle();
-      expect(overflowAt, isNull, reason: 'Flex overflow at $size: $overflowAt');
       expect(find.byKey(const ValueKey('dashboard-top')), findsOneWidget);
       expect(find.byKey(const ValueKey('bottom-nav-bar')), findsNothing);
       final kpiSize = tester.getSize(
@@ -498,13 +445,7 @@ void main() {
             'KPI card should stay balanced without vertical stretch at $size',
       );
       final err = tester.takeException();
-      expect(
-        err,
-        isNull,
-        reason:
-            'Overflow or layout error at $size: '
-            '${err is FlutterError ? err.toStringDeep() : err}',
-      );
+      expect(err, isNull, reason: 'Overflow or layout error at $size: $err');
     }
     addViewportReset(tester);
   });
