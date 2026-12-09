@@ -103,6 +103,8 @@ class DashboardMetricTile extends StatelessWidget {
     this.inlineTrend = false,
     this.trendPillColor,
     this.valueColor = MemberTheme.ink,
+    this.labelColor,
+    this.shellTint,
     this.compact = false,
     this.selected = false,
     this.selectionColor = MemberTheme.purple,
@@ -125,6 +127,14 @@ class DashboardMetricTile extends StatelessWidget {
   final bool inlineTrend;
   final Color? trendPillColor;
   final Color valueColor;
+
+  /// Optional label colour override (dark-glass tiles use pearl so the
+  /// header stays readable over tinted shells).
+  final Color? labelColor;
+
+  /// Optional translucent tint laid over the shell artwork (between art
+  /// and text) to seat light shells on the Neon Iron dark theme.
+  final Color? shellTint;
   final bool compact;
   final bool selected;
   final Color selectionColor;
@@ -189,7 +199,7 @@ class DashboardMetricTile extends StatelessWidget {
                 style: TextStyle(
                   color: lblOv.textColorValue != null
                       ? Color(lblOv.textColorValue!)
-                      : MemberTheme.ink,
+                      : labelColor ?? MemberTheme.ink,
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
                   height: 1,
@@ -392,6 +402,15 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              if (shellTint != null)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: ClipRRect(
+                                      borderRadius: radius,
+                                      child: Container(color: shellTint),
+                                    ),
+                                  ),
+                                ),
                               if (selected)
                                 Positioned(
                                   top: 2,

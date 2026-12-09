@@ -693,3 +693,18 @@ that flip safely without touching shell art):
   shells and Nutrition workspace panel still light. Stage 2 (b42):
   KPI shell tint overlay + pearl labels/bright values, workspace dark
   glass with pearl headings (search field stays white like refs).
+
+## Stage — b42 KPI dark-glass tiles (2026-12-09)
+
+- `DashboardMetricTile` gains optional `labelColor` and `shellTint`
+  params. The shell branch now lays a translucent deep tint over the
+  supplied shell artwork (between art and text), seating the light
+  shell PNGs on the Neon Iron canvas without regenerating art.
+- KPI row params flipped to dark glass: deep green / purple / blue /
+  green gradients, pearl labels, bright values (green #4ADE80,
+  purple #A78BFA, payment red #FF4D5E, sky #38BDF8 headers), bright
+  trend text on dark pills, shell tints at ~45% over the art. Footer
+  offer pills and product cutouts unchanged (contain/cover as before).
+- Version `1.0.5+42`. Next (b43): workspace shell dark glass +
+  GymStoreDiscovery/AttendancePanel headings pearl sweep, rail check,
+  then final screenshot iteration vs references.
