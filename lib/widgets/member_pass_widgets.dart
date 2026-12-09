@@ -1649,13 +1649,18 @@ class MemberIdentityCard extends StatelessWidget {
                                         if (onTapUpdates != null &&
                                             !useCompositeActivityShell) ...[
                                           const SizedBox(width: 4),
-                                          UpdatesBellBadge(
-                                            count: member.updatesCount,
-                                            label: member.updatesLabel,
-                                            compact: compact,
-                                            passEyelet: true,
-                                            showLabel: false,
-                                            onTap: onTapUpdates!,
+                                          DebugBoundsTag(
+                                            label: 'BellBadge',
+                                            radius: 20,
+                                            color: const Color(0xFFDC2626),
+                                            child: UpdatesBellBadge(
+                                              count: member.updatesCount,
+                                              label: member.updatesLabel,
+                                              compact: compact,
+                                              passEyelet: true,
+                                              showLabel: false,
+                                              onTap: onTapUpdates!,
+                                            ),
                                           ),
                                         ],
                                       ],
@@ -1665,32 +1670,47 @@ class MemberIdentityCard extends StatelessWidget {
                                       children: [
                                         Expanded(
                                           flex: 11,
-                                          child: _DynamicPill(
-                                            key: const ValueKey(
-                                              'member-plan-pill',
+                                          child: DebugBoundsTag(
+                                            label: 'PlanPill',
+                                            radius: 14,
+                                            fontSize: compact ? 10.2 : 11.6,
+                                            color: const Color(0xFFEAB308),
+                                            child: _DynamicPill(
+                                              key: const ValueKey(
+                                                'member-plan-pill',
+                                              ),
+                                              studioId: 'PlanPill',
+                                              label: member.plan,
+                                              gradient:
+                                                  palette.planBadgeGradient,
+                                              textColor: palette.planBadgeText,
+                                              crownColor: crownColor,
+                                              isCrown: true,
+                                              trailingIcon: Icons
+                                                  .keyboard_arrow_down_rounded,
+                                              compact: compact,
                                             ),
-                                            label: member.plan,
-                                            gradient: palette.planBadgeGradient,
-                                            textColor: palette.planBadgeText,
-                                            crownColor: crownColor,
-                                            isCrown: true,
-                                            trailingIcon: Icons
-                                                .keyboard_arrow_down_rounded,
-                                            compact: compact,
                                           ),
                                         ),
                                         const SizedBox(width: 5),
                                         Expanded(
                                           flex: 8,
-                                          child: _DynamicPill(
-                                            key: const ValueKey(
-                                              'member-status-pill',
+                                          child: DebugBoundsTag(
+                                            label: 'StatusPill',
+                                            radius: 14,
+                                            fontSize: compact ? 10.2 : 11.6,
+                                            color: const Color(0xFF16A34A),
+                                            child: _DynamicPill(
+                                              key: const ValueKey(
+                                                'member-status-pill',
+                                              ),
+                                              studioId: 'StatusPill',
+                                              label: member.status,
+                                              gradient: statusGradient,
+                                              textColor: Colors.white,
+                                              icon: statusIcon,
+                                              compact: compact,
                                             ),
-                                            label: member.status,
-                                            gradient: statusGradient,
-                                            textColor: Colors.white,
-                                            icon: statusIcon,
-                                            compact: compact,
                                           ),
                                         ),
                                       ],
@@ -1742,6 +1762,7 @@ class _DynamicPill extends StatelessWidget {
     required this.label,
     required this.gradient,
     required this.textColor,
+    this.studioId,
     this.crownColor,
     this.isCrown = false,
     this.icon,
@@ -1750,6 +1771,7 @@ class _DynamicPill extends StatelessWidget {
     super.key,
   });
 
+  final String? studioId;
   final String label;
   final List<Color> gradient;
   final Color textColor;
@@ -1761,20 +1783,43 @@ class _DynamicPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
+    final ov = studioId == null
+        ? const ElementOverride()
+        : dbg.overrideFor(studioId!);
+    final resolvedText = studioId == null
+        ? label
+        : dbg.effectiveText(studioId!, label);
+    final customIcon = ov.resolvedIcon;
+    final resolvedTxtColor = ov.textColorValue != null
+        ? Color(ov.textColorValue!)
+        : textColor;
+    final resolvedColors = ov.bgColorValue != null
+        ? [
+            Color.lerp(Color(ov.bgColorValue!), Colors.white, 0.22)!,
+            Color(ov.bgColorValue!),
+          ]
+        : gradient;
+
     return Container(
       height: compact ? 20 : 24,
       padding: EdgeInsets.symmetric(horizontal: compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: gradient,
+          colors: resolvedColors,
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withOpacity(0.85), width: 1.0),
+        borderRadius: BorderRadius.circular(ov.borderRadius ?? 14),
+        border: Border.all(
+          color: ov.borderColorValue != null
+              ? Color(ov.borderColorValue!)
+              : Colors.white.withOpacity(0.85),
+          width: ov.borderWidth ?? 1.0,
+        ),
         boxShadow: [
           BoxShadow(
-            color: gradient.last.withOpacity(0.32),
+            color: resolvedColors.last.withOpacity(0.32),
             blurRadius: 4,
             offset: const Offset(0, 1.5),
           ),
@@ -1786,29 +1831,45 @@ class _DynamicPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (isCrown) ...[
+              if (customIcon != null) ...[
+                Icon(
+                  customIcon,
+                  color: resolvedTxtColor,
+                  size: compact ? 12 : 13.5,
+                ),
+                const SizedBox(width: 3),
+              ] else if (isCrown) ...[
                 CustomPaint(
                   size: Size(compact ? 11.5 : 13.5, compact ? 9 : 11),
-                  painter: _VectorCrownPainter(color: crownColor ?? textColor),
+                  painter: _VectorCrownPainter(
+                    color: crownColor ?? resolvedTxtColor,
+                  ),
                 ),
                 const SizedBox(width: 4),
               ] else if (icon != null) ...[
-                Icon(icon, color: textColor, size: compact ? 12 : 13.5),
+                Icon(icon, color: resolvedTxtColor, size: compact ? 12 : 13.5),
                 const SizedBox(width: 3),
               ],
               Text(
-                label,
+                resolvedText,
                 maxLines: 1,
                 style: TextStyle(
-                  color: textColor,
-                  fontSize: compact ? 10.2 : 11.6,
+                  color: resolvedTxtColor,
+                  fontSize: ((compact ? 10.2 : 11.6) + ov.fontSizeDelta).clamp(
+                    6.0,
+                    22.0,
+                  ),
                   height: 1,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: ov.resolvedFontWeight ?? FontWeight.w800,
                 ),
               ),
               if (trailingIcon != null) ...[
                 const SizedBox(width: 2),
-                Icon(trailingIcon, color: textColor, size: compact ? 13 : 15),
+                Icon(
+                  trailingIcon,
+                  color: resolvedTxtColor,
+                  size: compact ? 13 : 15,
+                ),
               ],
             ],
           ),

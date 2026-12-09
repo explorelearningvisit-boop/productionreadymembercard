@@ -222,65 +222,67 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ),
               child: Stack(
                 children: [
-                  SafeArea(
-                    child: ListenableBuilder(
-                      listenable: LayoutDebugController.instance,
-                      builder: (context, _) {
-                        final dbg = LayoutDebugController.instance;
-                        return MediaQuery(
-                          data: MediaQuery.of(context).copyWith(
-                            textScaler: TextScaler.linear(dbg.fontScale),
-                          ),
-                          child: LayoutBuilder(
-                            builder: (context, bounds) {
-                              final compact = bounds.maxHeight <= 650;
-                              final heightProgress =
-                                  ((bounds.maxHeight - 560.0) / 220.0).clamp(
-                                    0.0,
-                                    1.0,
-                                  );
-                              final baseRailWidth = bounds.maxWidth < 340
-                                  ? 48.0
-                                  : bounds.maxWidth < 380
-                                  ? 52.0
-                                  : 56.0;
-                              final railWidth =
-                                  (baseRailWidth + dbg.railWidthDelta).clamp(
-                                    40.0,
-                                    92.0,
-                                  );
+                  StudioZoomCanvas(
+                    child: SafeArea(
+                      child: ListenableBuilder(
+                        listenable: LayoutDebugController.instance,
+                        builder: (context, _) {
+                          final dbg = LayoutDebugController.instance;
+                          return MediaQuery(
+                            data: MediaQuery.of(context).copyWith(
+                              textScaler: TextScaler.linear(dbg.fontScale),
+                            ),
+                            child: LayoutBuilder(
+                              builder: (context, bounds) {
+                                final compact = bounds.maxHeight <= 650;
+                                final heightProgress =
+                                    ((bounds.maxHeight - 560.0) / 220.0).clamp(
+                                      0.0,
+                                      1.0,
+                                    );
+                                final baseRailWidth = bounds.maxWidth < 340
+                                    ? 48.0
+                                    : bounds.maxWidth < 380
+                                    ? 52.0
+                                    : 56.0;
+                                final railWidth =
+                                    (baseRailWidth + dbg.railWidthDelta).clamp(
+                                      40.0,
+                                      92.0,
+                                    );
 
-                              final horizPad = bounds.maxWidth < 340
-                                  ? 5.0
-                                  : 7.0;
+                                final horizPad = bounds.maxWidth < 340
+                                    ? 5.0
+                                    : 7.0;
 
-                              return Align(
-                                alignment: Alignment.topCenter,
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 420,
-                                  ),
-                                  child: Container(
-                                    key: const ValueKey('dashboard-shell'),
-                                    padding: EdgeInsets.fromLTRB(
-                                      horizPad,
-                                      compact ? 3 : 5,
-                                      horizPad,
-                                      compact ? 3 : 5,
+                                return Align(
+                                  alignment: Alignment.topCenter,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 420,
                                     ),
-                                    child: _buildDashboardHome(
-                                      compact: compact,
-                                      heightProgress: heightProgress,
-                                      railWidth: railWidth,
-                                      palette: palette,
+                                    child: Container(
+                                      key: const ValueKey('dashboard-shell'),
+                                      padding: EdgeInsets.fromLTRB(
+                                        horizPad,
+                                        compact ? 3 : 5,
+                                        horizPad,
+                                        compact ? 3 : 5,
+                                      ),
+                                      child: _buildDashboardHome(
+                                        compact: compact,
+                                        heightProgress: heightProgress,
+                                        railWidth: railWidth,
+                                        palette: palette,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              );
-                            },
-                          ),
-                        );
-                      },
+                                );
+                              },
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                   const Positioned.fill(
@@ -914,7 +916,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         Icon(
-                                          items[i].icon,
+                                          dbg.effectiveIcon(
+                                            itemId,
+                                            items[i].icon,
+                                          ),
                                           color: _selectedSubmenu == i
                                               ? palette.accent
                                               : Colors.white,

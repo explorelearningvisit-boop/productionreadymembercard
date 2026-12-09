@@ -160,42 +160,53 @@ class DashboardMetricTile extends StatelessWidget {
         ? 2
         : 3;
 
-    Widget buildHeaderRow() => Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (headerIcon != null) ...[
-          Icon(
-            headerIcon,
-            color: headerIconColor ?? valueColor,
-            size: compact ? 11.5 : 13.5,
-          ),
-          const SizedBox(width: 2.5),
-        ],
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              dbg.effectiveText(tagId, displayLabel ?? label),
-              maxLines: 1,
-              softWrap: false,
-              style: TextStyle(
-                color: ov.textColorValue != null
-                    ? Color(ov.textColorValue!)
-                    : MemberTheme.ink,
-                fontSize: ((compact ? 9.6 : 11.2) + ov.fontSizeDelta).clamp(
-                  6.0,
-                  24.0,
+    Widget buildHeaderRow() {
+      final lblId = '$tagId:Label';
+      final lblOv = dbg.overrideFor(lblId);
+      return DebugBoundsTag(
+        label: lblId,
+        fontSize: compact ? 9.6 : 11.2,
+        color: const Color(0xFF0284C7),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (headerIcon != null) ...[
+              Icon(
+                dbg.effectiveIcon(lblId, headerIcon!),
+                color: lblOv.textColorValue != null
+                    ? Color(lblOv.textColorValue!)
+                    : (headerIconColor ?? valueColor),
+                size: compact ? 11.5 : 13.5,
+              ),
+              const SizedBox(width: 2.5),
+            ],
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  dbg.effectiveText(lblId, displayLabel ?? label),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: lblOv.textColorValue != null
+                        ? Color(lblOv.textColorValue!)
+                        : MemberTheme.ink,
+                    fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
+                        .clamp(6.0, 22.0),
+                    height: 1,
+                    fontWeight:
+                        lblOv.resolvedFontWeight ??
+                        (label == 'Payment'
+                            ? FontWeight.w800
+                            : FontWeight.w700),
+                  ),
                 ),
-                height: 1,
-                fontWeight:
-                    ov.resolvedFontWeight ??
-                    (label == 'Payment' ? FontWeight.w800 : FontWeight.w700),
               ),
             ),
-          ),
+          ],
         ),
-      ],
-    );
+      );
+    }
 
     Widget buildTrendBadge({required bool isInline}) => Container(
       padding: EdgeInsets.symmetric(
@@ -255,19 +266,26 @@ class DashboardMetricTile extends StatelessWidget {
           ),
         );
       }
+      final valId = '$tagId:Val';
+      final valOv = dbg.overrideFor(valId);
+      final baseValFont = label == 'Payment'
+          ? (compact ? 18.0 : 22.5)
+          : (compact ? 17.0 : 21.5);
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _fit(
-            value,
-            label == 'Payment'
-                ? compact
-                      ? 18.0
-                      : 22.5
-                : compact
-                ? 17.0
-                : 21.5,
-            valueColor,
+          DebugBoundsTag(
+            label: valId,
+            fontSize: baseValFont,
+            color: const Color(0xFF7C3AED),
+            child: _fit(
+              dbg.effectiveText(valId, value),
+              (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
+              valOv.textColorValue != null
+                  ? Color(valOv.textColorValue!)
+                  : valueColor,
+              weight: valOv.resolvedFontWeight,
+            ),
           ),
           if (trend != null) ...[
             SizedBox(height: compact ? 1.5 : 2.5),
@@ -541,7 +559,7 @@ class DashboardMetricTile extends StatelessWidget {
     );
   }
 
-  Widget _fit(String text, double size, Color color) {
+  Widget _fit(String text, double size, Color color, {FontWeight? weight}) {
     return SizedBox(
       width: double.infinity,
       child: FittedBox(
@@ -553,7 +571,9 @@ class DashboardMetricTile extends StatelessWidget {
             color: color,
             fontSize: size,
             height: 1,
-            fontWeight: label == 'Payment' ? FontWeight.w900 : FontWeight.w800,
+            fontWeight:
+                weight ??
+                (label == 'Payment' ? FontWeight.w900 : FontWeight.w800),
           ),
         ),
       ),

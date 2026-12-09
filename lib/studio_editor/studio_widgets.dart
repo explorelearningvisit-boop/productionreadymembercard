@@ -1,0 +1,2092 @@
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'studio_controller.dart';
+import 'studio_models.dart';
+
+/// Optional pinch-to-zoom & pan canvas wrapper when `Zoom` is toggled ON in Studio mode.
+class StudioZoomCanvas extends StatelessWidget {
+  const StudioZoomCanvas({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = LayoutDebugController.instance;
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) {
+        if (!ctrl.canvasZoomEnabled) return child;
+        return InteractiveViewer(
+          minScale: 1.0,
+          maxScale: 3.5,
+          panEnabled: true,
+          scaleEnabled: true,
+          child: child,
+        );
+      },
+    );
+  }
+}
+
+/// Interactive wrapper for any dashboard component, image, border, icon, or text.
+class DebugBoundsTag extends StatefulWidget {
+  const DebugBoundsTag({
+    super.key,
+    required this.label,
+    required this.child,
+    this.radius,
+    this.borderWidth,
+    this.fontSize,
+    this.isGraphic = false,
+    this.bottomTag = false,
+    this.defaultText,
+    this.color = const Color(0xFFEF4444),
+  });
+
+  final String label;
+  final Widget child;
+  final double? radius;
+  final double? borderWidth;
+  final double? fontSize;
+  final bool isGraphic;
+  final bool bottomTag;
+  final String? defaultText;
+  final Color color;
+
+  @override
+  State<DebugBoundsTag> createState() => _DebugBoundsTagState();
+}
+
+class _DebugBoundsTagState extends State<DebugBoundsTag> {
+  final GlobalKey _key = GlobalKey();
+  Size? _size;
+  double _gestureStartScale = 1.0;
+
+  void _measure() {
+    if (!mounted) return;
+    final ctx = _key.currentContext;
+    if (ctx == null) return;
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      final newSize = box.size;
+      LayoutDebugController.instance.reportSize(widget.label, newSize);
+      if (_size != newSize) {
+        setState(() => _size = newSize);
+      }
+    }
+  }
+
+  Widget _applyElementTransforms(
+    LayoutDebugController ctrl,
+    Widget child,
+    ElementOverride ov,
+  ) {
+    if (ov.hidden) {
+      return ctrl.enabled
+          ? Opacity(opacity: 0.18, child: IgnorePointer(child: child))
+          : const SizedBox.shrink();
+    }
+
+    Widget out = child;
+    final hasBgImg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+    if (hasBgImg ||
+        ov.bgColorValue != null ||
+        ov.borderColorValue != null ||
+        ov.borderWidth != null ||
+        ov.borderRadius != null) {
+      final r = ov.borderRadius ?? widget.radius ?? 0.0;
+      out = Container(
+        clipBehavior: (ov.clipContent ?? false) ? Clip.antiAlias : Clip.none,
+        decoration: BoxDecoration(
+          color: ov.bgColorValue != null
+              ? Color(ov.bgColorValue!).withValues(alpha: 0.35)
+              : null,
+          borderRadius: r > 0 ? BorderRadius.circular(r) : null,
+          border: (ov.borderColorValue != null || ov.borderWidth != null)
+              ? Border.all(
+                  color: ov.borderColorValue != null
+                      ? Color(ov.borderColorValue!)
+                      : widget.color,
+                  width: ov.borderWidth ?? 1.5,
+                )
+              : null,
+        ),
+        child: hasBgImg
+            ? Stack(
+                fit: StackFit.passthrough,
+                clipBehavior: (ov.clipContent ?? false)
+                    ? Clip.antiAlias
+                    : Clip.none,
+                children: [
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ctrl.buildResolvedImage(
+                        widget.label,
+                        '',
+                        fit: BoxFit.cover,
+                        backgroundSlot: true,
+                      ),
+                    ),
+                  ),
+                  out,
+                ],
+              )
+            : out,
+      );
+    } else if (ov.clipContent == true) {
+      out = ClipRRect(
+        borderRadius: BorderRadius.circular(widget.radius ?? 0.0),
+        child: out,
+      );
+    }
+
+    if (ov.animType != DebugAnimType.none) {
+      out = _StudioAnimWrapper(
+        animType: ov.animType,
+        speed: ov.animSpeed,
+        child: out,
+      );
+    }
+    if (ov.widthScale != 1.0 || ov.heightScale != 1.0 || ov.scale != 1.0) {
+      out = Transform.scale(
+        scaleX: ov.scale * ov.widthScale,
+        scaleY: ov.scale * ov.heightScale,
+        child: out,
+      );
+    }
+    if (ov.dx != 0.0 || ov.dy != 0.0) {
+      out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
+    }
+    if (ov.opacity < 0.99) {
+      out = Opacity(opacity: ov.opacity.clamp(0.05, 1.0), child: out);
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = LayoutDebugController.instance;
+    ctrl.registerElement(widget.label);
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) {
+        final ov = ctrl.overrideFor(widget.label);
+        final transformed = _applyElementTransforms(
+          ctrl,
+          KeyedSubtree(key: _key, child: widget.child),
+          ov,
+        );
+
+        if (!ctrl.enabled) {
+          return transformed;
+        }
+
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        final isSelected = ctrl.selectedId == widget.label;
+        final isEdit = ctrl.editMode && !ov.locked;
+        final showTagPill = isSelected || (ctrl.showBounds && ctrl.showAllTags);
+
+        Widget interactive = DragTarget<String>(
+          onWillAcceptWithDetails: (_) => true,
+          onAcceptWithDetails: (details) {
+            ctrl.applyImageToElement(widget.label, details.data);
+            ctrl.selectElement(widget.label);
+          },
+          builder: (context, candidateData, _) {
+            final isHoveringDrop = candidateData.isNotEmpty;
+            final borderColor = isHoveringDrop
+                ? const Color(0xFF22C55E)
+                : ov.locked
+                ? const Color(0xFF94A3B8)
+                : ov.hidden
+                ? const Color(0xFFF59E0B)
+                : isSelected
+                ? const Color(0xFF06B6D4)
+                : widget.color.withValues(alpha: 0.72);
+
+            final sizeText = _size == null
+                ? '...'
+                : '${_size!.width.toStringAsFixed(0)}×${_size!.height.toStringAsFixed(0)}';
+            final extra = <String>[
+              if (ov.dx != 0 || ov.dy != 0)
+                '(${ov.dx.toStringAsFixed(0)},${ov.dy.toStringAsFixed(0)})',
+              if (ov.borderWidth != null || widget.borderWidth != null)
+                'B${(ov.borderWidth ?? (widget.borderWidth! + ctrl.borderWidthDelta)).clamp(0, 8).toStringAsFixed(1)}',
+              if (ov.borderRadius != null || widget.radius != null)
+                'R${(ov.borderRadius ?? (widget.radius! + ctrl.radiusDelta)).clamp(0, 40).toStringAsFixed(0)}',
+              if (widget.fontSize != null)
+                'F${((widget.fontSize! + ov.fontSizeDelta) * ctrl.fontScale).toStringAsFixed(1)}',
+              if (widget.isGraphic)
+                'G${(ctrl.graphicScale * ov.scale).toStringAsFixed(2)}x',
+            ].join(' ');
+            final tag = extra.isEmpty
+                ? '${widget.label} $sizeText'
+                : '${widget.label} $sizeText $extra';
+
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                transformed,
+                if (ctrl.showBounds || isSelected || isHoveringDrop)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: isHoveringDrop
+                              ? const Color(0xFF22C55E).withValues(alpha: 0.18)
+                              : isSelected
+                              ? const Color(0xFF06B6D4).withValues(alpha: 0.08)
+                              : null,
+                          border: Border.all(
+                            color: borderColor,
+                            width: isSelected || isHoveringDrop ? 1.8 : 0.85,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (showTagPill)
+                  Positioned(
+                    top: widget.bottomTag ? null : 0,
+                    bottom: widget.bottomTag ? 0 : null,
+                    left: 0,
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3.5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFF0891B2)
+                              : widget.color.withValues(alpha: 0.90),
+                          borderRadius: BorderRadius.only(
+                            bottomRight: widget.bottomTag
+                                ? Radius.zero
+                                : const Radius.circular(4),
+                            topRight: widget.bottomTag
+                                ? const Radius.circular(4)
+                                : Radius.zero,
+                          ),
+                        ),
+                        child: Text(
+                          ov.hidden
+                              ? 'Hidden · $tag'
+                              : isSelected
+                              ? '★ $tag'
+                              : tag,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 7.5,
+                            fontWeight: FontWeight.w700,
+                            height: 1.05,
+                            letterSpacing: 0.05,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (isSelected && isEdit) ...[
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.topLeft,
+                    horizontalSign: -1,
+                    verticalSign: -1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.topRight,
+                    horizontalSign: 1,
+                    verticalSign: -1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.bottomLeft,
+                    horizontalSign: -1,
+                    verticalSign: 1,
+                  ),
+                  _resizeHandle(
+                    ctrl,
+                    Alignment.bottomRight,
+                    horizontalSign: 1,
+                    verticalSign: 1,
+                  ),
+                ],
+              ],
+            );
+          },
+        );
+
+        if (isEdit && !ctrl.canvasZoomEnabled) {
+          interactive = GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onScaleStart: (_) {
+              if (ctrl.selectedId != widget.label) return;
+              ctrl.beginEditTransaction();
+              _gestureStartScale = ctrl.overrideFor(widget.label).scale;
+            },
+            onScaleUpdate: (details) {
+              if (ctrl.selectedId != widget.label) return;
+              final current = ctrl.overrideFor(widget.label);
+              ctrl.updateElement(
+                widget.label,
+                current.copyWith(
+                  dx: (current.dx + details.focalPointDelta.dx).clamp(
+                    -180.0,
+                    180.0,
+                  ),
+                  dy: (current.dy + details.focalPointDelta.dy).clamp(
+                    -260.0,
+                    260.0,
+                  ),
+                  scale: (_gestureStartScale * details.scale).clamp(0.25, 3.0),
+                ),
+              );
+            },
+            onScaleEnd: (_) => ctrl.endEditTransaction(),
+            child: interactive,
+          );
+        }
+
+        return Listener(
+          behavior: HitTestBehavior.deferToChild,
+          onPointerDown: ctrl.editMode
+              ? (event) => ctrl.selectHitElement(event.pointer, widget.label)
+              : null,
+          onPointerUp: (event) => ctrl.finishSelectionPointer(event.pointer),
+          onPointerCancel: (event) =>
+              ctrl.finishSelectionPointer(event.pointer),
+          child: interactive,
+        );
+      },
+    );
+  }
+
+  Widget _resizeHandle(
+    LayoutDebugController ctrl,
+    Alignment alignment, {
+    required int horizontalSign,
+    required int verticalSign,
+  }) {
+    final size = _size ?? ctrl.sizeFor(widget.label) ?? const Size(1, 1);
+    return Positioned(
+      top: alignment.y < 0 ? -12 : null,
+      bottom: alignment.y > 0 ? -12 : null,
+      left: alignment.x < 0 ? -12 : null,
+      right: alignment.x > 0 ? -12 : null,
+      child: _StudioResizeHandle(
+        onStart: ctrl.beginEditTransaction,
+        onEnd: ctrl.endEditTransaction,
+        onUpdate: (delta) {
+          final current = ctrl.overrideFor(widget.label);
+          ctrl.updateElement(
+            widget.label,
+            current.copyWith(
+              widthScale:
+                  (current.widthScale + delta.dx * horizontalSign / size.width)
+                      .clamp(0.25, 3.0),
+              heightScale:
+                  (current.heightScale + delta.dy * verticalSign / size.height)
+                      .clamp(0.25, 3.0),
+              dx: (current.dx + delta.dx / 2).clamp(-180.0, 180.0),
+              dy: (current.dy + delta.dy / 2).clamp(-260.0, 260.0),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _StudioResizeHandle extends StatelessWidget {
+  const _StudioResizeHandle({
+    required this.onStart,
+    required this.onUpdate,
+    required this.onEnd,
+  });
+
+  final VoidCallback onStart;
+  final ValueChanged<Offset> onUpdate;
+  final VoidCallback onEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: (_) => onStart(),
+      onPanUpdate: (details) => onUpdate(details.delta),
+      onPanEnd: (_) => onEnd(),
+      onPanCancel: onEnd,
+      child: SizedBox(
+        width: 24,
+        height: 24,
+        child: Center(
+          child: Container(
+            width: 11,
+            height: 11,
+            decoration: BoxDecoration(
+              color: const Color(0xFF22C55E),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 1.5),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StudioAnimWrapper extends StatefulWidget {
+  const _StudioAnimWrapper({
+    required this.animType,
+    required this.speed,
+    required this.child,
+  });
+
+  final DebugAnimType animType;
+  final double speed;
+  final Widget child;
+
+  @override
+  State<_StudioAnimWrapper> createState() => _StudioAnimWrapperState();
+}
+
+class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: _durationForSpeed(widget.speed),
+    )..repeat(reverse: true);
+  }
+
+  Duration _durationForSpeed(double speed) =>
+      Duration(milliseconds: (1200 / speed).round().clamp(250, 4000));
+
+  @override
+  void didUpdateWidget(covariant _StudioAnimWrapper oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.speed != widget.speed) {
+      _controller.duration = _durationForSpeed(widget.speed);
+      _controller.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final v = Curves.easeInOut.transform(_controller.value);
+        switch (widget.animType) {
+          case DebugAnimType.none:
+            return child!;
+          case DebugAnimType.pulse:
+            return Transform.scale(scale: 0.94 + 0.12 * v, child: child);
+          case DebugAnimType.floatY:
+            return Transform.translate(
+              offset: Offset(0, -6.0 + 12.0 * v),
+              child: child,
+            );
+          case DebugAnimType.slideX:
+            return Transform.translate(
+              offset: Offset(-8.0 + 16.0 * v, 0),
+              child: child,
+            );
+          case DebugAnimType.popScale:
+            return Transform.scale(
+              scale: 0.85 + 0.25 * math.sin(v * math.pi),
+              child: child,
+            );
+          case DebugAnimType.fade:
+            return Opacity(opacity: 0.45 + 0.55 * v, child: child);
+        }
+      },
+    );
+  }
+}
+
+/// Paints Figma-style faded vertical column bands, horizontal row bands,
+/// 16dp horizontal & vertical grid lines, and center alignment crosshairs.
+class FigmaGridOverlay extends StatelessWidget {
+  const FigmaGridOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = LayoutDebugController.instance;
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) {
+        if (!ctrl.enabled || !ctrl.showGrid) {
+          return const SizedBox.shrink();
+        }
+        return const IgnorePointer(
+          child: CustomPaint(
+            painter: _FigmaGridPainter(),
+            child: SizedBox.expand(),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _FigmaGridPainter extends CustomPainter {
+  const _FigmaGridPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const margin = 12.0;
+    const gutter = 8.0;
+    const cols = 4;
+    final usableWidth = (size.width - margin * 2 - gutter * (cols - 1)).clamp(
+      0.0,
+      double.infinity,
+    );
+    final colWidth = usableWidth / cols;
+    final colBandPaint = Paint()
+      ..color = const Color(0xFFEF4444).withValues(alpha: 0.065)
+      ..style = PaintingStyle.fill;
+
+    for (int i = 0; i < cols; i++) {
+      final left = margin + i * (colWidth + gutter);
+      canvas.drawRect(
+        Rect.fromLTWH(left, 0, colWidth, size.height),
+        colBandPaint,
+      );
+    }
+
+    final rowBandPaint = Paint()
+      ..color = const Color(0xFF0EA5E9).withValues(alpha: 0.045)
+      ..style = PaintingStyle.fill;
+    const rowHeight = 24.0;
+    for (double y = 0, idx = 0; y < size.height; y += rowHeight, idx += 1) {
+      if (idx.toInt().isEven) {
+        canvas.drawRect(
+          Rect.fromLTWH(0, y, size.width, rowHeight),
+          rowBandPaint,
+        );
+      }
+    }
+
+    final linePaint = Paint()
+      ..color = const Color(0xFF3B82F6).withValues(alpha: 0.18)
+      ..strokeWidth = 0.6;
+    final majorLinePaint = Paint()
+      ..color = const Color(0xFF2563EB).withValues(alpha: 0.28)
+      ..strokeWidth = 0.85;
+    const step = 16.0;
+    for (double x = 0; x <= size.width; x += step) {
+      final isMajor = (x % 64.0) == 0;
+      canvas.drawLine(
+        Offset(x, 0),
+        Offset(x, size.height),
+        isMajor ? majorLinePaint : linePaint,
+      );
+    }
+    for (double y = 0; y <= size.height; y += step) {
+      final isMajor = (y % 64.0) == 0;
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width, y),
+        isMajor ? majorLinePaint : linePaint,
+      );
+    }
+
+    final centerPaint = Paint()
+      ..color = const Color(0xFF10B981).withValues(alpha: 0.45)
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(size.width / 2, 0),
+      Offset(size.width / 2, size.height),
+      centerPaint,
+    );
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      centerPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Floating studio toolbar + layers sheet + asset drawer + contextual inspector.
+class DebugInspectorOverlay extends StatelessWidget {
+  const DebugInspectorOverlay({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = LayoutDebugController.instance;
+    return ListenableBuilder(
+      listenable: ctrl,
+      builder: (context, _) {
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            const FigmaGridOverlay(),
+            if (ctrl.layersPanelOpen)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _LayersDrawerPanel(ctrl: ctrl),
+              ),
+            if (ctrl.assetsTrayOpen)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _AssetDrawerPanel(ctrl: ctrl),
+              ),
+            if (ctrl.enabled && ctrl.panelExpanded)
+              Positioned(
+                left: 8,
+                right: 8,
+                bottom: 42,
+                child: _StudioInspectorPanel(ctrl: ctrl),
+              ),
+            Positioned(
+              left: 8,
+              right: 6,
+              bottom: 4,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (ctrl.enabled) ...[
+                        _MiniPill(
+                          label: ctrl.editMode ? 'Edit' : 'Tap',
+                          active: ctrl.editMode,
+                          onTap: ctrl.toggleEditMode,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                          active: ctrl.showGrid,
+                          onTap: ctrl.toggleGrid,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showBounds ? 'Box' : 'NoBox',
+                          active: ctrl.showBounds,
+                          onTap: ctrl.toggleBounds,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
+                          active: ctrl.showAllTags,
+                          onTap: ctrl.toggleShowAllTags,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
+                          active: ctrl.canvasZoomEnabled,
+                          onTap: ctrl.toggleCanvasZoom,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Layers',
+                          active: ctrl.layersPanelOpen,
+                          onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Assets',
+                          active: ctrl.assetsTrayOpen,
+                          onTap: ctrl.toggleAssetsTray,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                          active: ctrl.panelExpanded,
+                          onTap: ctrl.togglePanel,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      _MiniPill(
+                        label: ctrl.enabled ? 'DBG:ON' : 'DBG',
+                        active: ctrl.enabled,
+                        onTap: ctrl.toggleEnabled,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _MiniPill extends StatelessWidget {
+  const _MiniPill({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(999),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: active ? 8 : 7,
+            vertical: active ? 4.5 : 3.5,
+          ),
+          decoration: BoxDecoration(
+            color: active
+                ? const Color(0xFF0F172A).withValues(alpha: 0.92)
+                : const Color(0xFF0F172A).withValues(alpha: 0.36),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: active ? const Color(0xFF22C55E) : Colors.white54,
+              width: 0.9,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: active ? 9.2 : 8.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LayersDrawerPanel extends StatelessWidget {
+  const _LayersDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final ids = ctrl.registeredIds;
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 270),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF334155)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'All Layers (${ids.length}) · Tap to Select',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: ctrl.resetAll,
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFFF87171),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 22),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text(
+                    'Reset All',
+                    style: TextStyle(fontSize: 10),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Flexible(
+              child: ListView.separated(
+                itemCount: ids.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 3),
+                itemBuilder: (context, idx) {
+                  final id = ids[idx];
+                  final ov = ctrl.overrideFor(id);
+                  final sz = ctrl.sizeFor(id);
+                  final selected = ctrl.selectedId == id;
+                  return InkWell(
+                    onTap: () => ctrl.selectElement(id),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFF06B6D4).withValues(alpha: 0.22)
+                            : Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF06B6D4)
+                              : Colors.white12,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              sz == null
+                                  ? id
+                                  : '$id · ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: selected ? Colors.white : Colors.white70,
+                                fontSize: 10.5,
+                                fontWeight: selected
+                                    ? FontWeight.w800
+                                    : FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => ctrl.updateElement(
+                              id,
+                              ov.copyWith(locked: !ov.locked),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Icon(
+                                ov.locked ? Icons.lock : Icons.lock_open,
+                                size: 14,
+                                color: ov.locked
+                                    ? const Color(0xFFF59E0B)
+                                    : Colors.white38,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () => ctrl.updateElement(
+                              id,
+                              ov.copyWith(hidden: !ov.hidden),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: Icon(
+                                ov.hidden
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                size: 14,
+                                color: ov.hidden
+                                    ? const Color(0xFFF87171)
+                                    : Colors.white70,
+                              ),
+                            ),
+                          ),
+                          if (!ov.isDefault)
+                            InkWell(
+                              onTap: () => ctrl.resetElement(id),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 4),
+                                child: Icon(
+                                  Icons.refresh,
+                                  size: 14,
+                                  color: Color(0xFF38BDF8),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AssetDrawerPanel extends StatefulWidget {
+  const _AssetDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_AssetDrawerPanel> createState() => _AssetDrawerPanelState();
+}
+
+class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  bool _applyAsBg = false;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _assetName(String path) => path.split('/').last;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final selected = ctrl.selectedId;
+    final bundled = ctrl.bundledAssets.isNotEmpty
+        ? ctrl.bundledAssets
+        : kBundledStudioAssets;
+    final allAssets = <String>[
+      ...ctrl.uploadedImages,
+      ...bundled,
+    ].where((p) => _query.isEmpty || p.toLowerCase().contains(_query)).toList();
+
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 280),
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF334155)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    selected == null
+                        ? 'Assets (${allAssets.length}) · Drag PNG'
+                        : 'Target: $selected',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () =>
+                      ctrl.pickAndUploadImage(asBackground: _applyAsBg),
+                  icon: const Icon(Icons.upload_file_rounded, size: 14),
+                  label: const Text(
+                    'Upload PNG/ZIP',
+                    style: TextStyle(fontSize: 10),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF22C55E),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    minimumSize: const Size(0, 24),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                if (selected != null) ...[
+                  _TabChip(
+                    label: _applyAsBg ? 'As BG' : 'As Img',
+                    active: _applyAsBg,
+                    onTap: () => setState(() => _applyAsBg = !_applyAsBg),
+                  ),
+                  const SizedBox(width: 4),
+                  TextButton(
+                    onPressed: () => _applyAsBg
+                        ? ctrl.removeBgImageFromElement(selected)
+                        : ctrl.removeImageFromElement(selected),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFF87171),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 24),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Remove', style: TextStyle(fontSize: 10)),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 5),
+            SizedBox(
+              height: 28,
+              child: TextField(
+                controller: _searchController,
+                onChanged: (v) =>
+                    setState(() => _query = v.trim().toLowerCase()),
+                style: const TextStyle(color: Colors.white, fontSize: 11),
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: 'Search ${bundled.length} PulseVault + uploaded...',
+                  hintStyle: const TextStyle(
+                    color: Colors.white38,
+                    fontSize: 10.5,
+                  ),
+                  prefixIcon: const Icon(
+                    Icons.search_rounded,
+                    size: 14,
+                    color: Colors.white54,
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 28),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  filled: true,
+                  fillColor: Colors.white10,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Colors.white24),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Flexible(
+              child: GridView.builder(
+                shrinkWrap: true,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 6,
+                  crossAxisSpacing: 6,
+                  childAspectRatio: 0.92,
+                ),
+                itemCount: allAssets.length,
+                itemBuilder: (context, idx) {
+                  final src = allAssets[idx];
+                  final isFile = src.startsWith('/');
+                  final thumb = isFile
+                      ? Image.file(File(src), fit: BoxFit.contain)
+                      : Image.asset(src, fit: BoxFit.contain);
+                  final tile = Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isFile
+                            ? const Color(0xFF22C55E)
+                            : Colors.white24,
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Expanded(child: thumb),
+                        const SizedBox(height: 2),
+                        Text(
+                          _assetName(src),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 7.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  return Stack(
+                    children: [
+                      Draggable<String>(
+                        data: src,
+                        feedback: Material(
+                          color: Colors.transparent,
+                          child: SizedBox(width: 58, height: 58, child: thumb),
+                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: selected == null
+                              ? null
+                              : () => _applyAsBg
+                                    ? ctrl.applyBgImageToElement(selected, src)
+                                    : ctrl.applyImageToElement(selected, src),
+                          child: tile,
+                        ),
+                      ),
+                      if (isFile)
+                        Positioned(
+                          top: 2,
+                          right: 2,
+                          child: InkWell(
+                            onTap: () => ctrl.deleteUploadedImage(src),
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: Color(0xCCEF4444),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.close,
+                                size: 9,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StudioInspectorPanel extends StatefulWidget {
+  const _StudioInspectorPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_StudioInspectorPanel> createState() => _StudioInspectorPanelState();
+}
+
+class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
+  int _tabIndex = 0; // 0: Move, 1: Text, 2: Box/BG, 3: Icon, 4: Img/Anim
+  final TextEditingController _textController = TextEditingController();
+  String? _syncedId;
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    super.dispose();
+  }
+
+  void _syncTextController(String? id) {
+    final target = id == null
+        ? ''
+        : (widget.ctrl.overrideFor(id).textOverride ?? '');
+    if (id != _syncedId || _textController.text != target) {
+      _syncedId = id;
+      _textController.value = TextEditingValue(
+        text: target,
+        selection: TextSelection.collapsed(offset: target.length),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final selectedId = ctrl.selectedId;
+    _syncTextController(selectedId);
+    final ov = selectedId == null
+        ? const ElementOverride()
+        : ctrl.overrideFor(selectedId);
+    final size = selectedId == null ? null : ctrl.sizeFor(selectedId);
+    final title = selectedId == null
+        ? 'Live Layout Tuner'
+        : '$selectedId ${size != null ? '${size.width.toStringAsFixed(0)}×${size.height.toStringAsFixed(0)}' : ''}';
+
+    return Material(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 10,
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 300),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: selectedId != null
+                ? const Color(0xFF06B6D4)
+                : const Color(0xFF334155),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (selectedId != null)
+                  _HeaderBtn(
+                    label: 'Global',
+                    color: Colors.white70,
+                    onTap: () => ctrl.selectElement(null),
+                  ),
+                _HeaderBtn(
+                  label: 'Copy',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () {
+                    Clipboard.setData(
+                      ClipboardData(text: ctrl.exportFullCodeSpecJson()),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Full Studio spec copied to clipboard'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+                _HeaderBtn(
+                  label: 'Save',
+                  color: const Color(0xFF22C55E),
+                  onTap: () async {
+                    final path = await ctrl.saveSpecToDownloads();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          path == null
+                              ? 'Copied spec to clipboard'
+                              : 'Saved spec: $path',
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+                if (selectedId != null)
+                  _HeaderBtn(
+                    label: 'Reset El',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () => ctrl.resetElement(selectedId),
+                  ),
+                _HeaderBtn(
+                  label: 'Reset All',
+                  color: const Color(0xFFF87171),
+                  onTap: ctrl.resetAll,
+                ),
+              ],
+            ),
+            const SizedBox(height: 3),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _HeaderBtn(
+                    label: '↶ Undo',
+                    color: ctrl.canUndo ? Colors.white : Colors.white24,
+                    onTap: ctrl.canUndo ? ctrl.undo : null,
+                  ),
+                  _HeaderBtn(
+                    label: '↷ Redo',
+                    color: ctrl.canRedo ? Colors.white : Colors.white24,
+                    onTap: ctrl.canRedo ? ctrl.redo : null,
+                  ),
+                  if (selectedId != null) ...[
+                    _HeaderBtn(
+                      label: 'Copy Style',
+                      color: const Color(0xFFA78BFA),
+                      onTap: () => ctrl.copyStyle(selectedId),
+                    ),
+                    _HeaderBtn(
+                      label: 'Paste Style',
+                      color: ctrl.canPasteStyle
+                          ? const Color(0xFF34D399)
+                          : Colors.white24,
+                      onTap: ctrl.canPasteStyle
+                          ? () => ctrl.pasteStyle(selectedId)
+                          : null,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (selectedId != null) ...[
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _TabChip(
+                      label: 'Move/Size',
+                      active: _tabIndex == 0,
+                      onTap: () => setState(() => _tabIndex = 0),
+                    ),
+                    const SizedBox(width: 4),
+                    _TabChip(
+                      label: 'Text',
+                      active: _tabIndex == 1,
+                      onTap: () => setState(() => _tabIndex = 1),
+                    ),
+                    const SizedBox(width: 4),
+                    _TabChip(
+                      label: 'Box/BG',
+                      active: _tabIndex == 2,
+                      onTap: () => setState(() => _tabIndex = 2),
+                    ),
+                    const SizedBox(width: 4),
+                    _TabChip(
+                      label: 'Icon',
+                      active: _tabIndex == 3,
+                      onTap: () => setState(() => _tabIndex = 3),
+                    ),
+                    const SizedBox(width: 4),
+                    _TabChip(
+                      label: 'Img/Anim',
+                      active: _tabIndex == 4,
+                      onTap: () => setState(() => _tabIndex = 4),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            Flexible(
+              child: SingleChildScrollView(
+                child: selectedId == null
+                    ? _buildGlobalSliders(ctrl)
+                    : _buildElementInspector(ctrl, selectedId, ov),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildElementInspector(
+    LayoutDebugController ctrl,
+    String id,
+    ElementOverride ov,
+  ) {
+    switch (_tabIndex) {
+      case 1: // Text
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 30,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _textController,
+                      onChanged: (val) => ctrl.updateElement(
+                        id,
+                        ov.copyWith(
+                          textOverride: val.isEmpty ? null : val,
+                          clearTextOverride: val.isEmpty,
+                        ),
+                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Rename / Edit label text...',
+                        hintStyle: const TextStyle(
+                          color: Colors.white38,
+                          fontSize: 10.5,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white10,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Colors.white24),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (ov.textOverride != null) ...[
+                    const SizedBox(width: 4),
+                    IconButton(
+                      onPressed: () {
+                        _textController.clear();
+                        ctrl.updateElement(
+                          id,
+                          ov.copyWith(clearTextOverride: true),
+                        );
+                      },
+                      icon: const Icon(Icons.close_rounded, size: 15),
+                      color: const Color(0xFFF87171),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 26,
+                        minHeight: 26,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            _SliderRow(
+              label: 'Font Δ',
+              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
+              value: ov.fontSizeDelta,
+              min: -6,
+              max: 16,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(fontSizeDelta: v)),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Weight ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final entry in const [
+                    (0, 'Reg'),
+                    (1, 'Semi'),
+                    (2, 'Bold'),
+                    (3, 'Black'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: entry.$2,
+                        active: ov.fontWeightLevel == entry.$1,
+                        onTap: () => ctrl.updateElement(
+                          id,
+                          ov.copyWith(fontWeightLevel: entry.$1),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'Txt Clr',
+              selected: ov.textColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearTextColor: true)
+                    : ov.copyWith(textColorValue: c),
+              ),
+            ),
+          ],
+        );
+      case 2: // Box / Border / BG / Clip
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SliderRow(
+              label: 'Border',
+              valueText: '${(ov.borderWidth ?? 1.2).toStringAsFixed(1)}dp',
+              value: ov.borderWidth ?? 1.2,
+              min: 0.0,
+              max: 6.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(borderWidth: v)),
+            ),
+            _SliderRow(
+              label: 'Radius',
+              valueText: '${(ov.borderRadius ?? 14.0).toStringAsFixed(0)}dp',
+              value: ov.borderRadius ?? 14.0,
+              min: 0.0,
+              max: 36.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(borderRadius: v)),
+            ),
+            _SliderRow(
+              label: 'Opacity',
+              valueText: ov.opacity.toStringAsFixed(2),
+              value: ov.opacity,
+              min: 0.1,
+              max: 1.0,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(opacity: v)),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _TabChip(
+                  label: ov.clipContent == true ? 'Clip:Inside' : 'Overflow:3D',
+                  active: ov.clipContent == true,
+                  onTap: () => ctrl.updateElement(
+                    id,
+                    ov.copyWith(clipContent: !(ov.clipContent ?? false)),
+                  ),
+                ),
+                _ActionChip(
+                  label: 'Set BG Img',
+                  color: const Color(0xFF22C55E),
+                  onTap: () => ctrl.pickAndUploadImage(asBackground: true),
+                ),
+                if (ov.bgImageSource != null)
+                  _ActionChip(
+                    label: 'Clear BG Img',
+                    color: const Color(0xFFF87171),
+                    onTap: () => ctrl.removeBgImageFromElement(id),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'Border',
+              selected: ov.borderColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearBorderColor: true)
+                    : ov.copyWith(borderColorValue: c),
+              ),
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'BG Tint',
+              selected: ov.bgColorValue,
+              onSelect: (c) => ctrl.updateElement(
+                id,
+                c == null
+                    ? ov.copyWith(clearBgColor: true)
+                    : ov.copyWith(bgColorValue: c),
+              ),
+            ),
+          ],
+        );
+      case 3: // Icon Picker
+        return Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            InkWell(
+              onTap: () =>
+                  ctrl.updateElement(id, ov.copyWith(clearIconName: true)),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: ov.iconName == null
+                      ? const Color(0xFF06B6D4)
+                      : Colors.white10,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Default',
+                  style: TextStyle(
+                    color: ov.iconName == null ? Colors.black : Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+            for (final entry in kStudioIcons.entries)
+              InkWell(
+                onTap: () =>
+                    ctrl.updateElement(id, ov.copyWith(iconName: entry.key)),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: ov.iconName == entry.key
+                        ? const Color(0xFF06B6D4)
+                        : Colors.white10,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    entry.value,
+                    size: 16,
+                    color: ov.iconName == entry.key
+                        ? Colors.black
+                        : Colors.white,
+                  ),
+                ),
+              ),
+          ],
+        );
+      case 4: // Image & Animation
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _ActionChip(
+                  label: 'Upload PNG/ZIP',
+                  color: const Color(0xFF22C55E),
+                  onTap: () => ctrl.pickAndUploadImage(),
+                ),
+                _ActionChip(
+                  label: 'Asset Pack',
+                  color: const Color(0xFF38BDF8),
+                  onTap: ctrl.toggleAssetsTray,
+                ),
+                _ActionChip(
+                  label: ov.hidden ? 'Show Element' : 'Hide Element',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () =>
+                      ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden)),
+                ),
+                _ActionChip(
+                  label: 'Remove Img',
+                  color: const Color(0xFFF87171),
+                  onTap: () => ctrl.removeImageFromElement(id),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final anim in DebugAnimType.values)
+                  _TabChip(
+                    label: anim.name,
+                    active: ov.animType == anim,
+                    onTap: () =>
+                        ctrl.updateElement(id, ov.copyWith(animType: anim)),
+                  ),
+              ],
+            ),
+            _SliderRow(
+              label: 'Anim Spd',
+              valueText: '${ov.animSpeed.toStringAsFixed(2)}x',
+              value: ov.animSpeed,
+              min: 0.25,
+              max: 3.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(animSpeed: v)),
+            ),
+          ],
+        );
+      case 0: // Move / Size
+      default:
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _SliderRow(
+              label: 'Move X',
+              valueText: '${ov.dx.toStringAsFixed(0)}dp',
+              value: ov.dx,
+              min: -120,
+              max: 120,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dx: v)),
+            ),
+            _SliderRow(
+              label: 'Move Y',
+              valueText: '${ov.dy.toStringAsFixed(0)}dp',
+              value: ov.dy,
+              min: -160,
+              max: 160,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dy: v)),
+            ),
+            _SliderRow(
+              label: 'Scale',
+              valueText: '${ov.scale.toStringAsFixed(2)}x',
+              value: ov.scale,
+              min: 0.4,
+              max: 2.2,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(scale: v)),
+            ),
+            _SliderRow(
+              label: 'Width ×',
+              valueText: '${ov.widthScale.toStringAsFixed(2)}x',
+              value: ov.widthScale,
+              min: 0.4,
+              max: 2.2,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(widthScale: v)),
+            ),
+            _SliderRow(
+              label: 'Height ×',
+              valueText: '${ov.heightScale.toStringAsFixed(2)}x',
+              value: ov.heightScale,
+              min: 0.4,
+              max: 2.2,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(heightScale: v)),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _buildGlobalSliders(LayoutDebugController ctrl) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _SliderRow(
+          label: 'Font',
+          valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',
+          value: ctrl.fontScale,
+          min: 0.75,
+          max: 1.40,
+          onChanged: (v) => ctrl.update(fontScale: v),
+        ),
+        _SliderRow(
+          label: 'Border',
+          valueText: '${ctrl.borderWidthDelta.toStringAsFixed(1)}dp',
+          value: ctrl.borderWidthDelta,
+          min: -1.0,
+          max: 3.0,
+          onChanged: (v) => ctrl.update(borderWidthDelta: v),
+        ),
+        _SliderRow(
+          label: 'Radius',
+          valueText: '${ctrl.radiusDelta.toStringAsFixed(0)}dp',
+          value: ctrl.radiusDelta,
+          min: -8,
+          max: 12,
+          onChanged: (v) => ctrl.update(radiusDelta: v),
+        ),
+        _SliderRow(
+          label: 'Strip H',
+          valueText: '${ctrl.topStripHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.topStripHeightDelta,
+          min: -10,
+          max: 28,
+          onChanged: (v) => ctrl.update(topStripHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'Pay H',
+          valueText: '${ctrl.paymentHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.paymentHeightDelta,
+          min: -8,
+          max: 20,
+          onChanged: (v) => ctrl.update(paymentHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'KPI H',
+          valueText: '${ctrl.kpiHeightDelta.toStringAsFixed(0)}dp',
+          value: ctrl.kpiHeightDelta,
+          min: -12,
+          max: 24,
+          onChanged: (v) => ctrl.update(kpiHeightDelta: v),
+        ),
+        _SliderRow(
+          label: 'Rail W',
+          valueText: '${ctrl.railWidthDelta.toStringAsFixed(0)}dp',
+          value: ctrl.railWidthDelta,
+          min: -12,
+          max: 24,
+          onChanged: (v) => ctrl.update(railWidthDelta: v),
+        ),
+        _SliderRow(
+          label: 'Gfx Size',
+          valueText: '${ctrl.graphicScale.toStringAsFixed(2)}x',
+          value: ctrl.graphicScale,
+          min: 0.70,
+          max: 1.60,
+          onChanged: (v) => ctrl.update(graphicScale: v),
+        ),
+        _SliderRow(
+          label: 'Gfx X',
+          valueText: '${ctrl.graphicOffsetX.toStringAsFixed(0)}dp',
+          value: ctrl.graphicOffsetX,
+          min: -24,
+          max: 24,
+          onChanged: (v) => ctrl.update(graphicOffsetX: v),
+        ),
+        _SliderRow(
+          label: 'Gfx Y',
+          valueText: '${ctrl.graphicOffsetY.toStringAsFixed(0)}dp',
+          value: ctrl.graphicOffsetY,
+          min: -24,
+          max: 24,
+          onChanged: (v) => ctrl.update(graphicOffsetY: v),
+        ),
+        _SliderRow(
+          label: 'Anim',
+          valueText: '${ctrl.animSpeed.toStringAsFixed(2)}x',
+          value: ctrl.animSpeed,
+          min: 0.25,
+          max: 3.00,
+          onChanged: (v) => ctrl.update(animSpeed: v),
+        ),
+      ],
+    );
+  }
+}
+
+class _HeaderBtn extends StatelessWidget {
+  const _HeaderBtn({required this.label, required this.color, this.onTap});
+
+  final String label;
+  final Color color;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: color,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        minimumSize: const Size(0, 22),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      child: Text(label, style: const TextStyle(fontSize: 10)),
+    );
+  }
+}
+
+class _TabChip extends StatelessWidget {
+  const _TabChip({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF06B6D4) : Colors.white10,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.black : Colors.white70,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionChip extends StatelessWidget {
+  const _ActionChip({
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.20),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: color,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ColorSwatchRow extends StatelessWidget {
+  const _ColorSwatchRow({
+    required this.label,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final String label;
+  final int? selected;
+  final ValueChanged<int?> onSelect;
+
+  static const _swatches = <int>[
+    0xFF0F172A,
+    0xFFFFFFFF,
+    0xFF10B981,
+    0xFF3B82F6,
+    0xFF8B5CF6,
+    0xFFF59E0B,
+    0xFFEF4444,
+    0xFF06B6D4,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 46,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+          ),
+          InkWell(
+            onTap: () => onSelect(null),
+            child: Container(
+              width: 18,
+              height: 18,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected == null
+                      ? const Color(0xFF06B6D4)
+                      : Colors.grey,
+                  width: 1.5,
+                ),
+              ),
+              child: const Icon(Icons.close, size: 11, color: Colors.white70),
+            ),
+          ),
+          for (final val in _swatches)
+            InkWell(
+              onTap: () => onSelect(val),
+              child: Container(
+                width: 18,
+                height: 18,
+                margin: const EdgeInsets.only(right: 4),
+                decoration: BoxDecoration(
+                  color: Color(val),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected == val
+                        ? const Color(0xFF22C55E)
+                        : Colors.white30,
+                    width: selected == val ? 2 : 1,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SliderRow extends StatelessWidget {
+  const _SliderRow({
+    required this.label,
+    required this.valueText,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.onChanged,
+  });
+
+  final String label;
+  final String valueText;
+  final double value;
+  final double min;
+  final double max;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 22,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 50,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+          ),
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2,
+                thumbShape: const RoundSliderThumbShape(
+                  enabledThumbRadius: 5.5,
+                ),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 9),
+              ),
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                activeColor: const Color(0xFF22C55E),
+                inactiveColor: Colors.white24,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 44,
+            child: Text(
+              valueText,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Color(0xFF38BDF8),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

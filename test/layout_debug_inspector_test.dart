@@ -42,9 +42,15 @@ void main() {
       await tester.pump();
 
       expect(find.text('DBG:ON'), findsOneWidget);
-      expect(find.text('Grid:ON'), findsOneWidget);
-      expect(find.text('Box:ON'), findsOneWidget);
+      expect(find.text('Grid'), findsOneWidget);
+      expect(find.text('Box'), findsOneWidget);
+      expect(find.text('Layers'), findsOneWidget);
       expect(find.text('Tune'), findsOneWidget);
+
+      // Enable all tags temporarily so every element tag renders & measures.
+      await tester.tap(find.text('Tags:Sel'));
+      await tester.pump();
+      expect(find.text('Tags:All'), findsOneWidget);
 
       // Component size tags should be visible.
       expect(find.textContaining('CheckIn '), findsOneWidget);
@@ -52,6 +58,10 @@ void main() {
       expect(find.textContaining('Pay+Promo '), findsOneWidget);
       expect(find.textContaining('Progress '), findsOneWidget);
       expect(find.textContaining('Attend '), findsOneWidget);
+      expect(find.textContaining('Workout:Val '), findsOneWidget);
+      expect(find.textContaining('PayKPI:Val '), findsOneWidget);
+      expect(find.textContaining('PlanPill '), findsOneWidget);
+      expect(find.textContaining('StatusPill '), findsOneWidget);
       expect(find.textContaining('PerfAd '), findsOneWidget);
       expect(find.textContaining('Rail '), findsOneWidget);
       expect(find.textContaining('RailAd '), findsOneWidget);
@@ -62,12 +72,45 @@ void main() {
       await tester.pump();
       expect(find.text('Live Layout Tuner'), findsOneWidget);
 
+      // Select StatusPill and rename Active -> Inactive + Copy/Paste Style between Workout:Val and PayKPI:Val.
+      LayoutDebugController.instance.selectElement('StatusPill');
+      await tester.pump();
+      expect(find.text('Box/BG'), findsOneWidget);
+      expect(find.text('Icon'), findsOneWidget);
+      LayoutDebugController.instance.updateElement(
+        'StatusPill',
+        const ElementOverride(
+          textOverride: 'Inactive',
+          iconName: 'close',
+          bgColorValue: 0xFFEF4444,
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Inactive'), findsOneWidget);
+
+      LayoutDebugController.instance.updateElement(
+        'Workout:Val',
+        const ElementOverride(fontSizeDelta: 3.0, textColorValue: 0xFF8B5CF6),
+      );
+      LayoutDebugController.instance.copyStyle('Workout:Val');
+      LayoutDebugController.instance.pasteStyle('PayKPI:Val');
+      await tester.pump();
+      expect(
+        LayoutDebugController.instance.overrideFor('PayKPI:Val').textColorValue,
+        0xFF8B5CF6,
+      );
+
+      // Layers panel opens and lists registered layers.
+      await tester.tap(find.text('Layers'));
+      await tester.pump();
+      expect(find.textContaining('All Layers ('), findsOneWidget);
+
       // Select an element in studio mode and edit text, image, animation, and position.
       LayoutDebugController.instance.selectElement('Info');
       await tester.pump();
       expect(find.text('Move/Size'), findsOneWidget);
       expect(find.text('Text'), findsOneWidget);
-      expect(find.text('Border'), findsOneWidget);
+      expect(find.text('Box/BG'), findsOneWidget);
       expect(find.text('Img/Anim'), findsOneWidget);
 
       LayoutDebugController.instance.updateElement(
@@ -104,7 +147,7 @@ void main() {
       // Open Assets tray.
       await tester.tap(find.text('Assets'));
       await tester.pump();
-      expect(find.text('Upload PNG'), findsOneWidget);
+      expect(find.text('Upload PNG/ZIP'), findsOneWidget);
 
       LayoutDebugController.instance.update(
         fontScale: 1.15,
@@ -125,7 +168,7 @@ void main() {
       await tester.pump();
       expect(find.text('DBG'), findsOneWidget);
       expect(find.text('Live Layout Tuner'), findsNothing);
-      expect(find.text('Upload PNG'), findsNothing);
+      expect(find.text('Upload PNG/ZIP'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

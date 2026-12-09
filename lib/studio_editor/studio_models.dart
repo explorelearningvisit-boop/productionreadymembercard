@@ -1,0 +1,327 @@
+import 'package:flutter/material.dart';
+
+/// Animation preset available per element in the visual debug studio.
+enum DebugAnimType { none, pulse, floatY, slideX, popScale, fade }
+
+/// Compile-time constant icon catalog so `--tree-shake-icons` works cleanly in release APK.
+const kStudioIcons = <String, IconData>{
+  'check': Icons.check_rounded,
+  'close': Icons.close_rounded,
+  'crown': Icons.workspace_premium_rounded,
+  'bolt': Icons.bolt_rounded,
+  'flame': Icons.local_fire_department_rounded,
+  'dumbbell': Icons.fitness_center_rounded,
+  'star': Icons.star_rounded,
+  'verified': Icons.verified_rounded,
+  'shield': Icons.shield_rounded,
+  'heart': Icons.favorite_rounded,
+  'clock': Icons.schedule_rounded,
+  'wallet': Icons.account_balance_wallet_rounded,
+  'snow': Icons.ac_unit_rounded,
+  'fingerprint': Icons.fingerprint_rounded,
+  'calendar': Icons.calendar_month_rounded,
+  'body': Icons.accessibility_new_rounded,
+  'insights': Icons.insights_rounded,
+  'weight': Icons.monitor_weight_rounded,
+  'ruler': Icons.straighten_rounded,
+  'nutrition': Icons.restaurant_rounded,
+  'goal': Icons.flag_rounded,
+  'trophy': Icons.emoji_events_rounded,
+  'sparkles': Icons.auto_awesome_rounded,
+  'flash': Icons.flash_on_rounded,
+  'tag': Icons.local_offer_rounded,
+  'bell': Icons.notifications_rounded,
+  'person': Icons.person_rounded,
+  'qr': Icons.qr_code_2_rounded,
+  'arrow_up': Icons.north_east_rounded,
+  'arrow_down': Icons.south_east_rounded,
+  'lock': Icons.lock_rounded,
+  'play': Icons.play_circle_filled_rounded,
+};
+
+/// Curated PulseVault transparent cutouts & shells available in the Studio tray.
+const kBundledStudioAssets = <String>[
+  'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+  'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+  'assets/material_pack/inbox/PulseVault/whey_chocolate_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/mb_creatine_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+  'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+  'assets/material_pack/inbox/PulseVault/oziva_fat_loss_cutout_v2.png',
+  'assets/material_pack/inbox/PulseVault/06_whey_recovery_tub_cutout.png',
+  'assets/material_pack/inbox/PulseVault/berry_frozen_treat_cutout.png',
+  'assets/material_pack/inbox/PulseVault/protein_yogurt_bottle_cutout.png',
+  'assets/material_pack/inbox/PulseVault/zomato_healthy_meal_bowl_cutout.png',
+  'assets/material_pack/inbox/PulseVault/hydration_7up_camel_cutout.png',
+  'assets/material_pack/inbox/PulseVault/litchi_drink_camel_cutout.png',
+  'assets/material_pack/inbox/PulseVault/beauty_grooming_partner_cutout.png',
+  'assets/material_pack/inbox/PulseVault/amazon_parcel_box_cutout.png',
+  'assets/material_pack/inbox/PulseVault/flipkart_tech_bundle_cutout.png',
+  'assets/material_pack/inbox/PulseVault/brown_eggs_carton_cutout.png',
+  'assets/material_pack/inbox/PulseVault/fitness_athlete_female_3d_cutout.png',
+  'assets/material_pack/inbox/PulseVault/checkin_3d_popout_hero.png',
+  'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
+  'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+  'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+];
+
+/// Per-element live visual overrides (position, scale, text, border, icon, bg, image, anim).
+class ElementOverride {
+  const ElementOverride({
+    this.dx = 0.0,
+    this.dy = 0.0,
+    this.scale = 1.0,
+    this.widthScale = 1.0,
+    this.heightScale = 1.0,
+    this.fontSizeDelta = 0.0,
+    this.fontWeightLevel,
+    this.textOverride,
+    this.textColorValue,
+    this.borderColorValue,
+    this.bgColorValue,
+    this.borderWidth,
+    this.borderRadius,
+    this.opacity = 1.0,
+    this.hidden = false,
+    this.locked = false,
+    this.clipContent,
+    this.zLayer = 0,
+    this.imageSource,
+    this.bgImageSource,
+    this.iconName,
+    this.animType = DebugAnimType.none,
+    this.animSpeed = 1.0,
+  });
+
+  final double dx;
+  final double dy;
+  final double scale;
+  final double widthScale;
+  final double heightScale;
+  final double fontSizeDelta;
+  final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
+  final String? textOverride;
+  final int? textColorValue;
+  final int? borderColorValue;
+  final int? bgColorValue;
+  final double? borderWidth;
+  final double? borderRadius;
+  final double opacity;
+  final bool hidden;
+  final bool locked;
+  final bool?
+  clipContent; // null = default, true = clip inside box, false = Clip.none
+  final int zLayer; // -1 = behind, 0 = normal, 1 = front
+  final String? imageSource; // asset path, file path, or '' (removed)
+  final String? bgImageSource; // background graphic inside container
+  final String? iconName; // key in kStudioIcons
+  final DebugAnimType animType;
+  final double animSpeed;
+
+  bool get isDefault =>
+      dx == 0.0 &&
+      dy == 0.0 &&
+      scale == 1.0 &&
+      widthScale == 1.0 &&
+      heightScale == 1.0 &&
+      fontSizeDelta == 0.0 &&
+      fontWeightLevel == null &&
+      textOverride == null &&
+      textColorValue == null &&
+      borderColorValue == null &&
+      bgColorValue == null &&
+      borderWidth == null &&
+      borderRadius == null &&
+      opacity == 1.0 &&
+      !hidden &&
+      !locked &&
+      clipContent == null &&
+      zLayer == 0 &&
+      imageSource == null &&
+      bgImageSource == null &&
+      iconName == null &&
+      animType == DebugAnimType.none &&
+      animSpeed == 1.0;
+
+  FontWeight? get resolvedFontWeight {
+    switch (fontWeightLevel) {
+      case 0:
+        return FontWeight.w400;
+      case 1:
+        return FontWeight.w600;
+      case 2:
+        return FontWeight.w700;
+      case 3:
+        return FontWeight.w900;
+      default:
+        return null;
+    }
+  }
+
+  IconData? get resolvedIcon =>
+      iconName == null ? null : kStudioIcons[iconName];
+
+  /// Returns a copy containing only visual styling (font, colors, border, opacity, anim)
+  /// so users can Copy Style from one element (e.g. `58 min`) and Paste Style to another (`₹500 Due`).
+  ElementOverride applyStyleFrom(ElementOverride source) => copyWith(
+    fontSizeDelta: source.fontSizeDelta,
+    fontWeightLevel: source.fontWeightLevel,
+    clearFontWeight: source.fontWeightLevel == null,
+    textColorValue: source.textColorValue,
+    clearTextColor: source.textColorValue == null,
+    borderColorValue: source.borderColorValue,
+    clearBorderColor: source.borderColorValue == null,
+    bgColorValue: source.bgColorValue,
+    clearBgColor: source.bgColorValue == null,
+    borderWidth: source.borderWidth,
+    clearBorderWidth: source.borderWidth == null,
+    borderRadius: source.borderRadius,
+    clearBorderRadius: source.borderRadius == null,
+    opacity: source.opacity,
+    animType: source.animType,
+    animSpeed: source.animSpeed,
+  );
+
+  ElementOverride copyWith({
+    double? dx,
+    double? dy,
+    double? scale,
+    double? widthScale,
+    double? heightScale,
+    double? fontSizeDelta,
+    int? fontWeightLevel,
+    bool clearFontWeight = false,
+    String? textOverride,
+    bool clearTextOverride = false,
+    int? textColorValue,
+    bool clearTextColor = false,
+    int? borderColorValue,
+    bool clearBorderColor = false,
+    int? bgColorValue,
+    bool clearBgColor = false,
+    double? borderWidth,
+    bool clearBorderWidth = false,
+    double? borderRadius,
+    bool clearBorderRadius = false,
+    double? opacity,
+    bool? hidden,
+    bool? locked,
+    bool? clipContent,
+    bool clearClipContent = false,
+    int? zLayer,
+    String? imageSource,
+    bool clearImageSource = false,
+    String? bgImageSource,
+    bool clearBgImageSource = false,
+    String? iconName,
+    bool clearIconName = false,
+    DebugAnimType? animType,
+    double? animSpeed,
+  }) {
+    return ElementOverride(
+      dx: dx ?? this.dx,
+      dy: dy ?? this.dy,
+      scale: scale ?? this.scale,
+      widthScale: widthScale ?? this.widthScale,
+      heightScale: heightScale ?? this.heightScale,
+      fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
+      fontWeightLevel: clearFontWeight
+          ? null
+          : (fontWeightLevel ?? this.fontWeightLevel),
+      textOverride: clearTextOverride
+          ? null
+          : (textOverride ?? this.textOverride),
+      textColorValue: clearTextColor
+          ? null
+          : (textColorValue ?? this.textColorValue),
+      borderColorValue: clearBorderColor
+          ? null
+          : (borderColorValue ?? this.borderColorValue),
+      bgColorValue: clearBgColor ? null : (bgColorValue ?? this.bgColorValue),
+      borderWidth: clearBorderWidth ? null : (borderWidth ?? this.borderWidth),
+      borderRadius: clearBorderRadius
+          ? null
+          : (borderRadius ?? this.borderRadius),
+      opacity: opacity ?? this.opacity,
+      hidden: hidden ?? this.hidden,
+      locked: locked ?? this.locked,
+      clipContent: clearClipContent ? null : (clipContent ?? this.clipContent),
+      zLayer: zLayer ?? this.zLayer,
+      imageSource: clearImageSource ? null : (imageSource ?? this.imageSource),
+      bgImageSource: clearBgImageSource
+          ? null
+          : (bgImageSource ?? this.bgImageSource),
+      iconName: clearIconName ? null : (iconName ?? this.iconName),
+      animType: animType ?? this.animType,
+      animSpeed: animSpeed ?? this.animSpeed,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    if (dx != 0) 'dx': double.parse(dx.toStringAsFixed(1)),
+    if (dy != 0) 'dy': double.parse(dy.toStringAsFixed(1)),
+    if (scale != 1.0) 'scale': double.parse(scale.toStringAsFixed(2)),
+    if (widthScale != 1.0)
+      'widthScale': double.parse(widthScale.toStringAsFixed(2)),
+    if (heightScale != 1.0)
+      'heightScale': double.parse(heightScale.toStringAsFixed(2)),
+    if (fontSizeDelta != 0)
+      'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
+    if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
+    if (textOverride != null) 'textOverride': textOverride,
+    if (textColorValue != null) 'textColorValue': textColorValue,
+    if (borderColorValue != null) 'borderColorValue': borderColorValue,
+    if (bgColorValue != null) 'bgColorValue': bgColorValue,
+    if (borderWidth != null)
+      'borderWidth': double.parse(borderWidth!.toStringAsFixed(1)),
+    if (borderRadius != null)
+      'borderRadius': double.parse(borderRadius!.toStringAsFixed(1)),
+    if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
+    if (hidden) 'hidden': true,
+    if (locked) 'locked': true,
+    if (clipContent != null) 'clipContent': clipContent,
+    if (zLayer != 0) 'zLayer': zLayer,
+    if (imageSource != null) 'imageSource': imageSource,
+    if (bgImageSource != null) 'bgImageSource': bgImageSource,
+    if (iconName != null) 'iconName': iconName,
+    if (animType != DebugAnimType.none) 'animType': animType.name,
+    if (animSpeed != 1.0)
+      'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
+  };
+
+  factory ElementOverride.fromJson(Map<String, dynamic> json) {
+    final animName = json['animType'] as String?;
+    return ElementOverride(
+      dx: (json['dx'] as num?)?.toDouble() ?? 0.0,
+      dy: (json['dy'] as num?)?.toDouble() ?? 0.0,
+      scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
+      widthScale: (json['widthScale'] as num?)?.toDouble() ?? 1.0,
+      heightScale: (json['heightScale'] as num?)?.toDouble() ?? 1.0,
+      fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
+      fontWeightLevel: json['fontWeightLevel'] as int?,
+      textOverride: json['textOverride'] as String?,
+      textColorValue: json['textColorValue'] as int?,
+      borderColorValue: json['borderColorValue'] as int?,
+      bgColorValue: json['bgColorValue'] as int?,
+      borderWidth: (json['borderWidth'] as num?)?.toDouble(),
+      borderRadius: (json['borderRadius'] as num?)?.toDouble(),
+      opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
+      hidden: (json['hidden'] as bool?) ?? false,
+      locked: (json['locked'] as bool?) ?? false,
+      clipContent: json['clipContent'] as bool?,
+      zLayer: (json['zLayer'] as int?) ?? 0,
+      imageSource: json['imageSource'] as String?,
+      bgImageSource: json['bgImageSource'] as String?,
+      iconName: json['iconName'] as String?,
+      animType: DebugAnimType.values.firstWhere(
+        (e) => e.name == animName,
+        orElse: () => DebugAnimType.none,
+      ),
+      animSpeed: (json['animSpeed'] as num?)?.toDouble() ?? 1.0,
+    );
+  }
+}
