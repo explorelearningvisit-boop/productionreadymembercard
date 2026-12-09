@@ -881,3 +881,17 @@ Owner screenshot review of b45, all items addressed:
   aware) and fully unmounts content at value 0, preserving the
   collapsed-tree contract. Large screens keep expanded default.
 - Version `1.0.5+48`.
+
+## Stage — b49 KPI art raise (2026-12-09)
+
+- Device review of v48 (enlarged KPI crop) confirmed the offer pill
+  already sits under the value/trend (relocated in b46, pulse added
+  in b48) with the jar fully visible below it. Remaining tweak in
+  b49: product art starts higher (top 36% of tile, Payment 40%) and
+  keeps the 1.12/1.18 scale, so jars render larger without covering
+  with the pill.
+- v48 grouped device verification (home capture): light glass
+  canvas, charcoal header, pearl identity text, compact bell only,
+  freeze date range visible, unified KPI ramp, pulsing offer pill
+  under values, bigger rail icons, no performance banner, no rail
+  bottle ad, workspace expanded at 780dp. Version `1.0.5+49`.

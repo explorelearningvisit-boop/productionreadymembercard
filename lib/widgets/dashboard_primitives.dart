@@ -539,8 +539,8 @@ class DashboardMetricTile extends StatelessWidget {
                                 left: tileW * 0.01,
                                 right: tileW * 0.01,
                                 top: label == 'Payment'
-                                    ? tileH * 0.44
-                                    : tileH * 0.40,
+                                    ? tileH * 0.40
+                                    : tileH * 0.36,
                                 bottom: tileH * 0.01,
                                 child: AnimatedScale(
                                   scale: selected ? 1.18 : 1.12,
