@@ -437,3 +437,10 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   moved from over the jar to a top strip; jar art fully visible.
 - Tests updated only for these owner-directed removals. v1.0.5+44.
   Next: verify on device, then multi-select/gradient studio features.
+
+## 2026-12-09 — b45 gradient/polygon/multi-select
+
+- Shape gradient fills (Grad swatch), Polygon shape with Sides
+  slider, Multi-select mode with align/distribute/delete action bar.
+- b44+b45 device verification pending phone unlock (MIUI keyguard
+  blocked adb install; code+CI green). Version `1.0.5+45`.

@@ -17,7 +17,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 | Drag to move, corner drag to resize, pinch to scale | Unified barrier recognizer (1 finger move, corners resize, 2 fingers pinch-scale), target locked per gesture | Done (b31), unified **b38** |
 | Smart guides / snapping to centre | Snap-to-canvas-centre while dragging (±6dp stick) over the grid cross lines | **b38** |
 | Infinite canvas, pan & zoom | Zoom pill → InteractiveViewer pan/pinch (barrier yields while Zoom is on) | Done, barrier conflict fixed **b38** |
-| Multi-select, align & distribute panels | Align-to-centre H/V exists; lasso/multi-select + distribute | Align b38; multi-select **Phase 2 (b40)** |
+| Multi-select, align & distribute panels | Multi pill mode: tap toggles membership (ring on each), Centre H/V align to selection bbox, Distribute H/V (ends fixed), bulk Delete | Done (b45); lasso drag-select **Phase 3** |
 | Layers panel, rename, hide/lock | Layers drawer, hide/lock per element | Done |
 | Arrow-key nudge, keyboard shortcuts | Nudge API exists (sliders cover touch) | Phase 3 (on-screen nudge pad) |
 | Frames/artboards & pages | Single dashboard canvas; per-project "pages" = named spec files | **Phase 3** |
@@ -29,7 +29,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Shapes: rectangle, line | Shapes drawer + fill/stroke/text editing | Done (b34) |
 | Triangle, ellipse | Painted primitives, same select/drag/resize | Done (b34) / ellipse **b38** |
-| Star, polygon, arrow, pen/vector edit | Star + Arrow painter shapes with fill/stroke/text, duplicate, square, z-order | Star/Arrow done (b43); polygon/pen **Phase 2** |
+| Star, polygon, arrow, pen/vector edit | Star + Arrow + Polygon (sides 3-12 slider) painters with fill/stroke/text, duplicate, square, z-order | Done (b43/b45); pen/vector **Phase 2** |
 | Text tool, font, size, weight, colour | Text tab edits the visible text layer (`:Val`/`:Label`) | Done; font *family* per element **Phase 4** (each text widget must consume it) |
 | Duplicate (Cmd+D) | Shape duplicate (+16,+16) & select | **b38** |
 | Repeat grid (XD) | Repeat 3×2 chip tiles copies (rows/cols clamp 1–6) | Done (b39) |
@@ -43,7 +43,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Fill, stroke, border width/radius, opacity, clip | Box/BG tab swatches + sliders | Done |
 | Drop shadow (Figma effects) | Shadow blur + colour, rendered in the transform pipeline (also in clean app) | **b38** |
-| Blur / glass / gradient fills | Layer-blur slider per element | Blur done (b39); glass/gradient **Phase 2** |
+| Blur / glass / gradient fills | Layer-blur slider per element; shape gradient fills (Grad swatch, fill->second colour) | Blur b39, gradients b45; glass **Phase 2** |
 | Rotation | Rotate slider −180°…180°, hit rect follows true rotated bounds | **b38** |
 | Z-order arrange (forward/back) | Layer Back/Normal/Front for every element; shape Forward/Backward stack moves | **b38** |
 | Icon swap | Icon tab, curated catalog | Done |

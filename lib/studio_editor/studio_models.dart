@@ -417,7 +417,16 @@ class ElementOverride {
 
 /// Free-form canvas primitives the studio can add on top of the dashboard:
 /// rectangles, triangles, divider lines and standalone text blocks.
-enum StudioShapeKind { rect, triangle, line, text, ellipse, star, arrow }
+enum StudioShapeKind {
+  rect,
+  triangle,
+  line,
+  text,
+  ellipse,
+  star,
+  arrow,
+  polygon,
+}
 
 /// A persisted user-added shape. Position is the resting top-left in overlay
 /// logical dp; live move/resize still flows through [ElementOverride] on the
@@ -431,6 +440,8 @@ class StudioShape {
     this.width = 120,
     this.height = 64,
     this.fillValue = 0xFF10B981,
+    this.fillGradientValue,
+    this.sides = 6,
     this.strokeValue = 0xFF0F172A,
     this.strokeWidth = 0,
     this.text = '',
@@ -444,6 +455,13 @@ class StudioShape {
   final double width;
   final double height;
   final int fillValue;
+
+  /// Optional second gradient stop: when set, fills render as a
+  /// fillValue -> fillGradientValue linear gradient (Figma gradient fill).
+  final int? fillGradientValue;
+
+  /// Regular-polygon side count (polygon kind only), clamped 3..12.
+  final int sides;
   final int strokeValue;
   final double strokeWidth;
   final String text;
@@ -456,6 +474,9 @@ class StudioShape {
     double? width,
     double? height,
     int? fillValue,
+    int? fillGradientValue,
+    bool clearGradient = false,
+    int? sides,
     int? strokeValue,
     double? strokeWidth,
     String? text,
@@ -468,6 +489,10 @@ class StudioShape {
     width: width ?? this.width,
     height: height ?? this.height,
     fillValue: fillValue ?? this.fillValue,
+    fillGradientValue: clearGradient
+        ? null
+        : (fillGradientValue ?? this.fillGradientValue),
+    sides: sides ?? this.sides,
     strokeValue: strokeValue ?? this.strokeValue,
     strokeWidth: strokeWidth ?? this.strokeWidth,
     text: text ?? this.text,
@@ -482,6 +507,8 @@ class StudioShape {
     'w': double.parse(width.toStringAsFixed(1)),
     'h': double.parse(height.toStringAsFixed(1)),
     'fill': fillValue,
+    if (fillGradientValue != null) 'fillGradient': fillGradientValue,
+    'sides': sides,
     'stroke': strokeValue,
     'strokeW': double.parse(strokeWidth.toStringAsFixed(1)),
     'text': text,
@@ -501,6 +528,8 @@ class StudioShape {
       width: ((json['w'] as num?)?.toDouble() ?? 120).clamp(8, 720),
       height: ((json['h'] as num?)?.toDouble() ?? 64).clamp(8, 720),
       fillValue: json['fill'] as int? ?? 0xFF10B981,
+      fillGradientValue: json['fillGradient'] as int?,
+      sides: (((json['sides'] as num?)?.toInt() ?? 6).clamp(3, 12)),
       strokeValue: json['stroke'] as int? ?? 0xFF0F172A,
       strokeWidth: ((json['strokeW'] as num?)?.toDouble() ?? 0).clamp(0, 24),
       text: json['text'] as String? ?? '',

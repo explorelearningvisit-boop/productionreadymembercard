@@ -391,7 +391,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         ),
                       ),
                     ),
-                  if (isSelected) ...[
+                  if (isSelected || ctrl.isMultiSelected(widget.label)) ...[
                     // Slim selection outline only: a thin white edge with an
                     // electric-blue inner line. No fill, no pill-sized block
                     // covering the content — the outline stays readable on
@@ -848,6 +848,64 @@ class DebugInspectorOverlay extends StatelessWidget {
                 bottom: 42,
                 child: _StudioInspectorPanel(ctrl: ctrl),
               ),
+            if (ctrl.multiMode &&
+                ctrl.multiSelectedIds.isNotEmpty &&
+                !ctrl.panelExpanded)
+              Positioned(
+                right: 8,
+                bottom: 42,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE60F172A),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF334155)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _MiniPill(
+                        label: 'Centre H',
+                        active: false,
+                        onTap: () => ctrl.alignMultiToCenter(horizontal: true),
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Centre V',
+                        active: false,
+                        onTap: () => ctrl.alignMultiToCenter(horizontal: false),
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Dist H',
+                        active: false,
+                        onTap: () => ctrl.distributeMulti(horizontal: true),
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Dist V',
+                        active: false,
+                        onTap: () => ctrl.distributeMulti(horizontal: false),
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Delete',
+                        active: false,
+                        onTap: ctrl.deleteMultiSelection,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Done',
+                        active: true,
+                        onTap: () => ctrl.setMultiMode(false),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             Positioned(
               left: 8,
               right: 6,
@@ -906,6 +964,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: 'Shapes',
                           active: ctrl.shapesPanelOpen,
                           onTap: ctrl.toggleShapesPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.multiMode
+                              ? 'Multi:${ctrl.multiSelectedIds.length}'
+                              : 'Multi',
+                          active: ctrl.multiMode,
+                          onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -974,7 +1040,19 @@ class _ShapeLayerItem extends StatelessWidget {
         height: shape.height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Color(shape.fillValue),
+          color: shape.fillGradientValue == null
+              ? Color(shape.fillValue)
+              : null,
+          gradient: shape.fillGradientValue == null
+              ? null
+              : LinearGradient(
+                  colors: [
+                    Color(shape.fillValue),
+                    Color(shape.fillGradientValue!),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
           borderRadius: BorderRadius.circular(10),
           border: shape.strokeWidth > 0
               ? Border.all(
@@ -990,7 +1068,19 @@ class _ShapeLayerItem extends StatelessWidget {
         height: shape.height,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Color(shape.fillValue),
+          color: shape.fillGradientValue == null
+              ? Color(shape.fillValue)
+              : null,
+          gradient: shape.fillGradientValue == null
+              ? null
+              : LinearGradient(
+                  colors: [
+                    Color(shape.fillValue),
+                    Color(shape.fillGradientValue!),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
           shape: BoxShape.circle,
           border: shape.strokeWidth > 0
               ? Border.all(
@@ -1011,6 +1101,9 @@ class _ShapeLayerItem extends StatelessWidget {
               child: CustomPaint(
                 painter: _TriangleShapePainter(
                   fill: Color(shape.fillValue),
+                  gradientTo: shape.fillGradientValue == null
+                      ? null
+                      : Color(shape.fillGradientValue!),
                   stroke: Color(shape.strokeValue),
                   strokeWidth: shape.strokeWidth,
                 ),
@@ -1030,6 +1123,9 @@ class _ShapeLayerItem extends StatelessWidget {
               child: CustomPaint(
                 painter: _StarShapePainter(
                   fill: Color(shape.fillValue),
+                  gradientTo: shape.fillGradientValue == null
+                      ? null
+                      : Color(shape.fillGradientValue!),
                   stroke: Color(shape.strokeValue),
                   strokeWidth: shape.strokeWidth,
                 ),
@@ -1049,8 +1145,34 @@ class _ShapeLayerItem extends StatelessWidget {
               child: CustomPaint(
                 painter: _ArrowShapePainter(
                   fill: Color(shape.fillValue),
+                  gradientTo: shape.fillGradientValue == null
+                      ? null
+                      : Color(shape.fillGradientValue!),
                   stroke: Color(shape.strokeValue),
                   strokeWidth: shape.strokeWidth,
+                ),
+              ),
+            ),
+            if (textChild != null) Center(child: textChild),
+          ],
+        ),
+      ),
+      StudioShapeKind.polygon => Container(
+        width: shape.width,
+        height: shape.height,
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _PolygonShapePainter(
+                  fill: Color(shape.fillValue),
+                  gradientTo: shape.fillGradientValue == null
+                      ? null
+                      : Color(shape.fillGradientValue!),
+                  stroke: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth,
+                  sides: shape.sides,
                 ),
               ),
             ),
@@ -1092,11 +1214,13 @@ class _ShapeLayerItem extends StatelessWidget {
 class _TriangleShapePainter extends CustomPainter {
   const _TriangleShapePainter({
     required this.fill,
+    this.gradientTo,
     required this.stroke,
     required this.strokeWidth,
   });
 
   final Color fill;
+  final Color? gradientTo;
   final Color stroke;
   final double strokeWidth;
 
@@ -1107,7 +1231,18 @@ class _TriangleShapePainter extends CustomPainter {
       ..lineTo(size.width - 2, size.height - 2)
       ..lineTo(2, size.height - 2)
       ..close();
-    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = fill
+        ..shader = gradientTo == null
+            ? null
+            : LinearGradient(
+                colors: [fill, gradientTo!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ).createShader(Offset.zero & size),
+    );
     if (strokeWidth > 0) {
       canvas.drawPath(
         path,
@@ -1123,6 +1258,7 @@ class _TriangleShapePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TriangleShapePainter old) =>
       old.fill != fill ||
+      old.gradientTo != gradientTo ||
       old.stroke != stroke ||
       old.strokeWidth != strokeWidth;
 }
@@ -1130,11 +1266,13 @@ class _TriangleShapePainter extends CustomPainter {
 class _StarShapePainter extends CustomPainter {
   const _StarShapePainter({
     required this.fill,
+    this.gradientTo,
     required this.stroke,
     required this.strokeWidth,
   });
 
   final Color fill;
+  final Color? gradientTo;
   final Color stroke;
   final double strokeWidth;
 
@@ -1158,7 +1296,18 @@ class _StarShapePainter extends CustomPainter {
       }
     }
     path.close();
-    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = fill
+        ..shader = gradientTo == null
+            ? null
+            : LinearGradient(
+                colors: [fill, gradientTo!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ).createShader(Offset.zero & size),
+    );
     if (strokeWidth > 0) {
       canvas.drawPath(
         path,
@@ -1174,6 +1323,7 @@ class _StarShapePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _StarShapePainter old) =>
       old.fill != fill ||
+      old.gradientTo != gradientTo ||
       old.stroke != stroke ||
       old.strokeWidth != strokeWidth;
 }
@@ -1181,11 +1331,13 @@ class _StarShapePainter extends CustomPainter {
 class _ArrowShapePainter extends CustomPainter {
   const _ArrowShapePainter({
     required this.fill,
+    this.gradientTo,
     required this.stroke,
     required this.strokeWidth,
   });
 
   final Color fill;
+  final Color? gradientTo;
   final Color stroke;
   final double strokeWidth;
 
@@ -1202,7 +1354,18 @@ class _ArrowShapePainter extends CustomPainter {
       ..lineTo(w * 0.6, h * 0.65)
       ..lineTo(2, h * 0.65)
       ..close();
-    canvas.drawPath(path, Paint()..color = fill);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = fill
+        ..shader = gradientTo == null
+            ? null
+            : LinearGradient(
+                colors: [fill, gradientTo!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ).createShader(Offset.zero & size),
+    );
     if (strokeWidth > 0) {
       canvas.drawPath(
         path,
@@ -1218,8 +1381,76 @@ class _ArrowShapePainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _ArrowShapePainter old) =>
       old.fill != fill ||
+      old.gradientTo != gradientTo ||
       old.stroke != stroke ||
       old.strokeWidth != strokeWidth;
+}
+
+class _PolygonShapePainter extends CustomPainter {
+  const _PolygonShapePainter({
+    required this.fill,
+    this.gradientTo,
+    required this.stroke,
+    required this.strokeWidth,
+    required this.sides,
+  });
+
+  final Color fill;
+  final Color? gradientTo;
+  final Color stroke;
+  final double strokeWidth;
+  final int sides;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = math.min(size.width, size.height) / 2 - 2;
+    final n = sides.clamp(3, 12);
+    final path = Path();
+    for (var i = 0; i < n; i++) {
+      final angle = -math.pi / 2 + i * 2 * math.pi / n;
+      final point = Offset(
+        center.dx + radius * math.cos(angle),
+        center.dy + radius * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = fill
+        ..shader = gradientTo == null
+            ? null
+            : LinearGradient(
+                colors: [fill, gradientTo!],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ).createShader(Offset.zero & size),
+    );
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PolygonShapePainter old) =>
+      old.fill != fill ||
+      old.gradientTo != gradientTo ||
+      old.stroke != stroke ||
+      old.strokeWidth != strokeWidth ||
+      old.sides != sides;
 }
 
 class _LineShapePainter extends CustomPainter {
@@ -1300,6 +1531,11 @@ class _ShapesDrawerPanel extends StatelessWidget {
                       StudioShapeKind.arrow,
                       'Arrow',
                       Icons.arrow_forward_rounded,
+                    ),
+                    (
+                      StudioShapeKind.polygon,
+                      'Polygon',
+                      Icons.hexagon_outlined,
                     ),
                   ]) ...[
                     Expanded(
@@ -2787,6 +3023,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 },
               ),
               _ColorSwatchRow(
+                label: 'Grad',
+                selected: shape.fillGradientValue,
+                onSelect: (c) => ctrl.updateShape(
+                  shape.copyWith(
+                    fillGradientValue: c,
+                    clearGradient: c == null,
+                  ),
+                ),
+              ),
+              _ColorSwatchRow(
                 label: 'Stroke',
                 selected: shape.strokeWidth > 0 ? shape.strokeValue : null,
                 onSelect: (c) => ctrl.updateShape(
@@ -2807,6 +3053,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 onChanged: (v) =>
                     ctrl.updateShape(shape.copyWith(strokeWidth: v)),
               ),
+              if (shape.kind == StudioShapeKind.polygon)
+                _SliderRow(
+                  label: 'Sides',
+                  valueText: '${shape.sides}',
+                  value: shape.sides.toDouble(),
+                  min: 3,
+                  max: 10,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(sides: v.round())),
+                ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

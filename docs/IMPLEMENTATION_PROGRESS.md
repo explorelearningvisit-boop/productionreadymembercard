@@ -768,3 +768,28 @@ here (b43 star/arrow rides along in the same install cycle):
   3px RenderFlex overflow at 320x640; header column top adjusted to
   21%. Studio-tag expectations updated: PerfAd/RailAd pills now
   findsNothing (banner + rail ad removed).
+
+## Stage — b45 gradient fills + polygon + multi-select/distribute (2026-12-09)
+
+Studio Phase-2 remainder, professionally scoped:
+
+- **Gradient fills for shapes**: `StudioShape.fillGradientValue`
+  (optional second stop) renders a fill->gradient linear fill on
+  Rect/Ellipse (BoxDecoration gradient) and Triangle/Star/Arrow/
+  Polygon painters (shader). Inspector gains a Grad swatch row
+  (select = set, clear = solid). JSON round-trip + clearGradient.
+- **Polygon shape**: regular-polygon painter with `sides` (3..12,
+  default 6), drawer entry, Sides slider in the inspector for
+  polygon shapes, JSON-clamped on load.
+- **Multi-select**: Multi pill toggles multi mode; barrier taps then
+  toggle element membership instead of single-selecting (multi ring
+  on tagged elements). Floating action bar (Centre H/V align to the
+  selection bbox centre, Distribute H/V with fixed ends,
+  Delete, Done). Dashboard elements delete = hide (clean app
+  removal), shapes delete for real. `resetAll` clears multi state.
+- Tests: gradient/sides JSON round-trip + clamp, pumped multi-select
+  toggle/distribute-midpoint/delete scenario.
+- Version `1.0.5+45`. Note: b44 device verification is pending a
+  phone unlock (device locked at install time); b44+b45 will be
+  verified together on the next unlock. Remaining roadmap: Phase 3
+  pages/breakpoints/prototype links, Phase 4 fonts/tokens/templates.

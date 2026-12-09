@@ -34,6 +34,8 @@ class LayoutDebugController extends ChangeNotifier {
   final List<StudioShape> _shapes = [];
   bool _layersPanelOpen = false;
   String? _selectedId;
+  bool _multiMode = false;
+  final Set<String> _multiSelected = {};
   Size? _selectedSize;
   ElementOverride? _copiedStyle;
 
@@ -92,6 +94,123 @@ class LayoutDebugController extends ChangeNotifier {
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
+  bool get multiMode => _enabled && _multiMode;
+  List<String> get multiSelectedIds =>
+      List.unmodifiable(_multiSelected.toList());
+  bool isMultiSelected(String id) => _multiSelected.contains(id);
+
+  void setMultiMode(bool on) {
+    _multiMode = on;
+    if (!on) _multiSelected.clear();
+    notifyListeners();
+  }
+
+  void toggleMultiSelection(String id) {
+    if (!_multiSelected.remove(id)) {
+      _multiSelected.add(id);
+    }
+    notifyListeners();
+  }
+
+  void clearMultiSelection() {
+    if (_multiSelected.isEmpty) return;
+    _multiSelected.clear();
+    notifyListeners();
+  }
+
+  /// Aligns every multi-selected element's centre to the centre of the
+  /// selection bounding box (Figma align), moving only along [horizontal].
+  void alignMultiToCenter({required bool horizontal}) {
+    final rects = <String, Rect>{
+      for (final id in _multiSelected)
+        if (_measuredRects[id] != null) id: _measuredRects[id]!,
+    };
+    if (rects.length < 2) return;
+    _recordUndo();
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (final r in rects.values) {
+      if (r.left < minX) minX = r.left;
+      if (r.top < minY) minY = r.top;
+      if (r.right > maxX) maxX = r.right;
+      if (r.bottom > maxY) maxY = r.bottom;
+    }
+    final cx = (minX + maxX) / 2;
+    final cy = (minY + maxY) / 2;
+    for (final entry in rects.entries) {
+      final ov = overrideFor(entry.key);
+      if (ov.locked) continue;
+      if (horizontal) {
+        _overrides[entry.key] = ov.copyWith(
+          dx: (ov.dx + cx - entry.value.center.dx).clamp(-220.0, 220.0),
+        );
+      } else {
+        _overrides[entry.key] = ov.copyWith(
+          dy: (ov.dy + cy - entry.value.center.dy).clamp(-320.0, 320.0),
+        );
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Spaces multi-selected centres evenly between the first and last
+  /// element along [horizontal] (Figma distribute); ends stay fixed.
+  void distributeMulti({required bool horizontal}) {
+    final entries =
+        _multiSelected
+            .map((id) => (id, _measuredRects[id]))
+            .where((e) => e.$2 != null)
+            .toList()
+          ..sort(
+            (a, b) => horizontal
+                ? a.$2!.center.dx.compareTo(b.$2!.center.dx)
+                : a.$2!.center.dy.compareTo(b.$2!.center.dy),
+          );
+    if (entries.length < 3) return;
+    _recordUndo();
+    final first = horizontal
+        ? entries.first.$2!.center.dx
+        : entries.first.$2!.center.dy;
+    final last = horizontal
+        ? entries.last.$2!.center.dx
+        : entries.last.$2!.center.dy;
+    final step = (last - first) / (entries.length - 1);
+    for (var i = 1; i < entries.length - 1; i++) {
+      final (id, rect) = entries[i];
+      final ov = overrideFor(id);
+      if (ov.locked) continue;
+      final target = first + step * i;
+      if (horizontal) {
+        _overrides[id] = ov.copyWith(
+          dx: (ov.dx + target - rect!.center.dx).clamp(-220.0, 220.0),
+        );
+      } else {
+        _overrides[id] = ov.copyWith(
+          dy: (ov.dy + target - rect!.center.dy).clamp(-320.0, 320.0),
+        );
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void deleteMultiSelection() {
+    if (_multiSelected.isEmpty) return;
+    _recordUndo();
+    for (final id in _multiSelected.toList()) {
+      if (id.startsWith('Shape:')) {
+        _shapes.removeWhere((s) => s.id == id);
+        _overrides.remove(id);
+        _measuredRects.remove(id);
+      } else {
+        _overrides[id] = overrideFor(id).copyWith(hidden: true);
+      }
+    }
+    _multiSelected.clear();
+    savePersisted();
+    notifyListeners();
+  }
+
   Size? get selectedSize => _selectedSize;
   bool get canPasteStyle => _copiedStyle != null;
   List<String> get uploadedImages => List.unmodifiable(_uploadedImages);
@@ -609,6 +728,12 @@ class LayoutDebugController extends ChangeNotifier {
     }
     final String target = editable.first;
 
+    if (_multiMode) {
+      // Multi-select mode: taps toggle membership, no panel/drag.
+      toggleMultiSelection(target);
+      return;
+    }
+
     final Offset tap = position;
     final Offset? lastTap = _lastTapPosition;
     final sameSpot =
@@ -900,6 +1025,7 @@ class LayoutDebugController extends ChangeNotifier {
       StudioShapeKind.ellipse => (120.0, 80.0, 0xFF3B82F6, 0.0, ''),
       StudioShapeKind.star => (120.0, 110.0, 0xFFFACC15, 0.0, ''),
       StudioShapeKind.arrow => (170.0, 64.0, 0xFFF97316, 0.0, ''),
+      StudioShapeKind.polygon => (130.0, 120.0, 0xFF06B6D4, 0.0, ''),
     };
     final shape = StudioShape(
       id: id,
@@ -1371,6 +1497,8 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = 0.0;
     _overrides.clear();
     _shapes.clear();
+    _multiSelected.clear();
+    _multiMode = false;
     _selectedId = null;
     savePersisted();
     notifyListeners();

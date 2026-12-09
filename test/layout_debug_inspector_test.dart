@@ -436,4 +436,73 @@ void main() {
     expect(after.width, closeTo(before.width, 1));
     expect(tester.takeException(), isNull);
   });
+
+  test('gradient fill + polygon sides round-trip (b45)', () {
+    const shape = StudioShape(
+      id: 'Shape:polygon1',
+      kind: StudioShapeKind.polygon,
+      fillValue: 0xFF06B6D4,
+      fillGradientValue: 0xFFA855F7,
+      sides: 8,
+    );
+    final restored = StudioShape.fromJson(shape.toJson());
+    expect(restored.fillGradientValue, 0xFFA855F7);
+    expect(restored.sides, 8);
+    // Sides clamp into the painter-safe range.
+    final clamped = StudioShape.fromJson({...shape.toJson(), 'sides': 99});
+    expect(clamped.sides, 12);
+    final cleared = shape.copyWith(clearGradient: true);
+    expect(cleared.fillGradientValue, isNull);
+  });
+
+  testWidgets('multi-select toggle, distribute, delete (b45)', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    if (!ctrl.enabled) {
+      await tester.tap(find.text('DBG'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    final payCenter = ctrl.rectFor('PayKPI')!.center;
+    final attendCenter = ctrl.rectFor('Attend')!.center;
+    final bodyCenter = ctrl.rectFor('Body')!.center;
+
+    ctrl.setMultiMode(true);
+    ctrl.selectAtPosition(payCenter);
+    expect(ctrl.multiSelectedIds, contains('PayKPI'));
+    ctrl.selectAtPosition(attendCenter);
+    ctrl.selectAtPosition(bodyCenter);
+    expect(ctrl.multiSelectedIds.length, 3);
+
+    // Re-tapping toggles membership off (and back on).
+    ctrl.selectAtPosition(payCenter);
+    expect(ctrl.multiSelectedIds, isNot(contains('PayKPI')));
+    ctrl.selectAtPosition(payCenter);
+    expect(ctrl.multiSelectedIds, contains('PayKPI'));
+
+    // Distribute: middle centre lands midway between the ends.
+    final left = ctrl.rectFor('Attend')!.center.dx;
+    final right = ctrl.rectFor('Body')!.center.dx;
+    ctrl.distributeMulti(horizontal: true);
+    await tester.pump();
+    await tester.pump();
+    expect(ctrl.rectFor('PayKPI')!.center.dx, closeTo((left + right) / 2, 6));
+
+    // Delete hides every selected dashboard element and clears the set.
+    ctrl.deleteMultiSelection();
+    expect(ctrl.overrideFor('PayKPI').hidden, isTrue);
+    expect(ctrl.overrideFor('Attend').hidden, isTrue);
+    expect(ctrl.multiSelectedIds, isEmpty);
+    ctrl.setMultiMode(false);
+    expect(tester.takeException(), isNull);
+  });
 }
