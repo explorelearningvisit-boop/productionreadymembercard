@@ -205,15 +205,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  // The approved canvas is a warm pearl-mint that lifts toward
-                  // the workspace instead of a saturated green wash. Keep it
-                  // pale like the owner reference so the white cards separate
-                  // without the page reading as a green tint.
+                  // Owner b44: light glass canvas (white/pale mint, green
+                  // removed) so the dark glass cards float on a bright
+                  // frosted background instead of a saturated green wash.
                   colors: [
-                    Color(0xFF02120B),
-                    Color(0xFF06231A),
-                    Color(0xFF0A3524),
-                    Color(0xFF04170F),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF2F8F4),
+                    Color(0xFFEAF5EE),
+                    Color(0xFFFFFFFF),
                   ],
                   stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
@@ -222,6 +221,46 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               ),
               child: Stack(
                 children: [
+                  Positioned(
+                    top: -90,
+                    right: -70,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 240,
+                        height: 240,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFD9F2E3).withOpacity(0.55),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFD9F2E3).withOpacity(0.65),
+                              blurRadius: 70,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    bottom: -110,
+                    left: -80,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 260,
+                        height: 260,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFFDCEEFF).withOpacity(0.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFDCEEFF).withOpacity(0.6),
+                              blurRadius: 80,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   StudioZoomCanvas(
                     child: SafeArea(
                       child: ListenableBuilder(
@@ -362,7 +401,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final kpiH =
                 ((92.0 + 34.0 * t).clamp(92.0, 126.0) + dbg.kpiHeightDelta)
                     .clamp(78.0, 155.0);
-            final promoBannerH = (58.0 + 5.0 * t).clamp(58.0, 63.0);
 
             return Column(
               children: [
@@ -450,19 +488,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     SizedBox(
                       height: kpiH,
                       child: _buildKpiRow(compact: tightHome, palette: palette),
-                    ),
-                    SizedBox(height: sectionGap),
-                    SizedBox(
-                      height: promoBannerH,
-                      child: WheyCarouselPromoBanner(
-                        compact: tightHome,
-                        slides: DashboardCampaigns.bottomPromoSlides,
-                        onTapSlide: (slide) => CampaignPreviewSheet.show(
-                          context,
-                          slide.campaign,
-                          accent: palette.accent,
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -1015,90 +1040,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           alignment: Alignment.topCenter,
                           child: SizedBox(
                             width: innerW,
-                            height: minUnscaledH - 42,
-                            child: buildRailColumn(minUnscaledH - 42),
+                            height: minUnscaledH - 8,
+                            child: buildRailColumn(minUnscaledH - 8),
                           ),
                         )
-                      : buildRailColumn(totalH - 42),
-                ),
-                const SizedBox(height: 3),
-                DebugBoundsTag(
-                  label: 'RailAd',
-                  isGraphic: true,
-                  fontSize: 8.5,
-                  radius: 10,
-                  color: const Color(0xFFF59E0B),
-                  child: InkWell(
-                    key: const ValueKey('rail-mini-ad'),
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () => CampaignPreviewSheet.show(
-                      context,
-                      DashboardCampaigns.shakerAccessories,
-                      accent: palette.accent,
-                    ),
-                    child: Container(
-                      height: 32,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 2,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.45),
-                        ),
-                      ),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Transform.translate(
-                              offset: Offset(
-                                dbg.graphicOffsetX * 0.25,
-                                dbg.graphicOffsetY * 0.25,
-                              ),
-                              child: dbg.buildResolvedImage(
-                                'RailAd',
-                                'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                width: 18 * dbg.graphicScale,
-                                height: 24 * dbg.graphicScale,
-                                fit: BoxFit.contain,
-                              ),
-                            ),
-                            const SizedBox(width: 2),
-                            Text(
-                              dbg.effectiveText('RailAd', '20%'),
-                              style: TextStyle(
-                                color:
-                                    dbg.overrideFor('RailAd').textColorValue !=
-                                        null
-                                    ? Color(
-                                        dbg
-                                            .overrideFor('RailAd')
-                                            .textColorValue!,
-                                      )
-                                    : const Color(0xFFFFEA47),
-                                fontSize:
-                                    (8.5 +
-                                            dbg
-                                                .overrideFor('RailAd')
-                                                .fontSizeDelta)
-                                        .clamp(6.0, 18.0),
-                                fontWeight:
-                                    dbg
-                                        .overrideFor('RailAd')
-                                        .resolvedFontWeight ??
-                                    FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+                      : buildRailColumn(totalH - 8),
                 ),
               ],
             ),

@@ -425,10 +425,10 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               Positioned(
-                                top: h * 0.052,
+                                top: h * 0.19,
                                 left: w * 0.065,
                                 right: w * 0.065,
-                                height: h * 0.30,
+                                height: h * 0.34,
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -449,8 +449,8 @@ class DashboardMetricTile extends StatelessWidget {
                               Positioned(
                                 left: w * 0.065,
                                 right: w * 0.065,
-                                top: h * 0.775,
-                                bottom: h * 0.036,
+                                top: h * 0.035,
+                                height: h * 0.125,
                                 child: Center(
                                   child: CampaignFooterLabel(
                                     campaign: campaign,

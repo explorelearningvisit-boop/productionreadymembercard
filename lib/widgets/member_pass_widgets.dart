@@ -628,7 +628,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                       ? const [
                                                           Shadow(
                                                             color: Color(
-                                                              0x6600220C,
+                                                              0x9900220C,
                                                             ),
                                                             blurRadius: 2,
                                                             offset: Offset(
@@ -684,16 +684,16 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                       color: Colors.white
                                                           .withOpacity(0.95),
                                                       fontSize: compact
-                                                          ? 8.4
-                                                          : 10.2,
+                                                          ? 9.5
+                                                          : 11.5,
                                                       height: 1.05,
                                                       fontWeight:
-                                                          FontWeight.w700,
+                                                          FontWeight.w800,
                                                       shadows: useArtShell
                                                           ? const [
                                                               Shadow(
                                                                 color: Color(
-                                                                  0x6600220C,
+                                                                  0x9900220C,
                                                                 ),
                                                                 blurRadius: 2,
                                                                 offset: Offset(
@@ -1723,29 +1723,6 @@ class MemberIdentityCard extends StatelessWidget {
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: compact ? 4 : 6),
-                  Transform.translate(
-                    offset: Offset(
-                      dbg.graphicOffsetX * 0.4,
-                      dbg.graphicOffsetY * 0.4,
-                    ),
-                    child: Transform.scale(
-                      scale: dbg.graphicScale,
-                      child: DebugBoundsTag(
-                        label: 'Spark',
-                        isGraphic: true,
-                        fontSize: 9.8,
-                        color: const Color(0xFF16A34A),
-                        child: HangingPassTag(
-                          title: member.passTagTitle,
-                          palette: palette,
-                          compact: compact,
-                          maxHeight: identityHeight,
-                          onTap: onTapPassTag,
                         ),
                       ),
                     ),

@@ -427,3 +427,13 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - b43: Star + Arrow shape kinds with painters and drawer entries.
 - Next: multi-select/distribute, gradient fills (Phase 2 remainder),
   then Phase 3. Version `1.0.5+43`.
+
+## 2026-12-09 — b44 owner fixes: light glass canvas, removals, KPI pill
+
+- Canvas light glass (white/pale, glow circles); dark frame/KPI kept.
+- Removed per owner: Spark Pass tag, wide performance banner ad,
+  rail bottom bottle mini-ad. Workspace/rail gain the freed height.
+- Check-in time bigger/bolder with stronger shadows. KPI offer pill
+  moved from over the jar to a top strip; jar art fully visible.
+- Tests updated only for these owner-directed removals. v1.0.5+44.
+  Next: verify on device, then multi-select/gradient studio features.

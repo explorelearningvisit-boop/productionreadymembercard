@@ -726,3 +726,36 @@ that flip safely without touching shell art):
   gradient fills, Phase 3 pages/breakpoints/prototype links,
   Phase 4 fonts/tokens/templates. Pixel-perfect Stage 3 screenshot
   iteration continues from owner captures.
+
+## Stage — b44 owner-directed dashboard fixes (2026-12-09)
+
+Owner device review of b42 (with screenshot) requested, implemented
+here (b43 star/arrow rides along in the same install cycle):
+
+- **Background:** deep-green canvas -> light glass (white/pale-mint
+  gradient + two soft blurred glow circles). Dark glass frame/KPI
+  cards now float on the bright frosted canvas; green wash removed.
+- **Spark Pass tag removed** (owner: too big) — identity row keeps the
+  compact bell + Gold Plan/Active pills; name/meta get the freed width.
+  `HangingPassTag` widget kept in code (unused) for possible reuse.
+- **Wide MuscleBlaze performance banner removed** (owner: ad above the
+  rail/workspace) — the ~61dp goes to the expanded workspace, so the
+  vertical rail and trend/data panel get more height. Banner widget
+  class kept (unused).
+- **Rail bottom bottle mini-ad removed** (`rail-mini-ad`, owner:
+  remove) and its 42dp reserve returned to the rail items (now -8dp).
+- **Check-in text visibility:** activity time 10.2dp/w700 ->
+  11.5dp/w800 with stronger shell text shadows (title too), so
+  "Today, 6:20 AM" reads clearly over the ECG art.
+- **KPI offer pill relocated** (owner: integrate near the empty space
+  around the value, graphics bigger): in the shell branch the footer
+  offer pill now sits in a top strip (top 3.5%..16%) and the
+  label/value/trend column shifts down (19%..53%), freeing the jar
+  artwork at the bottom entirely. Non-shell fallback unchanged.
+- Tests updated for the two owner-directed removals only: Spark Pass /
+  hanging-pass-tag absence, performance banner texts/dots/preview
+  absence with rail directly below the KPI row, interactive-sheets
+  test drops the two removed entry points (member-pass sheet via
+  spark tag, sponsored preview via whey banner). All other contracts
+  (texts, keys, geometry, KPI equality) unchanged.
+- Version `1.0.5+44`.

@@ -50,7 +50,7 @@ Future<void> scrollActivityTabTo(WidgetTester tester, Finder target) async {
 
 void main() {
   testWidgets(
-    'Two-menu dashboard renders Spark Pass, KPI shells, Whey banner below KPIs, and Nutrition workspace without bottom bar',
+    'Two-menu dashboard renders KPI shells and Nutrition workspace without bottom bar',
     (tester) async {
       setPhoneViewport(tester, const Size(360, 780));
       addViewportReset(tester);
@@ -125,22 +125,14 @@ void main() {
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      expect(find.text('SPARK\nPASS'), findsOneWidget);
-
-      // Bell sits cleanly beside the member name/meta row, left of SPARK PASS.
+      // Owner b44: the hanging Spark Pass tag was removed (too large);
+      // the compact bell beside the name/meta row stays.
+      expect(find.text('SPARK\nPASS'), findsNothing);
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
-      final passRect = tester.getRect(
-        find.byKey(const ValueKey('hanging-pass-tag')),
-      );
-      expect(passRect.height, greaterThan(64));
-      expect(
-        bellRect.right,
-        lessThanOrEqualTo(passRect.left + 2),
-        reason: 'The compact bell must not cover the hanging SPARK PASS tag',
-      );
-      expect(bellRect.top, greaterThanOrEqualTo(passRect.top - 6));
+      expect(bellRect.width, lessThan(56));
 
       // Payment Due + Digital Payment UPI Cashback split banner
       expect(find.text('Payment Due'), findsOneWidget);
@@ -233,27 +225,20 @@ void main() {
         expect(rect.height, closeTo(kpiRects.first.height, 0.5));
       }
 
-      // The banner follows the KPI row, with pagination dots above it and
-      // the navigation rail below the whole promo block.
+      // Owner b44: the wide MuscleBlaze performance banner above the
+      // workspace was removed so the rail/workspace gets the freed
+      // height. The KPI row now sits directly above the rail.
       final kpiRect = kpiRects.first;
-      final dotsRect = tester.getRect(
-        find.byKey(const ValueKey('promo-carousel-dots')),
-      );
-      final wheyRect = tester.getRect(
-        find.byKey(const ValueKey('whey-offer-preview')),
-      );
       final railRect = tester.getRect(
         find.byKey(const ValueKey('navigation-rail')),
       );
-      expect(dotsRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
-      expect(dotsRect.bottom, lessThanOrEqualTo(wheyRect.top + 1));
-      expect(wheyRect.bottom, lessThanOrEqualTo(railRect.top + 1));
-
+      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsNothing);
+      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);
-      expect(find.text('PERFORMANCE'), findsOneWidget);
-      expect(find.text('SERIES'), findsOneWidget);
-      expect(find.text('30%'), findsOneWidget);
-      expect(find.text('Shop Now'), findsOneWidget);
+      expect(find.text('PERFORMANCE'), findsNothing);
+      expect(find.text('SERIES'), findsNothing);
+      expect(find.text('Shop Now'), findsNothing);
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
@@ -476,9 +461,7 @@ void main() {
     addViewportReset(tester);
   });
 
-  testWidgets('Interactive sheets and bottom promo carousel respond', (
-    tester,
-  ) async {
+  testWidgets('Interactive sheets respond', (tester) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
     await tester.pumpWidget(const BadGymApp());
@@ -507,22 +490,10 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
-    expect(find.byKey(const ValueKey('member-pass-art-hero')), findsOneWidget);
-    await tester.ensureVisible(find.text('Done'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byKey(const ValueKey('whey-offer-preview')));
-    await tester.pumpAndSettle();
-    expect(find.text('Sponsored offer preview'), findsOneWidget);
-    await tester.ensureVisible(find.text('Close preview'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Close preview'));
-    await tester.pumpAndSettle();
+    // Owner b44: Spark Pass tag and the wide performance banner (the
+    // old member-pass / sponsored-preview entry points) were removed.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+    expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
