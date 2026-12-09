@@ -138,7 +138,6 @@ class DashboardMetricTile extends StatelessWidget {
         : label == 'Payment'
         ? 'PayKPI'
         : label;
-    final ov = dbg.overrideFor(tagId);
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
