@@ -19,6 +19,7 @@ class MainActivity : FlutterActivity() {
   private val channelName = "bad_gym/asset_picker"
   private val pickImageReq = 9412
   private var pendingResult: MethodChannel.Result? = null
+  private var pendingFolder: String = ""
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
@@ -31,6 +32,7 @@ class MainActivity : FlutterActivity() {
               return@setMethodCallHandler
             }
             pendingResult = result
+            pendingFolder = sanitizeFolder(call.argument<String>("folder") ?: "")
             val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
               addCategory(Intent.CATEGORY_OPENABLE)
               type = "*/*"
@@ -42,20 +44,46 @@ class MainActivity : FlutterActivity() {
             startActivityForResult(intent, pickImageReq)
           }
           "listUploadedImages" -> {
-            val dir = File(filesDir, "uploaded_assets")
+            val dir = assetsRoot()
             val paths = if (dir.exists()) {
-              dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
-                ?.map { it.absolutePath } ?: emptyList()
+              dir.walkTopDown()
+                .filter { it.isFile }
+                .sortedByDescending { it.lastModified() }
+                .map { it.absolutePath }
+                .toList()
             } else {
               emptyList()
             }
             result.success(paths)
           }
+          "listAssetFolders" -> {
+            val dir = assetsRoot()
+            val folders = if (dir.exists()) {
+              dir.listFiles()?.filter { it.isDirectory }?.map { it.name } ?: emptyList()
+            } else {
+              emptyList()
+            }
+            result.success(folders)
+          }
+          "createAssetFolder" -> {
+            val name = sanitizeFolder(call.argument<String>("name") ?: "")
+            if (name.isNotEmpty()) {
+              File(assetsRoot(), name).mkdirs()
+            }
+            result.success(name.isNotEmpty())
+          }
+          "moveUploadedImage" -> {
+            val path = call.argument<String>("path")
+            val folder = sanitizeFolder(call.argument<String>("folder") ?: "")
+            val moved = if (path != null) moveUploadedFile(path, folder) else null
+            result.success(moved)
+          }
           "deleteUploadedImage" -> {
             val path = call.argument<String>("path")
             if (path != null) {
               val f = File(path)
-              if (f.exists() && f.parentFile?.name == "uploaded_assets") {
+              val root = assetsRoot().canonicalPath
+              if (f.exists() && f.canonicalPath.startsWith("$root/")) {
                 f.delete()
               }
             }
@@ -80,26 +108,64 @@ class MainActivity : FlutterActivity() {
       }
   }
 
+  private fun assetsRoot(): File = File(filesDir, "uploaded_assets")
+
+  /** One-level folder key; strips path tricks and leading dots. */
+  private fun sanitizeFolder(raw: String): String {
+    var name = raw.trim().replace(Regex("[^A-Za-z0-9._-]"), "_")
+    while (name.startsWith(".")) name = name.substring(1)
+    if (name.length > 32) name = name.substring(0, 32)
+    if (name == "." || name == "..") return ""
+    return name
+  }
+
+  private fun moveUploadedFile(path: String, folder: String): String? {
+    val src = File(path)
+    val root = assetsRoot()
+    if (!src.exists() || !src.canonicalPath.startsWith(root.canonicalPath + "/")) {
+      return null
+    }
+    val destDir = if (folder.isEmpty()) root else File(root, folder)
+    destDir.mkdirs()
+    var dest = File(destDir, src.name)
+    var n = 1
+    while (dest.exists() && dest.canonicalPath != src.canonicalPath) {
+      val base = src.nameWithoutExtension
+      val ext = src.extension
+      dest = File(destDir, if (ext.isEmpty()) "${base}_$n" else "${base}_$n.$ext")
+      n++
+    }
+    if (dest.canonicalPath == src.canonicalPath) return src.absolutePath
+    return if (src.renameTo(dest)) dest.absolutePath else null
+  }
+
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
     if (requestCode != pickImageReq) return
     val res = pendingResult ?: return
     pendingResult = null
     if (resultCode != Activity.RESULT_OK || data?.data == null) {
+      pendingFolder = ""
       res.success(null)
       return
     }
     try {
       val uri = data.data!!
       val savedPath = copyOrExtractUriToAssetsDir(uri)
+      pendingFolder = ""
       res.success(savedPath)
     } catch (e: Exception) {
+      pendingFolder = ""
       res.error("COPY_FAILED", e.message, null)
     }
   }
 
   private fun copyOrExtractUriToAssetsDir(uri: Uri): String? {
-    val dir = File(filesDir, "uploaded_assets")
+    val dir = if (pendingFolder.isEmpty()) {
+      assetsRoot()
+    } else {
+      File(assetsRoot(), pendingFolder)
+    }
     if (!dir.exists()) dir.mkdirs()
     var displayName = "asset_${System.currentTimeMillis()}.png"
     contentResolver.query(uri, null, null, null, null)?.use { cursor ->

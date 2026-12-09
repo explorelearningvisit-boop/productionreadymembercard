@@ -99,6 +99,7 @@ class ElementOverride {
     this.shadowBlur = 0.0,
     this.shadowColorValue,
     this.pressScale = 1.0,
+    this.blur = 0.0,
   });
 
   final double dx;
@@ -133,6 +134,10 @@ class ElementOverride {
   /// 1.0 = off; e.g. 0.94 gently shrinks the element while pressed.
   final double pressScale;
 
+  /// Backdrop-style blur radius applied to the element (Figma layer blur).
+  /// 0 = off.
+  final double blur;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -160,7 +165,8 @@ class ElementOverride {
       rotationDeg == 0.0 &&
       shadowBlur == 0.0 &&
       shadowColorValue == null &&
-      pressScale == 1.0;
+      pressScale == 1.0 &&
+      blur == 0.0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -204,6 +210,7 @@ class ElementOverride {
     shadowColorValue: source.shadowColorValue,
     clearShadowColor: source.shadowColorValue == null,
     pressScale: source.pressScale,
+    blur: source.blur,
   );
 
   ElementOverride copyWith({
@@ -246,6 +253,7 @@ class ElementOverride {
     int? shadowColorValue,
     bool clearShadowColor = false,
     double? pressScale,
+    double? blur,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -289,6 +297,7 @@ class ElementOverride {
           ? null
           : (shadowColorValue ?? this.shadowColorValue),
       pressScale: pressScale ?? this.pressScale,
+      blur: blur ?? this.blur,
     );
   }
 
@@ -329,6 +338,7 @@ class ElementOverride {
     if (shadowColorValue != null) 'shadowColorValue': shadowColorValue,
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
+    if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -373,6 +383,7 @@ class ElementOverride {
         0.5,
         1.0,
       ),
+      blur: ((json['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0),
     );
   }
 }

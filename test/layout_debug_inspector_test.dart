@@ -263,4 +263,52 @@ void main() {
     expect(restored.isDefault, isFalse);
     ctrl.resetAll();
   });
+
+  test('asset folders: sanitize, derive, upload target, blur (b39)', () {
+    // Folder names can never escape the library root.
+    expect(LayoutDebugController.sanitizeAssetFolder('../Evil'), '_Evil');
+    expect(
+      LayoutDebugController.sanitizeAssetFolder('My Posters!'),
+      'My_Posters_',
+    );
+    expect(LayoutDebugController.sanitizeAssetFolder('...'), '');
+    expect(LayoutDebugController.sanitizeAssetFolder(''), '');
+
+    // Folder key = first segment below uploaded_assets/.
+    expect(
+      LayoutDebugController.folderOfUploaded('/x/files/uploaded_assets/a.png'),
+      '',
+    );
+    expect(
+      LayoutDebugController.folderOfUploaded(
+        '/x/files/uploaded_assets/Posters/a.png',
+      ),
+      'Posters',
+    );
+    expect(LayoutDebugController.folderOfUploaded('/assets/pic.png'), '');
+
+    // Default view is All; uploads land in Root (folder '').
+    final ctrl = LayoutDebugController.instance;
+    expect(ctrl.showingAllAssetFolders, isTrue);
+    expect(ctrl.uploadTargetFolder, '');
+    ctrl.selectAssetFolder('Posters');
+    expect(ctrl.uploadTargetFolder, 'Posters');
+    expect(ctrl.showingAllAssetFolders, isFalse);
+    ctrl.selectAssetFolder(LayoutDebugController.allAssetFoldersKey);
+
+    // Repeat-grid tiles the original + 5 copies for 3 rows x 2 cols.
+    final shape = ctrl.addShape(StudioShapeKind.rect);
+    final before = ctrl.shapes.length;
+    final made = ctrl.repeatShapeGrid(shape.id, rows: 3, cols: 2);
+    expect(made.length, 5);
+    expect(ctrl.shapes.length, before + 5);
+    expect(made.map((s) => s.id).toSet().length, 5);
+
+    // Blur round-trips through JSON and counts as a real override.
+    const ov = ElementOverride(blur: 6);
+    final restored = ElementOverride.fromJson(ov.toJson());
+    expect(restored.blur, 6);
+    expect(restored.isDefault, isFalse);
+    ctrl.resetAll();
+  });
 }

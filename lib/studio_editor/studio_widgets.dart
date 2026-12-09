@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -230,6 +231,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               offset: Offset(0, ov.shadowBlur / 3),
             ),
           ],
+        ),
+        child: out,
+      );
+    }
+    if (ov.blur > 0) {
+      out = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: ov.blur,
+          sigmaY: ov.blur,
+          tileMode: ui.TileMode.decal,
         ),
         child: out,
       );
@@ -1459,6 +1470,140 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
 
   String _assetName(String path) => path.split('/').last;
 
+  Widget _folderChip(LayoutDebugController ctrl, String key, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 4),
+      child: _TabChip(
+        label: label,
+        active: ctrl.selectedAssetFolder == key,
+        onTap: () => ctrl.selectAssetFolder(key),
+      ),
+    );
+  }
+
+  Future<void> _showNewFolderDialog(
+    BuildContext context,
+    LayoutDebugController ctrl,
+  ) async {
+    final nameCtrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF0F172A),
+        title: const Text(
+          'New asset folder',
+          style: TextStyle(color: Colors.white, fontSize: 14),
+        ),
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+          decoration: const InputDecoration(
+            hintText: 'e.g. Posters, Gym Art',
+            hintStyle: TextStyle(color: Colors.white38, fontSize: 11),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(nameCtrl.text),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+    if (name != null && context.mounted) {
+      await ctrl.createAssetFolder(name);
+    }
+  }
+
+  Future<void> _showMoveSheet(
+    BuildContext context,
+    LayoutDebugController ctrl,
+    String path,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0F172A),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(14, 12, 14, 4),
+              child: Text(
+                'Move asset to folder',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.folder_open_rounded,
+                color: Colors.white70,
+                size: 18,
+              ),
+              title: const Text(
+                'Root',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await ctrl.moveUploadedImageToFolder(path, '');
+              },
+            ),
+            for (final folder in ctrl.assetFolders.where((f) => f.isNotEmpty))
+              ListTile(
+                leading: const Icon(
+                  Icons.folder_rounded,
+                  color: Color(0xFF38BDF8),
+                  size: 18,
+                ),
+                title: Text(
+                  folder,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+                onTap: () async {
+                  Navigator.of(sheetContext).pop();
+                  await ctrl.moveUploadedImageToFolder(path, folder);
+                },
+              ),
+            ListTile(
+              leading: const Icon(
+                Icons.create_new_folder_rounded,
+                color: Color(0xFF22C55E),
+                size: 18,
+              ),
+              title: const Text(
+                'New folder…',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await _showNewFolderDialog(context, ctrl);
+                await ctrl.moveUploadedImageToFolder(
+                  path,
+                  ctrl.selectedAssetFolder == '__all__'
+                      ? ''
+                      : ctrl.selectedAssetFolder,
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
@@ -1466,9 +1611,11 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     final bundled = ctrl.bundledAssets.isNotEmpty
         ? ctrl.bundledAssets
         : kBundledStudioAssets;
+    final folders = ctrl.assetFolders;
+    final visibleUploaded = ctrl.uploadedInFolder(ctrl.selectedAssetFolder);
     final allAssets = <String>[
-      ...ctrl.uploadedImages,
-      ...bundled,
+      ...visibleUploaded,
+      if (ctrl.showingAllAssetFolders) ...bundled,
     ].where((p) => _query.isEmpty || p.toLowerCase().contains(_query)).toList();
 
     return Material(
@@ -1604,6 +1751,46 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
               ),
             ),
             const SizedBox(height: 6),
+            SizedBox(
+              height: 26,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  _folderChip(
+                    ctrl,
+                    LayoutDebugController.allAssetFoldersKey,
+                    'All (${ctrl.uploadedImages.length})',
+                  ),
+                  _folderChip(
+                    ctrl,
+                    '',
+                    'Root (${ctrl.uploadedInFolder('').length})',
+                  ),
+                  for (final folder in folders.where((f) => f.isNotEmpty))
+                    _folderChip(
+                      ctrl,
+                      folder,
+                      '$folder (${ctrl.uploadedInFolder(folder).length})',
+                    ),
+                  TextButton.icon(
+                    onPressed: () => _showNewFolderDialog(context, ctrl),
+                    icon: const Icon(Icons.create_new_folder_rounded, size: 13),
+                    label: const Text(
+                      'New folder',
+                      style: TextStyle(fontSize: 10),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFF38BDF8),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 24),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             Flexible(
               child: GridView.builder(
                 shrinkWrap: true,
@@ -1636,7 +1823,11 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         Expanded(child: thumb),
                         const SizedBox(height: 2),
                         Text(
-                          _assetName(src),
+                          isFile &&
+                                  LayoutDebugController.folderOfUploaded(src)
+                                      .isNotEmpty
+                              ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
+                              : _assetName(src),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1663,6 +1854,9 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               : () => _applyAsBg
                                     ? ctrl.applyBgImageToElement(selected, src)
                                     : ctrl.applyImageToElement(selected, src),
+                          onLongPress: isFile
+                              ? () => _showMoveSheet(context, ctrl, src)
+                              : null,
                           child: tile,
                         ),
                       ),
@@ -2121,6 +2315,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               onChanged: (v) =>
                   ctrl.updateElement(id, ov.copyWith(shadowBlur: v)),
             ),
+            _SliderRow(
+              label: 'Blur',
+              valueText: '${ov.blur.toStringAsFixed(1)}dp',
+              value: ov.blur,
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(blur: v)),
+            ),
             _ColorSwatchRow(
               label: 'ShdwClr',
               selected: ov.shadowColorValue,
@@ -2440,6 +2642,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   onTap: () => ctrl.alignToCenter(id, horizontal: false),
                 ),
                 if (shape != null) ...[
+                  _ActionChip(
+                    label: 'Repeat 3×2',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () =>
+                        ctrl.repeatShapeGrid(shape.id, rows: 3, cols: 2),
+                  ),
                   _ActionChip(
                     label: 'Duplicate',
                     color: const Color(0xFF22C55E),

@@ -53,6 +53,19 @@ class LayoutDebugController extends ChangeNotifier {
   int _orderSeq = 0;
   final List<String> _registeredIds = [];
   final List<String> _uploadedImages = [];
+  final List<String> _knownAssetFolders = [];
+  String _selectedAssetFolder = allAssetFoldersKey;
+
+  /// Sentinel for "show every upload folder at once". The root folder is
+  /// keyed '' (files directly under uploaded_assets/).
+  static const String allAssetFoldersKey = '__all__';
+
+  String get selectedAssetFolder => _selectedAssetFolder;
+  bool get showingAllAssetFolders => _selectedAssetFolder == allAssetFoldersKey;
+
+  /// Folder uploads actually land in ('' = root) for the native picker.
+  String get uploadTargetFolder =>
+      showingAllAssetFolders ? '' : _selectedAssetFolder;
   final List<String> _bundledAssets = [];
   final List<String> _undoHistory = [];
   final List<String> _redoHistory = [];
@@ -78,6 +91,50 @@ class LayoutDebugController extends ChangeNotifier {
   Size? get selectedSize => _selectedSize;
   bool get canPasteStyle => _copiedStyle != null;
   List<String> get uploadedImages => List.unmodifiable(_uploadedImages);
+
+  /// Folder keys ('' = root) derived from uploaded file paths plus any
+  /// empty folders the native side reports. Sorted, unique.
+  List<String> get assetFolders {
+    final set = <String>{..._knownAssetFolders};
+    for (final path in _uploadedImages) {
+      set.add(folderOfUploaded(path));
+    }
+    return set.toList()..sort();
+  }
+
+  List<String> uploadedInFolder(String folder) => folder == allAssetFoldersKey
+      ? List<String>.from(_uploadedImages)
+      : _uploadedImages
+            .where((path) => folderOfUploaded(path) == folder)
+            .toList();
+
+  /// Folder key for an uploaded path: the first segment below
+  /// `uploaded_assets/` ('' when the file sits in the root).
+  static String folderOfUploaded(String path) {
+    const marker = 'uploaded_assets/';
+    final idx = path.indexOf(marker);
+    if (idx < 0) return '';
+    final rest = path.substring(idx + marker.length);
+    final slash = rest.indexOf('/');
+    return slash < 0 ? '' : rest.substring(0, slash);
+  }
+
+  /// Safe one-level folder name ('' allowed = root). Strips path tricks.
+  static String sanitizeAssetFolder(String raw) {
+    var name = raw.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+    while (name.startsWith('.')) {
+      name = name.substring(1);
+    }
+    if (name.length > 32) name = name.substring(0, 32);
+    if (name == '.' || name == '..') return '';
+    return name;
+  }
+
+  void selectAssetFolder(String folder) {
+    _selectedAssetFolder = folder;
+    notifyListeners();
+  }
+
   List<String> get bundledAssets => List.unmodifiable(_bundledAssets);
   List<String> get registeredIds => List.unmodifiable(_registeredIds);
   bool get canUndo => _undoHistory.isNotEmpty;
@@ -886,6 +943,47 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Adobe XD repeat-grid for shapes: tiles copies of [id] into a
+  /// rows×cols grid (the original is cell 0,0), stepping by the shape's
+  /// own size + 12dp. Copies land right after the original in the stack.
+  List<StudioShape> repeatShapeGrid(String id, {int rows = 3, int cols = 1}) {
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index < 0) return const [];
+    final r = rows.clamp(1, 6);
+    final c = cols.clamp(1, 6);
+    if (r * c <= 1) return const [];
+    _recordUndo();
+    final src = _shapes[index];
+    final stepX = src.width + 12;
+    final stepY = (src.height < 4 ? 12.0 : src.height) + 12;
+    final created = <StudioShape>[];
+    for (var row = 0; row < r; row++) {
+      for (var col = 0; col < c; col++) {
+        if (row == 0 && col == 0) continue;
+        final copy = src.copyWith(
+          id: 'Shape:${src.kind.name}${_nextShapeSeq(src.kind)}',
+          x: (src.x + col * stepX).clamp(0.0, 720.0),
+          y: (src.y + row * stepY).clamp(0.0, 1600.0),
+        );
+        created.add(copy);
+      }
+    }
+    for (var i = 0; i < created.length; i++) {
+      final copy = created[i];
+      _shapes.insert(index + 1 + i, copy);
+      registerElement(copy.id);
+      if (copy.kind != StudioShapeKind.line) {
+        registerElement('${copy.id}:Text');
+      }
+      final srcOv = _overrides[src.id];
+      if (srcOv != null) _overrides[copy.id] = srcOv;
+    }
+    if (created.isNotEmpty) _selectedId = created.last.id;
+    savePersisted();
+    notifyListeners();
+    return created;
+  }
+
   void deleteShape(String id) {
     final index = _shapes.indexWhere((s) => s.id == id);
     if (index < 0) return;
@@ -1014,7 +1112,9 @@ class LayoutDebugController extends ChangeNotifier {
   Future<String?> pickAndUploadImage({bool asBackground = false}) async {
     final targetId = _selectedId;
     try {
-      final path = await _channel.invokeMethod<String>('pickImage');
+      final path = await _channel.invokeMethod<String>('pickImage', {
+        'folder': uploadTargetFolder,
+      });
       await refreshUploadedImages();
       if (path != null && path.isNotEmpty && targetId != null) {
         if (asBackground) {
@@ -1041,6 +1141,61 @@ class LayoutDebugController extends ChangeNotifier {
         notifyListeners();
       }
     } catch (_) {}
+    try {
+      final folders = await _channel.invokeListMethod<String>(
+        'listAssetFolders',
+      );
+      if (folders != null) {
+        _knownAssetFolders
+          ..clear()
+          ..addAll(folders.map(sanitizeAssetFolder).where((f) => f.isNotEmpty));
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  /// Creates a project folder inside the upload library and selects it,
+  /// so the next Upload PNG/ZIP lands straight inside it.
+  Future<bool> createAssetFolder(String rawName) async {
+    final name = sanitizeAssetFolder(rawName);
+    if (name.isEmpty) return false;
+    try {
+      await _channel.invokeMethod<void>('createAssetFolder', {'name': name});
+    } catch (_) {}
+    if (!_knownAssetFolders.contains(name)) _knownAssetFolders.add(name);
+    _selectedAssetFolder = name;
+    notifyListeners();
+    return true;
+  }
+
+  /// Moves an uploaded file into [folder] ('' = root) and rewires every
+  /// element override that referenced the old path, so applied images
+  /// never break when their file is reorganised.
+  Future<String?> moveUploadedImageToFolder(String path, String folder) async {
+    final dest = sanitizeAssetFolder(folder);
+    try {
+      final newPath = await _channel.invokeMethod<String>('moveUploadedImage', {
+        'path': path,
+        'folder': dest,
+      });
+      if (newPath == null || newPath.isEmpty) return null;
+      final at = _uploadedImages.indexOf(path);
+      if (at >= 0) _uploadedImages[at] = newPath;
+      for (final entry in _overrides.entries.toList()) {
+        final ov = entry.value;
+        var next = ov;
+        if (ov.imageSource == path) next = next.copyWith(imageSource: newPath);
+        if (next.bgImageSource == path) {
+          next = next.copyWith(bgImageSource: newPath);
+        }
+        if (!identical(next, ov)) _overrides[entry.key] = next;
+      }
+      savePersisted();
+      notifyListeners();
+      return newPath;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> deleteUploadedImage(String path) async {

@@ -387,3 +387,13 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   phases; `lib/studio_editor/README.md` = portable-module lift guide.
 - Next (b39): folder/asset library per project.
 - Version `1.0.5+38`.
+
+## 2026-12-09 — b39 folder library + repeat grid + blur
+
+- b38 device-verified: drill cycle-back, drag-then-retap, ellipse
+  first-touch drag, Rotate/Layer/Centre controls all live.
+- b39: real asset folders (native recursive walk + create/move/list
+  channels), folder chips + New folder + upload-into-folder +
+  long-press move with override rewiring; shape repeat-grid 3x2;
+  per-element blur. Version `1.0.5+39`.
+- Next (b40): multi-select + distribute, star/arrow shapes, gradient fills.

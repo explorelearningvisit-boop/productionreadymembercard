@@ -546,3 +546,30 @@ stays a portable folder module — integration guide in
 folder/asset library (real folders, upload-into-folder, move asset),
 then multi-select/distribute and more shape kinds.
 Version `1.0.5+38`.
+
+## Stage — b38 device verification (2026-12-09) + b39 folder library / repeat grid / blur
+
+- b38 (APK `1.0.5+38`, CI run 48345754395 green) installed fresh on
+  emulator-5554 and verified on device: Edit-mode tap selects without
+  navigating; `Body` -> `Body:Trend` drill on repeat tap; third tap cycles
+  back out to the whole component; drag moves the tile to the finger
+  (Move X/Y sliders track it) and re-tapping the new spot reselects it;
+  Ellipse shape adds, selects and drag-moves on the unified barrier;
+  Rotate slider, Layer chips and Centre H/V visible in Move/Size tab.
+- b39 Phase 2 begins: **per-project folder/asset library**. Native side
+  (`MainActivity.kt`) now walks `uploaded_assets/` recursively, supports
+  `listAssetFolders`, `createAssetFolder`, `moveUploadedImage` (one-level
+  sanitized folders, canonical-path containment), and `pickImage` takes a
+  `folder` argument so uploads/ZIP extracts land in the selected folder.
+  Dart side derives folder keys from paths (`folderOfUploaded`), sanitizes
+  names (`sanitizeAssetFolder`), tracks the selected folder with an
+  `__all__` sentinel, creates folders, moves files and rewires element
+  image/bg overrides to the new path so applied art never breaks.
+  Assets drawer gains folder chips with counts, New folder dialog,
+  and long-press a tile -> move-to-folder sheet.
+- Also in b39: shape **repeat-grid** (3 rows x 2 cols chip, XD-style
+  tiling) and per-element **layer blur** slider + JSON round-trip.
+- Regression tests: folder sanitize/derive/upload-target, repeat-grid
+  tiling count, blur round-trip.
+- Version `1.0.5+39`. Next: multi-select/distribute, star/arrow shapes,
+  gradient fills; then Phase 3 pages/breakpoints/prototype links.
