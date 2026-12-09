@@ -13,7 +13,7 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 | Figma / Framer / XD feature | Ours | Status |
 |---|---|---|
 | Click selects top-level frame/component; click again drills in | Barrier tap: 1st tap = whole component, repeats drill `card → label → value`, repeat at innermost cycles back out | Done (b31–b33), cycle-back **b38** |
-| Front-most object wins (no selecting what's behind) | Measured-rect hit test sorted by paint order + zLayer band | Done (b31), zLayer wired **b38** |
+| Front-most object wins (no selecting what's behind) | Measured-rect hit test sorted by paint order + zLayer band; Bring Front/Send Back chips in Move/Size + Img/Anim | Done (b31/b38), buttons everywhere **b40**. Note: dashboard paint order is widget-tree fixed, so zLayer there drives tap priority; shapes/bg reorder visually |
 | Drag to move, corner drag to resize, pinch to scale | Unified barrier recognizer (1 finger move, corners resize, 2 fingers pinch-scale), target locked per gesture | Done (b31), unified **b38** |
 | Smart guides / snapping to centre | Snap-to-canvas-centre while dragging (±6dp stick) over the grid cross lines | **b38** |
 | Infinite canvas, pan & zoom | Zoom pill → InteractiveViewer pan/pinch (barrier yields while Zoom is on) | Done, barrier conflict fixed **b38** |
@@ -43,11 +43,14 @@ Flutter: no React/Framer/GSAP runtime is ever imported into the app
 |---|---|---|
 | Fill, stroke, border width/radius, opacity, clip | Box/BG tab swatches + sliders | Done |
 | Drop shadow (Figma effects) | Shadow blur + colour, rendered in the transform pipeline (also in clean app) | **b38** |
-| Blur / glass / gradient fills | Layer-blur slider per element | Blur done (b39); glass/gradient **Phase 2 (b40)** |
+| Blur / glass / gradient fills | Layer-blur slider per element | Blur done (b39); glass/gradient **Phase 2** |
 | Rotation | Rotate slider −180°…180°, hit rect follows true rotated bounds | **b38** |
 | Z-order arrange (forward/back) | Layer Back/Normal/Front for every element; shape Forward/Backward stack moves | **b38** |
 | Icon swap | Icon tab, curated catalog | Done |
 | Image / background swap, upload PNG/ZIP | Assets tray, drag-drop onto elements | Done |
+| Background remove (Canva) | Flood-fill Remove BG -> `edited` folder, from Img/Anim or asset long-press | Done (b40) |
+| Crop / resize / ratio / transparency | Crop zoom+pan sliders (clipped), Width×/Height×, Square 1:1 (shapes), Opacity | Done (b40) |
+| Delete component + add your own | Header Delete/Restore for every element; preset Button/Badge/Card/Image in Shapes drawer | Done (b40) |
 
 ## Motion & interaction (Framer/Figma prototyping)
 

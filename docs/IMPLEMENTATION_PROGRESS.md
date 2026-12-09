@@ -573,3 +573,40 @@ Version `1.0.5+38`.
   tiling count, blur round-trip.
 - Version `1.0.5+39`. Next: multi-select/distribute, star/arrow shapes,
   gradient fills; then Phase 3 pages/breakpoints/prototype links.
+
+## Stage — b39 device verification + b40 delete/front-back/image tools (2026-12-09)
+
+- b39 (APK `1.0.5+39`, CI 48350660590 green after repeat-grid id fix)
+  installed on emulator-5554 and verified: Assets drawer shows folder
+  chips `All (0) · Root (0) · New folder` with 102 bundled assets.
+- Owner device report (b40 targets): (1) no delete option for components/
+  images in the inspector, (2) front/back felt unreliable and image taps
+  often did not open properties, (3) top strip seemed to shrink when DBG
+  turns on.
+- b40 fixes/features:
+  - **Delete button for every selection** in the inspector header (red):
+    shapes are removed for real; dashboard elements are hidden (fully
+    removed in the clean app, ghosted in edit mode, Undo/Layers restore;
+    header shows Restore while hidden).
+  - **Front/Back everywhere**: Bring Front / Send Back chips in the
+    Img/Anim tab (plus existing Layer chips in Move/Size). These set the
+    zLayer hit-test priority and, for shapes, the real paint order
+    (stack reorder). Dashboard tree paint order is fixed by the widget
+    tree itself — documented honestly in the roadmap.
+  - **Image taps open properties**: graphic/image/shape targets always
+    auto-open the inspector panel on tap; other elements now use a 62%
+    threshold (was 52%). Graphic ids are registered by `DebugBoundsTag`.
+  - **Geometry regression test**: checkin-art-shell size must be identical
+    with DBG off vs on.
+  - **Image tools in-app**: Remove BG (flood-fill from border-connected
+    corner colour, pure-Dart core + native `saveProcessedImage` into the
+    `edited` folder) in Img/Anim tab and in the asset long-press sheet;
+    crop zoom/pan sliders (`imgScale/imgDx/imgDy`, clipped to bounds);
+    opacity slider already existed; Width×/Height× sliders change ratio,
+    shapes gain a Square 1:1 chip.
+  - **Preset components** in the Shapes drawer (Button/Badge/Card/Image)
+    so after deleting something the owner can drop in his own component.
+  - Spec pipeline already ships: Copy button copies full spec JSON to
+    clipboard, Save writes BADGYM_STUDIO_SPEC.json to Downloads.
+- Version `1.0.5+40`. Next (b41): multi-select + distribute, star/arrow
+  shapes, gradient fills; then Phase 3.

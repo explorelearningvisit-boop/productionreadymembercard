@@ -1,5 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,6 +71,7 @@ class LayoutDebugController extends ChangeNotifier {
   String get uploadTargetFolder =>
       showingAllAssetFolders ? '' : _selectedAssetFolder;
   final List<String> _bundledAssets = [];
+  final Set<String> _graphicIds = {};
   final List<String> _undoHistory = [];
   final List<String> _redoHistory = [];
   bool _editTransactionOpen = false;
@@ -136,6 +141,26 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   List<String> get bundledAssets => List.unmodifiable(_bundledAssets);
+
+  void registerGraphic(String id) => _graphicIds.add(id);
+
+  bool isGraphicId(String id) =>
+      _graphicIds.contains(id) || _graphicIds.contains(id.split(':').first);
+
+  /// Panel auto-open rule: images/shapes always show their properties on
+  /// tap (the owner taps an image expecting its panel); other elements
+  /// open only in the upper ~62% so the panel never covers the tap spot.
+  bool shouldOpenPanelFor(Offset tap, String id) {
+    final ov = overrideFor(id);
+    final isImage =
+        id.startsWith('Shape:') ||
+        isGraphicId(id) ||
+        (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
+        (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty);
+    if (isImage) return true;
+    return tap.dy < _viewport.height * 0.62;
+  }
+
   List<String> get registeredIds => List.unmodifiable(_registeredIds);
   bool get canUndo => _undoHistory.isNotEmpty;
   bool get canRedo => _redoHistory.isNotEmpty;
@@ -599,14 +624,14 @@ class LayoutDebugController extends ChangeNotifier {
           // Drill one layer deeper: component -> label -> value ...
           selectElement(
             editable[current + 1],
-            openPanel: tap.dy < _viewport.height * 0.52,
+            openPanel: shouldOpenPanelFor(tap, editable[current + 1]),
           );
         } else {
           // At the innermost layer a repeat tap cycles back out to the
           // whole component. Without this escape hatch the inner layer
           // could never be left by tapping the same spot again.
           _lastTapTarget = target;
-          selectElement(target, openPanel: tap.dy < _viewport.height * 0.52);
+          selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
         }
         return;
       }
@@ -614,7 +639,7 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapPosition = tap;
     _lastTapTarget = target;
     if (_selectedId != target) {
-      selectElement(target, openPanel: tap.dy < _viewport.height * 0.52);
+      selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
     }
   }
 
@@ -986,6 +1011,243 @@ class LayoutDebugController extends ChangeNotifier {
     savePersisted();
     notifyListeners();
     return created;
+  }
+
+  /// Deletes any selected element. Shapes are removed for real; dashboard
+  /// elements are hidden (gone in the clean app, ghosted in edit mode so
+  /// Undo / Layers eye can restore them).
+  void deleteElement(String id) {
+    if (id.startsWith('Shape:')) {
+      deleteShape(id);
+      return;
+    }
+    if (overrideFor(id).hidden) return;
+    updateElement(id, overrideFor(id).copyWith(hidden: true));
+  }
+
+  /// Front = top hit-test priority everywhere + real paint raise for
+  /// shapes (stack reorder). Dashboard tree paint order is fixed by the
+  /// widget tree, so for those this controls which overlapping element
+  /// a tap selects.
+  void bringToFront(String id) {
+    updateElement(id, overrideFor(id).copyWith(zLayer: 1));
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index >= 0 && index != _shapes.length - 1) {
+      _recordUndo();
+      final item = _shapes.removeAt(index);
+      _shapes.add(item);
+      savePersisted();
+      notifyListeners();
+    }
+  }
+
+  void sendToBack(String id) {
+    updateElement(id, overrideFor(id).copyWith(zLayer: -1));
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index > 0) {
+      _recordUndo();
+      final item = _shapes.removeAt(index);
+      _shapes.insert(0, item);
+      savePersisted();
+      notifyListeners();
+    }
+  }
+
+  void setShapeSquare(String id) {
+    final shape = shapeById(id);
+    if (shape == null) return;
+    updateShape(shape.copyWith(height: shape.width));
+  }
+
+  /// One-tap preset components the owner can drop in after deleting
+  /// something: a labelled Button, Badge, Card or Image placeholder.
+  StudioShape? addPresetComponent(String preset) {
+    final (kind, w, h, fill, stroke, strokeW, text) = switch (preset) {
+      'badge' => (
+        StudioShapeKind.ellipse,
+        96.0,
+        30.0,
+        0xFFEF4444,
+        0xFF0F172A,
+        0.0,
+        'NEW',
+      ),
+      'card' => (
+        StudioShapeKind.rect,
+        220.0,
+        120.0,
+        0xFFFFFFFF,
+        0xFFCBD5E1,
+        1.5,
+        'Card',
+      ),
+      'image' => (
+        StudioShapeKind.rect,
+        200.0,
+        140.0,
+        0xFF334155,
+        0xFF0F172A,
+        0.0,
+        'Image',
+      ),
+      _ => (
+        StudioShapeKind.rect,
+        180.0,
+        44.0,
+        0xFF2563EB,
+        0xFF0F172A,
+        0.0,
+        'Button',
+      ),
+    };
+    final base = addShape(kind);
+    final index = _shapes.indexWhere((s) => s.id == base.id);
+    if (index < 0) return base;
+    final updated = base.copyWith(
+      width: w,
+      height: h,
+      fillValue: fill,
+      strokeValue: stroke,
+      strokeWidth: strokeW,
+      text: text,
+    );
+    _shapes[index] = updated;
+    savePersisted();
+    notifyListeners();
+    selectElement(updated.id);
+    return updated;
+  }
+
+  /// Flood-fill background removal on raw RGBA pixels: every border-connected
+  /// pixel whose colour is within [tolerance] of the corner colour becomes
+  /// transparent. Enclosed similar colours (a white shirt) survive.
+  static Uint8List removeBackgroundFromRgba(
+    Uint8List rgba,
+    int w,
+    int h, {
+    double tolerance = 80,
+  }) {
+    final out = Uint8List.fromList(rgba);
+    if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return out;
+    var sr = 0.0, sg = 0.0, sb = 0.0;
+    var cnt = 0;
+    for (final (cx, cy) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]) {
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h) continue;
+      final i = (cy * w + cx) * 4;
+      sr += out[i];
+      sg += out[i + 1];
+      sb += out[i + 2];
+      cnt++;
+    }
+    if (cnt == 0) return out;
+    final cr = sr / cnt, cg = sg / cnt, cb = sb / cnt;
+    bool isBg(int x, int y) {
+      final i = (y * w + x) * 4;
+      final dr = out[i] - cr, dg = out[i + 1] - cg, db = out[i + 2] - cb;
+      return math.sqrt(dr * dr + dg * dg + db * db) < tolerance;
+    }
+
+    final visited = Uint8List(w * h);
+    final stack = <int>[];
+    void seed(int x, int y) {
+      final idx = y * w + x;
+      if (visited[idx] == 0 && isBg(x, y)) {
+        visited[idx] = 1;
+        stack.add(idx);
+      }
+    }
+
+    for (var x = 0; x < w; x++) {
+      seed(x, 0);
+      seed(x, h - 1);
+    }
+    for (var y = 0; y < h; y++) {
+      seed(0, y);
+      seed(w - 1, y);
+    }
+    while (stack.isNotEmpty) {
+      final idx = stack.removeLast();
+      final x = idx % w;
+      final y = idx ~/ w;
+      out[idx * 4 + 3] = 0;
+      if (x > 0) seed(x - 1, y);
+      if (x < w - 1) seed(x + 1, y);
+      if (y > 0) seed(x, y - 1);
+      if (y < h - 1) seed(x, y + 1);
+    }
+    return out;
+  }
+
+  Future<Uint8List?> _pngWithoutBackground(String filePath) async {
+    try {
+      final bytes = await File(filePath).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
+      final frame = await codec.getNextFrame();
+      final img = frame.image;
+      final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (data == null) return null;
+      final clean = removeBackgroundFromRgba(
+        data.buffer.asUint8List(),
+        img.width,
+        img.height,
+      );
+      final completer = Completer<ui.Image>();
+      ui.decodeImageFromPixels(
+        clean,
+        img.width,
+        img.height,
+        ui.PixelFormat.rgba8888,
+        completer.complete,
+      );
+      final decoded = await completer.future;
+      final png = await decoded.toByteData(format: ui.ImageByteFormat.png);
+      return png?.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<String?> _saveProcessedImage(String name, Uint8List bytes) async {
+    try {
+      return await _channel.invokeMethod<String>('saveProcessedImage', {
+        'folder': 'edited',
+        'name': name,
+        'bytes': bytes,
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Removes the background of an uploaded file and stores the result in
+  /// the `edited` folder. Returns the new file path.
+  Future<String?> removeBackgroundFromFile(String path) async {
+    if (!path.startsWith('/')) return null;
+    final png = await _pngWithoutBackground(path);
+    if (png == null) return null;
+    final saved = await _saveProcessedImage(
+      'nobg_${DateTime.now().millisecondsSinceEpoch}.png',
+      png,
+    );
+    if (saved != null) await refreshUploadedImages();
+    return saved;
+  }
+
+  /// Removes the background of the image applied to [id] and swaps the
+  /// element to the transparent PNG (image slot or background slot).
+  Future<String?> removeBackgroundFromElement(String id) async {
+    final ov = overrideFor(id);
+    final asBg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+    final src = asBg ? ov.bgImageSource : ov.imageSource;
+    if (src == null || !src.startsWith('/')) return null;
+    final saved = await removeBackgroundFromFile(src);
+    if (saved == null) return null;
+    if (asBg) {
+      applyBgImageToElement(id, saved);
+    } else {
+      applyImageToElement(id, saved);
+    }
+    return saved;
   }
 
   void deleteShape(String id) {

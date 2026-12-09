@@ -216,6 +216,18 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
+    if (ov.imgScale > 1.0 || ov.imgDx != 0 || ov.imgDy != 0) {
+      out = ClipRRect(
+        borderRadius: BorderRadius.circular(
+          ov.borderRadius ?? widget.radius ?? 0,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Transform.translate(
+          offset: Offset(ov.imgDx, ov.imgDy),
+          child: Transform.scale(scale: ov.imgScale, child: out),
+        ),
+      );
+    }
     if (ov.shadowBlur > 0) {
       out = Container(
         decoration: BoxDecoration(
@@ -286,7 +298,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           return _withPressFeedback(transformed, ov);
         }
 
-        WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _measure();
+          if (widget.isGraphic) ctrl.registerGraphic(widget.label);
+        });
         final isSelected = ctrl.selectedId == widget.label;
         final isEdit = ctrl.editMode && !ov.locked;
         // While the inspector is open it already names the selection and its
@@ -1170,6 +1185,36 @@ class _ShapesDrawerPanel extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'Preset components — add your own after deleting',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final preset in const [
+                    ('button', 'Button', Color(0xFF2563EB)),
+                    ('badge', 'Badge', Color(0xFFF87171)),
+                    ('card', 'Card', Color(0xFF94A3B8)),
+                    ('image', 'Image', Color(0xFF334155)),
+                  ])
+                    _ActionChip(
+                      label: '+ ${preset.$2}',
+                      color: preset.$3,
+                      onTap: () => ctrl.addPresetComponent(preset.$1),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
               if (ctrl.shapes.isEmpty)
                 const Text(
                   'No shapes yet — tap one above, then drag it, resize from its corners, and edit fill/text in the inspector.',
@@ -1544,6 +1589,21 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+            ),
+            ListTile(
+              leading: const Icon(
+                Icons.auto_fix_high_rounded,
+                color: Color(0xFFA855F7),
+                size: 18,
+              ),
+              title: const Text(
+                'Remove background',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await ctrl.removeBackgroundFromFile(path);
+              },
             ),
             ListTile(
               leading: const Icon(
@@ -2032,6 +2092,23 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               color: const Color(0xFFF59E0B),
                               onTap: () => ctrl.resetElement(selectedId),
                             ),
+                          if (selectedId != null)
+                            _HeaderBtn(
+                              label: ov.hidden ? 'Restore' : 'Delete',
+                              color: ov.hidden
+                                  ? const Color(0xFF22C55E)
+                                  : const Color(0xFFF87171),
+                              onTap: () {
+                                if (ov.hidden) {
+                                  ctrl.updateElement(
+                                    selectedId,
+                                    ov.copyWith(hidden: false),
+                                  );
+                                } else {
+                                  ctrl.deleteElement(selectedId);
+                                }
+                              },
+                            ),
                           _HeaderBtn(
                             label: 'Reset All',
                             color: const Color(0xFFF87171),
@@ -2463,6 +2540,21 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   color: const Color(0xFFF87171),
                   onTap: () => ctrl.removeImageFromElement(id),
                 ),
+                _ActionChip(
+                  label: 'Bring Front',
+                  color: const Color(0xFF2563EB),
+                  onTap: () => ctrl.bringToFront(id),
+                ),
+                _ActionChip(
+                  label: 'Send Back',
+                  color: const Color(0xFF64748B),
+                  onTap: () => ctrl.sendToBack(id),
+                ),
+                _ActionChip(
+                  label: 'Remove BG',
+                  color: const Color(0xFFA855F7),
+                  onTap: () => ctrl.removeBackgroundFromElement(id),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -2487,6 +2579,31 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 3.0,
               onChanged: (v) =>
                   ctrl.updateElement(id, ov.copyWith(animSpeed: v)),
+            ),
+            _SliderRow(
+              label: 'Crop ×',
+              valueText: '${ov.imgScale.toStringAsFixed(2)}x',
+              value: ov.imgScale,
+              min: 1.0,
+              max: 3.0,
+              onChanged: (v) =>
+                  ctrl.updateElement(id, ov.copyWith(imgScale: v)),
+            ),
+            _SliderRow(
+              label: 'Crop X',
+              valueText: '${ov.imgDx.toStringAsFixed(0)}dp',
+              value: ov.imgDx,
+              min: -80,
+              max: 80,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(imgDx: v)),
+            ),
+            _SliderRow(
+              label: 'Crop Y',
+              valueText: '${ov.imgDy.toStringAsFixed(0)}dp',
+              value: ov.imgDy,
+              min: -80,
+              max: 80,
+              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(imgDy: v)),
             ),
             _SliderRow(
               label: 'Press',
@@ -2642,6 +2759,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   onTap: () => ctrl.alignToCenter(id, horizontal: false),
                 ),
                 if (shape != null) ...[
+                  _ActionChip(
+                    label: 'Square 1:1',
+                    color: const Color(0xFF38BDF8),
+                    onTap: () => ctrl.setShapeSquare(shape.id),
+                  ),
                   _ActionChip(
                     label: 'Repeat 3×2',
                     color: const Color(0xFFF59E0B),

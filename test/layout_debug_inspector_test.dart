@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -310,5 +312,104 @@ void main() {
     expect(restored.blur, 6);
     expect(restored.isDefault, isFalse);
     ctrl.resetAll();
+  });
+
+  test('delete/front-back/preset/square/crop/remove-bg core (b40)', () {
+    final ctrl = LayoutDebugController.instance;
+
+    // Delete: dashboard element hides (removed in clean app).
+    ctrl.deleteElement('PayKPI');
+    expect(ctrl.overrideFor('PayKPI').hidden, isTrue);
+    ctrl.updateElement(
+      'PayKPI',
+      ctrl.overrideFor('PayKPI').copyWith(hidden: false),
+    );
+    expect(ctrl.overrideFor('PayKPI').hidden, isFalse);
+
+    // Front/Back: zLayer + real shape paint reorder.
+    final shape = ctrl.addShape(StudioShapeKind.rect);
+    ctrl.sendToBack(shape.id);
+    expect(ctrl.overrideFor(shape.id).zLayer, -1);
+    expect(ctrl.shapes.first.id, shape.id);
+    ctrl.bringToFront(shape.id);
+    expect(ctrl.overrideFor(shape.id).zLayer, 1);
+    expect(ctrl.shapes.last.id, shape.id);
+
+    // Square ratio: height follows width.
+    ctrl.setShapeSquare(shape.id);
+    final squared = ctrl.shapeById(shape.id)!;
+    expect(squared.height, squared.width);
+
+    // Preset component adds a labelled shape the owner can keep editing.
+    final button = ctrl.addPresetComponent('button');
+    expect(button, isNotNull);
+    expect(button!.text, 'Button');
+    expect(ctrl.shapes.any((s) => s.id == button.id), isTrue);
+
+    // Delete on a shape removes it for real.
+    ctrl.deleteElement(button.id);
+    expect(ctrl.shapes.any((s) => s.id == button.id), isFalse);
+
+    // Crop fields round-trip.
+    const ov = ElementOverride(imgScale: 2, imgDx: 10, imgDy: -5);
+    final restored = ElementOverride.fromJson(ov.toJson());
+    expect(restored.imgScale, 2);
+    expect(restored.imgDx, 10);
+    expect(restored.imgDy, -5);
+    expect(restored.isDefault, isFalse);
+
+    // Background removal: border-connected white goes transparent,
+    // the enclosed red centre survives.
+    final rgba = Uint8List(4 * 4 * 4);
+    for (var i = 0; i < 16; i++) {
+      rgba[i * 4] = 255;
+      rgba[i * 4 + 1] = 255;
+      rgba[i * 4 + 2] = 255;
+      rgba[i * 4 + 3] = 255;
+    }
+    for (final idx in [5, 6, 9, 10]) {
+      rgba[idx * 4] = 255;
+      rgba[idx * 4 + 1] = 0;
+      rgba[idx * 4 + 2] = 0;
+    }
+    final clean = LayoutDebugController.removeBackgroundFromRgba(rgba, 4, 4);
+    expect(clean[3], 0, reason: 'corner pixel must become transparent');
+    expect(clean[5 * 4 + 3], 255, reason: 'centre pixel must stay opaque');
+    ctrl.resetAll();
+  });
+
+  testWidgets('DBG toggle keeps top strip geometry identical (b40)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    if (ctrl.enabled) {
+      await tester.tap(find.text('DBG:ON'));
+      await tester.pump();
+    }
+    final shell = find.byKey(const ValueKey('checkin-art-shell'));
+    expect(shell, findsOneWidget);
+    final before = tester.getSize(shell);
+
+    await tester.tap(find.text('DBG'));
+    await tester.pump();
+    await tester.pump();
+    expect(ctrl.enabled, isTrue);
+    final after = tester.getSize(shell);
+    expect(
+      after.height,
+      closeTo(before.height, 1),
+      reason: 'enabling DBG must not shrink the top strip',
+    );
+    expect(after.width, closeTo(before.width, 1));
+    expect(tester.takeException(), isNull);
   });
 }

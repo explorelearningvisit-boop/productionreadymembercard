@@ -89,6 +89,22 @@ class MainActivity : FlutterActivity() {
             }
             result.success(true)
           }
+          "saveProcessedImage" -> {
+            val folder = sanitizeFolder(call.argument<String>("folder") ?: "edited")
+            val rawName = (call.argument<String>("name") ?: "edited.png")
+              .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val bytes = call.argument<ByteArray>("bytes")
+            if (bytes == null) {
+              result.success(null)
+            } else {
+              val dir = if (folder.isEmpty()) assetsRoot() else File(assetsRoot(), folder)
+              dir.mkdirs()
+              val safeName = if (rawName.isBlank()) "edited.png" else rawName
+              val outFile = File(dir, "${System.currentTimeMillis()}_$safeName")
+              outFile.writeBytes(bytes)
+              result.success(outFile.absolutePath)
+            }
+          }
           "saveOverrides" -> {
             val json = call.argument<String>("json") ?: "{}"
             File(filesDir, "debug_studio_overrides.json").writeText(json)

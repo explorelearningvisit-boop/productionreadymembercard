@@ -397,3 +397,15 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   long-press move with override rewiring; shape repeat-grid 3x2;
   per-element blur. Version `1.0.5+39`.
 - Next (b40): multi-select + distribute, star/arrow shapes, gradient fills.
+
+## 2026-12-09 — b40 delete/front-back/image tools
+
+- b39 device-verified (folder chips live). Owner-reported problems drove
+  b40: Delete/Restore header button for all elements; Bring Front/Send
+  Back in Img/Anim; image/shape taps always open properties (62% rule
+  otherwise); DBG on/off top-strip geometry test.
+- In-app image tools: Remove BG flood-fill -> `edited` folder, crop
+  zoom/pan sliders, Square 1:1 for shapes, preset Button/Badge/Card/
+  Image components. Copy/Save spec pipeline already existed.
+- Honest limit: dashboard paint order is tree-fixed; zLayer controls tap
+  priority there, shapes reorder visually. Version `1.0.5+40`.

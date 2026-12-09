@@ -100,6 +100,9 @@ class ElementOverride {
     this.shadowColorValue,
     this.pressScale = 1.0,
     this.blur = 0.0,
+    this.imgScale = 1.0,
+    this.imgDx = 0.0,
+    this.imgDy = 0.0,
   });
 
   final double dx;
@@ -138,6 +141,12 @@ class ElementOverride {
   /// 0 = off.
   final double blur;
 
+  /// In-place image crop: zoom the element's content around its centre
+  /// (clipped to the element bounds) and pan it. 1.0 = no crop zoom.
+  final double imgScale;
+  final double imgDx;
+  final double imgDy;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -166,7 +175,10 @@ class ElementOverride {
       shadowBlur == 0.0 &&
       shadowColorValue == null &&
       pressScale == 1.0 &&
-      blur == 0.0;
+      blur == 0.0 &&
+      imgScale == 1.0 &&
+      imgDx == 0.0 &&
+      imgDy == 0.0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -211,6 +223,9 @@ class ElementOverride {
     clearShadowColor: source.shadowColorValue == null,
     pressScale: source.pressScale,
     blur: source.blur,
+    imgScale: source.imgScale,
+    imgDx: source.imgDx,
+    imgDy: source.imgDy,
   );
 
   ElementOverride copyWith({
@@ -254,6 +269,9 @@ class ElementOverride {
     bool clearShadowColor = false,
     double? pressScale,
     double? blur,
+    double? imgScale,
+    double? imgDx,
+    double? imgDy,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -298,6 +316,9 @@ class ElementOverride {
           : (shadowColorValue ?? this.shadowColorValue),
       pressScale: pressScale ?? this.pressScale,
       blur: blur ?? this.blur,
+      imgScale: imgScale ?? this.imgScale,
+      imgDx: imgDx ?? this.imgDx,
+      imgDy: imgDy ?? this.imgDy,
     );
   }
 
@@ -339,6 +360,9 @@ class ElementOverride {
     if (pressScale != 1.0)
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
+    if (imgScale != 1.0) 'imgScale': double.parse(imgScale.toStringAsFixed(2)),
+    if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
+    if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -384,6 +408,9 @@ class ElementOverride {
         1.0,
       ),
       blur: ((json['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0),
+      imgScale: ((json['imgScale'] as num?)?.toDouble() ?? 1.0).clamp(1.0, 3.0),
+      imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
+      imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
     );
   }
 }
