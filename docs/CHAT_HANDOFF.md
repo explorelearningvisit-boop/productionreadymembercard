@@ -361,3 +361,10 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
 - Owner picked both toolbox phases in sequence: shapes/text first, folders/library next.
 - Rect/Triangle/Line/Text shapes: create via Shapes pill, select/drag/resize like components, fill/stroke/text editing in inspector, persisted + undoable.
 - Version `1.0.5+34`.
+
+## 2026-12-09 — b35 chrome follows transforms
+
+- b34 shapes work on device (Rect added/selected), but dragging revealed the
+  ring staying behind while the body moved/scaled.
+- Transforms now wrap body+ring+pill+handles together; corner grab 20dp.
+- Version `1.0.5+35`.

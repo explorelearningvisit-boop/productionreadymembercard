@@ -213,11 +213,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       listenable: ctrl,
       builder: (context, _) {
         final ov = ctrl.overrideFor(widget.label);
-        final transformed = _applyElementTransforms(
-          ctrl,
-          KeyedSubtree(key: _key, child: widget.child),
-          ov,
-        );
+        final rawChild = KeyedSubtree(key: _key, child: widget.child);
+        final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
           return transformed;
@@ -280,7 +277,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             return Stack(
               clipBehavior: Clip.none,
               children: [
-                transformed,
+                rawChild,
                 if (ctrl.showBounds || isSelected || isHoveringDrop)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -414,6 +411,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             );
           },
         );
+
+        // Transforms wrap the WHOLE stack (body + ring + pill + handles) so
+        // the selection chrome follows move/scale instead of staying behind
+        // at the layout position while the body moved away.
+        interactive = _applyElementTransforms(ctrl, interactive, ov);
 
         if (isEdit && !ctrl.canvasZoomEnabled) {
           interactive = GestureDetector(

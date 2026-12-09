@@ -473,3 +473,18 @@ deselects and closes the inspector; CI `48325501544`).
   standalone editable text block.
 - Shapes are visible only while DBG is on (clean dashboard otherwise).
 - Version `1.0.5+34`.
+
+## Stage — b35 selection chrome follows transforms (2026-12-09)
+
+On-device testing of the b34 Rect shape exposed a latent bug in
+`DebugBoundsTag`: move/scale transforms were applied to the element body
+only, while the tri-tone ring, name pill and corner handles stayed at the
+layout position. A dragged shape therefore showed a giant scaled body with
+a small ring left behind.
+
+- Element transforms now wrap the whole tag stack (body + ring + pill +
+  handles), so the selection chrome follows move, scale and animation.
+  The disabled-studio path is unchanged.
+- Canvas corner-resize grab zone tightened from 30dp to 20dp so ordinary
+  drags starting near an edge do not accidentally resize.
+- Version `1.0.5+35`.

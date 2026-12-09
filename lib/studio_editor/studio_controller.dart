@@ -586,7 +586,7 @@ class LayoutDebugController extends ChangeNotifier {
     final rect = _measuredRects[id];
     if (rect == null) return;
 
-    const grab = 30.0;
+    const grab = 20.0;
     final nearLeft = (position.dx - rect.left).abs() < grab;
     final nearRight = (position.dx - rect.right).abs() < grab;
     final nearTop = (position.dy - rect.top).abs() < grab;
