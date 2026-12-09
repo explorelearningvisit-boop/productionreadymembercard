@@ -59,11 +59,13 @@ String? findOverflowingFlex(WidgetTester tester) {
     if (object is RenderFlex) {
       var total = 0.0;
       var count = 0;
+      final childSizes = <String>[];
       RenderBox? child = object.firstChild;
       while (child != null) {
         final s = child.size;
         total += object.direction == Axis.horizontal ? s.width : s.height;
         count++;
+        childSizes.add('${child.runtimeType}(${s.width}x${s.height})');
         child = object.childAfter(child);
       }
       if (count > 1) total += object.spacing * (count - 1);
@@ -71,9 +73,16 @@ String? findOverflowingFlex(WidgetTester tester) {
           ? object.size.width
           : object.size.height;
       if (total > mainExtent + 0.5) {
+        final parents = <String>[];
+        RenderObject? p = object.parent;
+        while (p != null && parents.length < 14) {
+          parents.add('${p.debugCreator}');
+          p = p.parent;
+        }
         found =
             '${object.debugCreator} total=$total extent=$mainExtent '
-            'dir=${object.direction} size=${object.size}';
+            'dir=${object.direction} size=${object.size} '
+            'children=$childSizes parents=${parents.join(' <- ')}';
         return;
       }
     }
