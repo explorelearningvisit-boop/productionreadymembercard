@@ -355,126 +355,141 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 ? '${widget.label} $sizeText'
                 : '${widget.label} $sizeText $extra';
 
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                rawChild,
-                if (ctrl.showBounds || isSelected || isHoveringDrop)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isHoveringDrop
-                              ? const Color(0xFF22C55E).withValues(alpha: 0.18)
-                              : null,
-                          border: Border.all(
+            // The selection Stack must not loosen tight incoming
+            // constraints: without the min-width/min-height floor below,
+            // shells sized by a tight parent (SizedBox/Expanded) collapse
+            // to content height the moment DBG turns on (65.5dp -> 41dp
+            // on the check-in shell). ConstrainedBox re-applies the
+            // incoming minimums so tight stays tight, loose stays loose.
+            return LayoutBuilder(
+              builder: (context, constraints) => Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.minWidth,
+                      minHeight: constraints.minHeight,
+                    ),
+                    child: rawChild,
+                  ),
+                  if (ctrl.showBounds || isSelected || isHoveringDrop)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isHoveringDrop
+                                ? const Color(0xFF22C55E)
+                                      .withValues(alpha: 0.18)
+                                : null,
+                            border: Border.all(
+                              color: isSelected
+                                  ? Colors.transparent
+                                  : borderColor,
+                              width: isHoveringDrop ? 1.8 : 0.85,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (isSelected) ...[
+                    // Slim selection outline only: a thin white edge with an
+                    // electric-blue inner line. No fill, no pill-sized block
+                    // covering the content — the outline stays readable on
+                    // lime/indigo/crimson art without hiding the element.
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.white, width: 2.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: Container(
+                          margin: const EdgeInsets.all(1.2),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: const Color(0xFF2563EB),
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (showTagPill)
+                    Positioned(
+                      top: widget.bottomTag ? null : (placeAbove ? -19.0 : 0),
+                      bottom: widget.bottomTag ? 0 : null,
+                      left: 0,
+                      child: IgnorePointer(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 3.5,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
                             color: isSelected
-                                ? Colors.transparent
-                                : borderColor,
-                            width: isHoveringDrop ? 1.8 : 0.85,
+                                ? const Color(0xFF2563EB)
+                                : widget.color.withValues(alpha: 0.90),
+                            borderRadius: BorderRadius.only(
+                              bottomRight: widget.bottomTag
+                                  ? Radius.zero
+                                  : const Radius.circular(4),
+                              topRight: widget.bottomTag
+                                  ? const Radius.circular(4)
+                                  : Radius.zero,
+                            ),
+                          ),
+                          child: Text(
+                            ov.hidden
+                                ? 'Hidden · $tag'
+                                : isSelected
+                                ? '★ $tag'
+                                : tag,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 8.2,
+                              fontWeight: isSelected
+                                  ? FontWeight.w900
+                                  : FontWeight.w700,
+                              height: 1.05,
+                              letterSpacing: 0.05,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                if (isSelected) ...[
-                  // Slim selection outline only: a thin white edge with an
-                  // electric-blue inner line. No fill, no pill-sized block
-                  // covering the content — the outline stays readable on
-                  // lime/indigo/crimson art without hiding the element.
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.white, width: 2.5),
-                        ),
-                      ),
+                  if (isSelected && isEdit) ...[
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.topLeft,
+                      horizontalSign: -1,
+                      verticalSign: -1,
                     ),
-                  ),
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: Container(
-                        margin: const EdgeInsets.all(1.2),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: const Color(0xFF2563EB),
-                            width: 1.6,
-                          ),
-                        ),
-                      ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.topRight,
+                      horizontalSign: 1,
+                      verticalSign: -1,
                     ),
-                  ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.bottomLeft,
+                      horizontalSign: -1,
+                      verticalSign: 1,
+                    ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.bottomRight,
+                      horizontalSign: 1,
+                      verticalSign: 1,
+                    ),
+                  ],
                 ],
-                if (showTagPill)
-                  Positioned(
-                    top: widget.bottomTag ? null : (placeAbove ? -19.0 : 0),
-                    bottom: widget.bottomTag ? 0 : null,
-                    left: 0,
-                    child: IgnorePointer(
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3.5,
-                          vertical: 1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFF2563EB)
-                              : widget.color.withValues(alpha: 0.90),
-                          borderRadius: BorderRadius.only(
-                            bottomRight: widget.bottomTag
-                                ? Radius.zero
-                                : const Radius.circular(4),
-                            topRight: widget.bottomTag
-                                ? const Radius.circular(4)
-                                : Radius.zero,
-                          ),
-                        ),
-                        child: Text(
-                          ov.hidden
-                              ? 'Hidden · $tag'
-                              : isSelected
-                              ? '★ $tag'
-                              : tag,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 8.2,
-                            fontWeight: isSelected
-                                ? FontWeight.w900
-                                : FontWeight.w700,
-                            height: 1.05,
-                            letterSpacing: 0.05,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (isSelected && isEdit) ...[
-                  _resizeHandle(
-                    ctrl,
-                    Alignment.topLeft,
-                    horizontalSign: -1,
-                    verticalSign: -1,
-                  ),
-                  _resizeHandle(
-                    ctrl,
-                    Alignment.topRight,
-                    horizontalSign: 1,
-                    verticalSign: -1,
-                  ),
-                  _resizeHandle(
-                    ctrl,
-                    Alignment.bottomLeft,
-                    horizontalSign: -1,
-                    verticalSign: 1,
-                  ),
-                  _resizeHandle(
-                    ctrl,
-                    Alignment.bottomRight,
-                    horizontalSign: 1,
-                    verticalSign: 1,
-                  ),
-                ],
-              ],
+              ),
             );
           },
         );
