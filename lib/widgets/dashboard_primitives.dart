@@ -166,43 +166,40 @@ class DashboardMetricTile extends StatelessWidget {
         label: lblId,
         fontSize: compact ? 9.6 : 11.2,
         color: const Color(0xFF0284C7),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (headerIcon != null) ...[
-              Icon(
-                dbg.effectiveIcon(lblId, headerIcon!),
-                color: lblOv.textColorValue != null
-                    ? Color(lblOv.textColorValue!)
-                    : (headerIconColor ?? valueColor),
-                size: compact ? 11.5 : 13.5,
-              ),
-              const SizedBox(width: 2.5),
-            ],
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  dbg.effectiveText(lblId, displayLabel ?? label),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: lblOv.textColorValue != null
-                        ? Color(lblOv.textColorValue!)
-                        : MemberTheme.ink,
-                    fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
-                        .clamp(6.0, 22.0),
-                    height: 1,
-                    fontWeight:
-                        lblOv.resolvedFontWeight ??
-                        (label == 'Payment'
-                            ? FontWeight.w800
-                            : FontWeight.w700),
-                  ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (headerIcon != null) ...[
+                Icon(
+                  dbg.effectiveIcon(lblId, headerIcon!),
+                  color: lblOv.textColorValue != null
+                      ? Color(lblOv.textColorValue!)
+                      : (headerIconColor ?? valueColor),
+                  size: compact ? 11.5 : 13.5,
+                ),
+                const SizedBox(width: 2.5),
+              ],
+              Text(
+                dbg.effectiveText(lblId, displayLabel ?? label),
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  color: lblOv.textColorValue != null
+                      ? Color(lblOv.textColorValue!)
+                      : MemberTheme.ink,
+                  fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
+                      .clamp(6.0, 22.0),
+                  height: 1,
+                  fontWeight:
+                      lblOv.resolvedFontWeight ??
+                      (label == 'Payment' ? FontWeight.w800 : FontWeight.w700),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
     }

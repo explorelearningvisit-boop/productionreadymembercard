@@ -1000,6 +1000,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
             Row(
               children: [
                 Expanded(
+                  flex: 2,
                   child: Text(
                     selected == null
                         ? 'Assets (${allAssets.length}) · Drag PNG'
@@ -1013,43 +1014,70 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     ),
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () =>
-                      ctrl.pickAndUploadImage(asBackground: _applyAsBg),
-                  icon: const Icon(Icons.upload_file_rounded, size: 14),
-                  label: const Text(
-                    'Upload PNG/ZIP',
-                    style: TextStyle(fontSize: 10),
-                  ),
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFF22C55E),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 24),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                const SizedBox(width: 4),
+                Expanded(
+                  flex: 3,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton.icon(
+                            onPressed: () => ctrl.pickAndUploadImage(
+                              asBackground: _applyAsBg,
+                            ),
+                            icon: const Icon(
+                              Icons.upload_file_rounded,
+                              size: 14,
+                            ),
+                            label: const Text(
+                              'Upload PNG/ZIP',
+                              style: TextStyle(fontSize: 10),
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF22C55E),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                              ),
+                              minimumSize: const Size(0, 24),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                          if (selected != null) ...[
+                            _TabChip(
+                              label: _applyAsBg ? 'As BG' : 'As Img',
+                              active: _applyAsBg,
+                              onTap: () =>
+                                  setState(() => _applyAsBg = !_applyAsBg),
+                            ),
+                            const SizedBox(width: 4),
+                            TextButton(
+                              onPressed: () => _applyAsBg
+                                  ? ctrl.removeBgImageFromElement(selected)
+                                  : ctrl.removeImageFromElement(selected),
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFFF87171),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                                minimumSize: const Size(0, 24),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text(
+                                'Remove',
+                                style: TextStyle(fontSize: 10),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                if (selected != null) ...[
-                  _TabChip(
-                    label: _applyAsBg ? 'As BG' : 'As Img',
-                    active: _applyAsBg,
-                    onTap: () => setState(() => _applyAsBg = !_applyAsBg),
-                  ),
-                  const SizedBox(width: 4),
-                  TextButton(
-                    onPressed: () => _applyAsBg
-                        ? ctrl.removeBgImageFromElement(selected)
-                        : ctrl.removeImageFromElement(selected),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFF87171),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: const Size(0, 24),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text('Remove', style: TextStyle(fontSize: 10)),
-                  ),
-                ],
               ],
             ),
             const SizedBox(height: 5),
