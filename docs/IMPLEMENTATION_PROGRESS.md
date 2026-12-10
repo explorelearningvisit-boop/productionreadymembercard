@@ -1147,3 +1147,57 @@ Owner screenshot review of b53/b54:
 - Multi mode + freehand rectangle trace around the Attendance tile
   paints the cyan lasso outline mid-drag and selects exactly that
   tile on release (toolbar reads `Multi:1`).
+
+## Stage — b58 owner screenshot fixes: payment type, mini Active, bell move, trend context, collapsed stretch, camel Payment tile (2026-12-10)
+
+- Payment banner type: `₹500 Due` amount dropped the synthetic italic
+  (the slanted "ugly" look) and now renders upright in PlusJakartaSans
+  like every other dashboard text; label and `8 Days Left` sub carry
+  the same explicit family. Size ramp unchanged (21.5/w900).
+- Active pill: the full-size StatusPill in the Gold Plan row is gone.
+  Status now shows as a mini ✓ chip inside the identity meta row
+  (`BG215 | 28 yrs | Male | ✓ Active`, same `StatusPill` studio tag /
+  `member-status-pill` key / effective-text rename path). The vacated
+  plan-row cell stays empty so the promo product graphic can rise
+  into it (bay top `-13 -> -6`, still contained) without covering any
+  control. Unused `_DynamicPill.icon` parameter removed.
+- Bell: UpdatesBellBadge moved out of the identity row to the
+  top-right corner of the member card, overlapping the Freeze shell
+  (owner: bell freeze ke upar). Name row is now uncluttered.
+- KPI trends: floating corner chips removed. Each delta renders as a
+  chip directly under its label with an explicit comparison window —
+  Attendance `▲ +6% · this month`, Workout `▲ +12% · vs last week`,
+  Body `▼ -0.8 kg · vs last month` — then the big value. Product art
+  bay starts lower (0.46) on trend tiles so nothing sits behind text.
+- Collapsed (compact) mode stretch: with the workspace hidden, the
+  profile (+34..60dp), payment banner (+8..14dp) and KPI row boosts
+  fill the viewport instead of leaving a blank lower half; the toggle
+  now hugs the KPI row. KPI stretch is capped at a 2.15 height:width
+  ratio so cards stay balanced at every viewport (320..800dp).
+  Expanded geometry is unchanged. This supersedes the b40-era
+  collapsed-equals-expanded geometry contract per owner direction;
+  the widget test asserts the new taller-collapsed contract.
+- Payment tile art: SBI card removed. The tile now shows the 7UP
+  camel cut-out (`hydration_7up_camel_cutout.png`, parent sha256
+  `e2613f4e…d94c`) via a centre-tall runtime derivative
+  `kpi_camel_tall.png` (652x744 crop, true alpha preserved) with the
+  `hydration7up` campaign pill (`Up to 35% OFF`).
+- Version `1.0.5+58`.
+
+## Stage — b58 device verification (2026-12-10)
+
+- v58 (CI 48513623296, HEAD `00b3505`, APK sha256 `b9d9c685…3451d`)
+  installed via uiautomator-guided prompt tap; `versionCode=58`.
+  (Artifact download was network-throttled ~25 min; retry succeeded.)
+- Collapsed portrait verified: `₹500 Due` upright Jakarta with
+  `8 Days Left` in the same font; mini ✓ Active chip in the meta row
+  and an empty plan-row cell that the Fat Loss tub graphic rises
+  into without covering Gold Plan; bell with badge `5` sits over the
+  Freeze card's top-right corner; trend chips read under their
+  labels with context (`this month` / `vs last week` /
+  `vs last month`) above the big values with no art collisions;
+  Payment tile shows the camel holding a 7UP can with the
+  `Up to 35% OFF` pill; collapsed frame/KPI rows are visibly taller
+  and the toggle hugs the KPI row (no large blank lower half).
+- Expanded portrait verified: workspace opens instantly, top
+  geometry compact again, no overflow or clipping anywhere.
