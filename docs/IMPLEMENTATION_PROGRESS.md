@@ -1240,3 +1240,53 @@ Owner screenshot review of b53/b54:
 - Drawers (Shapes/Layers/Assets/Pages) share the same floating
   shell: grip at top, corner resize, height follows the resized
   shell height.
+
+## Stage — b60 studio interaction fixes from owner device report (2026-12-10)
+
+Owner report: tapping a component selected the whole menu/tile instead
+of the image/text inside; after moving an inner icon it could not be
+re-selected/re-moved; animation properties, Front/Back and Hide did
+not appear to work. Root causes found and fixed:
+
+- Drill fired on pointer-down, so the press that starts a drag also
+  drilled into the next layer — dragging then moved the wrong element
+  (or reset selection to the outermost). Split the tap: pointer-down
+  selects (or keeps the already-drilled inner selection as the drag
+  target), and only a clean tap-up (drag lost the arena) drills one
+  level deeper, cycling back out at the innermost. `selectAtPosition`
+  keeps legacy combined semantics for direct callers/tests.
+- Small elements (bell icon, chips): the 20dp corner-grab zone covered
+  most of a ~26dp icon, so presses resized instead of moving. Grab
+  zone now scales with the element (`0.28 * shortestSide`, clamped
+  8..20dp); centres always move.
+- Tile artwork had no tag of its own, so images inside tiles could
+  never be selected directly. Artwork (both shell and cut-out paths)
+  is now tagged `<Tile>:Art` (graphic), so tap-drill reaches the image
+  and its Img/Anim properties open. Hit-chain containment tolerance is
+  proportional (1.5dp + 10% of side) because AnimatedScale(1.1) artwork
+  legitimately overflows its tile — without it the chain orphaned the
+  art hit and broke tile-level selection/multi-select/prototype links
+  (caught by existing b45/b46 tests during development).
+- Front/Back: dashboard paint order is the widget tree (cannot truly
+  reorder), so zLayer now also applies visible emphasis in the
+  transform pipeline — Front pops 1.03x with a drop shadow, Back
+  recedes to 0.96x at 82% opacity — on top of the existing tap-priority
+  and true shape-stack reordering.
+- Regression coverage: down-select vs clean-tap drill, drag-after-drill
+  moves only the inner element, bell move keeps widthScale, art rect
+  registered, zLayer values, hide removes the element in clean app.
+- Version `1.0.5+60`.
+
+## Stage — b60 device verification (2026-12-10)
+
+- v60 (CI 48599555835, HEAD `20630a1`, APK sha256 `302c5163…e2d`)
+  installed; `versionCode=60`.
+- Tap Payment tile selects `PayKPI 92x189` (whole tile, panel opens);
+  tapping the same spot again drills to `PayKPI:Val 90x24` with the
+  ring around the ₹500 value; dragging from the value moves only the
+  value (Move X 26dp / Move Y 16dp on the Val inspector) — the press
+  no longer resets selection to the tile or resizes small targets.
+- Bell-move, hide-in-clean-app, zLayer values and art-tag selection
+  are covered by the b60 widget test (direct BellBadge rect drag keeps
+  widthScale, hide removes `81%` in clean mode). Direct bell taps via
+  adb were unreliable (emulator rotation/nav-gesture interference).
