@@ -414,11 +414,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             const sectionGap = 2.0;
             // Collapsed stretch keeps every KPI card within the
-            // balanced height:width contract (<=2.1) at any viewport.
+            // balanced height:width contract (<=2.15) at any viewport.
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
             final kpiMaxH = _detailsExpanded
                 ? 165.0
-                : (tileW * 2.1).clamp(120.0, 275.0);
+                : (tileW * 2.15).clamp(120.0, 275.0);
             final kpiH =
                 ((116.0 + 40.0 * t).clamp(104.0, 180.0) +
                         dbg.kpiHeightDelta +
