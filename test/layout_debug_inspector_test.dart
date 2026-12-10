@@ -788,7 +788,10 @@ void main() {
       // drag) drills one layer in. A drag-start press must not drill.
       final payCenter = ctrl.rectFor('PayKPI')!.center;
       ctrl.selectOnPointerDown(payCenter);
+      ctrl.handleCleanTap(payCenter);
       expect(ctrl.selectedId, 'PayKPI');
+      // Second clean tap (down arms the drill, up fires it) drills in.
+      ctrl.selectOnPointerDown(payCenter);
       ctrl.handleCleanTap(payCenter);
       final inner = ctrl.selectedId;
       expect(inner, isNot('PayKPI'));
