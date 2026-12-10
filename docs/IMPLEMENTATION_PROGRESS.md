@@ -1055,3 +1055,27 @@ Owner screenshot review of b53/b54:
   tap expands workspace instantly, expanded header shows the new
   emerald circle up-arrow OFF button. Neumorphic dual shadows read
   on frame/KPI/progress cards over the light canvas.
+
+## Stage — b56 KPI/ad polish from owner screenshot review (2026-12-10)
+
+- KPI tiles: trend/% chips moved inline into the top corner beside
+  the value instead of a full row underneath (`81% +6%`,
+  `58 min +12%`, `69.5 kg -0.8 kg`). Duplicate `SBI • 5% OFF` chip
+  removed (the `Get 5% OFF` offer pill already carries it).
+- Payment value now renders `₹500` at the same 21.5dp/w800 ramp as
+  `58 min` with a small `Due` suffix, and in the same emerald as
+  `81%` (owner asked for one money colour).
+- Product art: new centre-cropped tall variants (`kpi_creatine_tall`,
+  `kpi_fatloss_tall`, `kpi_sbi_tall`) + `BoxFit.cover`, so the
+  graphics fill the tile height instead of floating as thumbnails.
+  Offer pill inset by 3.5dp so its arrow is never clipped.
+- Payment promo: the animated CTA moved out from behind the product
+  graphic into the copy column; graphic is now a taller full-height
+  bay (84dp, -13..+2) using tall crops, so the button is fully
+  visible and the art reads bigger.
+- Check-in/Freeze: text bays widened (25% left / 24-26% right art
+  keep-out) and copy bumped (18.5/15.5 titles, 13/9.6 body, w900)
+  so the top strip labels are clearly bigger and bolder.
+- KPI row height 116+40t and identity card 123+23t (slight lift as
+  owner allowed), still within the no-scroll viewport contract.
+- Version `1.0.5+56`.

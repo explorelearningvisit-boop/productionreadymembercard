@@ -197,14 +197,16 @@ void main() {
       final paymentKpiAmount = tester.widget<Text>(
         find.descendant(
           of: find.byKey(const ValueKey('metric-payment')),
-          matching: find.text('₹500 Due'),
+          matching: find.text('₹500'),
         ),
       );
-      // Owner b48: KPI type ramp unified (Payment uses the same
-      // 21.5dp/w800 as Attendance/Workout/Body values).
+      // Owner b48/b56: KPI type ramp unified (Payment uses the same
+      // 21.5dp/w800 as Attendance/Workout/Body values) with a small
+      // `Due` suffix so ₹500 no longer shrinks below 58 min.
       expect(paymentKpiAmount.style?.fontSize, 21.5);
       expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
-      expect(find.text('SBI • 5% OFF'), findsOneWidget);
+      // Owner b56: duplicate SBI 5% chip removed (offer pill keeps it).
+      expect(find.text('SBI • 5% OFF'), findsNothing);
       expect(find.text('Get 5% OFF'), findsWidgets);
 
       expect(

@@ -101,6 +101,7 @@ class DashboardMetricTile extends StatelessWidget {
     this.trend,
     this.trendColor,
     this.inlineTrend = false,
+    this.valueSuffix,
     this.trendPillColor,
     this.valueColor = MemberTheme.ink,
     this.labelColor,
@@ -125,6 +126,10 @@ class DashboardMetricTile extends StatelessWidget {
   final String? trend;
   final Color? trendColor;
   final bool inlineTrend;
+
+  /// Optional small suffix rendered beside the value (e.g. `Due` for
+  /// `₹500`) so wide values keep the same type ramp as `58 min`.
+  final String? valueSuffix;
   final Color? trendPillColor;
   final Color valueColor;
 
@@ -246,7 +251,7 @@ class DashboardMetricTile extends StatelessWidget {
                     : trendColor ?? MemberTheme.green,
                 fontFamily: trendOv.fontFamily,
                 fontSize:
-                    (compact ? 7.6 : (isInline ? 8.6 : 8.6)) +
+                    (compact ? 8.4 : (isInline ? 9.8 : 9.0)) +
                     trendOv.fontSizeDelta,
                 height: 1,
                 fontWeight: trendOv.resolvedFontWeight ?? FontWeight.w700,
@@ -258,53 +263,95 @@ class DashboardMetricTile extends StatelessWidget {
     }
 
     Widget buildValueSection() {
-      if (inlineTrend && trend != null) {
-        return SizedBox(
-          width: double.infinity,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  value,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: valueColor,
-                    fontSize: compact ? 15.0 : 17.5,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                const SizedBox(width: 3),
-                buildTrendBadge(isInline: true),
-              ],
-            ),
-          ),
-        );
-      }
       final valId = '$tagId:Val';
       final valOv = dbg.overrideFor(valId);
       // Unified KPI type ramp (owner b48): every tile's value uses the
       // same size/weight so Payment reads like Attendance/Workout.
       final baseValFont = compact ? 17.0 : 21.5;
+      final resolvedColor = valOv.textColorValue != null
+          ? Color(valOv.textColorValue!)
+          : valueColor;
+      final valueRow = Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            dbg.effectiveText(valId, value),
+            maxLines: 1,
+            style: TextStyle(
+              color: resolvedColor,
+              fontFamily: valOv.fontFamily,
+              fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
+              height: 1,
+              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
+              letterSpacing: -0.2,
+            ),
+          ),
+          if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
+            const SizedBox(width: 2.5),
+            Text(
+              valueSuffix!,
+              maxLines: 1,
+              style: TextStyle(
+                color: resolvedColor,
+                fontFamily: valOv.fontFamily,
+                fontSize: ((baseValFont * 0.54) + valOv.fontSizeDelta).clamp(
+                  6.0,
+                  18.0,
+                ),
+                height: 1,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.1,
+              ),
+            ),
+          ],
+        ],
+      );
+
+      if (inlineTrend) {
+        // Owner b56: the delta/% chip sits in the corner beside the value
+        // instead of taking a full row underneath it.
+        return SizedBox(
+          width: double.infinity,
+          child: Row(
+            mainAxisSize: MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: DebugBoundsTag(
+                    label: valId,
+                    fontSize: baseValFont,
+                    color: const Color(0xFF7C3AED),
+                    child: valueRow,
+                  ),
+                ),
+              ),
+              if (trend != null) ...[
+                const SizedBox(width: 3),
+                buildTrendBadge(isInline: true),
+              ],
+            ],
+          ),
+        );
+      }
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          DebugBoundsTag(
-            label: valId,
-            fontSize: baseValFont,
-            color: const Color(0xFF7C3AED),
-            child: _fit(
-              dbg.effectiveText(valId, value),
-              (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
-              valOv.textColorValue != null
-                  ? Color(valOv.textColorValue!)
-                  : valueColor,
-              weight: valOv.resolvedFontWeight,
-              fontFamily: valOv.fontFamily,
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: DebugBoundsTag(
+                label: valId,
+                fontSize: baseValFont,
+                color: const Color(0xFF7C3AED),
+                child: valueRow,
+              ),
             ),
           ),
           if (trend != null) ...[
@@ -434,12 +481,9 @@ class DashboardMetricTile extends StatelessWidget {
                                     buildHeaderRow(),
                                     SizedBox(height: compact ? 2.0 : 3.5),
                                     Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: SizedBox(
-                                          width: w * 0.87,
-                                          child: buildValueSection(),
-                                        ),
+                                      child: SizedBox(
+                                        width: w * 0.9,
+                                        child: buildValueSection(),
                                       ),
                                     ),
                                   ],
@@ -504,7 +548,6 @@ class DashboardMetricTile extends StatelessWidget {
                       ),
                       child: LayoutBuilder(
                         builder: (context, tileBox) {
-                          final tileW = tileBox.maxWidth;
                           final tileH = tileBox.maxHeight;
                           return Stack(
                             clipBehavior: Clip.none,
@@ -531,19 +574,19 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              // The reference lets the product photography
-                              // fill the lower two thirds of the tile and pass
-                              // behind the offer pill instead of floating as a
-                              // small thumbnail above it.
+                              // Reference layout (owner b56): the product
+                              // photography is cropped to the product and
+                              // scaled to fill the lower half at full height
+                              // so it reads as large as the reference art.
                               Positioned(
-                                left: tileW * 0.01,
-                                right: tileW * 0.01,
+                                left: 0,
+                                right: 0,
                                 top: label == 'Payment'
-                                    ? tileH * 0.40
-                                    : tileH * 0.36,
-                                bottom: tileH * 0.01,
+                                    ? tileH * 0.42
+                                    : tileH * 0.40,
+                                bottom: 0,
                                 child: AnimatedScale(
-                                  scale: selected ? 1.18 : 1.12,
+                                  scale: selected ? 1.16 : 1.1,
                                   alignment: Alignment.bottomCenter,
                                   duration: reduceMotion
                                       ? Duration.zero
@@ -554,7 +597,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     motion: metricMotion,
                                     child: Image.asset(
                                       asset,
-                                      fit: BoxFit.contain,
+                                      fit: BoxFit.cover,
                                       alignment: Alignment.bottomCenter,
                                       filterQuality: FilterQuality.high,
                                     ),
@@ -571,9 +614,19 @@ class DashboardMetricTile extends StatelessWidget {
                                   // Reference layout (owner b54): data on
                                   // top, big product art in the middle,
                                   // advertisement/offer pill at the bottom.
-                                  CampaignFooterLabel(
-                                    campaign: campaign,
-                                    compact: compact,
+                                  // Owner b56: inset so the pill's arrow is
+                                  // never clipped by the tile edge.
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      3.5,
+                                      0,
+                                      3.5,
+                                      2.5,
+                                    ),
+                                    child: CampaignFooterLabel(
+                                      campaign: campaign,
+                                      compact: compact,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -583,32 +636,6 @@ class DashboardMetricTile extends StatelessWidget {
                       ),
                     ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _fit(
-    String text,
-    double size,
-    Color color, {
-    FontWeight? weight,
-    String? fontFamily,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(
-          text,
-          maxLines: 1,
-          style: TextStyle(
-            color: color,
-            fontFamily: fontFamily,
-            fontSize: size,
-            height: 1,
-            fontWeight: weight ?? FontWeight.w800,
           ),
         ),
       ),

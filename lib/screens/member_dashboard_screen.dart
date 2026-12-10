@@ -397,7 +397,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final baseProfileH = (116.0 + 22.0 * t).clamp(116.0, 138.0);
+            final baseProfileH = (123.0 + 23.0 * t).clamp(123.0, 146.0);
             const useCompositeActivityShell = false;
             final profileH =
                 (baseProfileH +
@@ -410,8 +410,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final kpiH =
-                ((108.0 + 36.0 * t).clamp(96.0, 172.0) + dbg.kpiHeightDelta)
-                    .clamp(78.0, 155.0);
+                ((116.0 + 40.0 * t).clamp(104.0, 180.0) + dbg.kpiHeightDelta)
+                    .clamp(86.0, 165.0);
 
             return Column(
               children: [
@@ -584,14 +584,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
-                  inlineTrend: false,
+                  inlineTrend: true,
                   trendColor: const Color(0xFF0A662E),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF045824),
                   note: 'Protein',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFFFFFFF), Color(0xFFDDFCE8)],
-                  asset: DashboardCampaigns.protinexAttendance.asset,
+                  asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
                   selectionColor: const Color(0xFF0A8A3E),
                   selected: _activeModule == DashboardModule.attendance,
@@ -609,14 +609,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
-                  inlineTrend: false,
+                  inlineTrend: true,
                   trendColor: const Color(0xFF096E2A),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF430AA3),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
                   gradientColors: const [Color(0xFFFCF9FF), Color(0xFFEAD9FF)],
-                  asset: DashboardCampaigns.creatineWorkout.asset,
+                  asset: 'assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png',
                   campaign: DashboardCampaigns.creatineWorkout,
                   selectionColor: const Color(0xFF560AC4),
                   selected: _activeModule == DashboardModule.workout,
@@ -632,18 +632,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIcon: Icons.account_balance_wallet_rounded,
                   headerIconColor: const Color(0xFF0E68E6),
                   compact: compact,
-                  value: paymentIsDue ? '${_member.paymentDue} Due' : 'Paid',
-                  trend: 'SBI • 5% OFF',
-                  inlineTrend: false,
-                  trendColor: const Color(0xFF0A57C2),
-                  trendPillColor: const Color(0xFFDCEEFF),
+                  value: paymentIsDue ? _member.paymentDue : 'Paid',
+                  valueSuffix: paymentIsDue ? 'Due' : null,
+                  inlineTrend: true,
                   note: 'SBI',
+                  // Owner b56: money value uses the same emerald as 81%.
                   valueColor: paymentIsDue
-                      ? const Color(0xFFE01028)
+                      ? const Color(0xFF045824)
                       : MemberTheme.green,
                   color: MemberTheme.sky,
                   gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
-                  asset: DashboardCampaigns.sbiPayment.asset,
+                  asset:
+                      'assets/material_pack/inbox/PulseVault/kpi_sbi_tall.png',
                   campaign: DashboardCampaigns.sbiPayment,
                   selectionColor: const Color(0xFF0E68E6),
                   selected: _activeModule == DashboardModule.payment,
@@ -661,14 +661,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
-                  inlineTrend: false,
+                  inlineTrend: true,
                   trendColor: const Color(0xFF086A28),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF065620),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
                   gradientColors: const [Color(0xFFF7FFF9), Color(0xFFCBF8DA)],
-                  asset: DashboardCampaigns.fatLossBody.asset,
+                  asset: 'assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png',
                   campaign: DashboardCampaigns.fatLossBody,
                   selectionColor: const Color(0xFF086A28),
                   selected: _activeModule == DashboardModule.body,

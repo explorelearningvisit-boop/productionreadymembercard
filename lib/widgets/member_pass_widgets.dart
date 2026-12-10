@@ -518,14 +518,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                 ],
                                 Padding(
                                   padding: EdgeInsets.fromLTRB(
-                                    useArtShell
-                                        ? cw * 0.275
-                                        : (compact ? 6 : 8),
+                                    useArtShell ? cw * 0.25 : (compact ? 6 : 8),
                                     useArtShell
                                         ? ch * 0.13
                                         : (compact ? 3 : 3.5),
                                     useArtShell
-                                        ? cw * 0.37
+                                        ? cw * 0.26
                                         : (h * 0.72).clamp(24.0, 38.0),
                                     useArtShell
                                         ? ch * 0.30
@@ -585,8 +583,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   BorderRadius.circular(8),
                                             ),
                                             padding: const EdgeInsets.symmetric(
-                                              horizontal: 6,
-                                              vertical: 3,
+                                              horizontal: 4,
+                                              vertical: 2,
                                             ),
                                             child: Column(
                                               mainAxisAlignment:
@@ -621,8 +619,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                         : Colors.white,
                                                     fontSize:
                                                         ((compact
-                                                                    ? 12.5
-                                                                    : 16.0) +
+                                                                    ? 15.0
+                                                                    : 18.5) +
                                                                 dbg
                                                                     .overrideFor(
                                                                       'CheckIn',
@@ -636,7 +634,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                               'CheckIn',
                                                             )
                                                             .resolvedFontWeight ??
-                                                        FontWeight.w800,
+                                                        FontWeight.w900,
                                                     shadows: useArtShell
                                                         ? const [
                                                             Shadow(
@@ -699,11 +697,11 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                         color: Colors.white
                                                             .withOpacity(0.95),
                                                         fontSize: compact
-                                                            ? 9.5
-                                                            : 11.5,
+                                                            ? 10.8
+                                                            : 13.0,
                                                         height: 1.05,
                                                         fontWeight:
-                                                            FontWeight.w800,
+                                                            FontWeight.w900,
                                                         shadows: useArtShell
                                                             ? const [
                                                                 Shadow(
@@ -842,12 +840,10 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                   ),
                                 Padding(
                                   padding: EdgeInsets.fromLTRB(
-                                    useArtShell
-                                        ? fw * 0.275
-                                        : (compact ? 6 : 8),
+                                    useArtShell ? fw * 0.25 : (compact ? 6 : 8),
                                     useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                     useArtShell
-                                        ? fw * 0.34
+                                        ? fw * 0.24
                                         : (h * 0.62).clamp(20.0, 34.0),
                                     useArtShell ? fh * 0.12 : (compact ? 3 : 4),
                                   ),
@@ -886,10 +882,10 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                       ? const Color(0xFF991B1B)
                                                       : const Color(0xFF0F2948),
                                                   fontSize: compact
-                                                      ? 11.2
-                                                      : 13.0,
+                                                      ? 13.5
+                                                      : 15.5,
                                                   height: 1.0,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w900,
                                                   shadows: useArtShell
                                                       ? const [
                                                           Shadow(
@@ -914,9 +910,9 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   color: useArtShell
                                                       ? const Color(0xF2FFFFFF)
                                                       : const Color(0xFF1F2B47),
-                                                  fontSize: compact ? 7.2 : 8.2,
+                                                  fontSize: compact ? 8.4 : 9.6,
                                                   height: 1.1,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w800,
                                                   shadows: useArtShell
                                                       ? const [
                                                           Shadow(
@@ -942,8 +938,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                     color: Colors.white
                                                         .withOpacity(0.92),
                                                     fontSize: compact
-                                                        ? 7.0
-                                                        : 8.0,
+                                                        ? 8.0
+                                                        : 9.2,
                                                     height: 1,
                                                     fontWeight: FontWeight.w800,
                                                     shadows: const [
@@ -981,8 +977,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   style: TextStyle(
                                                     color: Colors.white,
                                                     fontSize: compact
-                                                        ? 6.8
-                                                        : 7.8,
+                                                        ? 8.0
+                                                        : 9.2,
                                                     height: 1,
                                                     fontWeight: FontWeight.w900,
                                                   ),
@@ -2260,21 +2256,22 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
           highlight: '25% OFF',
           sub: 'MuscleBlaze 1kg',
           cta: 'Buy Now',
-          asset: 'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+          asset: 'assets/material_pack/inbox/PulseVault/promo_whey_tall.png',
         ),
         (
           lead: 'Creatine Pro',
           highlight: '15% OFF',
           sub: '250g Lab-Tested',
           cta: 'Grab Now',
-          asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+          asset:
+              'assets/material_pack/inbox/PulseVault/promo_creatine_tall.png',
         ),
         (
           lead: 'Fat Loss Pack',
           highlight: '20% OFF',
           sub: 'OZiva Support',
           cta: 'Shop Now',
-          asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+          asset: 'assets/material_pack/inbox/PulseVault/promo_fatloss_tall.png',
         ),
       ];
 
@@ -2614,7 +2611,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                               child: Row(
                                 children: [
                                   Expanded(
-                                    flex: 54,
+                                    flex: 58,
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       alignment: Alignment.centerLeft,
@@ -2693,24 +2690,11 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Expanded(
-                                    flex: 46,
-                                    child: Stack(
-                                      fit: StackFit.expand,
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        Positioned(
-                                          right: 2,
-                                          bottom: 2,
-                                          child: Container(
+                                          const SizedBox(height: 2),
+                                          Container(
                                             padding: EdgeInsets.symmetric(
                                               horizontal: compact ? 6.0 : 7.5,
-                                              vertical: compact ? 2.0 : 2.5,
+                                              vertical: compact ? 1.5 : 2.0,
                                             ),
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
@@ -2763,9 +2747,13 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ],
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
+                                  ),
+                                  Expanded(
+                                    flex: 42,
+                                    child: const SizedBox.shrink(),
                                   ),
                                 ],
                               ),
@@ -2780,9 +2768,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
             ),
             Positioned(
               right: -1 - dbg.graphicOffsetX,
-              top: -12 + dbg.graphicOffsetY,
-              bottom: 12 - dbg.graphicOffsetY,
-              width: (compact ? 68 : 78) * dbg.graphicScale,
+              top: -13 + dbg.graphicOffsetY,
+              bottom: 2 - dbg.graphicOffsetY,
+              width: (compact ? 72 : 84) * dbg.graphicScale,
               child: IgnorePointer(
                 child: DebugBoundsTag(
                   label: 'PromoGfx',
