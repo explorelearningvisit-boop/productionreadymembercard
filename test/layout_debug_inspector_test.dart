@@ -752,6 +752,9 @@ void main() {
     expect(docked.width, closeTo(before.width, 2));
 
     ctrl.resetAll();
+    // Flush the grips' double-tap recognizer timers (40ms countdown)
+    // so no timer is pending when the tree is disposed.
+    await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
   });
 }
