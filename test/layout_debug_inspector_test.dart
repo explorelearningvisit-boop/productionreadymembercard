@@ -852,6 +852,7 @@ void main() {
 
     // Opening Pages closes Assets (no overlapping panels). State is
     // normalized first because the singleton leaks across tests.
+    if (!ctrl.enabled) ctrl.toggleEnabled();
     if (!ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
     expect(ctrl.assetsTrayOpen, isTrue);
     if (!ctrl.pagesPanelOpen) ctrl.togglePagesPanel();
@@ -910,13 +911,19 @@ void main() {
     if (!ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
     await tester.pump();
     await tester.pump();
-    // First bundled asset is always the first grid tile built.
-    await tester.tap(find.textContaining('upi_phone_coins_cutout.png'));
+    // Tap the first built asset tile (grid is lazy; named tiles may be
+    // below the fold depending on manifest ordering).
+    final firstTile = find.descendant(
+      of: find.byType(GridView),
+      matching: find.byType(InkWell),
+    );
+    expect(firstTile, findsWidgets);
+    await tester.tap(firstTile.first);
     await tester.pump();
     expect(ctrl.shapes, hasLength(1));
     expect(
       ctrl.overrideFor(ctrl.shapes.single.id).bgImageSource,
-      contains('upi_phone_coins_cutout.png'),
+      allOf(isNotNull, contains('PulseVault')),
     );
 
     // Box/BG clip chips: Overflow <-> Clip Inside.
