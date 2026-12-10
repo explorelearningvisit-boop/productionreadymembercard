@@ -1096,27 +1096,38 @@ class LayoutDebugController extends ChangeNotifier {
     return null;
   }
 
+  /// Legacy combined tap (tap-down select + clean-tap drill), kept for
+  /// direct callers/tests. The barrier splits these across pointer
+  /// down/up so a press that turns into a drag never drills first.
   void selectAtPosition(Offset position) {
+    selectOnPointerDown(position);
+    handleCleanTap(position);
+  }
+
+  bool _drillArmed = false;
+
+  /// Pointer-down half of a tap: select the outermost element under the
+  /// finger (or keep the currently drilled-in selection when the finger
+  /// lands on a spot whose chain already contains it, so dragging an
+  /// inner element moves that element instead of resetting to the
+  /// component). Sets [_drillArmed] when a clean tap-up at this spot
+  /// should drill one layer deeper.
+  void selectOnPointerDown(Offset position) {
     final resolved = _resolveChain(position);
     if (resolved.noHits) {
-      // Tapped truly empty canvas (no tagged rect under the finger): clear
-      // the selection like Figma instead of keeping a stale ring alive.
       _deselect();
       return;
     }
     final editable = resolved.editable;
     if (resolved.allHidden) return;
     if (editable.isEmpty) {
-      // Shell-only tap (Workspace/Rail background or a locked shell): clear
-      // the selection instead of selecting the whole workspace, which used
-      // to open the inspector over whatever the owner tapped next.
       _deselect();
       return;
     }
     final String target = editable.first;
 
     if (_multiMode) {
-      // Multi-select mode: taps toggle membership, no panel/drag.
+      _drillArmed = false;
       toggleMultiSelection(target);
       return;
     }
@@ -1127,34 +1138,48 @@ class LayoutDebugController extends ChangeNotifier {
         _lastTapTarget == target &&
         lastTap != null &&
         (lastTap - tap).distance < 22;
-    if (sameSpot && _selectedId != null && editable.length > 1) {
-      final current = editable.indexWhere((id) => id == _selectedId);
-      if (current >= 0) {
-        _lastTapPosition = tap;
-        if (current + 1 < editable.length) {
-          // Drill one layer deeper: component -> label -> value ...
-          selectElement(
-            editable[current + 1],
-            openPanel: shouldOpenPanelFor(tap, editable[current + 1]),
-          );
-        } else {
-          // At the innermost layer a repeat tap cycles back out to the
-          // whole component. Without this escape hatch the inner layer
-          // could never be left by tapping the same spot again.
-          _lastTapTarget = target;
-          selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
-        }
-        return;
-      }
-    }
+    final alreadyInChain =
+        _selectedId != null && editable.contains(_selectedId);
+    _drillArmed = alreadyInChain && sameSpot && editable.length > 1;
     _lastTapPosition = tap;
     _lastTapTarget = target;
-    if (_selectedId != target) {
+    if (!alreadyInChain) {
       selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
     }
   }
 
+  /// Pointer-up half of a clean tap (no drag won the arena): drill one
+  /// layer deeper from the armed selection, cycling back to the whole
+  /// component at the innermost layer. No-op after drags.
+  void handleCleanTap(Offset position) {
+    if (_multiMode || !_drillArmed) {
+      _drillArmed = false;
+      return;
+    }
+    _drillArmed = false;
+    if (_selectedId == null) return;
+    final resolved = _resolveChain(position);
+    final editable = resolved.editable;
+    if (editable.length <= 1) return;
+    final current = editable.indexWhere((id) => id == _selectedId);
+    if (current < 0) return;
+    final tap = position;
+    if (current + 1 < editable.length) {
+      selectElement(
+        editable[current + 1],
+        openPanel: shouldOpenPanelFor(tap, editable[current + 1]),
+      );
+    } else {
+      _lastTapTarget = editable.first;
+      selectElement(
+        editable.first,
+        openPanel: shouldOpenPanelFor(tap, editable.first),
+      );
+    }
+  }
+
   void _deselect() {
+    _drillArmed = false;
     _lastTapPosition = null;
     _lastTapTarget = null;
     if (_selectedId != null || _panelExpanded) {
@@ -1211,7 +1236,10 @@ class LayoutDebugController extends ChangeNotifier {
     final rect = _measuredRects[id];
     if (rect == null) return;
 
-    const grab = 20.0;
+    // Small elements (bell icon, chips): shrink the corner-grab zone
+    // so a press anywhere near the middle moves the element instead of
+    // accidentally resizing it (owner b60).
+    final grab = (rect.shortestSide * 0.28).clamp(8.0, 20.0);
     final nearLeft = (position.dx - rect.left).abs() < grab;
     final nearRight = (position.dx - rect.right).abs() < grab;
     final nearTop = (position.dy - rect.top).abs() < grab;

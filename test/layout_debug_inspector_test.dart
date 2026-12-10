@@ -757,4 +757,89 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'down-select, clean-tap drill, inner drag, small move, art tag, zLayer, hide (b60)',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pump();
+      if (!ctrl.enabled) {
+        await tester.tap(find.text('DBG'));
+        await tester.pump();
+        await tester.pump();
+      }
+      ctrl.selectElement(null);
+      await tester.pump();
+
+      // Tile artwork is now directly selectable (owner b60).
+      expect(ctrl.rectFor('Attend:Art'), isNotNull);
+
+      // Pointer-down selects the whole component; a clean tap (up with no
+      // drag) drills one layer in. A drag-start press must not drill.
+      final payCenter = ctrl.rectFor('PayKPI')!.center;
+      ctrl.selectOnPointerDown(payCenter);
+      expect(ctrl.selectedId, 'PayKPI');
+      ctrl.handleCleanTap(payCenter);
+      final inner = ctrl.selectedId;
+      expect(inner, isNot('PayKPI'));
+      expect(inner, startsWith('PayKPI'));
+
+      // Dragging after drilling moves the inner element only.
+      final innerRect = ctrl.rectFor(inner!)!;
+      ctrl.selectOnPointerDown(innerRect.center);
+      expect(ctrl.selectedId, inner);
+      ctrl.beginCanvasGesture(innerRect.center);
+      ctrl.canvasDragUpdate(const Offset(16, 8));
+      ctrl.endCanvasGesture();
+      expect(ctrl.overrideFor(inner).dx, greaterThan(0));
+      expect(ctrl.overrideFor('PayKPI').dx, 0);
+
+      // Small elements (bell icon) move from their centre instead of
+      // accidentally resizing via the corner grab zone.
+      final bellRect = ctrl.rectFor('BellBadge');
+      expect(bellRect, isNotNull);
+      ctrl.selectElement('BellBadge');
+      final bellDx = ctrl.overrideFor('BellBadge').dx;
+      final bellW = ctrl.overrideFor('BellBadge').widthScale;
+      ctrl.beginCanvasGesture(bellRect!.center);
+      ctrl.canvasDragUpdate(const Offset(14, 6));
+      ctrl.endCanvasGesture();
+      expect(ctrl.overrideFor('BellBadge').dx, greaterThan(bellDx));
+      expect(ctrl.overrideFor('BellBadge').widthScale, bellW);
+
+      // Front/Back z-order values (tap priority + visual emphasis).
+      ctrl.bringToFront('Attend');
+      expect(ctrl.overrideFor('Attend').zLayer, 1);
+      ctrl.sendToBack('Attend');
+      expect(ctrl.overrideFor('Attend').zLayer, -1);
+      ctrl.updateElement(
+        'Attend',
+        ctrl.overrideFor('Attend').copyWith(zLayer: 0),
+      );
+
+      // Hide removes the element in the clean app.
+      ctrl.updateElement(
+        'Attend',
+        ctrl.overrideFor('Attend').copyWith(hidden: true),
+      );
+      await tester.tap(find.text('DBG:ON'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('81%'), findsNothing);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

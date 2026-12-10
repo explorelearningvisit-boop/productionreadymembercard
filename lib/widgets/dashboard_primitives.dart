@@ -434,16 +434,21 @@ class DashboardMetricTile extends StatelessWidget {
                                         child: ArtworkEntrance(
                                           key: ValueKey('artwork-$label'),
                                           motion: metricMotion,
-                                          child: dbg.buildResolvedImage(
-                                            tagId,
-                                            shellAsset,
-                                            // Fill the tile width so the supplied
-                                            // product art reads at reference size.
-                                            // The shell is taller than the tile, so
-                                            // anchoring the top crops only the base
-                                            // that the native offer pill covers.
-                                            fit: BoxFit.cover,
-                                            alignment: Alignment.topCenter,
+                                          child: DebugBoundsTag(
+                                            label: '$tagId:Art',
+                                            isGraphic: true,
+                                            color: const Color(0xFFF97316),
+                                            child: dbg.buildResolvedImage(
+                                              tagId,
+                                              shellAsset,
+                                              // Fill the tile width so the supplied
+                                              // product art reads at reference size.
+                                              // The shell is taller than the tile, so
+                                              // anchoring the top crops only the base
+                                              // that the native offer pill covers.
+                                              fit: BoxFit.cover,
+                                              alignment: Alignment.topCenter,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -600,11 +605,16 @@ class DashboardMetricTile extends StatelessWidget {
                                   child: ArtworkEntrance(
                                     key: ValueKey('artwork-$label'),
                                     motion: metricMotion,
-                                    child: Image.asset(
-                                      asset,
-                                      fit: BoxFit.cover,
-                                      alignment: Alignment.bottomCenter,
-                                      filterQuality: FilterQuality.high,
+                                    child: DebugBoundsTag(
+                                      label: '$tagId:Art',
+                                      isGraphic: true,
+                                      color: const Color(0xFFF97316),
+                                      child: Image.asset(
+                                        asset,
+                                        fit: BoxFit.cover,
+                                        alignment: Alignment.bottomCenter,
+                                        filterQuality: FilterQuality.high,
+                                      ),
                                     ),
                                   ),
                                 ),

@@ -264,10 +264,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
-    if (ov.widthScale != 1.0 || ov.heightScale != 1.0 || ov.scale != 1.0) {
+    final zScale = ov.zLayer == 1 ? 1.03 : (ov.zLayer == -1 ? 0.96 : 1.0);
+    if (ov.widthScale != 1.0 ||
+        ov.heightScale != 1.0 ||
+        ov.scale != 1.0 ||
+        zScale != 1.0) {
       out = Transform.scale(
-        scaleX: ov.scale * ov.widthScale,
-        scaleY: ov.scale * ov.heightScale,
+        scaleX: ov.scale * ov.widthScale * zScale,
+        scaleY: ov.scale * ov.heightScale * zScale,
         child: out,
       );
     }
@@ -277,8 +281,23 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
     }
-    if (ov.opacity < 0.99) {
-      out = Opacity(opacity: ov.opacity.clamp(0.05, 1.0), child: out);
+    if (ov.zLayer == 1) {
+      out = Container(
+        decoration: const BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x40000000),
+              blurRadius: 10,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: out,
+      );
+    }
+    final effectiveOpacity = ov.opacity * (ov.zLayer == -1 ? 0.82 : 1.0);
+    if (effectiveOpacity < 0.99) {
+      out = Opacity(opacity: effectiveOpacity.clamp(0.05, 1.0), child: out);
     }
     return out;
   }
@@ -1050,7 +1069,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                     return GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTapDown: (details) =>
-                          ctrl.selectAtPosition(details.globalPosition),
+                          ctrl.selectOnPointerDown(details.globalPosition),
+                      onTapUp: (details) =>
+                          ctrl.handleCleanTap(details.globalPosition),
                       onScaleStart: (details) {
                         if (ctrl.multiMode) {
                           ctrl.beginLassoDrag(
