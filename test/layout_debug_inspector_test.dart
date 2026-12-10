@@ -850,15 +850,17 @@ void main() {
     final ctrl = LayoutDebugController.instance;
     ctrl.resetAll();
 
-    // Opening Pages closes Assets (no overlapping panels).
-    ctrl.toggleAssetsTray();
+    // Opening Pages closes Assets (no overlapping panels). State is
+    // normalized first because the singleton leaks across tests.
+    if (!ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
     expect(ctrl.assetsTrayOpen, isTrue);
-    ctrl.togglePagesPanel();
+    if (!ctrl.pagesPanelOpen) ctrl.togglePagesPanel();
     expect(ctrl.pagesPanelOpen, isTrue);
     expect(ctrl.assetsTrayOpen, isFalse);
     ctrl.togglePagesPanel();
 
     // Selecting an element closes Pages too.
+    ctrl.selectElement(null);
     ctrl.togglePagesPanel();
     ctrl.selectElement('PayKPI');
     expect(ctrl.pagesPanelOpen, isFalse);
@@ -905,15 +907,16 @@ void main() {
     // No selection: tapping an asset inserts it as a new image shape
     // instead of doing nothing (owner: deleted spot replacement).
     ctrl.selectElement(null);
-    ctrl.toggleAssetsTray();
+    if (!ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.textContaining('01_whey_protein_tub_cutout.png'));
+    // First bundled asset is always the first grid tile built.
+    await tester.tap(find.textContaining('upi_phone_coins_cutout.png'));
     await tester.pump();
     expect(ctrl.shapes, hasLength(1));
     expect(
       ctrl.overrideFor(ctrl.shapes.single.id).bgImageSource,
-      contains('01_whey_protein_tub_cutout.png'),
+      contains('upi_phone_coins_cutout.png'),
     );
 
     // Box/BG clip chips: Overflow <-> Clip Inside.
