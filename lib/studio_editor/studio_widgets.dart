@@ -804,21 +804,62 @@ class _LassoPainter extends CustomPainter {
       !identical(oldDelegate.points, points);
 }
 
-/// Drag grip at the top of every studio panel: pan to move the panel
+/// Drag grip at the top of every studio panel: drag to move the panel
 /// anywhere on screen, double-tap to reset it to the docked position.
-class _PanelGripHandle extends StatelessWidget {
+/// Raw Listener tracking (like the edit barrier) so the grip never
+/// loses the gesture arena to panel scroll views or sliders.
+class _PanelGripHandle extends StatefulWidget {
   const _PanelGripHandle({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
+  State<_PanelGripHandle> createState() => _PanelGripHandleState();
+}
+
+class _PanelGripHandleState extends State<_PanelGripHandle> {
+  int? _pointerId;
+  Offset _lastPosition = Offset.zero;
+  Offset _downPosition = Offset.zero;
+  DateTime? _lastTapAt;
+
+  void _onDown(event) {
+    _pointerId = event.pointer;
+    _lastPosition = event.position;
+    _downPosition = event.position;
+  }
+
+  void _onMove(event) {
+    if (event.pointer != _pointerId) return;
+    widget.ctrl.movePanelBy(event.position - _lastPosition);
+    _lastPosition = event.position;
+  }
+
+  void _onUp(event) {
+    if (event.pointer != _pointerId) return;
+    _pointerId = null;
+    final moved = (event.position - _downPosition).distance;
+    final now = DateTime.now();
+    final last = _lastTapAt;
+    if (moved < 8 &&
+        last != null &&
+        now.difference(last) < const Duration(milliseconds: 350)) {
+      widget.ctrl.resetPanelGeometry();
+    }
+    _lastTapAt = now;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Listener(
       key: const ValueKey('panel-drag-handle'),
       behavior: HitTestBehavior.opaque,
-      onPanUpdate: (details) => ctrl.movePanelBy(details.delta),
-      onDoubleTap: ctrl.resetPanelGeometry,
+      onPointerDown: _onDown,
+      onPointerMove: _onMove,
+      onPointerUp: _onUp,
+      onPointerCancel: (_) => _pointerId = null,
       child: Container(
+        width: double.infinity,
         height: 18,
         alignment: Alignment.center,
         child: Container(
@@ -834,19 +875,58 @@ class _PanelGripHandle extends StatelessWidget {
   }
 }
 
-/// Corner grip on every floating panel: pan to resize width/height.
-class _PanelResizeHandle extends StatelessWidget {
+/// Corner grip on every floating panel: drag to resize width/height.
+/// Listener-tracked for the same arena-proof reason as the drag grip.
+class _PanelResizeHandle extends StatefulWidget {
   const _PanelResizeHandle({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
+  State<_PanelResizeHandle> createState() => _PanelResizeHandleState();
+}
+
+class _PanelResizeHandleState extends State<_PanelResizeHandle> {
+  int? _pointerId;
+  Offset _lastPosition = Offset.zero;
+  Offset _downPosition = Offset.zero;
+  DateTime? _lastTapAt;
+
+  void _onDown(event) {
+    _pointerId = event.pointer;
+    _lastPosition = event.position;
+    _downPosition = event.position;
+  }
+
+  void _onMove(event) {
+    if (event.pointer != _pointerId) return;
+    widget.ctrl.resizePanelBy(event.position - _lastPosition);
+    _lastPosition = event.position;
+  }
+
+  void _onUp(event) {
+    if (event.pointer != _pointerId) return;
+    _pointerId = null;
+    final moved = (event.position - _downPosition).distance;
+    final now = DateTime.now();
+    final last = _lastTapAt;
+    if (moved < 8 &&
+        last != null &&
+        now.difference(last) < const Duration(milliseconds: 350)) {
+      widget.ctrl.resetPanelGeometry();
+    }
+    _lastTapAt = now;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Listener(
       key: const ValueKey('panel-resize-handle'),
       behavior: HitTestBehavior.opaque,
-      onPanUpdate: (details) => ctrl.resizePanelBy(details.delta),
-      onDoubleTap: ctrl.resetPanelGeometry,
+      onPointerDown: _onDown,
+      onPointerMove: _onMove,
+      onPointerUp: _onUp,
+      onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
         width: 28,
         height: 28,
