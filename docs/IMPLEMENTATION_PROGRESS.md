@@ -1019,3 +1019,27 @@ header pill explicitly not wanted:
   (avatar + arrow, no text) directly below the KPI row, no MEMBER
   PASS pill, no ticket symbol. Matches the owner's light reference
   framing.
+
+## Stage — b55 toggle/rail/neumorphism/payment-promo fixes (2026-12-10)
+
+Owner screenshot review of b53/b54:
+
+- Collapsed toggle pill: avatar+text removed (user could not find
+  OFF and disliked the avatar) — now a compact 44dp emerald circle
+  button with a white down-arrow, no text, directly below the KPI
+  row. Expanded-state OFF control (alternate panel header) is now
+  a clear emerald circle button with an up-arrow instead of the
+  ambiguous 'Demo' pill (same toggle key/behaviour).
+- Rail slimmed back (48/52/56dp, icons ≤24dp, labels ≤11.4dp) —
+  the b48 width increase consumed workspace space unnecessarily.
+- Neumorphism made visible: stronger dual shadows (soft dark +
+  white bevel) on the top frame, progress card and KPI tiles;
+  canvas deepened slightly to a professional light mint so the
+  bevels read.
+- Payment banner: rotating advertisement restored on the right half
+  (full PaymentShakerPromoBanner class restored from b48, including
+  offers rotation, PromoGfx art and studio tags) next to the
+  crimson payment-due action — half payment, half advertisement in
+  the same component height, per owner. Tests reverted to promo
+  presence expects.
+- Version `1.0.5+55`.

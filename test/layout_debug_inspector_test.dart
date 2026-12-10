@@ -26,14 +26,14 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
-      // Owner b51: payment promo art removed with the banner ads.
+      // Owner b55: PromoGfx art restored with the payment promo.
       expect(
         find.byKey(
           const ValueKey(
             'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
           ),
         ),
-        findsNothing,
+        findsOneWidget,
       );
 
       expect(find.text('DBG'), findsOneWidget);
@@ -136,14 +136,14 @@ void main() {
         'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
       );
       await tester.pump();
-      // Owner b51: PromoGfx art removed with the payment ads.
+      // Owner b55: PromoGfx art restored with the payment promo.
       expect(
         find.byKey(
           const ValueKey(
             'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
           ),
         ),
-        findsNothing,
+        findsOneWidget,
       );
       LayoutDebugController.instance.removeImageFromElement('PromoGfx');
       await tester.pump();

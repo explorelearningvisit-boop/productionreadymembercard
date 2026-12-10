@@ -482,6 +482,18 @@ class DashboardMetricTile extends StatelessWidget {
                           end: Alignment.bottomCenter,
                         ),
                         borderRadius: radius,
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0x24053B24),
+                            blurRadius: 10,
+                            offset: const Offset(2.5, 3.5),
+                          ),
+                          BoxShadow(
+                            color: Colors.white.withOpacity(0.75),
+                            blurRadius: 4,
+                            offset: const Offset(-1.5, -1.5),
+                          ),
+                        ],
                         border: Border.all(
                           color: selected
                               ? activeGlowColor.withOpacity(0.88)

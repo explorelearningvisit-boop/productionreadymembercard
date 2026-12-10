@@ -565,37 +565,31 @@ class AttendancePanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     onTap: onToggleShowcase,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
+                          colors: [Color(0xFF15C084), Color(0xFF07754E)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(12),
+                        shape: BoxShape.circle,
                         border: Border.all(
-                          color: palette.accent.withOpacity(0.32),
+                          color: Colors.white.withOpacity(0.7),
+                          width: 1,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.play_circle_filled_rounded,
-                            color: const Color(0xFF0E9F43),
-                            size: compact ? 12 : 14,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            'Demo',
-                            style: TextStyle(
-                              color: MemberTheme.ink,
-                              fontSize: compact ? 9.8 : 11.0,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33053B24),
+                            blurRadius: 8,
+                            offset: Offset(2, 3),
                           ),
                         ],
+                      ),
+                      child: const Icon(
+                        Icons.keyboard_arrow_up_rounded,
+                        color: Colors.white,
+                        size: 19,
                       ),
                     ),
                   ),

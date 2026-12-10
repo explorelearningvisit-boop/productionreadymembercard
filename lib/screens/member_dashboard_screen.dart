@@ -235,7 +235,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // Owner b53: light professional emerald canvas —
                   // pale mint-white glass so the emerald cards pop.
                   colors: [
-                    Color(0xFFE8FBF2),
+                    Color(0xFFDFF6E9),
                     Color(0xFFF0FAF4),
                     Color(0xFFDFF6E9),
                     Color(0xFFDFF6E9),
@@ -288,10 +288,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       1.0,
                                     );
                                 final baseRailWidth = bounds.maxWidth < 340
-                                    ? 54.0
+                                    ? 48.0
                                     : bounds.maxWidth < 380
-                                    ? 58.0
-                                    : 62.0;
+                                    ? 52.0
+                                    : 56.0;
                                 final railWidth =
                                     (baseRailWidth + dbg.railWidthDelta).clamp(
                                       40.0,
@@ -516,64 +516,36 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         borderRadius: BorderRadius.circular(999),
                         onTap: () => setState(() => _detailsExpanded = true),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
                               colors: [Color(0xFF15C084), Color(0xFF07754E)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
-                            borderRadius: BorderRadius.circular(999),
+                            shape: BoxShape.circle,
                             border: Border.all(
-                              color: Colors.white.withOpacity(0.75),
+                              color: Colors.white.withOpacity(0.8),
                               width: 1.2,
                             ),
                             boxShadow: [
                               const BoxShadow(
                                 color: Color(0x33053B24),
                                 blurRadius: 10,
-                                offset: Offset(0, 4),
+                                offset: Offset(2.5, 4),
                               ),
                               BoxShadow(
-                                color: Colors.white.withOpacity(0.55),
-                                blurRadius: 3,
-                                offset: const Offset(-1, -1),
+                                color: Colors.white.withOpacity(0.65),
+                                blurRadius: 4,
+                                offset: const Offset(-1.5, -1.5),
                               ),
                             ],
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ClipOval(
-                                child: Image.asset(
-                                  'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
-                                  width: 26,
-                                  height: 26,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                width: 26,
-                                height: 26,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.22),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white.withOpacity(0.65),
-                                    width: 1,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.keyboard_arrow_down_rounded,
-                                  color: Colors.white,
-                                  size: 17,
-                                ),
-                              ),
-                            ],
+                          child: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
                       ),
@@ -901,11 +873,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           final itemHeight = navH / items.length;
           final tightRail = itemHeight < 30;
           final iconSize = tightRail
-              ? (itemHeight * 0.42).clamp(15.0, 19.0)
-              : (itemHeight * 0.44).clamp(20.0, 27.0);
+              ? (itemHeight * 0.40).clamp(14.0, 18.0)
+              : (itemHeight * 0.42).clamp(19.0, 24.0);
           final labelSize = tightRail
-              ? (itemHeight * 0.27).clamp(8.4, 10.2)
-              : (itemHeight * 0.25).clamp(10.4, 12.0);
+              ? (itemHeight * 0.25).clamp(8.2, 9.8)
+              : (itemHeight * 0.23).clamp(10.0, 11.4);
 
           final dbg = LayoutDebugController.instance;
           return Column(
