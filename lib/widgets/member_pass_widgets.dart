@@ -1957,6 +1957,7 @@ class _DynamicPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
+              ],
               Text(
                 resolvedText,
                 maxLines: 1,
