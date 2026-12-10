@@ -412,6 +412,24 @@ class DashboardMetricTile extends StatelessWidget {
                         builder: (context, tileBox) {
                           final w = tileBox.maxWidth;
                           final h = tileBox.maxHeight;
+                          // Art image honours per-element overrides:
+                          // Art-level source wins, then tile-level, then
+                          // the bundled asset (owner b61 replace-in-place).
+                          final shellArtSrc = dbg.effectiveImage(
+                            '$tagId:Art',
+                            dbg.effectiveImage(tagId, shellAsset),
+                          );
+                          final shellArtClip =
+                              dbg.overrideFor('$tagId:Art').clipContent ??
+                              false;
+                          final shellArtImg = shellArtSrc == null
+                              ? const SizedBox.shrink()
+                              : dbg.buildResolvedImage(
+                                  '$tagId:Art',
+                                  shellArtSrc,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.topCenter,
+                                );
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -438,17 +456,12 @@ class DashboardMetricTile extends StatelessWidget {
                                             label: '$tagId:Art',
                                             isGraphic: true,
                                             color: const Color(0xFFF97316),
-                                            child: dbg.buildResolvedImage(
-                                              tagId,
-                                              shellAsset,
-                                              // Fill the tile width so the supplied
-                                              // product art reads at reference size.
-                                              // The shell is taller than the tile, so
-                                              // anchoring the top crops only the base
-                                              // that the native offer pill covers.
-                                              fit: BoxFit.cover,
-                                              alignment: Alignment.topCenter,
-                                            ),
+                                            child: shellArtClip
+                                                ? ClipRRect(
+                                                    borderRadius: radius,
+                                                    child: shellArtImg,
+                                                  )
+                                                : shellArtImg,
                                           ),
                                         ),
                                       ),
@@ -557,6 +570,23 @@ class DashboardMetricTile extends StatelessWidget {
                       child: LayoutBuilder(
                         builder: (context, tileBox) {
                           final tileH = tileBox.maxHeight;
+                          // Same art override chain as the shell path:
+                          // Art-level source wins over tile-level (b61).
+                          final artSrc = dbg.effectiveImage(
+                            '$tagId:Art',
+                            dbg.effectiveImage(tagId, asset),
+                          );
+                          final artClip =
+                              dbg.overrideFor('$tagId:Art').clipContent ??
+                              false;
+                          final artImg = artSrc == null
+                              ? const SizedBox.shrink()
+                              : dbg.buildResolvedImage(
+                                  '$tagId:Art',
+                                  artSrc,
+                                  fit: BoxFit.cover,
+                                  alignment: Alignment.bottomCenter,
+                                );
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -609,12 +639,12 @@ class DashboardMetricTile extends StatelessWidget {
                                       label: '$tagId:Art',
                                       isGraphic: true,
                                       color: const Color(0xFFF97316),
-                                      child: Image.asset(
-                                        asset,
-                                        fit: BoxFit.cover,
-                                        alignment: Alignment.bottomCenter,
-                                        filterQuality: FilterQuality.high,
-                                      ),
+                                      child: artClip
+                                          ? ClipRRect(
+                                              borderRadius: radius,
+                                              child: artImg,
+                                            )
+                                          : artImg,
                                     ),
                                   ),
                                 ),

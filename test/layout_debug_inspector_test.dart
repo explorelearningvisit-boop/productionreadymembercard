@@ -845,4 +845,91 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('panel exclusivity + art override chain (b61)', () {
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+
+    // Opening Pages closes Assets (no overlapping panels).
+    ctrl.toggleAssetsTray();
+    expect(ctrl.assetsTrayOpen, isTrue);
+    ctrl.togglePagesPanel();
+    expect(ctrl.pagesPanelOpen, isTrue);
+    expect(ctrl.assetsTrayOpen, isFalse);
+    ctrl.togglePagesPanel();
+
+    // Selecting an element closes Pages too.
+    ctrl.togglePagesPanel();
+    ctrl.selectElement('PayKPI');
+    expect(ctrl.pagesPanelOpen, isFalse);
+
+    // Art-level image override wins over tile-level; tile-level wins
+    // over the bundled fallback, so asset taps replace tile art.
+    const camel = 'assets/material_pack/inbox/PulseVault/kpi_camel_tall.png';
+    const whey =
+        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png';
+    ctrl.applyImageToElement('PayKPI', camel);
+    expect(
+      ctrl.effectiveImage('PayKPI:Art', ctrl.effectiveImage('PayKPI', whey)),
+      camel,
+    );
+    ctrl.applyImageToElement('PayKPI:Art', whey);
+    expect(
+      ctrl.effectiveImage('PayKPI:Art', ctrl.effectiveImage('PayKPI', camel)),
+      whey,
+    );
+    ctrl.resetAll();
+  });
+
+  testWidgets('asset tap inserts when nothing selected + clip chips (b61)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+    await tester.pump();
+    if (!ctrl.enabled) {
+      await tester.tap(find.text('DBG'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    // No selection: tapping an asset inserts it as a new image shape
+    // instead of doing nothing (owner: deleted spot replacement).
+    ctrl.selectElement(null);
+    ctrl.toggleAssetsTray();
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.textContaining('01_whey_protein_tub_cutout.png'));
+    await tester.pump();
+    expect(ctrl.shapes, hasLength(1));
+    expect(
+      ctrl.overrideFor(ctrl.shapes.single.id).bgImageSource,
+      contains('01_whey_protein_tub_cutout.png'),
+    );
+
+    // Box/BG clip chips: Overflow <-> Clip Inside.
+    ctrl.selectElement('PayKPI');
+    await tester.pump();
+    await tester.tap(find.text('Box/BG'));
+    await tester.pump();
+    await tester.tap(find.text('Clip Inside'));
+    await tester.pump();
+    expect(ctrl.overrideFor('PayKPI').clipContent, isTrue);
+    await tester.tap(find.text('Overflow'));
+    await tester.pump();
+    expect(ctrl.overrideFor('PayKPI').clipContent, isFalse);
+
+    ctrl.resetAll();
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1272,6 +1272,22 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          label: 'Undo',
+                          active: ctrl.canUndo,
+                          onTap: () {
+                            if (ctrl.canUndo) ctrl.undo();
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Redo',
+                          active: ctrl.canRedo,
+                          onTap: () {
+                            if (ctrl.canRedo) ctrl.redo();
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           label: ctrl.panelExpanded ? 'Hide' : 'Tune',
                           active: ctrl.panelExpanded,
                           onTap: ctrl.togglePanel,
@@ -2906,11 +2922,24 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         ),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(10),
-                          onTap: selected == null
-                              ? null
-                              : () => _applyAsBg
-                                    ? ctrl.applyBgImageToElement(selected, src)
-                                    : ctrl.applyImageToElement(selected, src),
+                          onTap: () {
+                            if (selected != null) {
+                              if (_applyAsBg) {
+                                ctrl.applyBgImageToElement(selected, src);
+                              } else {
+                                ctrl.applyImageToElement(selected, src);
+                              }
+                            } else {
+                              // Nothing selected (e.g. just deleted):
+                              // insert the asset as a new image shape in
+                              // its place instead of doing nothing.
+                              final shape = ctrl.addPresetComponent('image');
+                              if (shape != null) {
+                                ctrl.applyBgImageToElement(shape.id, src);
+                                ctrl.selectElement(shape.id);
+                              }
+                            }
+                          },
                           onLongPress: isFile
                               ? () => _showMoveSheet(context, ctrl, src)
                               : null,
@@ -3599,12 +3628,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               runSpacing: 4,
               children: [
                 _TabChip(
-                  label: ov.clipContent == true ? 'Clip:Inside' : 'Overflow:3D',
+                  label: 'Overflow',
+                  active: ov.clipContent != true,
+                  onTap: () =>
+                      ctrl.updateElement(id, ov.copyWith(clipContent: false)),
+                ),
+                _TabChip(
+                  label: 'Clip Inside',
                   active: ov.clipContent == true,
-                  onTap: () => ctrl.updateElement(
-                    id,
-                    ov.copyWith(clipContent: !(ov.clipContent ?? false)),
-                  ),
+                  onTap: () =>
+                      ctrl.updateElement(id, ov.copyWith(clipContent: true)),
                 ),
                 _ActionChip(
                   label: 'Set BG Img',

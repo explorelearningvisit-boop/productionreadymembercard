@@ -152,6 +152,15 @@ class LayoutDebugController extends ChangeNotifier {
 
   void togglePagesPanel() {
     _pagesPanelOpen = !_pagesPanelOpen;
+    if (_pagesPanelOpen) {
+      // Single floating panel at a time (owner b61): drawers/inspector
+      // share one shell position, so opening one closes the rest
+      // instead of stacking overlapping panels.
+      _panelExpanded = false;
+      _assetsTrayOpen = false;
+      _layersPanelOpen = false;
+      _shapesPanelOpen = false;
+    }
     notifyListeners();
   }
 
@@ -928,6 +937,7 @@ class LayoutDebugController extends ChangeNotifier {
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
+      _pagesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -938,6 +948,7 @@ class LayoutDebugController extends ChangeNotifier {
       _panelExpanded = false;
       _layersPanelOpen = false;
       _assetsTrayOpen = false;
+      _pagesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -948,6 +959,7 @@ class LayoutDebugController extends ChangeNotifier {
       _panelExpanded = false;
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
+      _pagesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -958,6 +970,7 @@ class LayoutDebugController extends ChangeNotifier {
       _panelExpanded = false;
       _assetsTrayOpen = false;
       _shapesPanelOpen = false;
+      _pagesPanelOpen = false;
     }
     notifyListeners();
   }
@@ -975,6 +988,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (id != null) {
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
+      _pagesPanelOpen = false;
       if (!_assetsTrayOpen) {
         // Keep the lower half of the canvas visible: if the tap lands where
         // the inspector would sit, show only the selection ring and let the
