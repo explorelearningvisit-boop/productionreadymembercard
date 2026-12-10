@@ -228,17 +228,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             systemNavigationBarDividerColor: Color(0xFFD0ECDD),
           ),
           child: Scaffold(
-            backgroundColor: const Color(0xFF0B8A5F),
+            backgroundColor: const Color(0xFFEDF9F2),
             body: DecoratedBox(
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  // Owner b51: neon emerald cyberpunk canvas (green
-                  // everywhere, neumorphic soft shadows on cards).
+                  // Owner b53: light professional emerald canvas —
+                  // pale mint-white glass so the emerald cards pop.
                   colors: [
-                    Color(0xFF12B981),
-                    Color(0xFF0B8A5F),
-                    Color(0xFF07754E),
-                    Color(0xFF0A6642),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF0FAF4),
+                    Color(0xFFDFF6E9),
+                    Color(0xFFEAFBF2),
                   ],
                   stops: [0.0, 0.22, 0.62, 1.0],
                   begin: Alignment.topCenter,
@@ -256,10 +256,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         height: 240,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFFD9F2E3).withOpacity(0.32),
+                          color: const Color(0xFFD9F2E3).withOpacity(0.20),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFD9F2E3).withOpacity(0.38),
+                              color: const Color(0xFFD9F2E3).withOpacity(0.24),
                               blurRadius: 70,
                             ),
                           ],
@@ -508,43 +508,73 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 if (!_detailsExpanded)
                   Align(
                     alignment: Alignment.center,
-                    child: InkWell(
-                      key: const ValueKey('details-workspace-toggle'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => setState(() => _detailsExpanded = true),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.92),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: palette.panelEdge),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.keyboard_arrow_down_rounded,
-                              color: palette.accent,
-                              size: 18,
+                    child: Semantics(
+                      label: 'Show workspace',
+                      button: true,
+                      child: InkWell(
+                        key: const ValueKey('details-workspace-toggle'),
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => setState(() => _detailsExpanded = true),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF15C084), Color(0xFF07754E)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  'Show ${DashboardNavigation.itemsFor(_activeModule)[_selectedSubmenu].label}',
-                                  style: TextStyle(
-                                    color: palette.accent,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.75),
+                              width: 1.2,
+                            ),
+                            boxShadow: [
+                              const BoxShadow(
+                                color: Color(0x33053B24),
+                                blurRadius: 10,
+                                offset: Offset(0, 4),
+                              ),
+                              BoxShadow(
+                                color: Colors.white.withOpacity(0.55),
+                                blurRadius: 3,
+                                offset: const Offset(-1, -1),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ClipOval(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/10_member_bodybuilder_cutout.png',
+                                  width: 26,
+                                  height: 26,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              Container(
+                                width: 26,
+                                height: 26,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.22),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white.withOpacity(0.65),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  color: Colors.white,
+                                  size: 17,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),

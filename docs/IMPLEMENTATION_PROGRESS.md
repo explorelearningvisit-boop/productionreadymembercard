@@ -957,3 +957,19 @@ backgrounds, bigger text, no animations, no payment ads.**
   large pale semicircle on the collapsed emerald canvas.
 - b52 removes that glow blob and softens the top-right glow.
   Version `1.0.5+52`.
+
+## Stage — b53 light emerald canvas + icon toggle pill (2026-12-09)
+
+Owner screenshot review of b51: deep neon canvas read too heavy and
+the collapsed pill text was unwanted.
+
+- Canvas: deep emerald -> **light professional emerald** (white ->
+  pale mint gradient, scaffold matched, top glow softened further).
+  Emerald cards (frame/payment/KPI/progress/rail) stay saturated, so
+  the hierarchy reads light-background / green-cards.
+- Collapsed toggle pill redesigned: **no text** — a compact emerald
+  pill with the bodybuilder avatar (circular cutout crop) and a
+  frosted arrow toggle button; whole pill remains the
+  `details-workspace-toggle` tap target (semantics-labelled
+  'Show workspace').
+- Version `1.0.5+53`.
