@@ -1102,3 +1102,48 @@ Owner screenshot review of b53/b54:
   visible under the copy and the product art full-height on the right.
 - No clipping or scroll at 360dp; frame, KPI row and identity card
   remain within the viewport contract.
+
+## Stage — b57 studio long-tail: pen vectors, glass, lasso, token sets, nudge steps (2026-12-10)
+
+- Pen/vector (Phase 2): new `pen` shape kind with normalised anchor
+  points (0..1 of the shape box) + `penClosed` flag, persisted as
+  `penPoints`/`penClosed` in the spec JSON. Default 5-anchor blob;
+  inspector edits anchors via P1..Pn chips + Pt X/Y sliders,
+  Add point (closing-segment midpoint, cap 12), Remove pt (min 3),
+  Closed/Open toggle. Fill/gradient/stroke painters match other shapes.
+- Glass fill (Phase 2): `glass` flag on rect/ellipse shapes renders a
+  frosted pane (BackdropFilter blur 6 + white 35%->10% gradient +
+  light border) instead of the solid fill; Glass On/Off chip in the
+  shape inspector.
+- Lasso select (Phase 3): in Multi mode a drag on the barrier traces a
+  freehand polygon (cyan stroke + translucent fill painted live);
+  release multi-selects the outermost editable elements whose centres
+  fall inside (nested `:Value`/`:Trend` children filtered out).
+  Sub-3-point traces keep the tap-toggle behaviour. Single-finger
+  move/resize stays disabled in Multi mode (barrier is lasso-only there).
+- Named design-token sets: built-ins Emerald Pearl (historical
+  palette), Neon Iron, Purple Neon, Gold Luxe; applying a set swaps
+  every colour-picker palette live. Custom sets snapshot the active
+  palette (Save set dialog), slots recolour by tap-to-cycle through
+  the built-in colour union, Delete set restores Emerald Pearl.
+  Persisted as `tokenSets`/`activeTokenSet` in the spec JSON.
+- Nudge pad steps: Move tab arrows now scale by a 1/5/10dp step chip
+  (`stepNudge`), so coarse moves take one tap.
+- Version `1.0.5+57`.
+
+## Stage — b57 device verification (2026-12-10)
+
+- v57 (CI 48496162890, HEAD `38f547f`, APK sha256 `7f33a6b3…895d895d`)
+  installed via uiautomator-guided prompt tap; `versionCode=57`.
+- Dashboard unchanged in clean mode (390dp-class portrait, promo
+  rotation live, no clipping).
+- Studio on device: Shapes drawer shows the new Pen tile; tapping it
+  drops a purple 5-anchor pen shape at canvas centre, selected, with
+  the inspector showing P1..P5 chips, Pt X/Y sliders (50%/4% for P1),
+  Add point / Remove pt / Closed chips.
+- Box/BG tab shows the Tokens section (active set name + set chips +
+  Save set); tapping Neon Iron recolours every swatch row to the
+  lime/sky/amber/rose palette immediately.
+- Multi mode + freehand rectangle trace around the Attendance tile
+  paints the cyan lasso outline mid-drag and selects exactly that
+  tile on release (toolbar reads `Multi:1`).
