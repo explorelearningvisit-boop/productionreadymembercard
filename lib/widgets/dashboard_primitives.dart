@@ -639,7 +639,13 @@ class DashboardMetricTile extends StatelessWidget {
                                 Positioned(
                                   right: 3.5,
                                   top: tileH * 0.47,
-                                  child: buildTrendBadge(isInline: true),
+                                  // Fixed compact size keeps the floating
+                                  // chip fully inside the tile so DBG hit
+                                  // chains still resolve the tile itself.
+                                  child: SizedBox(
+                                    width: compact ? 38 : 44,
+                                    child: buildTrendBadge(isInline: true),
+                                  ),
                                 ),
                             ],
                           );
