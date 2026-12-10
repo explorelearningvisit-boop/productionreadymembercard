@@ -1201,3 +1201,42 @@ Owner screenshot review of b53/b54:
   and the toggle hugs the KPI row (no large blank lower half).
 - Expanded portrait verified: workspace opens instantly, top
   geometry compact again, no overflow or clipping anywhere.
+
+## Stage — b59 floating draggable/resizable studio panels (2026-12-10)
+
+- Owner report: the docked inspector panel covered the very components
+  being edited (KPI art hidden behind the panel), with no way to move
+  it aside. All studio panels are now floating:
+  - Drag grip (full-width bar at the top of the inspector and every
+    drawer: Shapes, Layers, Assets, Pages) moves the panel anywhere
+    on screen; double-tap resets it to the docked position.
+  - Corner grip (bottom-right expand icon) resizes width/height;
+    clamps keep the panel fully on-screen (240dp min width, viewport
+    max). Inspector content scrolls inside the resized height.
+  - Both grips track raw pointer events via Listener (same pattern as
+    the edit barrier) so they never lose the gesture arena to panel
+    scroll views/sliders. Geometry is session chrome, not persisted.
+  - Panel geometry uses the SafeArea size of the overlay (the host
+    wraps it in SafeArea); using full media size let explicit-height
+    panels render partly off-overlay.
+- Element editing unchanged: corner-drag resize and Width×/Height×
+  sliders already existed; panels no longer block seeing them.
+- Version `1.0.5+59`.
+
+## Stage — b59 device verification (2026-12-10)
+
+- v59 (CI 48586319102, HEAD `a14c232`, APK sha256 `d9f1c59e…d551f`)
+  installed via uiautomator-guided prompt tap; `versionCode=59`.
+  (Artifact downloads were network-throttled; retries succeeded.
+  Emulator storage filled from repeated build installs — old APK
+  copies/screenshots on the host were cleaned, ~2.3GB freed.)
+- Studio on device: tapping Attendance selects it (92×189) with the
+  docked panel covering the KPI art; dragging the panel grip moves
+  the inspector up over the KPI row, exposing the tiles beneath;
+  dragging the corner grip shrinks the panel width and grows its
+  height (explicit-size mode, content scrolls). Grip behaviour is
+  also covered by the `floating panel drag + resize grips (b59)`
+  widget test (rect changes + double-tap-style reset path).
+- Drawers (Shapes/Layers/Assets/Pages) share the same floating
+  shell: grip at top, corner resize, height follows the resized
+  shell height.
