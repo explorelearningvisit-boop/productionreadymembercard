@@ -399,19 +399,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final tightHome = compact || availH < 690;
             final baseProfileH = (123.0 + 23.0 * t).clamp(123.0, 146.0);
             const useCompositeActivityShell = false;
+            final collapsedBoost = _detailsExpanded ? 0.0 : 1.0;
             final profileH =
                 (baseProfileH +
                         (tightHome ? 0.0 : 3.0 * t) +
-                        dbg.topStripHeightDelta)
-                    .clamp(96.0, 175.0);
+                        dbg.topStripHeightDelta +
+                        collapsedBoost * (34.0 + 26.0 * t))
+                    .clamp(96.0, 215.0);
             final paymentH =
-                ((46.0 + 12.0 * t).clamp(46.0, 58.0) + dbg.paymentHeightDelta)
-                    .clamp(36.0, 78.0);
+                ((46.0 + 12.0 * t).clamp(46.0, 58.0) +
+                        dbg.paymentHeightDelta +
+                        collapsedBoost * (8.0 + 6.0 * t))
+                    .clamp(36.0, 92.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final kpiH =
-                ((116.0 + 40.0 * t).clamp(104.0, 180.0) + dbg.kpiHeightDelta)
-                    .clamp(86.0, 165.0);
+                ((116.0 + 40.0 * t).clamp(104.0, 180.0) +
+                        dbg.kpiHeightDelta +
+                        collapsedBoost * (64.0 + 56.0 * t))
+                    .clamp(86.0, 275.0);
 
             return Column(
               children: [
@@ -507,7 +513,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   Expanded(child: _expandedWorkspace(railWidth: railWidth)),
                 if (!_detailsExpanded)
                   Align(
-                    alignment: Alignment.center,
+                    alignment: Alignment.topCenter,
                     child: Semantics(
                       label: 'Show workspace',
                       button: true,
@@ -584,7 +590,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
-                  floatingTrend: true,
+                  trendContext: 'this month',
                   trendColor: const Color(0xFF0A662E),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF045824),
@@ -609,7 +615,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
-                  floatingTrend: true,
+                  trendContext: 'vs last week',
                   trendColor: const Color(0xFF096E2A),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF430AA3),
@@ -635,16 +641,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
                   valueSuffix: paymentIsDue ? 'Due' : null,
                   inlineTrend: true,
-                  note: 'SBI',
+                  note: '7UP',
                   // Owner b56: money value uses the same emerald as 81%.
                   valueColor: paymentIsDue
                       ? const Color(0xFF045824)
                       : MemberTheme.green,
                   color: MemberTheme.sky,
                   gradientColors: const [Color(0xFFF6FBFF), Color(0xFFCDE9FF)],
-                  asset:
-                      'assets/material_pack/inbox/PulseVault/kpi_sbi_tall.png',
-                  campaign: DashboardCampaigns.sbiPayment,
+                  asset: 'assets/material_pack/inbox/PulseVault/kpi_camel_tall.png',
+                  campaign: DashboardCampaigns.hydration7up,
                   selectionColor: const Color(0xFF0E68E6),
                   selected: _activeModule == DashboardModule.payment,
                   onTap: () => _selectModule(DashboardModule.payment),
@@ -661,7 +666,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
-                  floatingTrend: true,
+                  trendContext: 'vs last month',
                   trendColor: const Color(0xFF086A28),
                   trendPillColor: const Color(0xFFD5F9E2),
                   valueColor: const Color(0xFF065620),

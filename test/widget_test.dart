@@ -173,7 +173,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('81%'), findsOneWidget);
-      expect(find.text('▲ +6%'), findsOneWidget);
+      // Owner b58: the delta chip sits under the label with its
+      // comparison window, not floating beside the value.
+      expect(find.textContaining('▲ +6%'), findsOneWidget);
+      expect(find.textContaining('this month'), findsOneWidget);
       expect(find.text('Protein 10% OFF'), findsWidgets);
 
       expect(
@@ -184,7 +187,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('58 min'), findsOneWidget);
-      expect(find.text('▲ +12%'), findsOneWidget);
+      expect(find.textContaining('▲ +12%'), findsOneWidget);
+      expect(find.textContaining('vs last week'), findsOneWidget);
       expect(find.text('Creatine 15% OFF'), findsWidgets);
 
       expect(
@@ -205,9 +209,11 @@ void main() {
       // `Due` suffix so ₹500 no longer shrinks below 58 min.
       expect(paymentKpiAmount.style?.fontSize, 21.5);
       expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
-      // Owner b56: duplicate SBI 5% chip removed (offer pill keeps it).
+      // Owner b58: SBI card removed from the Payment tile; the camel
+      // drink campaign carries the offer pill now.
       expect(find.text('SBI • 5% OFF'), findsNothing);
-      expect(find.text('Get 5% OFF'), findsWidgets);
+      expect(find.text('Get 5% OFF'), findsNothing);
+      expect(find.text('Up to 35% OFF'), findsWidgets);
 
       expect(
         find.descendant(
@@ -217,7 +223,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('69.5 kg'), findsOneWidget);
-      expect(find.text('▼ -0.8 kg'), findsOneWidget);
+      expect(find.textContaining('▼ -0.8 kg'), findsOneWidget);
+      expect(find.textContaining('vs last month'), findsOneWidget);
       expect(find.text('Fat Loss 20% OFF'), findsWidgets);
 
       // All 4 KPI cards share equal widths and heights
@@ -284,7 +291,8 @@ void main() {
         ),
       );
 
-      // Collapse/expand preserves exact top summary geometry
+      // Owner b58: collapsing stretches the summary (taller profile,
+      // payment and KPI rows) instead of preserving expanded geometry.
       final topRectExpanded = tester.getRect(
         find.byKey(const ValueKey('dashboard-top')),
       );
@@ -294,10 +302,10 @@ void main() {
       final topRectCollapsed = tester.getRect(
         find.byKey(const ValueKey('dashboard-top')),
       );
-      expect(topRectCollapsed.height, closeTo(topRectExpanded.height, 0.2));
+      expect(topRectCollapsed.height, greaterThan(topRectExpanded.height + 30));
       expect(
         tester.getRect(find.byKey(const ValueKey('metric-attendance'))).height,
-        closeTo(kpiRect.height, 0.2),
+        greaterThan(kpiRect.height + 30),
       );
       await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
       await tester.pumpAndSettle();

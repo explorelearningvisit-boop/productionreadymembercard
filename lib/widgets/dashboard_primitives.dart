@@ -99,9 +99,9 @@ class DashboardMetricTile extends StatelessWidget {
     this.headerIcon,
     this.headerIconColor,
     this.trend,
+    this.trendContext,
     this.trendColor,
     this.inlineTrend = false,
-    this.floatingTrend = false,
     this.valueSuffix,
     this.trendPillColor,
     this.valueColor = MemberTheme.ink,
@@ -125,12 +125,12 @@ class DashboardMetricTile extends StatelessWidget {
   final String asset;
   final DashboardCampaign campaign;
   final String? trend;
+
+  /// Optional comparison window shown after the delta (owner b58:
+  /// `▲ +6% · this month`) so the trend has an explicit context.
+  final String? trendContext;
   final Color? trendColor;
   final bool inlineTrend;
-
-  /// When true the trend chip floats at the tile's right corner (over the
-  /// product art) instead of competing with the value for row width.
-  final bool floatingTrend;
 
   /// Optional small suffix rendered beside the value (e.g. `Due` for
   /// `₹500`) so wide values keep the same type ramp as `58 min`.
@@ -248,7 +248,9 @@ class DashboardMetricTile extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              dbg.effectiveText(trendId, trend!),
+              trendContext == null
+                  ? dbg.effectiveText(trendId, trend!)
+                  : '${dbg.effectiveText(trendId, trend!)} · $trendContext',
               maxLines: 1,
               style: TextStyle(
                 color: trendOv.textColorValue != null
@@ -359,10 +361,6 @@ class DashboardMetricTile extends StatelessWidget {
               ),
             ),
           ),
-          if (trend != null && !floatingTrend) ...[
-            SizedBox(height: compact ? 1.5 : 2.5),
-            buildTrendBadge(isInline: false),
-          ],
         ],
       );
     }
@@ -588,7 +586,9 @@ class DashboardMetricTile extends StatelessWidget {
                                 right: 0,
                                 top: label == 'Payment'
                                     ? tileH * 0.42
-                                    : tileH * 0.40,
+                                    : (trend != null && !inlineTrend
+                                          ? tileH * 0.46
+                                          : tileH * 0.40),
                                 bottom: 0,
                                 child: AnimatedScale(
                                   scale: selected ? 1.16 : 1.1,
@@ -613,7 +613,11 @@ class DashboardMetricTile extends StatelessWidget {
                                 children: [
                                   SizedBox(height: selected ? 2 : 0.5),
                                   buildHeaderRow(),
-                                  SizedBox(height: compact ? 1.5 : 3.0),
+                                  SizedBox(height: compact ? 1.0 : 2.0),
+                                  if (trend != null && !inlineTrend) ...[
+                                    buildTrendBadge(isInline: false),
+                                    SizedBox(height: compact ? 1.5 : 2.5),
+                                  ],
                                   buildValueSection(),
                                   const Spacer(),
                                   // Reference layout (owner b54): data on
@@ -635,18 +639,6 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ],
                               ),
-                              if (trend != null && floatingTrend)
-                                Positioned(
-                                  right: 3.5,
-                                  top: tileH * 0.47,
-                                  // Fixed compact size keeps the floating
-                                  // chip fully inside the tile so DBG hit
-                                  // chains still resolve the tile itself.
-                                  child: SizedBox(
-                                    width: compact ? 38 : 44,
-                                    child: buildTrendBadge(isInline: true),
-                                  ),
-                                ),
                             ],
                           );
                         },
