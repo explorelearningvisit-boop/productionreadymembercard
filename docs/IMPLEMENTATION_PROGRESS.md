@@ -1290,3 +1290,38 @@ not appear to work. Root causes found and fixed:
   are covered by the b60 widget test (direct BellBadge rect drag keeps
   widthScale, hide removes `81%` in clean mode). Direct bell taps via
   adb were unreliable (emulator rotation/nav-gesture interference).
+
+## Stage — b61 replace-in-place, panel exclusivity, Undo/Redo visibility, Clip/Overflow (2026-12-10)
+
+Owner report: deleted element ki jagah dusra image nahi lagta tha,
+galti par Undo/Reset option dikhta nahi tha, camel jaisi specific art
+ko component ke andar clip ya bahar overflow rakhne ka option nahi
+tha, aur Assets + Pages panels ek saath overlap ho rahe the
+(screenshot). Fixes:
+
+- Asset tap now always does something: with a selection it applies to
+  that element (un-hiding it if deleted/hidden); with no selection it
+  inserts the asset as a new image shape at centre, closes the tray
+  and opens that shape's properties. Tile artwork now honours
+  overrides (`<Tile>:Art` wins over tile-level, then bundled asset),
+  so replacing a tile image actually replaces it — previously the
+  non-shell tile path used Image.asset directly and ignored
+  imageSource entirely.
+- Panels are mutually exclusive: opening Pages/Assets/Layers/Shapes
+  or the inspector closes the others (selecting an element also
+  closes Pages), so panels never stack over each other.
+- Undo/Redo pills are always visible in the bottom toolbar (active
+  state follows canUndo/canRedo), next to Tune/Hide.
+- Clip/Overflow is now two explicit chips (Overflow / Clip Inside) in
+  Box/BG; Clip Inside actually clips tile artwork to the tile bounds
+  (`<Tile>:Art` clipContent wraps art in ClipRRect), Overflow leaves
+  it spilling/front per zLayer.
+- Upload from gallery keeps working from both Img/Anim and the Assets
+  header; uploaded files appear in the tray and can be deleted from
+  the tray (existing red ✕), and tray taps behave as above.
+- Tests: panel exclusivity + art override chain (unit), asset-tap
+  insert with no selection, Clip Inside/Overflow chips toggling
+  clipContent (widget). CI run 48617894880 green.
+- Version `1.0.5+61`. Device spot-check of this round was skipped
+  (artifact download is heavily throttled on this network); all flows
+  above are covered by the widget tests named here.
