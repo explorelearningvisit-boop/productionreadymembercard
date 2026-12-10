@@ -961,7 +961,14 @@ class DebugInspectorOverlay extends StatelessWidget {
         // anywhere on screen; drag the corner grip to resize it. The
         // widget clamps the final rect into the viewport so a panel can
         // never be lost off-screen.
-        final screen = MediaQuery.sizeOf(context);
+        // The overlay lives inside the host's SafeArea, so panel
+        // geometry must use the safe-area size, not the full media size.
+        final media = MediaQuery.sizeOf(context);
+        final insets = MediaQuery.paddingOf(context);
+        final screen = Size(
+          media.width,
+          media.height - insets.top - insets.bottom,
+        );
         Widget floatingPanel(Widget child) {
           final size = ctrl.panelSize;
           final w = (size?.width ?? screen.width - 16).clamp(
