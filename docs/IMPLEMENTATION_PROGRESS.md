@@ -1322,6 +1322,17 @@ tha, aur Assets + Pages panels ek saath overlap ho rahe the
 - Tests: panel exclusivity + art override chain (unit), asset-tap
   insert with no selection, Clip Inside/Overflow chips toggling
   clipContent (widget). CI run 48617894880 green.
-- Version `1.0.5+61`. Device spot-check of this round was skipped
-  (artifact download is heavily throttled on this network); all flows
-  above are covered by the widget tests named here.
+- Version `1.0.5+61`.
+
+## Stage — b61 device verification (2026-12-10)
+
+- v61 (CI 48618748314, HEAD `e316103`, APK sha256 `30ec0599…045d0`)
+  downloaded, installed (`versionCode=61`) and verified on device;
+  the local APK copy was deleted afterwards (storage hygiene).
+- Payment tile selected; Assets tray tapped a bundled cut-out and
+  the tile art replaced in place (camel -> tapped asset), then the
+  new toolbar **Undo** pill reverted it to camel in one tap.
+  Repeating the flow on Attendance replaced its whey art the same way.
+- Pages pill opens Pages with Assets closed (no overlapping panels,
+  fixing the owner's screenshot). Insert-with-no-selection and the
+  Clip Inside/Overflow chips are covered by the b61 widget tests.
