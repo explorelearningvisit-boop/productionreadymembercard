@@ -501,18 +501,6 @@ class DashboardMetricTile extends StatelessWidget {
                           width: ((selected ? 2.0 : 1.2) + dbg.borderWidthDelta)
                               .clamp(0.4, 5.0),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0x1A12251B),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1.5),
-                          ),
-                          const BoxShadow(
-                            color: Color(0x99FFFFFF),
-                            blurRadius: 1.5,
-                            offset: Offset(0, -0.6),
-                          ),
-                        ],
                       ),
                       child: LayoutBuilder(
                         builder: (context, tileBox) {
