@@ -101,6 +101,7 @@ class DashboardMetricTile extends StatelessWidget {
     this.trend,
     this.trendColor,
     this.inlineTrend = false,
+    this.floatingTrend = false,
     this.valueSuffix,
     this.trendPillColor,
     this.valueColor = MemberTheme.ink,
@@ -126,6 +127,10 @@ class DashboardMetricTile extends StatelessWidget {
   final String? trend;
   final Color? trendColor;
   final bool inlineTrend;
+
+  /// When true the trend chip floats at the tile's right corner (over the
+  /// product art) instead of competing with the value for row width.
+  final bool floatingTrend;
 
   /// Optional small suffix rendered beside the value (e.g. `Due` for
   /// `₹500`) so wide values keep the same type ramp as `58 min`.
@@ -354,7 +359,7 @@ class DashboardMetricTile extends StatelessWidget {
               ),
             ),
           ),
-          if (trend != null) ...[
+          if (trend != null && !floatingTrend) ...[
             SizedBox(height: compact ? 1.5 : 2.5),
             buildTrendBadge(isInline: false),
           ],
@@ -630,6 +635,12 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ],
                               ),
+                              if (trend != null && floatingTrend)
+                                Positioned(
+                                  right: 3.5,
+                                  top: tileH * 0.47,
+                                  child: buildTrendBadge(isInline: true),
+                                ),
                             ],
                           );
                         },
