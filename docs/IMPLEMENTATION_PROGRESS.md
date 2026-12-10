@@ -973,3 +973,16 @@ the collapsed pill text was unwanted.
   `details-workspace-toggle` tap target (semantics-labelled
   'Show workspace').
 - Version `1.0.5+53`.
+
+## Stage — b53 device verification (2026-12-09)
+
+- v53 (CI 48470217502) installed via uiautomator-guided prompt tap
+  (MIUI USB-install dialog; exact Install bounds from UI dump).
+  Portrait captures verified: light professional emerald canvas,
+  emerald cards, full-width payment banner with no ads, taller KPI
+  tiles with unified type and offer pills under values, freeze date
+  range, check-in scrim, icon-only toggle pill (bodybuilder avatar +
+  frosted arrow, no text) directly below the KPI row, tap expands
+  the workspace instantly. All owner rounds b44-b53 are now
+  device-verified; remaining roadmap items are long-tail only
+  (pen tool, lasso select, named token sets, AI generation hook).
