@@ -67,6 +67,12 @@ const kBundledStudioAssets = <String>[
   'assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png',
   'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
   'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+  'assets/material_pack/inbox/PulseVault/streetwear_girl_cutout.jpg',
+  'assets/material_pack/inbox/PulseVault/cartoon_denim_character_cutout.jpg',
+  'assets/material_pack/inbox/PulseVault/doraemon_face_cutout.jpg',
+  'assets/material_pack/inbox/PulseVault/pink_skincare_model_cutout.jpg',
+  'assets/material_pack/inbox/PulseVault/grain_jar_farmer_cutout.jpg',
+  'assets/material_pack/inbox/PulseVault/ad_banner_pack_collage.jpg',
 ];
 
 /// Per-element live visual overrides (position, scale, text, border, icon, bg, image, anim).

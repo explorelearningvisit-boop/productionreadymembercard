@@ -52,5 +52,11 @@ Active source root: `assets/material_pack/inbox/PulseVault/`
 | `gym_intelligence_top_activity_shell_blank.png` | Transparent BAD GYM header + Check-in/Freeze shell | Runtime decorative base; native Flutter text/icons/actions overlay |
 | `gym_intelligence_top_activity_shell_reference.png` | Finished text/icon placement reference for the shell | Design reference only; never load in Flutter |
 | `brown_eggs_carton_cutout.png` | Transparent kraft 6-pack brown eggs carton cutout | Bottom healthy protein campaign preview |
+| `streetwear_girl_cutout.jpg` | Streetwear girl portrait cutout | Owner upload; Studio asset tray |
+| `cartoon_denim_character_cutout.jpg` | Cartoon denim character cutout | Owner upload; Studio asset tray |
+| `doraemon_face_cutout.jpg` | Doraemon face graphic cutout | Owner upload; Studio asset tray |
+| `pink_skincare_model_cutout.jpg` | Pink skincare model cutout | Owner upload; Studio asset tray |
+| `grain_jar_farmer_cutout.jpg` | Grain jar farmer scene cutout | Owner upload; Studio asset tray |
+| `ad_banner_pack_collage.jpg` | Ad banner pack collage sheet | Owner upload; Studio asset tray |
 
 The manifest contains each original Git blob SHA, source, category, role and available image metadata.
