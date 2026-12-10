@@ -1043,3 +1043,15 @@ Owner screenshot review of b53/b54:
   the same component height, per owner. Tests reverted to promo
   presence expects.
 - Version `1.0.5+55`.
+
+## Stage — b55 device verification (2026-12-10)
+
+- v55 (CI 48482029682) installed via uiautomator-guided prompt tap
+  and verified on device: light aqua pearl canvas, gold-border
+  pearl frame, crimson payment banner restored as split due-action +
+  rotating advertisement (UPI -> Creatine rotation observed), light
+  pastel KPI tiles with bottom offer pills, slim rail, icon-only
+  44dp toggle circle directly below the KPI row (no avatar/text),
+  tap expands workspace instantly, expanded header shows the new
+  emerald circle up-arrow OFF button. Neumorphic dual shadows read
+  on frame/KPI/progress cards over the light canvas.
