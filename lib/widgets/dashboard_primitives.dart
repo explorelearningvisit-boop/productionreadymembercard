@@ -567,20 +567,14 @@ class DashboardMetricTile extends StatelessWidget {
                                   buildHeaderRow(),
                                   SizedBox(height: compact ? 1.5 : 3.0),
                                   buildValueSection(),
-                                  // Offer pill integrated in the empty
-                                  // space under the value (owner b46):
-                                  // the jar art below stays fully visible
-                                  // and larger instead of sitting under
-                                  // a bottom pill.
-                                  SizedBox(height: compact ? 2.0 : 3.0),
-                                  GentleMotion(
-                                    pulse: true,
-                                    child: CampaignFooterLabel(
-                                      campaign: campaign,
-                                      compact: compact,
-                                    ),
-                                  ),
                                   const Spacer(),
+                                  // Reference layout (owner b54): data on
+                                  // top, big product art in the middle,
+                                  // advertisement/offer pill at the bottom.
+                                  CampaignFooterLabel(
+                                    campaign: campaign,
+                                    compact: compact,
+                                  ),
                                 ],
                               ),
                             ],

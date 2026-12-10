@@ -486,3 +486,10 @@ Workout controls are now in Activity Center → Member Journey, not inside the f
   (static GentleMotion, instant workspace toggle), KPI taller,
   text +10% globally, collapsed pill right below KPI row.
 - Version `1.0.5+51`.
+
+## 2026-12-10 — b54 reference framing
+
+- Light aqua pearl canvas, gold-border pearl top frame (4-5
+  components packed), ink identity text, crimson full-width payment
+  banner (no ads), light pastel KPI tiles with bottom offer pills
+  and big art. No MEMBER PASS pill. Version `1.0.5+54`.

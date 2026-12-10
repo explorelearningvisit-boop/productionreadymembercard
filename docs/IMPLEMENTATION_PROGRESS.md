@@ -986,3 +986,24 @@ the collapsed pill text was unwanted.
   the workspace instantly. All owner rounds b44-b53 are now
   device-verified; remaining roadmap items are long-tail only
   (pen tool, lasso select, named token sets, AI generation hook).
+
+## Stage — b54 reference-pop framing (owner screenshot 2026-12-10)
+
+Owner supplied the light Emerald/Pearl reference again and asked for
+its exact colour combination + KPI concept, with the MEMBER PASS
+header pill explicitly not wanted:
+
+- Canvas -> light aqua pearl (pale mint edges fading to white centre).
+- Top frame -> pearl-white interior with a thick **gold border**
+  (+1.2dp) packing check-in/freeze/identity/payment/progress;
+  identity text back to ink (meta icons/divider darkened to match).
+  No MEMBER PASS header pill (already absent by design).
+- Progress card -> light pearl with ink text (green bar kept).
+- Payment banner -> reference crimson gradient full-width (ads stay
+  removed per b51; amount/days keep b48 bold/italic treatment).
+- KPI tiles -> light pastel set (white-mint, lavender, sky, mint)
+  with saturated dark values, light trend pills, and the offer pill
+  **back at the bottom** below the now-larger product art — the
+  reference concept: data on top, graphics proper in the middle,
+  advertisement/offer text at the bottom.
+- Version `1.0.5+54`.
