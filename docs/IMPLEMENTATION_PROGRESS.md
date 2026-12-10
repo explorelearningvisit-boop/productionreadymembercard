@@ -1007,3 +1007,15 @@ header pill explicitly not wanted:
   reference concept: data on top, graphics proper in the middle,
   advertisement/offer text at the bottom.
 - Version `1.0.5+54`.
+
+## Stage — b54 device verification (2026-12-09)
+
+- v54 (CI 48478732585) installed via uiautomator-guided prompt tap
+  and verified on device: light aqua pearl canvas, pearl top frame
+  with thick gold border packing check-in/freeze/identity/payment/
+  progress, ink identity text, crimson full-width payment banner
+  (no ads), light progress card, light pastel KPI tiles (data top,
+  large product art, offer pill at bottom), icon-only toggle pill
+  (avatar + arrow, no text) directly below the KPI row, no MEMBER
+  PASS pill, no ticket symbol. Matches the owner's light reference
+  framing.
