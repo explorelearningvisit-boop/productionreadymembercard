@@ -926,7 +926,10 @@ void main() {
       allOf(isNotNull, contains('PulseVault')),
     );
 
-    // Box/BG clip chips: Overflow <-> Clip Inside.
+    // Box/BG clip chips: Overflow <-> Clip Inside. Close the tray first
+    // (selecting while it is open intentionally keeps the inspector shut).
+    if (ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
+    await tester.pump();
     ctrl.selectElement('PayKPI');
     await tester.pump();
     await tester.tap(find.text('Box/BG'));

@@ -2937,6 +2937,11 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               if (shape != null) {
                                 ctrl.applyBgImageToElement(shape.id, src);
                                 ctrl.selectElement(shape.id);
+                                // Close the tray and reopen the inspector
+                                // on the new shape so its properties are
+                                // right there (owner b61).
+                                ctrl.toggleAssetsTray();
+                                ctrl.selectElement(shape.id);
                               }
                             }
                           },
