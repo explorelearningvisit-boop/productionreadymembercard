@@ -442,6 +442,7 @@ class ElementOverride {
 /// Free-form canvas primitives the studio can add on top of the dashboard:
 /// rectangles, triangles, divider lines and standalone text blocks.
 enum StudioShapeKind {
+  pen,
   rect,
   triangle,
   line,
@@ -470,6 +471,9 @@ class StudioShape {
     this.strokeWidth = 0,
     this.text = '',
     this.fontSize = 14,
+    this.points = const [],
+    this.penClosed = true,
+    this.glass = false,
   });
 
   final String id;
@@ -491,6 +495,17 @@ class StudioShape {
   final String text;
   final double fontSize;
 
+  /// Free-form pen anchors, normalised to the shape box (0..1 x/y).
+  /// Only meaningful for [StudioShapeKind.pen].
+  final List<Offset> points;
+
+  /// Pen path close-back-to-first-anchor flag (pen kind only).
+  final bool penClosed;
+
+  /// Frosted-glass fill (rect/ellipse): translucent gradient over a
+  /// backdrop blur instead of a solid fill.
+  final bool glass;
+
   StudioShape copyWith({
     String? id,
     double? x,
@@ -505,6 +520,9 @@ class StudioShape {
     double? strokeWidth,
     String? text,
     double? fontSize,
+    List<Offset>? points,
+    bool? penClosed,
+    bool? glass,
   }) => StudioShape(
     id: id ?? this.id,
     kind: kind,
@@ -521,6 +539,9 @@ class StudioShape {
     strokeWidth: strokeWidth ?? this.strokeWidth,
     text: text ?? this.text,
     fontSize: fontSize ?? this.fontSize,
+    points: points ?? this.points,
+    penClosed: penClosed ?? this.penClosed,
+    glass: glass ?? this.glass,
   );
 
   Map<String, dynamic> toJson() => {
@@ -537,6 +558,16 @@ class StudioShape {
     'strokeW': double.parse(strokeWidth.toStringAsFixed(1)),
     'text': text,
     'fontSize': double.parse(fontSize.toStringAsFixed(1)),
+    if (points.isNotEmpty)
+      'penPoints': [
+        for (final pt in points)
+          [
+            double.parse(((pt.dx).clamp(0.0, 1.0)).toStringAsFixed(3)),
+            double.parse(((pt.dy).clamp(0.0, 1.0)).toStringAsFixed(3)),
+          ],
+      ],
+    if (kind == StudioShapeKind.pen) 'penClosed': penClosed,
+    if (glass) 'glass': true,
   };
 
   factory StudioShape.fromJson(Map<String, dynamic> json) {
@@ -558,6 +589,119 @@ class StudioShape {
       strokeWidth: ((json['strokeW'] as num?)?.toDouble() ?? 0).clamp(0, 24),
       text: json['text'] as String? ?? '',
       fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 96),
+      points: _penPointsFromJson(json['penPoints']),
+      penClosed: json['penClosed'] as bool? ?? true,
+      glass: json['glass'] as bool? ?? false,
+    );
+  }
+
+  static List<Offset> _penPointsFromJson(dynamic raw) {
+    if (raw is! List) return const [];
+    final out = <Offset>[];
+    for (final item in raw) {
+      if (item is List && item.length == 2) {
+        out.add(
+          Offset(
+            ((item[0] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+            ((item[1] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+          ),
+        );
+      }
+    }
+    return out.length >= 2 ? out : const [];
+  }
+}
+
+/// A named design-token palette: the swatch colours every colour picker
+/// in the studio offers. Applying a set swaps the picker palette live;
+/// custom sets persist in the spec JSON next to the overrides.
+class StudioTokenSet {
+  const StudioTokenSet({
+    required this.name,
+    required this.colors,
+    this.builtin = false,
+  });
+
+  final String name;
+  final List<int> colors;
+  final bool builtin;
+
+  StudioTokenSet copyWith({List<int>? colors}) => StudioTokenSet(
+    name: name,
+    colors: colors ?? this.colors,
+    builtin: builtin,
+  );
+
+  Map<String, dynamic> toJson() => {'name': name, 'colors': colors};
+
+  factory StudioTokenSet.fromJson(Map<String, dynamic> json) {
+    final raw = json['colors'] as List<dynamic>? ?? const [];
+    return StudioTokenSet(
+      name: json['name'] as String? ?? 'Custom',
+      colors: [
+        for (final c in raw)
+          if (c is num) c.toInt() else 0xFF000000,
+      ],
     );
   }
 }
+
+/// Built-in token palettes (first entry = the historical default swatches).
+const kBuiltinTokenSets = <StudioTokenSet>[
+  StudioTokenSet(
+    name: 'Emerald Pearl',
+    builtin: true,
+    colors: [
+      0xFF0F172A,
+      0xFFFFFFFF,
+      0xFF10B981,
+      0xFF3B82F6,
+      0xFF8B5CF6,
+      0xFFF59E0B,
+      0xFFEF4444,
+      0xFF06B6D4,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Neon Iron',
+    builtin: true,
+    colors: [
+      0xFF111827,
+      0xFFA3E635,
+      0xFF22C55E,
+      0xFF38BDF8,
+      0xFFFACC15,
+      0xFFF43F5E,
+      0xFFFFFFFF,
+      0xFF64748B,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Purple Neon',
+    builtin: true,
+    colors: [
+      0xFF312E81,
+      0xFFA855F7,
+      0xFFEC4899,
+      0xFF06B6D4,
+      0xFFFACC15,
+      0xFFFFFFFF,
+      0xFF7C3AED,
+      0xFF22D3EE,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Gold Luxe',
+    builtin: true,
+    colors: [
+      0xFF78350F,
+      0xFFF59E0B,
+      0xFFFDE68A,
+      0xFF92400E,
+      0xFFFFFFFF,
+      0xFFEF4444,
+      0xFF065F46,
+      0xFF111827,
+    ],
+  ),
+];

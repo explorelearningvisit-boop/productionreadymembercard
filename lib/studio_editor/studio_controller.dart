@@ -36,6 +36,16 @@ class LayoutDebugController extends ChangeNotifier {
   String? _selectedId;
   bool _multiMode = false;
   final Set<String> _multiSelected = {};
+  final List<StudioTokenSet> _customTokenSets = [];
+  String _activeTokenSetName = kBuiltinTokenSets.first.name;
+  double _nudgeStep = 1.0;
+  int _penPointIndex = 0;
+
+  /// Lasso drag-select trace (overlay-local points; [_lassoOrigin] maps
+  /// them into global measured-rect space for the hit test).
+  final List<Offset> _lassoPoints = [];
+  Offset _lassoOrigin = Offset.zero;
+  bool _lassoActive = false;
   bool _pagesPanelOpen = false;
   final Map<String, String> _pages = {};
   double _previewWidth = 0;
@@ -157,6 +167,230 @@ class LayoutDebugController extends ChangeNotifier {
   List<String> get multiSelectedIds =>
       List.unmodifiable(_multiSelected.toList());
   bool isMultiSelected(String id) => _multiSelected.contains(id);
+
+  // --- Named design-token sets (b57) ---
+
+  List<StudioTokenSet> get tokenSets =>
+      List.unmodifiable([...kBuiltinTokenSets, ..._customTokenSets]);
+
+  List<StudioTokenSet> get customTokenSets =>
+      List.unmodifiable(_customTokenSets);
+
+  String get activeTokenSetName => _activeTokenSetName;
+
+  StudioTokenSet get activeTokenSet {
+    for (final set in tokenSets) {
+      if (set.name == _activeTokenSetName) return set;
+    }
+    return kBuiltinTokenSets.first;
+  }
+
+  bool get activeTokenSetIsCustom =>
+      _customTokenSets.any((set) => set.name == _activeTokenSetName);
+
+  /// The palette every studio colour picker offers right now.
+  List<int> get activePalette => activeTokenSet.colors;
+
+  void applyTokenSet(String name) {
+    if (!tokenSets.any((set) => set.name == name)) return;
+    if (_activeTokenSetName == name) return;
+    _activeTokenSetName = name;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Snapshots the active palette under [name] as an editable custom set
+  /// (overwrites a same-name custom set, never a built-in).
+  bool saveTokenSet(String name) {
+    final key = name.trim();
+    if (key.isEmpty) return false;
+    if (kBuiltinTokenSets.any((set) => set.name == key)) return false;
+    final snapshot = StudioTokenSet(name: key, colors: [...activePalette]);
+    final index = _customTokenSets.indexWhere((set) => set.name == key);
+    if (index >= 0) {
+      _customTokenSets[index] = snapshot;
+    } else {
+      _customTokenSets.add(snapshot);
+    }
+    _activeTokenSetName = key;
+    savePersisted();
+    notifyListeners();
+    return true;
+  }
+
+  /// Recolours one slot of a custom set (the token editor row).
+  void updateTokenSetColor(String name, int index, int color) {
+    final i = _customTokenSets.indexWhere((set) => set.name == name);
+    if (i < 0) return;
+    final set = _customTokenSets[i];
+    if (index < 0 || index >= set.colors.length) return;
+    final colors = [...set.colors]..[index] = color;
+    _customTokenSets[i] = set.copyWith(colors: colors);
+    savePersisted();
+    notifyListeners();
+  }
+
+  void deleteTokenSet(String name) {
+    final i = _customTokenSets.indexWhere((set) => set.name == name);
+    if (i < 0) return;
+    _customTokenSets.removeAt(i);
+    if (_activeTokenSetName == name) {
+      _activeTokenSetName = kBuiltinTokenSets.first.name;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  // --- Lasso drag-select (b57, Figma lasso) ---
+
+  List<Offset> get lassoPoints => List.unmodifiable(_lassoPoints);
+  bool get lassoActive => _lassoActive;
+
+  void beginLassoDrag(Offset localPoint, Offset origin) {
+    _lassoActive = true;
+    _lassoOrigin = origin;
+    _lassoPoints
+      ..clear()
+      ..add(localPoint);
+    notifyListeners();
+  }
+
+  void updateLassoDrag(Offset localPoint) {
+    if (!_lassoActive) return;
+    if (_lassoPoints.isEmpty ||
+        (_lassoPoints.last - localPoint).distance > 3.0) {
+      _lassoPoints.add(localPoint);
+      notifyListeners();
+    }
+  }
+
+  void cancelLassoDrag() {
+    if (!_lassoActive) return;
+    _lassoActive = false;
+    _lassoPoints.clear();
+    notifyListeners();
+  }
+
+  /// Ray-casting point-in-polygon test (lasso hit test + tests).
+  static bool pointInPolygon(Offset point, List<Offset> polygon) {
+    if (polygon.length < 3) return false;
+    var inside = false;
+    for (var i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      final a = polygon[i];
+      final b = polygon[j];
+      final crosses =
+          (a.dy > point.dy) != (b.dy > point.dy) &&
+          point.dx < (b.dx - a.dx) * (point.dy - a.dy) / (b.dy - a.dy) + a.dx;
+      if (crosses) inside = !inside;
+    }
+    return inside;
+  }
+
+  /// Finishes a lasso: multi-selects the outermost editable elements
+  /// whose centres fall inside the traced polygon. Returns the count.
+  /// A sub-3-point trace is a plain tap, so the toggle selection stays.
+  int endLassoDrag() {
+    if (!_lassoActive) return 0;
+    _lassoActive = false;
+    if (_lassoPoints.length < 3) {
+      _lassoPoints.clear();
+      notifyListeners();
+      return 0;
+    }
+    final polygon = [for (final pt in _lassoPoints) pt + _lassoOrigin];
+    _lassoPoints.clear();
+    final candidates = <String>[
+      for (final entry in _measuredRects.entries)
+        if (entry.key != 'Workspace' &&
+            entry.key != 'Rail' &&
+            !overrideFor(entry.key).hidden &&
+            !overrideFor(entry.key).locked &&
+            pointInPolygon(entry.value.center, polygon))
+          entry.key,
+    ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+    // Outermost only: drop anything fully contained in another candidate
+    // (tiles keep their `:Value`/`:Trend` children out of the selection).
+    final outer = candidates.where((id) {
+      final rect = _measuredRects[id]!;
+      return !candidates.any(
+        (other) =>
+            other != id &&
+            _measuredRects[other]!.inflate(1.5).contains(rect.topLeft) &&
+            _measuredRects[other]!.inflate(1.5).contains(rect.bottomRight),
+      );
+    }).toList();
+    _multiSelected
+      ..clear()
+      ..addAll(outer);
+    notifyListeners();
+    return outer.length;
+  }
+
+  // --- Pen vector editing (b57) ---
+
+  int get penPointIndex => _penPointIndex;
+
+  void selectPenPoint(int index) {
+    _penPointIndex = index < 0 ? 0 : index;
+    notifyListeners();
+  }
+
+  void updatePenPoint(String shapeId, int index, Offset point) {
+    final shape = shapeById(shapeId);
+    if (shape == null || index < 0 || index >= shape.points.length) return;
+    final points = [...shape.points]
+      ..[index] = Offset(point.dx.clamp(0.0, 1.0), point.dy.clamp(0.0, 1.0));
+    updateShape(shape.copyWith(points: points));
+  }
+
+  /// Appends an anchor midway along the closing segment (or past the
+  /// last anchor when open) and selects it. Capped at 12 anchors.
+  void addPenPoint(String shapeId) {
+    final shape = shapeById(shapeId);
+    if (shape == null || shape.points.length >= 12) return;
+    final pts = shape.points;
+    final Offset next;
+    if (pts.length < 2) {
+      next = const Offset(0.5, 0.5);
+    } else if (shape.penClosed) {
+      next = (pts.last + pts.first) / 2;
+    } else {
+      next = pts.last + (pts.last - pts[pts.length - 2]) / 2;
+    }
+    final clamped = Offset(next.dx.clamp(0.0, 1.0), next.dy.clamp(0.0, 1.0));
+    _penPointIndex = pts.length;
+    updateShape(shape.copyWith(points: [...pts, clamped]));
+  }
+
+  void removePenPoint(String shapeId, int index) {
+    final shape = shapeById(shapeId);
+    if (shape == null || shape.points.length <= 3) return;
+    if (index < 0 || index >= shape.points.length) return;
+    final points = [...shape.points]..removeAt(index);
+    if (_penPointIndex >= points.length) {
+      _penPointIndex = points.length - 1;
+    }
+    updateShape(shape.copyWith(points: points));
+  }
+
+  void setPenClosed(String shapeId, bool closed) {
+    final shape = shapeById(shapeId);
+    if (shape == null) return;
+    updateShape(shape.copyWith(penClosed: closed));
+  }
+
+  // --- Nudge step (b57 on-screen pad sizes) ---
+
+  double get nudgeStep => _nudgeStep;
+
+  void setNudgeStep(double step) {
+    _nudgeStep = step.clamp(1.0, 10.0);
+    notifyListeners();
+  }
+
+  /// Nudge by direction signs, scaled by the pad step (1/5/10dp).
+  void stepNudge(String id, double dxSign, double dySign) =>
+      nudgeElement(id, dxSign * _nudgeStep, dySign * _nudgeStep);
 
   void setMultiMode(bool on) {
     _multiMode = on;
@@ -471,6 +705,24 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     _loadShapesFrom(decoded);
+    _customTokenSets.clear();
+    final rawTokens = decoded['tokenSets'] as List<dynamic>?;
+    if (rawTokens != null) {
+      for (final item in rawTokens) {
+        if (item is Map<String, dynamic>) {
+          final set = StudioTokenSet.fromJson(item);
+          if (set.colors.isNotEmpty &&
+              !kBuiltinTokenSets.any((b) => b.name == set.name)) {
+            _customTokenSets.add(set);
+          }
+        }
+      }
+    }
+    final activeName = decoded['activeTokenSet'] as String?;
+    _activeTokenSetName =
+        (activeName != null && tokenSets.any((set) => set.name == activeName))
+        ? activeName
+        : kBuiltinTokenSets.first.name;
     if (restorePages) {
       final rawPages = decoded['pages'] as Map<String, dynamic>?;
       _pages.clear();
@@ -909,6 +1161,13 @@ class LayoutDebugController extends ChangeNotifier {
   /// the preceding tap-down just selected. The target is locked for the
   /// whole gesture so a mid-drag selection change can never redirect it.
   void beginCanvasGesture(Offset position) {
+    if (_multiMode) {
+      // Multi mode owns the pointer for lasso drag-select (b57); the
+      // barrier drives it via beginLassoDrag/updateLassoDrag instead.
+      _canvasDragActive = false;
+      _gestureTargetId = null;
+      return;
+    }
     _canvasDragActive = false;
     _gestureTargetId = null;
     _resizeCornerX = 0;
@@ -1009,6 +1268,10 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void endCanvasGesture() {
+    if (_lassoActive) {
+      endLassoDrag();
+      return;
+    }
     _resizeCornerX = 0;
     _resizeCornerY = 0;
     _gestureTargetId = null;
@@ -1119,6 +1382,7 @@ class LayoutDebugController extends ChangeNotifier {
     _recordUndo();
     final id = 'Shape:${kind.name}${_nextShapeSeq(kind)}';
     final (w, h, fill, strokeW, text) = switch (kind) {
+      StudioShapeKind.pen => (140.0, 120.0, 0xFF8B5CF6, 2.5, ''),
       StudioShapeKind.rect => (120.0, 64.0, 0xFF10B981, 0.0, ''),
       StudioShapeKind.triangle => (110.0, 90.0, 0xFF8B5CF6, 0.0, ''),
       StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, 3.0, ''),
@@ -1138,6 +1402,15 @@ class LayoutDebugController extends ChangeNotifier {
       fillValue: fill,
       strokeWidth: strokeW,
       text: text,
+      points: kind == StudioShapeKind.pen
+          ? const [
+              Offset(0.5, 0.04),
+              Offset(0.96, 0.36),
+              Offset(0.8, 0.92),
+              Offset(0.2, 0.92),
+              Offset(0.04, 0.36),
+            ]
+          : const [],
     );
     _shapes.add(shape);
     registerElement(id);
@@ -1673,6 +1946,11 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = 0.0;
     _overrides.clear();
     _shapes.clear();
+    _customTokenSets.clear();
+    _activeTokenSetName = kBuiltinTokenSets.first.name;
+    _nudgeStep = 1.0;
+    _penPointIndex = 0;
+    cancelLassoDrag();
     _multiSelected.clear();
     _multiMode = false;
     _selectedId = null;
@@ -1852,6 +2130,11 @@ class LayoutDebugController extends ChangeNotifier {
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],
       if (_pages.isNotEmpty) 'pages': Map<String, dynamic>.from(_pages),
+      if (_customTokenSets.isNotEmpty)
+        'tokenSets': [for (final set in _customTokenSets) set.toJson()],
+      if (_activeTokenSetName != kBuiltinTokenSets.first.name ||
+          _customTokenSets.isNotEmpty)
+        'activeTokenSet': _activeTokenSetName,
     });
   }
 

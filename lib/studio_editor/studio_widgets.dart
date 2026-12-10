@@ -774,6 +774,36 @@ class _FigmaGridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
+/// Cyan freehand outline traced while lasso multi-selecting (b57).
+class _LassoPainter extends CustomPainter {
+  const _LassoPainter(this.points);
+
+  final List<Offset> points;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final pt in points.skip(1)) {
+      path.lineTo(pt.dx, pt.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = const Color(0x3306B6D4));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF06B6D4)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LassoPainter oldDelegate) =>
+      !identical(oldDelegate.points, points);
+}
+
 /// Floating studio toolbar + layers sheet + asset drawer + contextual inspector.
 class DebugInspectorOverlay extends StatelessWidget {
   const DebugInspectorOverlay({super.key});
@@ -805,19 +835,50 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
             if (ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (details) =>
-                      ctrl.selectAtPosition(details.globalPosition),
-                  onScaleStart: (details) =>
-                      ctrl.beginCanvasGesture(details.focalPoint),
-                  onScaleUpdate: (details) => ctrl.canvasGestureUpdate(
-                    details.focalPointDelta,
-                    details.scale,
-                    details.pointerCount,
-                  ),
-                  onScaleEnd: (_) => ctrl.endCanvasGesture(),
-                  child: const SizedBox.expand(),
+                child: Builder(
+                  builder: (context) {
+                    // Lasso hit-testing runs in global measured-rect
+                    // space; the trace paints in overlay-local space,
+                    // so the barrier reports its global origin once.
+                    Offset lassoOrigin() {
+                      final box = context.findRenderObject() as RenderBox?;
+                      return box?.localToGlobal(Offset.zero) ?? Offset.zero;
+                    }
+
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (details) =>
+                          ctrl.selectAtPosition(details.globalPosition),
+                      onScaleStart: (details) {
+                        if (ctrl.multiMode) {
+                          ctrl.beginLassoDrag(
+                            details.localFocalPoint,
+                            lassoOrigin(),
+                          );
+                        } else {
+                          ctrl.beginCanvasGesture(details.focalPoint);
+                        }
+                      },
+                      onScaleUpdate: (details) {
+                        if (ctrl.lassoActive) {
+                          ctrl.updateLassoDrag(details.localFocalPoint);
+                        }
+                        ctrl.canvasGestureUpdate(
+                          details.focalPointDelta,
+                          details.scale,
+                          details.pointerCount,
+                        );
+                      },
+                      onScaleEnd: (_) => ctrl.endCanvasGesture(),
+                      child: const SizedBox.expand(),
+                    );
+                  },
+                ),
+              ),
+            if (ctrl.lassoActive && ctrl.lassoPoints.length > 1)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(painter: _LassoPainter(ctrl.lassoPoints)),
                 ),
               ),
             if (ctrl.enabled && !ctrl.editMode && !ctrl.canvasZoomEnabled)
@@ -1074,62 +1135,137 @@ class _ShapeLayerItem extends StatelessWidget {
           );
 
     final Widget body = switch (shape.kind) {
-      StudioShapeKind.rect => Container(
+      StudioShapeKind.pen => Container(
         width: shape.width,
         height: shape.height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: shape.fillGradientValue == null
-              ? Color(shape.fillValue)
-              : null,
-          gradient: shape.fillGradientValue == null
-              ? null
-              : LinearGradient(
-                  colors: [
-                    Color(shape.fillValue),
-                    Color(shape.fillGradientValue!),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: _PenShapePainter(
+                  points: shape.points,
+                  closed: shape.penClosed,
+                  fill: Color(shape.fillValue),
+                  gradientTo: shape.fillGradientValue == null
+                      ? null
+                      : Color(shape.fillGradientValue!),
+                  stroke: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth,
                 ),
-          borderRadius: BorderRadius.circular(10),
-          border: shape.strokeWidth > 0
-              ? Border.all(
-                  color: Color(shape.strokeValue),
-                  width: shape.strokeWidth,
-                )
-              : null,
+              ),
+            ),
+            if (textChild != null) Center(child: textChild),
+          ],
         ),
-        child: textChild,
       ),
-      StudioShapeKind.ellipse => Container(
-        width: shape.width,
-        height: shape.height,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: shape.fillGradientValue == null
-              ? Color(shape.fillValue)
-              : null,
-          gradient: shape.fillGradientValue == null
-              ? null
-              : LinearGradient(
-                  colors: [
-                    Color(shape.fillValue),
-                    Color(shape.fillGradientValue!),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+      StudioShapeKind.rect =>
+        shape.glass
+            ? ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: Container(
+                    width: shape.width,
+                    height: shape.height,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0x8CFFFFFF),
+                        width: shape.strokeWidth > 0 ? shape.strokeWidth : 1.5,
+                      ),
+                    ),
+                    child: textChild,
+                  ),
                 ),
-          shape: BoxShape.circle,
-          border: shape.strokeWidth > 0
-              ? Border.all(
-                  color: Color(shape.strokeValue),
-                  width: shape.strokeWidth,
-                )
-              : null,
-        ),
-        child: textChild,
-      ),
+              )
+            : Container(
+                width: shape.width,
+                height: shape.height,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: shape.fillGradientValue == null
+                      ? Color(shape.fillValue)
+                      : null,
+                  gradient: shape.fillGradientValue == null
+                      ? null
+                      : LinearGradient(
+                          colors: [
+                            Color(shape.fillValue),
+                            Color(shape.fillGradientValue!),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                  borderRadius: BorderRadius.circular(10),
+                  border: shape.strokeWidth > 0
+                      ? Border.all(
+                          color: Color(shape.strokeValue),
+                          width: shape.strokeWidth,
+                        )
+                      : null,
+                ),
+                child: textChild,
+              ),
+      StudioShapeKind.ellipse =>
+        shape.glass
+            ? ClipOval(
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: Container(
+                    width: shape.width,
+                    height: shape.height,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0x8CFFFFFF),
+                        width: shape.strokeWidth > 0 ? shape.strokeWidth : 1.5,
+                      ),
+                    ),
+                    child: textChild,
+                  ),
+                ),
+              )
+            : Container(
+                width: shape.width,
+                height: shape.height,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: shape.fillGradientValue == null
+                      ? Color(shape.fillValue)
+                      : null,
+                  gradient: shape.fillGradientValue == null
+                      ? null
+                      : LinearGradient(
+                          colors: [
+                            Color(shape.fillValue),
+                            Color(shape.fillGradientValue!),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                  shape: BoxShape.circle,
+                  border: shape.strokeWidth > 0
+                      ? Border.all(
+                          color: Color(shape.strokeValue),
+                          width: shape.strokeWidth,
+                        )
+                      : null,
+                ),
+                child: textChild,
+              ),
       StudioShapeKind.triangle => Container(
         width: shape.width,
         height: shape.height,
@@ -1517,6 +1653,74 @@ class _LineShapePainter extends CustomPainter {
 }
 
 /// Bottom drawer for creating and managing free-form shapes.
+/// Free-form pen path: normalised anchors scaled into the shape box,
+/// filled when closed, stroked with round joins (b57).
+class _PenShapePainter extends CustomPainter {
+  const _PenShapePainter({
+    required this.points,
+    required this.closed,
+    required this.fill,
+    this.gradientTo,
+    required this.stroke,
+    required this.strokeWidth,
+  });
+
+  final List<Offset> points;
+  final bool closed;
+  final Color fill;
+  final Color? gradientTo;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
+    final path = Path();
+    for (var i = 0; i < points.length; i++) {
+      final pt = Offset(points[i].dx * size.width, points[i].dy * size.height);
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    if (closed) path.close();
+    if (closed) {
+      final fillPaint = Paint()..style = PaintingStyle.fill;
+      if (gradientTo != null) {
+        fillPaint.shader = ui.Gradient.linear(
+          Offset.zero,
+          Offset(size.width, size.height),
+          [fill, gradientTo!],
+        );
+      } else {
+        fillPaint.color = fill;
+      }
+      canvas.drawPath(path, fillPaint);
+    }
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth
+          ..strokeJoin = StrokeJoin.round
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PenShapePainter oldDelegate) =>
+      oldDelegate.points != points ||
+      oldDelegate.closed != closed ||
+      oldDelegate.fill != fill ||
+      oldDelegate.gradientTo != gradientTo ||
+      oldDelegate.stroke != stroke ||
+      oldDelegate.strokeWidth != strokeWidth;
+}
+
 class _ShapesDrawerPanel extends StatelessWidget {
   const _ShapesDrawerPanel({required this.ctrl});
 
@@ -1576,6 +1780,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
                       'Polygon',
                       Icons.hexagon_outlined,
                     ),
+                    (StudioShapeKind.pen, 'Pen', Icons.edit_rounded),
                   ]) ...[
                     Expanded(
                       child: InkWell(
@@ -2798,6 +3003,149 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     );
   }
 
+  Future<String?> _promptTokenName() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text(
+          'Save token set',
+          style: TextStyle(color: Colors.white, fontSize: 13),
+        ),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white, fontSize: 12),
+          decoration: const InputDecoration(
+            hintText: 'Set name (e.g. My Palette)',
+            hintStyle: TextStyle(color: Colors.white38, fontSize: 11),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    return result;
+  }
+
+  Widget _buildTokenSection(LayoutDebugController ctrl) {
+    final sets = ctrl.tokenSets;
+    final active = ctrl.activeTokenSet;
+    final cycle = <int>{};
+    for (final set in kBuiltinTokenSets) {
+      cycle.addAll(set.colors);
+    }
+    final cycleColors = cycle.toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'Tokens ',
+              style: TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+            Expanded(
+              child: Text(
+                active.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final set in sets)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    label: set.name,
+                    active: set.name == active.name,
+                    onTap: () => ctrl.applyTokenSet(set.name),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (ctrl.activeTokenSetIsCustom) ...[
+          const SizedBox(height: 4),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < active.colors.length; i++)
+                  InkWell(
+                    onTap: () {
+                      final cur = active.colors[i];
+                      final next =
+                          cycleColors[(cycleColors.indexOf(cur) + 1) %
+                              cycleColors.length];
+                      ctrl.updateTokenSetColor(active.name, i, next);
+                    },
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      margin: const EdgeInsets.only(right: 4),
+                      decoration: BoxDecoration(
+                        color: Color(active.colors[i]),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white30),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Text(
+            'Tap a slot to cycle its colour.',
+            style: TextStyle(color: Colors.white54, fontSize: 9),
+          ),
+        ],
+        const SizedBox(height: 3),
+        Wrap(
+          spacing: 6,
+          children: [
+            _ActionChip(
+              label: 'Save set',
+              color: const Color(0xFF22C55E),
+              onTap: () async {
+                final name = await _promptTokenName();
+                if (name != null) ctrl.saveTokenSet(name);
+              },
+            ),
+            if (ctrl.activeTokenSetIsCustom)
+              _ActionChip(
+                label: 'Delete set',
+                color: const Color(0xFFF87171),
+                onTap: () => ctrl.deleteTokenSet(active.name),
+              ),
+          ],
+        ),
+        const SizedBox(height: 5),
+      ],
+    );
+  }
+
   Widget _buildElementInspector(
     LayoutDebugController ctrl,
     String id,
@@ -2984,6 +3332,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _buildTokenSection(ctrl),
             _SliderRow(
               label: 'Border',
               valueText: '${(ov.borderWidth ?? 1.2).toStringAsFixed(1)}dp',
@@ -3334,6 +3683,121 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   onChanged: (v) =>
                       ctrl.updateShape(shape.copyWith(sides: v.round())),
                 ),
+              if (shape.kind == StudioShapeKind.pen &&
+                  shape.points.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (var i = 0; i < shape.points.length; i++)
+                      _TabChip(
+                        label: 'P${i + 1}',
+                        active: i == ctrl.penPointIndex,
+                        onTap: () => ctrl.selectPenPoint(i),
+                      ),
+                  ],
+                ),
+                _SliderRow(
+                  label: 'Pt X',
+                  valueText:
+                      '${(shape.points[ctrl.penPointIndex.clamp(0, shape.points.length - 1)].dx * 100).toStringAsFixed(0)}%',
+                  value:
+                      shape
+                          .points[ctrl.penPointIndex.clamp(
+                            0,
+                            shape.points.length - 1,
+                          )]
+                          .dx *
+                      100,
+                  min: 0,
+                  max: 100,
+                  onChanged: (v) => ctrl.updatePenPoint(
+                    shape.id,
+                    ctrl.penPointIndex.clamp(0, shape.points.length - 1),
+                    Offset(
+                      v / 100,
+                      shape
+                          .points[ctrl.penPointIndex.clamp(
+                            0,
+                            shape.points.length - 1,
+                          )]
+                          .dy,
+                    ),
+                  ),
+                ),
+                _SliderRow(
+                  label: 'Pt Y',
+                  valueText:
+                      '${(shape.points[ctrl.penPointIndex.clamp(0, shape.points.length - 1)].dy * 100).toStringAsFixed(0)}%',
+                  value:
+                      shape
+                          .points[ctrl.penPointIndex.clamp(
+                            0,
+                            shape.points.length - 1,
+                          )]
+                          .dy *
+                      100,
+                  min: 0,
+                  max: 100,
+                  onChanged: (v) => ctrl.updatePenPoint(
+                    shape.id,
+                    ctrl.penPointIndex.clamp(0, shape.points.length - 1),
+                    Offset(
+                      shape
+                          .points[ctrl.penPointIndex.clamp(
+                            0,
+                            shape.points.length - 1,
+                          )]
+                          .dx,
+                      v / 100,
+                    ),
+                  ),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _ActionChip(
+                      label: 'Add point',
+                      color: const Color(0xFF22C55E),
+                      onTap: () => ctrl.addPenPoint(shape.id),
+                    ),
+                    _ActionChip(
+                      label: 'Remove pt',
+                      color: const Color(0xFFF87171),
+                      onTap: () => ctrl.removePenPoint(
+                        shape.id,
+                        ctrl.penPointIndex.clamp(0, shape.points.length - 1),
+                      ),
+                    ),
+                    _TabChip(
+                      label: shape.penClosed ? 'Closed' : 'Open',
+                      active: shape.penClosed,
+                      onTap: () =>
+                          ctrl.setPenClosed(shape.id, !shape.penClosed),
+                    ),
+                  ],
+                ),
+              ],
+              if (shape.kind == StudioShapeKind.rect ||
+                  shape.kind == StudioShapeKind.ellipse) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Text(
+                      'Glass ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    _TabChip(
+                      label: shape.glass ? 'On' : 'Off',
+                      active: shape.glass,
+                      onTap: () =>
+                          ctrl.updateShape(shape.copyWith(glass: !shape.glass)),
+                    ),
+                  ],
+                ),
+              ],
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
@@ -3439,25 +3903,31 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   color: const Color(0xFF38BDF8),
                   onTap: () => ctrl.alignToCenter(id, horizontal: false),
                 ),
+                for (final step in const [1.0, 5.0, 10.0])
+                  _TabChip(
+                    label: '${step.toInt()}dp',
+                    active: ctrl.nudgeStep == step,
+                    onTap: () => ctrl.setNudgeStep(step),
+                  ),
                 _ActionChip(
                   label: '←',
                   color: const Color(0xFF94A3B8),
-                  onTap: () => ctrl.nudgeElement(id, -1, 0),
+                  onTap: () => ctrl.stepNudge(id, -1, 0),
                 ),
                 _ActionChip(
                   label: '↑',
                   color: const Color(0xFF94A3B8),
-                  onTap: () => ctrl.nudgeElement(id, 0, -1),
+                  onTap: () => ctrl.stepNudge(id, 0, -1),
                 ),
                 _ActionChip(
                   label: '↓',
                   color: const Color(0xFF94A3B8),
-                  onTap: () => ctrl.nudgeElement(id, 0, 1),
+                  onTap: () => ctrl.stepNudge(id, 0, 1),
                 ),
                 _ActionChip(
                   label: '→',
                   color: const Color(0xFF94A3B8),
-                  onTap: () => ctrl.nudgeElement(id, 1, 0),
+                  onTap: () => ctrl.stepNudge(id, 1, 0),
                 ),
                 if (shape != null) ...[
                   _ActionChip(
@@ -3697,19 +4167,13 @@ class _ColorSwatchRow extends StatelessWidget {
   final int? selected;
   final ValueChanged<int?> onSelect;
 
-  static const _swatches = <int>[
-    0xFF0F172A,
-    0xFFFFFFFF,
-    0xFF10B981,
-    0xFF3B82F6,
-    0xFF8B5CF6,
-    0xFFF59E0B,
-    0xFFEF4444,
-    0xFF06B6D4,
-  ];
-
   @override
   Widget build(BuildContext context) {
+    // Named token sets (b57): the picker offers the active set's palette.
+    final palette = LayoutDebugController.instance.activePalette;
+    final swatches = palette.isEmpty
+        ? const [0xFF0F172A, 0xFFFFFFFF, 0xFF10B981, 0xFF3B82F6]
+        : palette;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -3739,7 +4203,7 @@ class _ColorSwatchRow extends StatelessWidget {
               child: const Icon(Icons.close, size: 11, color: Colors.white70),
             ),
           ),
-          for (final val in _swatches)
+          for (final val in swatches)
             InkWell(
               onTap: () => onSelect(val),
               child: Container(

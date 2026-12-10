@@ -604,4 +604,94 @@ void main() {
     }
     ctrl.resetAll();
   });
+
+  testWidgets('lasso, pen vector, glass, token sets, nudge step (b57)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    if (!ctrl.enabled) {
+      await tester.tap(find.text('DBG'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    // Lasso: trace around the payment tile only.
+    final pay = ctrl.rectFor('PayKPI')!;
+    ctrl.setMultiMode(true);
+    ctrl.beginLassoDrag(pay.topLeft - const Offset(6, 6), Offset.zero);
+    ctrl.updateLassoDrag(Offset(pay.right + 6, pay.top - 6));
+    ctrl.updateLassoDrag(Offset(pay.right + 6, pay.bottom + 6));
+    ctrl.updateLassoDrag(Offset(pay.left - 6, pay.bottom + 6));
+    final count = ctrl.endLassoDrag();
+    expect(count, greaterThanOrEqualTo(1));
+    expect(ctrl.multiSelectedIds, contains('PayKPI'));
+    expect(ctrl.multiSelectedIds, isNot(contains('Attend')));
+    ctrl.setMultiMode(false);
+
+    // Polygon helper.
+    const square = [Offset(0, 0), Offset(10, 0), Offset(10, 10), Offset(0, 10)];
+    expect(
+      LayoutDebugController.pointInPolygon(const Offset(5, 5), square),
+      isTrue,
+    );
+    expect(
+      LayoutDebugController.pointInPolygon(const Offset(15, 5), square),
+      isFalse,
+    );
+
+    // Pen vector: default anchors, edit, add/remove, open path, JSON.
+    final pen = ctrl.addShape(StudioShapeKind.pen);
+    expect(pen.points.length, 5);
+    ctrl.selectPenPoint(0);
+    ctrl.updatePenPoint(pen.id, 0, const Offset(0.25, 0.3));
+    expect(ctrl.shapeById(pen.id)!.points.first, const Offset(0.25, 0.3));
+    ctrl.addPenPoint(pen.id);
+    expect(ctrl.shapeById(pen.id)!.points.length, 6);
+    ctrl.removePenPoint(pen.id, 0);
+    expect(ctrl.shapeById(pen.id)!.points.length, 5);
+    ctrl.setPenClosed(pen.id, false);
+    expect(ctrl.shapeById(pen.id)!.penClosed, isFalse);
+    final penRound = StudioShape.fromJson(ctrl.shapeById(pen.id)!.toJson());
+    expect(penRound.points.length, 5);
+    expect(penRound.penClosed, isFalse);
+
+    // Glass fill round-trip.
+    final rectShape = ctrl.addShape(StudioShapeKind.rect);
+    ctrl.updateShape(rectShape.copyWith(glass: true));
+    expect(
+      StudioShape.fromJson(ctrl.shapeById(rectShape.id)!.toJson()).glass,
+      isTrue,
+    );
+    await tester.pump();
+
+    // Named token sets: apply, save snapshot, edit slot, delete.
+    ctrl.applyTokenSet('Neon Iron');
+    expect(ctrl.activePalette, contains(0xFFA3E635));
+    expect(ctrl.saveTokenSet('Mine'), isTrue);
+    expect(ctrl.activeTokenSetIsCustom, isTrue);
+    expect(ctrl.exportJson(), contains('Mine'));
+    ctrl.updateTokenSetColor('Mine', 0, 0xFF123456);
+    expect(ctrl.activePalette.first, 0xFF123456);
+    ctrl.deleteTokenSet('Mine');
+    expect(ctrl.activeTokenSetName, 'Emerald Pearl');
+
+    // Nudge pad step scales the arrow taps.
+    final before = ctrl.overrideFor('Attend').dx;
+    ctrl.setNudgeStep(5);
+    ctrl.stepNudge('Attend', 1, 0);
+    expect(ctrl.overrideFor('Attend').dx, before + 5);
+    ctrl.setNudgeStep(1);
+
+    ctrl.resetAll();
+    expect(tester.takeException(), isNull);
+  });
 }
