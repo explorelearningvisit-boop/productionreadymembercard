@@ -934,9 +934,13 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Box/BG'));
     await tester.pump();
+    await tester.ensureVisible(find.text('Clip Inside'));
+    await tester.pump();
     await tester.tap(find.text('Clip Inside'));
     await tester.pump();
     expect(ctrl.overrideFor('PayKPI').clipContent, isTrue);
+    await tester.ensureVisible(find.text('Overflow'));
+    await tester.pump();
     await tester.tap(find.text('Overflow'));
     await tester.pump();
     expect(ctrl.overrideFor('PayKPI').clipContent, isFalse);
