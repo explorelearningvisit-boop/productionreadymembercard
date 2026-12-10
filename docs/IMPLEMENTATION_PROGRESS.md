@@ -1078,4 +1078,27 @@ Owner screenshot review of b53/b54:
   so the top strip labels are clearly bigger and bolder.
 - KPI row height 116+40t and identity card 123+23t (slight lift as
   owner allowed), still within the no-scroll viewport contract.
+- Studio regression found while fixing CI: the floating trend chip
+  overflowed its tile's measured rect, so a Tap-mode prototype tap on a
+  KPI resolved the chip (`Body:Trend` / `Attend:Trend`) instead of the
+  tile and `prototypeTargetAt` missed the tile's `payment` link. The
+  chip is now width-constrained (`compact ? 38 : 44`) so it stays inside
+  the tile; tier taps resolve the tile again.
 - Version `1.0.5+56`.
+
+## Stage — b56 device verification (2026-12-10)
+
+- v56 (CI 48488991687, HEAD `24a4b40`, APK sha256 `fc889eef…77051e`)
+  installed via uiautomator-guided prompt tap; `versionCode=56`.
+- Verified on the 1080x2400 portrait device: CHECK-IN / FREEZE titles
+  read clearly bigger and heavier with no art collision; KPI values keep
+  the full ramp (`81%`, `58 min`, `₹500 Due` in emerald, `69.5 kg`) with
+  `+6%` / `+12%` / `-0.8 kg` chips floating at each tile's right corner
+  instead of taking a full row; product art now fills the tile height
+  (whey/creatine/fat-loss cut-outs crop at the tile edge, not floating
+  thumbnails); `SBI • 5% OFF` duplicate chip is gone; payment banner
+  shows the crimson due action (`₹500 Due`, `8 Days Left`) beside the
+  rotating Fat Loss Pack 20% OFF promo with the `Shop Now` CTA fully
+  visible under the copy and the product art full-height on the right.
+- No clipping or scroll at 360dp; frame, KPI row and identity card
+  remain within the viewport contract.
