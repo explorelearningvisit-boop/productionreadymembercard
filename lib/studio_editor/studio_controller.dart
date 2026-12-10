@@ -346,12 +346,13 @@ class LayoutDebugController extends ChangeNotifier {
     // (tiles keep their `:Value`/`:Trend` children out of the selection).
     final outer = candidates.where((id) {
       final rect = _measuredRects[id]!;
-      return !candidates.any(
-        (other) =>
-            other != id &&
-            _measuredRects[other]!.inflate(1.5).contains(rect.topLeft) &&
-            _measuredRects[other]!.inflate(1.5).contains(rect.bottomRight),
-      );
+      return !candidates.any((other) {
+        if (other == id) return false;
+        final o = _measuredRects[other]!;
+        final inflated = o.inflate(1.5 + o.shortestSide * 0.10);
+        return inflated.contains(rect.topLeft) &&
+            inflated.contains(rect.bottomRight);
+      });
     }).toList();
     _multiSelected
       ..clear()
@@ -1070,7 +1071,11 @@ class LayoutDebugController extends ChangeNotifier {
     final chain = <String>[hits.last];
     for (var i = hits.length - 2; i >= 0; i--) {
       final candidate = hits[i];
-      final outer = _measuredRects[candidate]!.inflate(1.5);
+      // Proportional tolerance: scaled artwork (AnimatedScale 1.1x)
+      // legitimately overflows its tile by up to ~10% and must still
+      // chain to the tile instead of orphaning the hit (b60).
+      final outerRect = _measuredRects[candidate]!;
+      final outer = outerRect.inflate(1.5 + outerRect.shortestSide * 0.10);
       final inner = _measuredRects[chain.first]!;
       if (outer.contains(inner.topLeft) && outer.contains(inner.bottomRight)) {
         chain.insert(0, candidate);
