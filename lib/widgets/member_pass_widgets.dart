@@ -1878,7 +1878,6 @@ class _DynamicPill extends StatelessWidget {
     this.studioId,
     this.crownColor,
     this.isCrown = false,
-    this.icon,
     this.trailingIcon,
     this.compact = false,
     super.key,
@@ -1890,7 +1889,6 @@ class _DynamicPill extends StatelessWidget {
   final Color textColor;
   final Color? crownColor;
   final bool isCrown;
-  final IconData? icon;
   final IconData? trailingIcon;
   final bool compact;
 
@@ -1959,10 +1957,6 @@ class _DynamicPill extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-              ] else if (icon != null) ...[
-                Icon(icon, color: resolvedTxtColor, size: compact ? 12 : 13.5),
-                const SizedBox(width: 3),
-              ],
               Text(
                 resolvedText,
                 maxLines: 1,
