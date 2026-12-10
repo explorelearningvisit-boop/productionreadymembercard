@@ -48,6 +48,13 @@ class LayoutDebugController extends ChangeNotifier {
   bool _lassoActive = false;
   bool _pagesPanelOpen = false;
   final Map<String, String> _pages = {};
+
+  /// Floating panel chrome (owner b59): every studio panel (inspector +
+  /// drawers) can be dragged anywhere on screen and resized from its
+  /// corner grip, so editing never hides the component behind the panel.
+  /// Geometry is editor chrome, not design state — not persisted.
+  Offset _panelOffset = Offset.zero;
+  Size? _panelSize;
   double _previewWidth = 0;
 
   /// Set by the host screen: invoked with a dashboard module name when a
@@ -115,6 +122,33 @@ class LayoutDebugController extends ChangeNotifier {
   bool get pagesPanelOpen => _enabled && _pagesPanelOpen;
   List<String> get pageNames => _pages.keys.toList()..sort();
   double get previewWidth => _previewWidth;
+  Offset get panelOffset => _panelOffset;
+  Size? get panelSize => _panelSize;
+
+  void movePanelBy(Offset delta) {
+    _panelOffset = Offset(
+      (_panelOffset.dx + delta.dx).clamp(-500.0, 500.0),
+      (_panelOffset.dy + delta.dy).clamp(-900.0, 900.0),
+    );
+    notifyListeners();
+  }
+
+  void resizePanelBy(Offset delta) {
+    final cur =
+        _panelSize ?? Size((_viewport.width - 16).clamp(240.0, 900.0), 300);
+    _panelSize = Size(
+      (cur.width + delta.dx).clamp(240.0, 1200.0),
+      (cur.height + delta.dy).clamp(170.0, 1100.0),
+    );
+    notifyListeners();
+  }
+
+  void resetPanelGeometry() {
+    if (_panelOffset == Offset.zero && _panelSize == null) return;
+    _panelOffset = Offset.zero;
+    _panelSize = null;
+    notifyListeners();
+  }
 
   void togglePagesPanel() {
     _pagesPanelOpen = !_pagesPanelOpen;
@@ -1947,6 +1981,8 @@ class LayoutDebugController extends ChangeNotifier {
     _overrides.clear();
     _shapes.clear();
     _customTokenSets.clear();
+    _panelOffset = Offset.zero;
+    _panelSize = null;
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _nudgeStep = 1.0;
     _penPointIndex = 0;

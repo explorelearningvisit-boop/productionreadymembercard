@@ -694,4 +694,61 @@ void main() {
     ctrl.resetAll();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('floating panel drag + resize grips (b59)', (tester) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetPanelGeometry();
+    if (!ctrl.enabled) {
+      await tester.tap(find.text('DBG'));
+      await tester.pump();
+      await tester.pump();
+    }
+    ctrl.selectElement('PayKPI');
+    await tester.pump();
+
+    final panel = find.byKey(const ValueKey('studio-inspector-panel'));
+    expect(panel, findsOneWidget);
+    expect(find.byKey(const ValueKey('panel-drag-handle')), findsOneWidget);
+    expect(find.byKey(const ValueKey('panel-resize-handle')), findsOneWidget);
+
+    final before = tester.getRect(panel);
+    await tester.drag(
+      find.byKey(const ValueKey('panel-drag-handle')),
+      const Offset(-30, -140),
+    );
+    await tester.pump();
+    final moved = tester.getRect(panel);
+    expect(ctrl.panelOffset, const Offset(-30, -140));
+    expect(moved.top, lessThan(before.top - 60));
+    expect(moved.left, lessThan(before.left));
+
+    await tester.drag(
+      find.byKey(const ValueKey('panel-resize-handle')),
+      const Offset(-44, 70),
+    );
+    await tester.pump();
+    expect(ctrl.panelSize, isNotNull);
+    final resized = tester.getRect(panel);
+    expect(resized.width, lessThan(moved.width - 20));
+    expect(resized.height, greaterThan(moved.height + 30));
+
+    ctrl.resetPanelGeometry();
+    await tester.pump();
+    expect(ctrl.panelOffset, Offset.zero);
+    expect(ctrl.panelSize, isNull);
+    final docked = tester.getRect(panel);
+    expect(docked.width, closeTo(before.width, 2));
+
+    ctrl.resetAll();
+    expect(tester.takeException(), isNull);
+  });
 }

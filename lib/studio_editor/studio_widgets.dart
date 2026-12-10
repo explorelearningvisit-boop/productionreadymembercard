@@ -804,6 +804,68 @@ class _LassoPainter extends CustomPainter {
       !identical(oldDelegate.points, points);
 }
 
+/// Drag grip at the top of every studio panel: pan to move the panel
+/// anywhere on screen, double-tap to reset it to the docked position.
+class _PanelGripHandle extends StatelessWidget {
+  const _PanelGripHandle({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey('panel-drag-handle'),
+      behavior: HitTestBehavior.opaque,
+      onPanUpdate: (details) => ctrl.movePanelBy(details.delta),
+      onDoubleTap: ctrl.resetPanelGeometry,
+      child: Container(
+        height: 18,
+        alignment: Alignment.center,
+        child: Container(
+          width: 44,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Colors.white30,
+            borderRadius: BorderRadius.circular(99),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Corner grip on every floating panel: pan to resize width/height.
+class _PanelResizeHandle extends StatelessWidget {
+  const _PanelResizeHandle({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      key: const ValueKey('panel-resize-handle'),
+      behavior: HitTestBehavior.opaque,
+      onPanUpdate: (details) => ctrl.resizePanelBy(details.delta),
+      onDoubleTap: ctrl.resetPanelGeometry,
+      child: const SizedBox(
+        width: 28,
+        height: 28,
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: 5, bottom: 5),
+            child: Icon(
+              Icons.open_in_full_rounded,
+              size: 13,
+              color: Colors.white54,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Floating studio toolbar + layers sheet + asset drawer + contextual inspector.
 class DebugInspectorOverlay extends StatelessWidget {
   const DebugInspectorOverlay({super.key});
@@ -815,6 +877,59 @@ class DebugInspectorOverlay extends StatelessWidget {
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) {
+        // Owner b59: panels float. Drag the grip handle to move a panel
+        // anywhere on screen; drag the corner grip to resize it. The
+        // widget clamps the final rect into the viewport so a panel can
+        // never be lost off-screen.
+        final screen = MediaQuery.sizeOf(context);
+        Widget floatingPanel(Widget child) {
+          final size = ctrl.panelSize;
+          final w = (size?.width ?? screen.width - 16).clamp(
+            220.0,
+            screen.width - 4,
+          );
+          final decorated = Stack(
+            clipBehavior: Clip.none,
+            children: [
+              child,
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: _PanelResizeHandle(ctrl: ctrl),
+              ),
+            ],
+          );
+          if (size == null) {
+            final left = (8.0 + ctrl.panelOffset.dx).clamp(
+              0.0,
+              screen.width - w,
+            );
+            final bottom = (42.0 - ctrl.panelOffset.dy).clamp(
+              8.0,
+              screen.height - 90.0,
+            );
+            return Positioned(
+              left: left,
+              width: w,
+              bottom: bottom,
+              child: decorated,
+            );
+          }
+          final h = size.height.clamp(170.0, screen.height - 24);
+          final left = (8.0 + ctrl.panelOffset.dx).clamp(0.0, screen.width - w);
+          final top = (screen.height - 42.0 - h + ctrl.panelOffset.dy).clamp(
+            0.0,
+            screen.height - h,
+          );
+          return Positioned(
+            left: left,
+            top: top,
+            width: w,
+            height: h,
+            child: decorated,
+          );
+        }
+
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -899,40 +1014,15 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
               ),
             if (ctrl.shapesPanelOpen)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 42,
-                child: _ShapesDrawerPanel(ctrl: ctrl),
-              ),
+              floatingPanel(_ShapesDrawerPanel(ctrl: ctrl)),
             if (ctrl.layersPanelOpen)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 42,
-                child: _LayersDrawerPanel(ctrl: ctrl),
-              ),
+              floatingPanel(_LayersDrawerPanel(ctrl: ctrl)),
             if (ctrl.assetsTrayOpen)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 42,
-                child: _AssetDrawerPanel(ctrl: ctrl),
-              ),
+              floatingPanel(_AssetDrawerPanel(ctrl: ctrl)),
             if (ctrl.enabled && ctrl.panelExpanded)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 42,
-                child: _StudioInspectorPanel(ctrl: ctrl),
-              ),
+              floatingPanel(_StudioInspectorPanel(ctrl: ctrl)),
             if (ctrl.pagesPanelOpen)
-              Positioned(
-                left: 8,
-                right: 8,
-                bottom: 42,
-                child: _PagesDrawerPanel(ctrl: ctrl),
-              ),
+              floatingPanel(_PagesDrawerPanel(ctrl: ctrl)),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -1733,7 +1823,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 260),
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 260),
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -1744,6 +1834,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _PanelGripHandle(ctrl: ctrl),
               const Text(
                 'Add shape',
                 style: TextStyle(
@@ -1986,7 +2077,7 @@ class _LayersDrawerPanel extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 270),
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 270),
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -1995,6 +2086,7 @@ class _LayersDrawerPanel extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _PanelGripHandle(ctrl: ctrl),
             Row(
               children: [
                 Expanded(
@@ -2164,7 +2256,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 280),
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -2174,6 +2266,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _PanelGripHandle(ctrl: ctrl),
             const Text(
               'Pages (branches)',
               style: TextStyle(
@@ -2478,7 +2571,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 280),
+        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
         padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -2488,6 +2581,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            _PanelGripHandle(ctrl: ctrl),
             Row(
               children: [
                 Expanded(
@@ -2796,11 +2890,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         : '$selectedId ${size != null ? '${size.width.toStringAsFixed(0)}×${size.height.toStringAsFixed(0)}' : ''}';
 
     return Material(
+      key: const ValueKey('studio-inspector-panel'),
       color: const Color(0xFF0F172A).withValues(alpha: 0.96),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
-        constraints: const BoxConstraints(maxHeight: 300),
+        width: ctrl.panelSize?.width,
+        height: ctrl.panelSize?.height,
+        constraints: ctrl.panelSize == null
+            ? const BoxConstraints(maxHeight: 300)
+            : null,
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
@@ -2813,6 +2912,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            _PanelGripHandle(ctrl: ctrl),
             Row(
               children: [
                 Expanded(
