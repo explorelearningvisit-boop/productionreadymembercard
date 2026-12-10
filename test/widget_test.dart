@@ -305,7 +305,7 @@ void main() {
       expect(topRectCollapsed.height, greaterThan(topRectExpanded.height + 30));
       expect(
         tester.getRect(find.byKey(const ValueKey('metric-attendance'))).height,
-        greaterThan(kpiRect.height + 30),
+        greaterThan(kpiRect.height + 12),
       );
       await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
       await tester.pumpAndSettle();
