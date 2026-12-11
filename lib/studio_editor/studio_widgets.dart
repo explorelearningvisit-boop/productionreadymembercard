@@ -362,7 +362,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           key: _key,
           child: ov.heightScale == 1.0
               ? widget.child
-              : _HeightClip(factor: ov.heightScale, child: widget.child),
+              : _HeightClip(
+                  factor: ov.heightScale,
+                  alignBottom: ov.heightAnchorBottom,
+                  child: widget.child,
+                ),
         );
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
@@ -406,7 +410,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 ? const Color(0xFFF59E0B)
                 : isSelected
                 ? const Color(0xFF06B6D4)
-                : widget.color.withValues(alpha: 0.72);
+                : widget.color.withValues(alpha: 0.32);
 
             final sizeText = _size == null
                 ? '...'
@@ -457,7 +461,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                               color: isSelected
                                   ? Colors.transparent
                                   : borderColor,
-                              width: isHoveringDrop ? 1.8 : 0.85,
+                              width: isHoveringDrop ? 1.8 : 0.6,
                             ),
                           ),
                         ),
@@ -472,7 +476,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       child: IgnorePointer(
                         child: Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white, width: 2.5),
+                            border: Border.all(color: Colors.white, width: 1.8),
                           ),
                         ),
                       ),
@@ -484,7 +488,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                           decoration: BoxDecoration(
                             border: Border.all(
                               color: const Color(0xFF2563EB),
-                              width: 1.6,
+                              width: 1.1,
                             ),
                           ),
                         ),
@@ -654,6 +658,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             current.copyWith(
               widthScale: newW,
               heightScale: newH,
+              heightAnchorBottom: verticalSign < 0,
               dx: newDx,
               dy: newDy,
             ),
@@ -713,25 +718,43 @@ class _StudioResizeHandle extends StatelessWidget {
 /// `child height × factor`, and paint is clipped to that box. A factor
 /// of 1.0 never instantiates this, so default geometry stays identical.
 class _HeightClip extends StatelessWidget {
-  const _HeightClip({required this.factor, required this.child});
+  const _HeightClip({
+    required this.factor,
+    required this.child,
+    this.alignBottom = false,
+  });
 
   final double factor;
   final Widget child;
 
+  /// Owner b69: true anchors the visible window at the child's
+  /// BOTTOM (top-corner resizes reveal/hide the top part — the
+  /// "kata hua face" the owner kept fighting).
+  final bool alignBottom;
+
   @override
   Widget build(BuildContext context) {
-    return _HeightClipRenderWidget(factor: factor, child: child);
+    return _HeightClipRenderWidget(
+      factor: factor,
+      alignBottom: alignBottom,
+      child: child,
+    );
   }
 }
 
 class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
-  const _HeightClipRenderWidget({required this.factor, required super.child});
+  const _HeightClipRenderWidget({
+    required this.factor,
+    required this.alignBottom,
+    required super.child,
+  });
 
   final double factor;
+  final bool alignBottom;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _HeightClipRender(factor: factor);
+      _HeightClipRender(factor: factor, alignBottom: alignBottom);
 
   @override
   void updateRenderObject(
@@ -739,17 +762,27 @@ class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
     _HeightClipRender renderObject,
   ) {
     renderObject.factor = factor;
+    renderObject.alignBottom = alignBottom;
   }
 }
 
 class _HeightClipRender extends RenderProxyBox {
-  _HeightClipRender({required double factor}) : _factor = factor;
+  _HeightClipRender({required double factor, required bool alignBottom})
+    : _factor = factor,
+      _alignBottom = alignBottom;
 
   double _factor;
   set factor(double value) {
     if (value == _factor) return;
     _factor = value;
     markNeedsLayout();
+  }
+
+  bool _alignBottom;
+  set alignBottom(bool value) {
+    if (value == _alignBottom) return;
+    _alignBottom = value;
+    markNeedsPaint();
   }
 
   BoxConstraints _childConstraints(BoxConstraints c) => BoxConstraints(
@@ -778,11 +811,14 @@ class _HeightClipRender extends RenderProxyBox {
     final c = child;
     if (c == null) return;
     // Cut off at the clipped height instead of stretching the child.
+    // Bottom-anchored windows shift the child so its bottom edge
+    // stays pinned (the top part reveals/hides instead).
+    final dy = _alignBottom ? size.height - c.size.height : 0.0;
     context.pushClipRect(
       needsCompositing,
       offset,
       Offset.zero & size,
-      (context, offset) => c.paint(context, offset),
+      (context, offset) => c.paint(context, offset + Offset(0, dy)),
     );
   }
 
@@ -1426,122 +1462,152 @@ class DebugInspectorOverlay extends StatelessWidget {
                   ),
                 ),
               ),
+            if (ctrl.pendingAssetSrc != null)
+              Positioned(
+                right: 12,
+                bottom: 96,
+                child: GestureDetector(
+                  onTap: ctrl.clearPendingAsset,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFF38BDF8)),
+                    ),
+                    child: const Text(
+                      'Image ready — component tap karo (cancel: tap here)',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Positioned(
               left: 8,
               right: 6,
               bottom: 4,
               child: Align(
                 alignment: Alignment.centerRight,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (ctrl.enabled) ...[
-                        _MiniPill(
-                          // Owner b67: the old label read "Edit" in BOTH
-                          // states, so tapping it to "enter edit" actually
-                          // switched editing OFF — the recurring "select
-                          // hi nahi hota" report. State is now explicit.
-                          label: ctrl.editMode ? 'Editing ✓' : 'Edit',
-                          active: ctrl.editMode,
-                          onTap: ctrl.toggleEditMode,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.showGrid ? 'Grid' : 'NoGrid',
-                          active: ctrl.showGrid,
-                          onTap: ctrl.toggleGrid,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Box',
-                          active: ctrl.showBounds,
-                          onTap: ctrl.toggleBounds,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
-                          active: ctrl.showAllTags,
-                          onTap: ctrl.toggleShowAllTags,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
-                          active: ctrl.canvasZoomEnabled,
-                          onTap: ctrl.toggleCanvasZoom,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.previewWidth == 0
-                              ? 'W:Auto'
-                              : 'W:${ctrl.previewWidth.toInt()}',
-                          active: ctrl.previewWidth > 0,
-                          onTap: ctrl.cyclePreviewWidth,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Layers',
-                          active: ctrl.layersPanelOpen,
-                          onTap: ctrl.toggleLayersPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Assets',
-                          active: ctrl.assetsTrayOpen,
-                          onTap: ctrl.toggleAssetsTray,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Shapes',
-                          active: ctrl.shapesPanelOpen,
-                          onTap: ctrl.toggleShapesPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.multiMode
-                              ? 'Multi:${ctrl.multiSelectedIds.length}'
-                              : 'Multi',
-                          active: ctrl.multiMode,
-                          onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Pages',
-                          active: ctrl.pagesPanelOpen,
-                          onTap: ctrl.togglePagesPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Undo',
-                          active: ctrl.canUndo,
-                          onTap: () {
-                            if (ctrl.canUndo) ctrl.undo();
-                          },
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Redo',
-                          active: ctrl.canRedo,
-                          onTap: () {
-                            if (ctrl.canRedo) ctrl.redo();
-                          },
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                          active: ctrl.panelExpanded,
-                          onTap: ctrl.togglePanel,
-                        ),
-                        const SizedBox(width: 3),
-                      ],
+                // Owner b69: pills wrap to a second row at readable
+                // size instead of FittedBox shrinking 14 labels to
+                // unreadable 8px text ("tool kis kam ka jo insan
+                // dekhe na paye").
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 3,
+                  runSpacing: 4,
+                  children: [
+                    if (ctrl.enabled) ...[
                       _MiniPill(
-                        label: ctrl.enabled ? 'DBG:ON' : 'DBG',
-                        active: ctrl.enabled,
-                        onTap: ctrl.toggleEnabled,
+                        // Owner b67: the old label read "Edit" in BOTH
+                        // states, so tapping it to "enter edit" actually
+                        // switched editing OFF — the recurring "select
+                        // hi nahi hota" report. State is now explicit.
+                        label: ctrl.editMode ? 'Editing ✓' : 'Edit',
+                        active: ctrl.editMode,
+                        onTap: ctrl.toggleEditMode,
                       ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                        active: ctrl.showGrid,
+                        onTap: ctrl.toggleGrid,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Box',
+                        active: ctrl.showBounds,
+                        onTap: ctrl.toggleBounds,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
+                        active: ctrl.showAllTags,
+                        onTap: ctrl.toggleShowAllTags,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
+                        active: ctrl.canvasZoomEnabled,
+                        onTap: ctrl.toggleCanvasZoom,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.previewWidth == 0
+                            ? 'W:Auto'
+                            : 'W:${ctrl.previewWidth.toInt()}',
+                        active: ctrl.previewWidth > 0,
+                        onTap: ctrl.cyclePreviewWidth,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Layers',
+                        active: ctrl.layersPanelOpen,
+                        onTap: ctrl.toggleLayersPanel,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Assets',
+                        active: ctrl.assetsTrayOpen,
+                        onTap: ctrl.toggleAssetsTray,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Shapes',
+                        active: ctrl.shapesPanelOpen,
+                        onTap: ctrl.toggleShapesPanel,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.multiMode
+                            ? 'Multi:${ctrl.multiSelectedIds.length}'
+                            : 'Multi',
+                        active: ctrl.multiMode,
+                        onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Pages',
+                        active: ctrl.pagesPanelOpen,
+                        onTap: ctrl.togglePagesPanel,
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Undo',
+                        active: ctrl.canUndo,
+                        onTap: () {
+                          if (ctrl.canUndo) ctrl.undo();
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: 'Redo',
+                        active: ctrl.canRedo,
+                        onTap: () {
+                          if (ctrl.canRedo) ctrl.redo();
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      _MiniPill(
+                        label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                        active: ctrl.panelExpanded,
+                        onTap: ctrl.togglePanel,
+                      ),
+                      const SizedBox(width: 3),
                     ],
-                  ),
+                    _MiniPill(
+                      label: ctrl.enabled ? 'DBG:ON' : 'DBG',
+                      active: ctrl.enabled,
+                      onTap: ctrl.toggleEnabled,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -2447,8 +2513,8 @@ class _MiniPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: active ? 8 : 7,
-            vertical: active ? 4.5 : 3.5,
+            horizontal: active ? 11 : 10,
+            vertical: active ? 6.5 : 5.5,
           ),
           decoration: BoxDecoration(
             color: active
@@ -2464,7 +2530,7 @@ class _MiniPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: Colors.white,
-              fontSize: active ? 9.2 : 8.5,
+              fontSize: active ? 11.5 : 11.0,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -3026,7 +3092,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                   flex: 2,
                   child: Text(
                     selected == null
-                        ? 'Assets (${allAssets.length}) · Drag PNG'
+                        ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
                         : 'Target: $selected',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -3295,19 +3361,22 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 ctrl.applyImageToElement(selected, src);
                               }
                             } else {
-                              // Nothing selected (e.g. just deleted):
-                              // insert the asset as a new image shape in
-                              // its place instead of doing nothing.
-                              final shape = ctrl.addPresetComponent('image');
-                              if (shape != null) {
-                                ctrl.applyBgImageToElement(shape.id, src);
-                                ctrl.selectElement(shape.id);
-                                // Close the tray and reopen the inspector
-                                // on the new shape so its properties are
-                                // right there (owner b61).
-                                ctrl.toggleAssetsTray();
-                                ctrl.selectElement(shape.id);
-                              }
+                              // Owner b69: nothing selected — queue the
+                              // asset; the NEXT component tap on the
+                              // canvas receives it (the reported "image
+                              // andar hi nahi raha" when Payment had no
+                              // selection). Tray closes so the canvas
+                              // is tappable.
+                              ctrl.queueAssetApply(src, _applyAsBg);
+                              ctrl.toggleAssetsTray();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Ab dashboard par component tap karo — image usi par lag jayegi',
+                                  ),
+                                  duration: Duration(seconds: 3),
+                                ),
+                              );
                             }
                           },
                           onLongPress: isFile
@@ -4098,6 +4167,41 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'BG Tint',
+              selected: ov.bgColorValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgColor: true)
+                        : tov.copyWith(bgColorValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            // Owner b66: second gradient stop — BG Tint (top) + BG2
+            // (bottom) paints a per-component vertical gradient.
+            _ColorSwatchRow(
+              label: 'BG2',
+              selected: ov.bgGradientValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgGradient: true)
+                        : tov.copyWith(bgGradientValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
             _SliderRow(
               label: 'Opacity',
               valueText: ov.opacity.toStringAsFixed(2),
@@ -4212,40 +4316,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     c == null
                         ? tov.copyWith(clearBorderColor: true)
                         : tov.copyWith(borderColorValue: c),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 4),
-            _ColorSwatchRow(
-              label: 'BG Tint',
-              selected: ov.bgColorValue,
-              onSelect: (c) {
-                for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
-                  ctrl.updateElement(
-                    t,
-                    c == null
-                        ? tov.copyWith(clearBgColor: true)
-                        : tov.copyWith(bgColorValue: c),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 4),
-            // Owner b66: second gradient stop — BG Tint (top) + BG2
-            // (bottom) paints a per-component vertical gradient.
-            _ColorSwatchRow(
-              label: 'BG2',
-              selected: ov.bgGradientValue,
-              onSelect: (c) {
-                for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
-                  ctrl.updateElement(
-                    t,
-                    c == null
-                        ? tov.copyWith(clearBgGradient: true)
-                        : tov.copyWith(bgGradientValue: c),
                   );
                 }
               },
@@ -4836,6 +4906,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               scale: 1.0,
                               widthScale: 1.0,
                               heightScale: 1.0,
+                              heightAnchorBottom: false,
                             ),
                       );
                     }

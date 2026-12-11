@@ -83,6 +83,7 @@ class ElementOverride {
     this.scale = 1.0,
     this.widthScale = 1.0,
     this.heightScale = 1.0,
+    this.heightAnchorBottom = false,
     this.fontSizeDelta = 0.0,
     this.fontWeightLevel,
     this.textOverride,
@@ -119,6 +120,11 @@ class ElementOverride {
   final double scale;
   final double widthScale;
   final double heightScale;
+
+  /// Owner b69: when true the Height × clip anchors at the BOTTOM
+  /// (top-corner resizes reveal/hide the photo's top part instead of
+  /// shifting the whole box) — the camel "kata hua face" fix.
+  final bool heightAnchorBottom;
   final double fontSizeDelta;
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
@@ -175,6 +181,7 @@ class ElementOverride {
       scale == 1.0 &&
       widthScale == 1.0 &&
       heightScale == 1.0 &&
+      heightAnchorBottom == false &&
       fontSizeDelta == 0.0 &&
       fontWeightLevel == null &&
       textOverride == null &&
@@ -263,6 +270,7 @@ class ElementOverride {
     double? scale,
     double? widthScale,
     double? heightScale,
+    bool? heightAnchorBottom,
     double? fontSizeDelta,
     int? fontWeightLevel,
     bool clearFontWeight = false,
@@ -314,6 +322,7 @@ class ElementOverride {
       scale: scale ?? this.scale,
       widthScale: widthScale ?? this.widthScale,
       heightScale: heightScale ?? this.heightScale,
+      heightAnchorBottom: heightAnchorBottom ?? this.heightAnchorBottom,
       fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
       fontWeightLevel: clearFontWeight
           ? null
@@ -370,6 +379,7 @@ class ElementOverride {
       'widthScale': double.parse(widthScale.toStringAsFixed(2)),
     if (heightScale != 1.0)
       'heightScale': double.parse(heightScale.toStringAsFixed(2)),
+    if (heightAnchorBottom) 'heightAnchorBottom': true,
     if (fontSizeDelta != 0)
       'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
     if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
@@ -416,6 +426,7 @@ class ElementOverride {
       scale: (json['scale'] as num?)?.toDouble() ?? 1.0,
       widthScale: (json['widthScale'] as num?)?.toDouble() ?? 1.0,
       heightScale: (json['heightScale'] as num?)?.toDouble() ?? 1.0,
+      heightAnchorBottom: json['heightAnchorBottom'] == true,
       fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,
@@ -724,6 +735,20 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFFEF4444,
       0xFF065F46,
       0xFF111827,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Light Fusion',
+    builtin: true,
+    colors: [
+      0xFFFFFFFF,
+      0xFFF1F5F9,
+      0xFFE2E8F0,
+      0xFFFEF9E7,
+      0xFFECFDF5,
+      0xFFEFF6FF,
+      0xFFFDF2F8,
+      0xFFFEF3C7,
     ],
   ),
 ];

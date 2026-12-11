@@ -479,6 +479,33 @@ class LayoutDebugController extends ChangeNotifier {
   /// (CHECK-IN + FREEZE, or all four KPI tiles) so one panel change
   /// applies to every ringed element at once. Add-only: long-pressing
   /// an already-ringed element keeps it selected.
+  /// Owner b69: an asset tapped with nothing selected waits here —
+  /// the NEXT component tap receives it (the reported "image andar
+  /// hi nahi raha" when Payment had no selection).
+  String? _pendingAssetSrc;
+  bool _pendingAssetAsBg = false;
+  String? get pendingAssetSrc => _pendingAssetSrc;
+
+  void queueAssetApply(String src, bool asBg) {
+    _pendingAssetSrc = src;
+    _pendingAssetAsBg = asBg;
+    notifyListeners();
+  }
+
+  void clearPendingAsset() {
+    if (_pendingAssetSrc == null) return;
+    _pendingAssetSrc = null;
+    notifyListeners();
+  }
+
+  void setDashboardBgImagePath(String path) {
+    if (_dashboardBgImage == path) return;
+    _recordUndo();
+    _dashboardBgImage = path;
+    savePersisted();
+    notifyListeners();
+  }
+
   void longPressAddAt(Offset position) {
     final resolved = _resolveChain(position);
     if (resolved.editable.isEmpty) return;
@@ -1246,6 +1273,11 @@ class LayoutDebugController extends ChangeNotifier {
       // itself (its colour/gradient/image panel), instead of just
       // deselecting into nothing.
       if (_enabled && !_multiMode) {
+        final pending = _pendingAssetSrc;
+        if (pending != null) {
+          if (_pendingAssetAsBg) setDashboardBgImagePath(pending);
+          _pendingAssetSrc = null;
+        }
         selectElement(canvasBgId);
       } else {
         _deselect();
@@ -1267,6 +1299,17 @@ class LayoutDebugController extends ChangeNotifier {
     if (editable.length > 1 &&
         (innermost.endsWith(':Title') || innermost.endsWith(':Time'))) {
       target = innermost;
+    }
+    final pendingSrc = _pendingAssetSrc;
+    if (pendingSrc != null && !_multiMode) {
+      _pendingAssetSrc = null;
+      if (target == canvasBgId) {
+        if (_pendingAssetAsBg) setDashboardBgImagePath(pendingSrc);
+      } else if (_pendingAssetAsBg) {
+        applyBgImageToElement(target, pendingSrc);
+      } else {
+        applyImageToElement(target, pendingSrc);
+      }
     }
 
     if (_multiMode) {
@@ -1475,7 +1518,13 @@ class LayoutDebugController extends ChangeNotifier {
       }
       updateElement(
         id,
-        cur.copyWith(widthScale: newW, heightScale: newH, dx: newDx, dy: newDy),
+        cur.copyWith(
+          widthScale: newW,
+          heightScale: newH,
+          heightAnchorBottom: _resizeCornerY < 0,
+          dx: newDx,
+          dy: newDy,
+        ),
       );
       return;
     }

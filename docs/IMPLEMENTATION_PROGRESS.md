@@ -1550,3 +1550,35 @@ par teeno shikayaton ke targeted fixes:
 AI generation / background-removal ke liye owner ko honest jawab:
 capability ka tool/API key chahiye (Gemini image model) — roadmap
 doc mein detail hai; bina key ke fake button nahi lagaya.
+
+### b69 — owner round-6 (2026-12-11, versionCode 66)
+
+Owner ne khud tool ko designer ki nazar se review karne ko bola —
+us hisaab se UX fixes:
+
+1. **Height anchor bottom option** — top-corner resize ab photo ka
+   "kata hua hissa" badalta hai: `_HeightClip` mein alignBottom
+   (`heightAnchorBottom` override field, persisted). Top se kheecho
+   to upar wala hissa reveal/hide hota hai, bottom se kheecho to
+   neeche wala — camel face wali shikayat ka seedha fix.
+2. **Assets tap bina selection ke** — pehle kuch nahi hota tha
+   (shape insert hota tha kahin peeche). Ab image tap karne par wo
+   "ready" ho jati hai (banner dikhta hai), tray band ho jata hai,
+   aur AGLE component tap par image usi par apply hoti hai.
+   Khaali canvas par tap = background image (As BG mode mein).
+3. **Bottom pills readable** — FittedBox (14 labels → 8px) hata kar
+   Wrap (2 rows, asli size) + bade pills (11px). Har label padha
+   jata hai ab.
+4. **Selection chrome halka** — non-selected bounds 72%→32% alpha,
+   selected outline slimmer (2.5/1.6 → 1.8/1.1): "charon or border"
+   wala visual noise kam.
+5. **BG Tint upar rakha** — Box/BG tab mein BG Tint + BG2 ab
+   sliders ke turant neeche (pehle fold ke neeche chhupe thay,
+   isiliye "option integrated hi nahi" laga).
+6. **Light Fusion palette** — builtin token set add kiya: whites/
+   light pastels (neumorphism-ish light combos), jo owner ne
+   "light color, white, achcha combination" me manga tha.
+
+Figma/Framer integration par imaandaar jawab summary mein diya —
+features modeled hain, apps integrate nahi hoti; AI generation ke
+liye API key chahiye (roadmap doc mein likha hai).
