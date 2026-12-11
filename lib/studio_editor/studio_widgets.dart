@@ -3065,11 +3065,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     setState(() => _urlBusy = false);
     if (path != null) _urlController.clear();
     messenger.showSnackBar(
-      behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 110),
       SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.only(left: 16, right: 16, bottom: 110),
         content: Text(
           path == null
               ? 'URL import failed — link check kijiye'
@@ -3450,12 +3446,6 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       final path = await ctrl.exportAssetsBackup();
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        behavior: SnackBarBehavior.floating,
-                        margin: const EdgeInsets.only(
-                          left: 16,
-                          right: 16,
-                          bottom: 110,
-                        ),
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
                           margin: const EdgeInsets.only(
@@ -3463,6 +3453,25 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             right: 16,
                             bottom: 110,
                           ),
+                          content: Text(
+                            path == null
+                                ? 'Backup fail ho gaya'
+                                : 'Backup ready: $path',
+                          ),
+                          duration: const Duration(seconds: 3),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 5),
+                  _TabChip(
+                    label: 'Backup ZIP',
+                    active: false,
+                    onTap: () async {
+                      final path = await ctrl.exportAssetsBackup();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
                           content: Text(
                             path == null
                                 ? 'Backup fail ho gaya'
@@ -3581,8 +3590,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                   LayoutDebugController.canvasBgId) {
                                 // Owner b73: background itself selected —
                                 // asset tap sets the dashboard bg image
-                                // (an override on the pseudo id would be
-                                // invisible: "type ho hi nahi raha").
+                                // (invisible override otherwise).
                                 ctrl.setDashboardBgImagePath(src);
                               } else if (_applyAsBg) {
                                 ctrl.applyBgImageToElement(selected, src);
@@ -3593,12 +3601,6 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               // tap away from gone (multi-step undo
                               // exists, this makes it discoverable).
                               ScaffoldMessenger.of(context).showSnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                margin: const EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 110,
-                                ),
                                 SnackBar(
                                   behavior: SnackBarBehavior.floating,
                                   margin: const EdgeInsets.only(
@@ -3786,19 +3788,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                                 ),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                margin: const EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 110,
-                                ),
                                 const SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  margin: const EdgeInsets.only(
-                                    left: 16,
-                                    right: 16,
-                                    bottom: 110,
-                                  ),
                                   content: Text(
                                     'Full Studio spec copied to clipboard',
                                   ),
@@ -3814,19 +3804,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               final path = await ctrl.saveSpecToDownloads();
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                margin: const EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 110,
-                                ),
                                 SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  margin: const EdgeInsets.only(
-                                    left: 16,
-                                    right: 16,
-                                    bottom: 110,
-                                  ),
                                   content: Text(
                                     path == null
                                         ? 'Copied spec to clipboard'
@@ -3844,19 +3822,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               final path = await ctrl.saveDesignDecisionsFile();
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                margin: const EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  bottom: 110,
-                                ),
                                 SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  margin: const EdgeInsets.only(
-                                    left: 16,
-                                    right: 16,
-                                    bottom: 110,
-                                  ),
                                   content: Text(
                                     path == null
                                         ? 'Design file export failed'
