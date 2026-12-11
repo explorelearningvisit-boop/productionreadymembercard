@@ -78,6 +78,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
   int? _dashboardBgColor;
+  int? _dashboardBgGradient;
   String? _dashboardBgImage;
 
   final Map<String, ElementOverride> _overrides = {};
@@ -703,6 +704,12 @@ class LayoutDebugController extends ChangeNotifier {
   double get kpiHeightDelta => _kpiHeightDelta;
   double get railWidthDelta => _railWidthDelta;
   int? get dashboardBgColor => _dashboardBgColor;
+  int? get dashboardBgGradient => _dashboardBgGradient;
+
+  /// Pseudo-element id for the tappable dashboard canvas background
+  /// (owner b67): tapping truly empty canvas selects it so its
+  /// colour/gradient/image properties open like any component.
+  static const String canvasBgId = 'DashboardBg';
   String? get dashboardBgImage => _dashboardBgImage;
 
   Future<void> loadBundledAssets() async {
@@ -811,6 +818,7 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
+    _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardBgImage = decoded['dashboardBgImage'] as String?;
     _overrides.clear();
     final elements = decoded['elements'] as Map<String, dynamic>?;
@@ -1150,7 +1158,9 @@ class LayoutDebugController extends ChangeNotifier {
   ) {
     final hits = <String>[
       for (final entry in _measuredRects.entries)
-        if (entry.value.inflate(1.0).contains(position)) entry.key,
+        // Owner b67: 3dp touch tolerance (was 1dp) — edge taps on small
+        // tiles/texts were landing just outside the measured rect.
+        if (entry.value.inflate(3.0).contains(position)) entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     if (hits.isEmpty) {
       return (editable: const [], allHidden: false, noHits: true);
@@ -1210,7 +1220,14 @@ class LayoutDebugController extends ChangeNotifier {
   void selectOnPointerDown(Offset position) {
     final resolved = _resolveChain(position);
     if (resolved.noHits) {
-      _deselect();
+      // Owner b67: tapping truly empty canvas selects the background
+      // itself (its colour/gradient/image panel), instead of just
+      // deselecting into nothing.
+      if (_enabled && !_multiMode) {
+        selectElement(canvasBgId);
+      } else {
+        _deselect();
+      }
       return;
     }
     final editable = resolved.editable;
@@ -2108,6 +2125,15 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  /// Second stop of the dashboard canvas gradient (top = bg colour).
+  void setDashboardBgGradient(int? color) {
+    if (_dashboardBgGradient == color) return;
+    _recordUndo();
+    _dashboardBgGradient = color;
+    savePersisted();
+    notifyListeners();
+  }
+
   /// Picks a gallery image and keeps it as the full-bleed dashboard
   /// background (no element selection needed).
   Future<void> pickDashboardBgImage() async {
@@ -2166,6 +2192,7 @@ class LayoutDebugController extends ChangeNotifier {
         'kpiHeightDelta',
         'railWidthDelta',
         'dashboardBgColor',
+        'dashboardBgGradient',
         'dashboardBgImage',
       ]) {
         if (map.containsKey(key)) md.writeln('- $key: ${map[key]}');
@@ -2265,6 +2292,7 @@ class LayoutDebugController extends ChangeNotifier {
         _kpiHeightDelta != 0.0 ||
         _railWidthDelta != 0.0 ||
         _dashboardBgColor != null ||
+        _dashboardBgGradient != null ||
         _dashboardBgImage != null ||
         _overrides.isNotEmpty ||
         _shapes.isNotEmpty;
@@ -2281,6 +2309,7 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     _dashboardBgColor = null;
+    _dashboardBgGradient = null;
     _dashboardBgImage = null;
     _overrides.clear();
     _shapes.clear();
@@ -2467,6 +2496,8 @@ class LayoutDebugController extends ChangeNotifier {
       'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
+      if (_dashboardBgGradient != null)
+        'dashboardBgGradient': _dashboardBgGradient,
       if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
       if (_shapes.isNotEmpty)

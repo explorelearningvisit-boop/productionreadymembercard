@@ -1489,3 +1489,31 @@ dashboard rewrite nahi):
 
 Locked contracts: tag ids/labels same, `checkin-activity-time` key
 same, first-tap outermost KPI drill same, distribute/lasso same.
+
+### b67 — owner round-4 (2026-12-11, versionCode 64)
+
+1. **"Select hi nahi hota / drag nahi hota" ki asli wajah** — Edit
+   pill dono states mein "Edit" padha jata tha; active state mein tap
+   karne se editing OFF ho jati thi (owner ki har dusri shikayat).
+   Pill ab explicit hai: `Editing ✓` (active) / `Edit`. Saath mein
+   hit-tolerance 1dp→3dp.
+2. **Art crop predictable kiya** — b66 ka "slot top dy follow karega"
+   experiment revert: frame fixed, photo andar Crop X/Y/× se move/
+   scale, aur Art par "Clip Inside" hi decide karta hai ki overflow
+   frame ke peeche chhupega ya bahar dikhega (camel/7up wali
+   shikayat). Alignment bottomCenter→center.
+3. **Panels aur transparent** — 82%→70% alpha, peeche ka dashboard
+   saaf dikhta hai jab panel khula ho.
+4. **Background tappable** — khaali canvas par tap ab `DashboardBg`
+   select karta hai; uska panel BG colour + BG2 canvas gradient +
+   Set/Clear BG Img deta hai (pehle background sirf Global panel se
+   milta tha, tap se nahi).
+5. **Figma/XD roadmap + reuse doc** — `docs/STUDIO_FIGMA_XD_ROADMAP.md`:
+   feature-parity table + 5-step integration guide taaki studio
+   module kisi bhi naye Android project mein copy ho sake. AI
+   generation / background-removal deliberately roadmap mein
+   "future, key/backend chahiye" marked hain — fake buttons nahi.
+
+Locked contracts re-check: KPI first-tap outermost same, tag/kPI
+ids same, canvas tap sirf truly-empty (noHits) par hai — element
+taps par koi farak nahi.

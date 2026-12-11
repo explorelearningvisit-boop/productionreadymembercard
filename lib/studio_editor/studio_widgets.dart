@@ -1351,7 +1351,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xC80F172A),
+                    color: const Color(0xB30F172A),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFF334155)),
                   ),
@@ -1380,7 +1380,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                     children: [
                       if (ctrl.enabled) ...[
                         _MiniPill(
-                          label: ctrl.editMode ? 'Edit' : 'Tap',
+                          // Owner b67: the old label read "Edit" in BOTH
+                          // states, so tapping it to "enter edit" actually
+                          // switched editing OFF — the recurring "select
+                          // hi nahi hota" report. State is now explicit.
+                          label: ctrl.editMode ? 'Editing ✓' : 'Edit',
                           active: ctrl.editMode,
                           onTap: ctrl.toggleEditMode,
                         ),
@@ -2121,7 +2125,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2420,7 +2424,7 @@ class _LayersDrawerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ids = ctrl.registeredIds;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2599,7 +2603,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
     final ctrl = widget.ctrl;
     final names = ctrl.pageNames;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2942,7 +2946,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     ].where((p) => _query.isEmpty || p.toLowerCase().contains(_query)).toList();
 
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -3335,7 +3339,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
 
     return Material(
       key: const ValueKey('studio-inspector-panel'),
-      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -3737,6 +3741,58 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ctrl.multiSelectedIds.contains(id)
         ? ctrl.multiSelectedIds
         : [id];
+    // Owner b67: the tappable canvas background gets its own compact
+    // inspector (colour + gradient stop + image), mirroring Global's
+    // Canvas section without the global sliders.
+    if (id == LayoutDebugController.canvasBgId) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Dashboard background — colour, gradient aur image yahin se badlo.',
+            style: TextStyle(color: Colors.white54, fontSize: 9.5),
+          ),
+          const SizedBox(height: 4),
+          _ColorSwatchRow(
+            label: 'BG',
+            selected: ctrl.dashboardBgColor,
+            onSelect: ctrl.setDashboardBgColor,
+          ),
+          const SizedBox(height: 4),
+          _ColorSwatchRow(
+            label: 'BG2',
+            selected: ctrl.dashboardBgGradient,
+            onSelect: ctrl.setDashboardBgGradient,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              _HeaderBtn(
+                label: 'Set BG Img',
+                color: const Color(0xFF38BDF8),
+                onTap: () => ctrl.pickDashboardBgImage(),
+              ),
+              if (ctrl.dashboardBgImage != null)
+                _HeaderBtn(
+                  label: 'Clear BG Img',
+                  color: const Color(0xFFF87171),
+                  onTap: ctrl.clearDashboardBgImage,
+                ),
+              if (ctrl.dashboardBgImage != null)
+                Expanded(
+                  child: Text(
+                    ctrl.dashboardBgImage!.split('/').last,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white38, fontSize: 9),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     switch (_tabIndex) {
       case 1: // Text
         // A container such as `PayKPI` has no rendered string of its own; the

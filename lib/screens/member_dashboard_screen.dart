@@ -221,6 +221,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       builder: (context, _) {
         final bgCol = dbgCtrl.dashboardBgColor;
         final bgColor = bgCol == null ? null : Color(bgCol);
+        final bgGrad = dbgCtrl.dashboardBgGradient;
+        final bgGradient = bgGrad == null ? null : Color(bgGrad);
         final bgImg = dbgCtrl.dashboardBgImage;
         final hasImg = bgImg != null && bgImg.isNotEmpty;
         return MemberPlanTheme(
@@ -244,7 +246,18 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       Positioned.fill(child: _DashboardBgImage(src: bgImg)),
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: bgColor == null && !hasImg
+                        gradient: bgGradient != null && !hasImg
+                            ? LinearGradient(
+                                // Owner b67: canvas gradient pair
+                                // (BG top → BG2 bottom).
+                                colors: [
+                                  bgColor ?? const Color(0xFF02120B),
+                                  bgGradient,
+                                ],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              )
+                            : bgColor == null && !hasImg
                             ? const LinearGradient(
                                 // Owner Neon Iron: charcoal-green glass ramp so
                                 // the lime accents and 3D cut-outs read with
@@ -286,7 +299,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 end: Alignment.bottomCenter,
                               )
                             : null,
-                        color: bgColor != null && !hasImg ? bgColor : null,
+                        color: bgColor != null && !hasImg && bgGradient == null
+                            ? bgColor
+                            : null,
                       ),
                       child: Stack(
                         children: [
