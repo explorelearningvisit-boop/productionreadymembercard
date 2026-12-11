@@ -1200,6 +1200,7 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   bool _drillArmed = false;
+  Timer? _longPressTimer;
 
   /// Pointer-down half of a tap: select the outermost element under the
   /// finger (or keep the currently drilled-in selection when the finger
@@ -1250,12 +1251,23 @@ class LayoutDebugController extends ChangeNotifier {
     if (!alreadyInChain) {
       selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
     }
+    // Owner b66: holding the press ~450ms (no drag) adds the pressed
+    // element to the multi-selection. Controller-side timer because
+    // this Flutter's GestureDetector.onLongPress signature rejects
+    // plain lambdas; cancelled as soon as a drag or clean tap lands.
+    _longPressTimer?.cancel();
+    _longPressTimer = Timer(const Duration(milliseconds: 450), () {
+      if (!_canvasDragActive && _selectedId == target) {
+        longPressAddAt(tap);
+      }
+    });
   }
 
   /// Pointer-up half of a clean tap (no drag won the arena): drill one
   /// layer deeper from the armed selection, cycling back to the whole
   /// component at the innermost layer. No-op after drags.
   void handleCleanTap(Offset position) {
+    _longPressTimer?.cancel();
     if (_multiMode || !_drillArmed) {
       _drillArmed = false;
       return;
@@ -1283,6 +1295,7 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void _deselect() {
+    _longPressTimer?.cancel();
     _drillArmed = false;
     _lastTapPosition = null;
     _lastTapTarget = null;
@@ -1324,6 +1337,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// the preceding tap-down just selected. The target is locked for the
   /// whole gesture so a mid-drag selection change can never redirect it.
   void beginCanvasGesture(Offset position) {
+    _longPressTimer?.cancel();
     if (_multiMode) {
       // Multi mode owns the pointer for lasso drag-select (b57); the
       // barrier drives it via beginLassoDrag/updateLassoDrag instead.
