@@ -1317,7 +1317,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (_enabled && !_multiMode) {
         final pending = _pendingAssetSrc;
         if (pending != null) {
-          if (_pendingAssetAsBg) setDashboardBgImagePath(pending);
+          setDashboardBgImagePath(pending);
           _pendingAssetSrc = null;
           _consumePendingPlaceholder();
         }
@@ -1337,7 +1337,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (_enabled && !_multiMode) {
         final pending = _pendingAssetSrc;
         if (pending != null) {
-          if (_pendingAssetAsBg) setDashboardBgImagePath(pending);
+          setDashboardBgImagePath(pending);
           _pendingAssetSrc = null;
           _consumePendingPlaceholder();
         }
@@ -1362,7 +1362,11 @@ class LayoutDebugController extends ChangeNotifier {
     if (pendingSrc != null && !_multiMode) {
       _pendingAssetSrc = null;
       if (target == canvasBgId) {
-        if (_pendingAssetAsBg) setDashboardBgImagePath(pendingSrc);
+        // Owner b73: with the background itself selected, any asset
+        // tap must land VISIBLY — the override imageSource on the
+        // pseudo id paints nothing (screen reads the global), which
+        // read as "type ho hi nahi raha".
+        setDashboardBgImagePath(pendingSrc);
       } else if (_pendingAssetAsBg) {
         applyBgImageToElement(target, pendingSrc);
       } else {

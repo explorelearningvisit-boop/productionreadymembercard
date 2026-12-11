@@ -1650,3 +1650,22 @@ fields default-neutral (JSON mein tabhi jab set hon).
 
 Locked contracts: b61 insert+clip test, KPI first-tap, tag ids —
 sab same; trash folder list/folders se filtered hai.
+
+### b73 — owner round-10 (2026-12-11, versionCode 70)
+
+1. **Canvas selected par asset tap invisible tha** — khaali jagah
+   tap se DashboardBg select hota hai (b72), phir asset tap us par
+   `imageSource` override likhta tha jo screen kabhi padhti nahi —
+   owner ko laga "type ho hi nahi raha, select bol raha hai". Ab
+   DashboardBg selected ho to asset tap seedha dashboard background
+   image set karta hai (pending-consume bhi dono branches mein),
+   aur tray Remove background image clear karta hai.
+2. **Snackbar bottom pills ko overlap karta tha** — saare studio
+   snackbars ab floating + bottom bar ke upar margin par hain.
+3. **Effect presets** — Img/Anim tab mein one-tap chips: Soft
+   Shadow, Glow, Fade In, Pop In, Float, Clear FX (multi-apply,
+   har component par apna effect).
+
+White/light chrome par imaandaar jawab summary mein: studio panels
+dark professional rakhe hain (contrast), light colours components
+ke liye Light Fusion palette mein hain.

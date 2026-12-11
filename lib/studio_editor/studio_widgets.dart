@@ -3065,7 +3065,11 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     setState(() => _urlBusy = false);
     if (path != null) _urlController.clear();
     messenger.showSnackBar(
+      behavior: SnackBarBehavior.floating,
+      margin: const EdgeInsets.only(left: 16, right: 16, bottom: 110),
       SnackBar(
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.only(left: 16, right: 16, bottom: 110),
         content: Text(
           path == null
               ? 'URL import failed — link check kijiye'
@@ -3328,7 +3332,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ),
                             const SizedBox(width: 4),
                             TextButton(
-                              onPressed: () => _applyAsBg
+                              onPressed: () =>
+                                  selected == LayoutDebugController.canvasBgId
+                                  ? ctrl.clearDashboardBgImage()
+                                  : _applyAsBg
                                   ? ctrl.removeBgImageFromElement(selected)
                                   : ctrl.removeImageFromElement(selected),
                               style: TextButton.styleFrom(
@@ -3443,7 +3450,19 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       final path = await ctrl.exportAssetsBackup();
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        margin: const EdgeInsets.only(
+                          left: 16,
+                          right: 16,
+                          bottom: 110,
+                        ),
                         SnackBar(
+                          behavior: SnackBarBehavior.floating,
+                          margin: const EdgeInsets.only(
+                            left: 16,
+                            right: 16,
+                            bottom: 110,
+                          ),
                           content: Text(
                             path == null
                                 ? 'Backup fail ho gaya'
@@ -3558,7 +3577,14 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           borderRadius: BorderRadius.circular(10),
                           onTap: () {
                             if (selected != null) {
-                              if (_applyAsBg) {
+                              if (selected ==
+                                  LayoutDebugController.canvasBgId) {
+                                // Owner b73: background itself selected —
+                                // asset tap sets the dashboard bg image
+                                // (an override on the pseudo id would be
+                                // invisible: "type ho hi nahi raha").
+                                ctrl.setDashboardBgImagePath(src);
+                              } else if (_applyAsBg) {
                                 ctrl.applyBgImageToElement(selected, src);
                               } else {
                                 ctrl.applyImageToElement(selected, src);
@@ -3567,7 +3593,19 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               // tap away from gone (multi-step undo
                               // exists, this makes it discoverable).
                               ScaffoldMessenger.of(context).showSnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                margin: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 110,
+                                ),
                                 SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  margin: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 110,
+                                  ),
                                   content: Text('Image $selected par lagi'),
                                   duration: const Duration(seconds: 4),
                                   action: SnackBarAction(
@@ -3748,7 +3786,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                                 ),
                               );
                               ScaffoldMessenger.of(context).showSnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                margin: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 110,
+                                ),
                                 const SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  margin: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 110,
+                                  ),
                                   content: Text(
                                     'Full Studio spec copied to clipboard',
                                   ),
@@ -3764,7 +3814,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               final path = await ctrl.saveSpecToDownloads();
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                margin: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 110,
+                                ),
                                 SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  margin: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 110,
+                                  ),
                                   content: Text(
                                     path == null
                                         ? 'Copied spec to clipboard'
@@ -3782,7 +3844,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               final path = await ctrl.saveDesignDecisionsFile();
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                margin: const EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom: 110,
+                                ),
                                 SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  margin: const EdgeInsets.only(
+                                    left: 16,
+                                    right: 16,
+                                    bottom: 110,
+                                  ),
                                   content: Text(
                                     path == null
                                         ? 'Design file export failed'
@@ -4885,6 +4959,107 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       }
                     },
                   ),
+              ],
+            ),
+            // Owner b73: one-tap effect presets (shadow/glow values +
+            // entrance animation combos), multi-apply like everything.
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _ActionChip(
+                  label: 'Soft Shadow',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(
+                              shadowBlur: 12,
+                              shadowColorValue: 0x66000000,
+                            ),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Glow',
+                  color: const Color(0xFF22C55E),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(
+                              shadowBlur: 24,
+                              shadowColorValue: 0x6622C55E,
+                            ),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Fade In',
+                  color: const Color(0xFFA78BFA),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(animType: DebugAnimType.fade),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Pop In',
+                  color: const Color(0xFFF59E0B),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(animType: DebugAnimType.popScale),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Float',
+                  color: const Color(0xFFEC4899),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(animType: DebugAnimType.floatY),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Clear FX',
+                  color: const Color(0xFF94A3B8),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(
+                              shadowBlur: 0.0,
+                              animType: DebugAnimType.none,
+                            ),
+                      );
+                    }
+                  },
+                ),
               ],
             ),
             _SliderRow(
