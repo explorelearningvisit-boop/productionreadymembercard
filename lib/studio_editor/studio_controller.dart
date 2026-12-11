@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -459,6 +460,22 @@ class LayoutDebugController extends ChangeNotifier {
     if (!_multiSelected.remove(id)) {
       _multiSelected.add(id);
     }
+    notifyListeners();
+  }
+
+  /// Owner b66: long-press an element to add it to the multi-selection
+  /// (CHECK-IN + FREEZE, or all four KPI tiles) so one panel change
+  /// applies to every ringed element at once. Add-only: long-pressing
+  /// an already-ringed element keeps it selected.
+  void longPressAddAt(Offset position) {
+    final resolved = _resolveChain(position);
+    if (resolved.editable.isEmpty) return;
+    final target = resolved.editable.first;
+    if (!_multiMode) setMultiMode(true);
+    if (!_multiSelected.contains(target)) {
+      _multiSelected.add(target);
+    }
+    selectElement(target);
     notifyListeners();
   }
 
@@ -1202,7 +1219,16 @@ class LayoutDebugController extends ChangeNotifier {
       _deselect();
       return;
     }
-    final String target = editable.first;
+    // Owner b66: a tap landing directly on a top title/time glyphs
+    // selects that text layer at once (the owner kept tapping
+    // "CHECK-IN" and getting the whole frame). Only :Title/:Time jump
+    // the queue — KPI-centre drill contracts stay untouched.
+    var target = editable.first;
+    final innermost = editable.last;
+    if (editable.length > 1 &&
+        (innermost.endsWith(':Title') || innermost.endsWith(':Time'))) {
+      target = innermost;
+    }
 
     if (_multiMode) {
       _drillArmed = false;
@@ -1314,10 +1340,10 @@ class LayoutDebugController extends ChangeNotifier {
     final rect = _measuredRects[id];
     if (rect == null) return;
 
-    // Small elements (bell icon, chips): shrink the corner-grab zone
-    // so a press anywhere near the middle moves the element instead of
-    // accidentally resizing it (owner b60).
-    final grab = (rect.shortestSide * 0.28).clamp(8.0, 20.0);
+    // Owner b66: shrink the corner-grab zone (was up to 20dp on every
+    // edge — on 92dp-wide KPI tiles a plain move-drag near an edge was
+    // misread as a resize, the "slide nahi hota" report).
+    final grab = (rect.shortestSide * 0.28).clamp(6.0, 12.0);
     final nearLeft = (position.dx - rect.left).abs() < grab;
     final nearRight = (position.dx - rect.right).abs() < grab;
     final nearTop = (position.dy - rect.top).abs() < grab;
@@ -1468,6 +1494,13 @@ class LayoutDebugController extends ChangeNotifier {
     for (final suffix in const [':Val', ':Label', ':Title', ':Text']) {
       final candidate = '$id$suffix';
       if (_registeredIds.contains(candidate)) return candidate;
+    }
+    // Owner b66: tapping anywhere inside the gold frame first selects
+    // PassFrame, so the Text tab must land on the visible top title
+    // instead of the container (whose override no string reads —
+    // the recurring "CHECK-IN won't edit" report).
+    if (id == 'PassFrame' && _registeredIds.contains('CheckIn:Title')) {
+      return 'CheckIn:Title';
     }
     return id;
   }
@@ -2020,6 +2053,46 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgColor = color;
     savePersisted();
     notifyListeners();
+  }
+
+  /// Owner b66: paste any internet image URL and it lands in the
+  /// uploads folder like a gallery pick (drag onto a component or tap
+  /// to apply). Bytes go through the existing saveProcessedImage
+  /// channel — no extra native code. Note: this fetches EXISTING
+  /// images; on-device AI generation needs an API key/backend, so it
+  /// is deliberately not faked here.
+  Future<String?> importImageFromUrl(String url) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || !uri.hasScheme) return null;
+    final client = HttpClient();
+    try {
+      client.userAgent = 'BADGYM-Studio';
+      final request = await client.getUrl(uri);
+      final response = await request.close().timeout(
+        const Duration(seconds: 20),
+      );
+      if (response.statusCode != 200) return null;
+      final bytes = await response.fold<List<int>>(
+        <int>[],
+        (a, b) => a..addAll(b),
+      );
+      if (bytes.isEmpty) return null;
+      var name = uri.pathSegments.isNotEmpty
+          ? uri.pathSegments.last
+          : 'web_image.png';
+      if (!name.contains('.')) name = '$name.png';
+      final path = await _channel.invokeMethod<String>('saveProcessedImage', {
+        'folder': uploadTargetFolder,
+        'name': name,
+        'bytes': Uint8List.fromList(bytes),
+      });
+      await refreshUploadedImages();
+      return path;
+    } catch (_) {
+      return null;
+    } finally {
+      client.close(force: true);
+    }
   }
 
   /// Picks a gallery image and keeps it as the full-bleed dashboard

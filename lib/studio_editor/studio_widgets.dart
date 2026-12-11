@@ -168,6 +168,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final hasBgImg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
     if (hasBgImg ||
         ov.bgColorValue != null ||
+        ov.bgGradientValue != null ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
         ov.borderRadius != null) {
@@ -175,7 +176,23 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = Container(
         clipBehavior: (ov.clipContent ?? false) ? Clip.antiAlias : Clip.none,
         decoration: BoxDecoration(
-          color: ov.bgColorValue != null
+          // Owner b66: BG Tint + BG2 paints a top→bottom gradient pair
+          // (the flat 0.35 tint stays when only BG is set).
+          gradient: ov.bgGradientValue != null
+              ? LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    ov.bgColorValue != null
+                        ? Color(ov.bgColorValue!).withValues(alpha: 0.78)
+                        : const Color(0x00000000),
+                    Color(ov.bgGradientValue!).withValues(alpha: 0.78),
+                  ],
+                )
+              : null,
+          color: ov.bgGradientValue != null
+              ? null
+              : ov.bgColorValue != null
               ? Color(ov.bgColorValue!).withValues(alpha: 0.35)
               : null,
           borderRadius: r > 0 ? BorderRadius.circular(r) : null,
@@ -217,7 +234,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
-    if (ov.imgScale > 1.0 || ov.imgDx != 0 || ov.imgDy != 0) {
+    if (ov.imgScale != 1.0 || ov.imgDx != 0 || ov.imgDy != 0) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(
           ov.borderRadius ?? widget.radius ?? 0,
@@ -802,6 +819,90 @@ class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
 
 /// Paints Figma-style faded vertical column bands, horizontal row bands,
 /// 16dp horizontal & vertical grid lines, and center alignment crosshairs.
+/// Tap-mode pointer helper (owner b66): prototype navigation still
+/// fires on pointer-down, but a drag starting on the selected element
+/// moves it and a long-press multi-selects — both tracked with a raw
+/// Listener so tile InkWells/SpringTapCards cannot swallow the gesture
+/// the way they did from the recognizer-based Edit barrier.
+class _TapModeDragBarrier extends StatefulWidget {
+  const _TapModeDragBarrier({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_TapModeDragBarrier> createState() => _TapModeDragBarrierState();
+}
+
+class _TapModeDragBarrierState extends State<_TapModeDragBarrier> {
+  int? _pointerId;
+  Offset _downPos = Offset.zero;
+  Offset _lastPos = Offset.zero;
+  DateTime _downAt = DateTime.now();
+  bool _dragging = false;
+  bool _longPressed = false;
+
+  void _reset() {
+    _pointerId = null;
+    _dragging = false;
+    _longPressed = false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) {
+        _pointerId = event.pointer;
+        _downPos = event.position;
+        _lastPos = event.position;
+        _downAt = DateTime.now();
+        _dragging = false;
+        _longPressed = false;
+        final module = ctrl.prototypeTargetAt(event.position);
+        if (module != null) {
+          ctrl.onPrototypeNavigate?.call(module);
+        }
+      },
+      onPointerMove: (event) {
+        if (event.pointer != _pointerId) return;
+        final total = event.position - _downPos;
+        if (!_dragging && !_longPressed) {
+          final held = DateTime.now().difference(_downAt);
+          if (held >= const Duration(milliseconds: 450) &&
+              total.distance < 10) {
+            _longPressed = true;
+            ctrl.longPressAddAt(_downPos);
+            return;
+          }
+          if (total.distance > 8) {
+            final selected = ctrl.selectedId;
+            final rect = selected == null ? null : ctrl.rectFor(selected);
+            if (rect != null && rect.contains(_downPos)) {
+              ctrl.beginCanvasGesture(_downPos);
+              _dragging = true;
+            }
+          }
+        }
+        if (_dragging) {
+          ctrl.canvasGestureUpdate(event.position - _lastPos, 1.0, 1);
+        }
+        _lastPos = event.position;
+      },
+      onPointerUp: (event) {
+        if (event.pointer != _pointerId) return;
+        if (_dragging) ctrl.endCanvasGesture();
+        _reset();
+      },
+      onPointerCancel: (_) {
+        if (_dragging) ctrl.endCanvasGesture();
+        _reset();
+      },
+      child: const SizedBox.expand(),
+    );
+  }
+}
+
 class FigmaGridOverlay extends StatelessWidget {
   const FigmaGridOverlay({super.key});
 
@@ -1185,6 +1286,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                           ctrl.selectOnPointerDown(details.globalPosition),
                       onTapUp: (details) =>
                           ctrl.handleCleanTap(details.globalPosition),
+                      // Owner b66: long-press adds the pressed element to
+                      // the multi-selection (no need to open Multi mode
+                      // and lasso for two cards / four KPI tiles).
+                      onLongPress: (details) =>
+                          ctrl.longPressAddAt(details.globalPosition),
                       onScaleStart: (details) {
                         if (ctrl.multiMode) {
                           ctrl.beginLassoDrag(
@@ -1219,20 +1325,14 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             if (ctrl.enabled && !ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
-                // Raw Listener (not a recognizer): prototype navigation
-                // fires on pointer-down regardless of the gesture arena,
-                // so tile InkWells cannot swallow it. Built-in taps still
-                // receive their events (translucent).
-                child: Listener(
-                  behavior: HitTestBehavior.translucent,
-                  onPointerDown: (event) {
-                    final module = ctrl.prototypeTargetAt(event.position);
-                    if (module != null) {
-                      ctrl.onPrototypeNavigate?.call(module);
-                    }
-                  },
-                  child: const SizedBox.expand(),
-                ),
+                // Owner b66: Tap mode keeps owner behaviour (prototype
+                // navigation on pointer-down, dashboard gestures pass
+                // through translucently), but a drag that STARTS on the
+                // selected element now moves it, and a long-press adds
+                // the pressed element to the multi-selection. Raw
+                // Listener = no gesture-arena fight with tile InkWells
+                // (the "slide nahi hota" report from component taps).
+                child: _TapModeDragBarrier(ctrl: ctrl),
               ),
             if (ctrl.shapesPanelOpen)
               floatingPanel(_ShapesDrawerPanel(ctrl: ctrl)),
@@ -1256,7 +1356,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xE60F172A),
+                    color: const Color(0xC80F172A),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFF334155)),
                   ),
@@ -2026,7 +2126,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2325,7 +2425,7 @@ class _LayersDrawerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ids = ctrl.registeredIds;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2504,7 +2604,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
     final ctrl = widget.ctrl;
     final names = ctrl.pageNames;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2629,16 +2729,43 @@ class _AssetDrawerPanel extends StatefulWidget {
 
 class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
   final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _urlController = TextEditingController();
   String _query = '';
   bool _applyAsBg = false;
+  bool _urlBusy = false;
 
   @override
   void dispose() {
     _searchController.dispose();
+    _urlController.dispose();
     super.dispose();
   }
 
   String _assetName(String path) => path.split('/').last;
+
+  Future<void> _importUrl(
+    LayoutDebugController ctrl,
+    BuildContext context,
+  ) async {
+    if (_urlBusy) return;
+    final url = _urlController.text.trim();
+    if (url.isEmpty) return;
+    setState(() => _urlBusy = true);
+    final path = await ctrl.importImageFromUrl(url);
+    if (!mounted) return;
+    setState(() => _urlBusy = false);
+    if (path != null) _urlController.clear();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          path == null
+              ? 'URL import failed — link check kijiye'
+              : 'Imported: ${path.split('/').last}',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   Widget _folderChip(LayoutDebugController ctrl, String key, String label) {
     return Padding(
@@ -2819,7 +2946,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     ].where((p) => _query.isEmpty || p.toLowerCase().contains(_query)).toList();
 
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -2949,6 +3076,57 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     borderSide: const BorderSide(color: Colors.white24),
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            // Owner b66: paste an internet image URL → it downloads
+            // into uploads and appears in the grid like a gallery pick.
+            SizedBox(
+              height: 28,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _urlController,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Paste image URL (https://…png)',
+                        hintStyle: const TextStyle(
+                          color: Colors.white38,
+                          fontSize: 10.5,
+                        ),
+                        prefixIcon: const Icon(
+                          Icons.link_rounded,
+                          size: 14,
+                          color: Colors.white54,
+                        ),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 28,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white10,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Colors.white24),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  _TabChip(
+                    label: _urlBusy ? '…' : 'Import',
+                    active: false,
+                    onTap: () => _importUrl(ctrl, context),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 6),
@@ -3161,7 +3339,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
 
     return Material(
       key: const ValueKey('studio-inspector-panel'),
-      color: const Color(0xFF0F172A).withValues(alpha: 0.96),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.82),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -3553,6 +3731,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     String id,
     ElementOverride ov,
   ) {
+    // Owner b66: with a multi-selection live (long-press adds, or the
+    // Multi lasso), every panel change applies the same field values
+    // to ALL ringed elements — CHECK-IN + FREEZE, or the four KPI
+    // tiles, restyle in one go instead of one-by-one.
+    final targets =
+        ctrl.multiMode &&
+            ctrl.multiSelectedIds.length > 1 &&
+            ctrl.multiSelectedIds.contains(id)
+        ? ctrl.multiSelectedIds
+        : [id];
     switch (_tabIndex) {
       case 1: // Text
         // A container such as `PayKPI` has no rendered string of its own; the
@@ -3560,6 +3748,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         // that layer so typing actually changes what the member sees.
         final targetId = ctrl.textTargetFor(id);
         final targetOv = ctrl.overrideFor(targetId);
+        // Multi-apply routes each ringed element to ITS text layer.
+        final textTargets = <String>{
+          for (final t in targets) ctrl.textTargetFor(t),
+        };
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3589,12 +3781,17 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           ? 'Mono'
                           : f,
                       active: targetOv.fontFamily == f,
-                      onTap: () => ctrl.updateElement(
-                        targetId,
-                        f == null
-                            ? targetOv.copyWith(clearFontFamily: true)
-                            : targetOv.copyWith(fontFamily: f),
-                      ),
+                      onTap: () {
+                        for (final t in textTargets) {
+                          final tov = ctrl.overrideFor(t);
+                          ctrl.updateElement(
+                            t,
+                            f == null
+                                ? tov.copyWith(clearFontFamily: true)
+                                : tov.copyWith(fontFamily: f),
+                          );
+                        }
+                      },
                     ),
                   ),
               ],
@@ -3627,13 +3824,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   Expanded(
                     child: TextField(
                       controller: _textController,
-                      onChanged: (val) => ctrl.updateElement(
-                        targetId,
-                        targetOv.copyWith(
-                          textOverride: val.isEmpty ? null : val,
-                          clearTextOverride: val.isEmpty,
-                        ),
-                      ),
+                      onChanged: (val) {
+                        for (final t in textTargets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(
+                                  textOverride: val.isEmpty ? null : val,
+                                  clearTextOverride: val.isEmpty,
+                                ),
+                          );
+                        }
+                      },
                       style: const TextStyle(color: Colors.white, fontSize: 11),
                       decoration: InputDecoration(
                         isDense: true,
@@ -3660,10 +3863,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     IconButton(
                       onPressed: () {
                         _textController.clear();
-                        ctrl.updateElement(
-                          targetId,
-                          targetOv.copyWith(clearTextOverride: true),
-                        );
+                        for (final t in textTargets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(clearTextOverride: true),
+                          );
+                        }
                       },
                       icon: const Icon(Icons.close_rounded, size: 15),
                       color: const Color(0xFFF87171),
@@ -3684,10 +3891,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: targetOv.fontSizeDelta,
               min: -6,
               max: 16,
-              onChanged: (v) => ctrl.updateElement(
-                targetId,
-                targetOv.copyWith(fontSizeDelta: v),
-              ),
+              onChanged: (v) {
+                for (final t in textTargets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(fontSizeDelta: v),
+                  );
+                }
+              },
             ),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -3708,10 +3919,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       child: _TabChip(
                         label: entry.$2,
                         active: targetOv.fontWeightLevel == entry.$1,
-                        onTap: () => ctrl.updateElement(
-                          targetId,
-                          targetOv.copyWith(fontWeightLevel: entry.$1),
-                        ),
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(fontWeightLevel: entry.$1),
+                            );
+                          }
+                        },
                       ),
                     ),
                 ],
@@ -3721,12 +3938,17 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             _ColorSwatchRow(
               label: 'Txt Clr',
               selected: targetOv.textColorValue,
-              onSelect: (c) => ctrl.updateElement(
-                targetId,
-                c == null
-                    ? targetOv.copyWith(clearTextColor: true)
-                    : targetOv.copyWith(textColorValue: c),
-              ),
+              onSelect: (c) {
+                for (final t in textTargets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearTextColor: true)
+                        : tov.copyWith(textColorValue: c),
+                  );
+                }
+              },
             ),
           ],
         );
@@ -3741,8 +3963,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.borderWidth ?? 1.2,
               min: 0.0,
               max: 6.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(borderWidth: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderWidth: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Radius',
@@ -3750,8 +3977,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.borderRadius ?? 14.0,
               min: 0.0,
               max: 36.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(borderRadius: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderRadius: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Opacity',
@@ -3759,7 +3991,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.opacity,
               min: 0.1,
               max: 1.0,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(opacity: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(opacity: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Shadow',
@@ -3767,8 +4005,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.shadowBlur,
               min: 0.0,
               max: 24.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(shadowBlur: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(shadowBlur: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Blur',
@@ -3776,17 +4019,25 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.blur,
               min: 0.0,
               max: 12.0,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(blur: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(blur: v));
+              },
             ),
             _ColorSwatchRow(
               label: 'ShdwClr',
               selected: ov.shadowColorValue,
-              onSelect: (c) => ctrl.updateElement(
-                id,
-                c == null
-                    ? ov.copyWith(clearShadowColor: true)
-                    : ov.copyWith(shadowColorValue: c),
-              ),
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearShadowColor: true)
+                        : tov.copyWith(shadowColorValue: c),
+                  );
+                }
+              },
             ),
             Wrap(
               spacing: 6,
@@ -3795,14 +4046,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 _TabChip(
                   label: 'Overflow',
                   active: ov.clipContent != true,
-                  onTap: () =>
-                      ctrl.updateElement(id, ov.copyWith(clipContent: false)),
+                  onTap: () {
+                    for (final t in targets)
+                      ctrl.updateElement(
+                        t,
+                        ctrl.overrideFor(t).copyWith(clipContent: false),
+                      );
+                  },
                 ),
                 _TabChip(
                   label: 'Clip Inside',
                   active: ov.clipContent == true,
-                  onTap: () =>
-                      ctrl.updateElement(id, ov.copyWith(clipContent: true)),
+                  onTap: () {
+                    for (final t in targets)
+                      ctrl.updateElement(
+                        t,
+                        ctrl.overrideFor(t).copyWith(clipContent: true),
+                      );
+                  },
                 ),
                 _ActionChip(
                   label: 'Set BG Img',
@@ -3813,7 +4074,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   _ActionChip(
                     label: 'Clear BG Img',
                     color: const Color(0xFFF87171),
-                    onTap: () => ctrl.removeBgImageFromElement(id),
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.removeBgImageFromElement(t);
+                      }
+                    },
                   ),
               ],
             ),
@@ -3821,23 +4086,51 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             _ColorSwatchRow(
               label: 'Border',
               selected: ov.borderColorValue,
-              onSelect: (c) => ctrl.updateElement(
-                id,
-                c == null
-                    ? ov.copyWith(clearBorderColor: true)
-                    : ov.copyWith(borderColorValue: c),
-              ),
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBorderColor: true)
+                        : tov.copyWith(borderColorValue: c),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 4),
             _ColorSwatchRow(
               label: 'BG Tint',
               selected: ov.bgColorValue,
-              onSelect: (c) => ctrl.updateElement(
-                id,
-                c == null
-                    ? ov.copyWith(clearBgColor: true)
-                    : ov.copyWith(bgColorValue: c),
-              ),
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgColor: true)
+                        : tov.copyWith(bgColorValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            // Owner b66: second gradient stop — BG Tint (top) + BG2
+            // (bottom) paints a per-component vertical gradient.
+            _ColorSwatchRow(
+              label: 'BG2',
+              selected: ov.bgGradientValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgGradient: true)
+                        : tov.copyWith(bgGradientValue: c),
+                  );
+                }
+              },
             ),
           ],
         );
@@ -3847,8 +4140,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           runSpacing: 6,
           children: [
             InkWell(
-              onTap: () =>
-                  ctrl.updateElement(id, ov.copyWith(clearIconName: true)),
+              onTap: () {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(clearIconName: true),
+                  );
+              },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
@@ -3869,8 +4167,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ),
             for (final entry in kStudioIcons.entries)
               InkWell(
-                onTap: () =>
-                    ctrl.updateElement(id, ov.copyWith(iconName: entry.key)),
+                onTap: () {
+                  for (final t in targets)
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(iconName: entry.key),
+                    );
+                },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   width: 30,
@@ -3914,8 +4217,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 _ActionChip(
                   label: ov.hidden ? 'Show Element' : 'Hide Element',
                   color: const Color(0xFFF59E0B),
-                  onTap: () =>
-                      ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden)),
+                  onTap: () {
+                    for (final t in targets)
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(hidden: !ctrl.overrideFor(t).hidden),
+                      );
+                  },
                 ),
                 _ActionChip(
                   label: 'Remove Img',
@@ -3982,8 +4292,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   _TabChip(
                     label: anim.name,
                     active: ov.animType == anim,
-                    onTap: () =>
-                        ctrl.updateElement(id, ov.copyWith(animType: anim)),
+                    onTap: () {
+                      for (final t in targets)
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(animType: anim),
+                        );
+                    },
                   ),
               ],
             ),
@@ -3993,33 +4308,49 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.animSpeed,
               min: 0.25,
               max: 3.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(animSpeed: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(animSpeed: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Crop ×',
               valueText: '${ov.imgScale.toStringAsFixed(2)}x',
               value: ov.imgScale,
-              min: 1.0,
+              min: 0.3,
               max: 3.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(imgScale: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(imgScale: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Crop X',
               valueText: '${ov.imgDx.toStringAsFixed(0)}dp',
               value: ov.imgDx,
-              min: -80,
-              max: 80,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(imgDx: v)),
+              min: -200,
+              max: 200,
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDx: v));
+              },
             ),
             _SliderRow(
               label: 'Crop Y',
               valueText: '${ov.imgDy.toStringAsFixed(0)}dp',
               value: ov.imgDy,
-              min: -80,
-              max: 80,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(imgDy: v)),
+              min: -200,
+              max: 200,
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDy: v));
+              },
             ),
             _SliderRow(
               label: 'Press',
@@ -4029,8 +4360,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.pressScale,
               min: 0.8,
               max: 1.0,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(pressScale: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(pressScale: v),
+                  );
+              },
             ),
           ],
         );
@@ -4226,7 +4562,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.dx,
               min: -600,
               max: 600,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dx: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(dx: v));
+              },
             ),
             _SliderRow(
               label: 'Move Y',
@@ -4234,7 +4573,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.dy,
               min: -900,
               max: 900,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dy: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(dy: v));
+              },
             ),
             _SliderRow(
               label: 'Scale',
@@ -4242,7 +4584,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.scale,
               min: 0.4,
               max: 2.2,
-              onChanged: (v) => ctrl.updateElement(id, ov.copyWith(scale: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
+              },
             ),
             _SliderRow(
               label: 'Width ×',
@@ -4250,8 +4595,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.widthScale,
               min: 0.4,
               max: 2.2,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(widthScale: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(widthScale: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Height ×',
@@ -4259,8 +4609,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.heightScale,
               min: 0.4,
               max: 2.2,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(heightScale: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(heightScale: v),
+                  );
+              },
             ),
             _SliderRow(
               label: 'Rotate',
@@ -4268,8 +4623,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               value: ov.rotationDeg,
               min: -180,
               max: 180,
-              onChanged: (v) =>
-                  ctrl.updateElement(id, ov.copyWith(rotationDeg: v)),
+              onChanged: (v) {
+                for (final t in targets)
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(rotationDeg: v),
+                  );
+              },
             ),
             const SizedBox(height: 4),
             Row(
@@ -4288,8 +4648,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     child: _TabChip(
                       label: entry.$2,
                       active: ov.zLayer == entry.$1,
-                      onTap: () =>
-                          ctrl.updateElement(id, ov.copyWith(zLayer: entry.$1)),
+                      onTap: () {
+                        for (final t in targets)
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(zLayer: entry.$1),
+                          );
+                      },
                     ),
                   ),
               ],

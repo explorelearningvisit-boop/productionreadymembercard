@@ -1450,3 +1450,42 @@ se unmounted rehte hain, unhe route nahi kiya.
   hain (naye `:Title` tag par bhi `CheckIn ` containing-match outer
   pill par hi rehta hai), `checkin-activity-time` key barkarar,
   `Info`/`StatusPill` effectiveText ids same, KPI `:Val` reads same.
+
+### b66 — owner round-3 fixes (2026-12-11, versionCode 63)
+
+Owner ke screenshot + voice points par targeted fixes (poora
+dashboard rewrite nahi):
+
+1. **Art photo upar nahi badh rahi thi** — KPI tile art slots ka
+   parent `ClipRRect`/`Positioned(top: 42%)` photo ko slot mein bandh
+   deta tha: shell slot ab clipContent=false par overflow paint karta
+   hai, aur bottom-slot ka top edge Art element ke apne Move Y ko
+   follow karta hai (tag transform compensate karke photo exact ek
+   baar shift hoti hai). Crop × ab 0.3× tak shrink-to-fit deta hai,
+   Crop X/Y ±200dp.
+2. **Drag mushkil tha** — corner-grab zone 20dp→12dp (92dp tiles par
+   move misread hota tha resize mein); Tap mode mein bhi ab selected
+   element ko drag karke move kar sakte hain (raw Listener barrier,
+   arena-fight-free), aur Edit barrier par bhi wahi feel.
+3. **Panels transparent** — saare floating panels 96%→82% alpha,
+   owner panel khula rehte hue peeche ke changes dekh sakta hai.
+4. **CHECK-IN/FREEZE text** — `:Title/:Time` glyphs par seedha tap
+   ab wahi text layer select karta hai (pehle hamesha PassFrame);
+   Text tab routing PassFrame→`CheckIn:Title` fallback bhi added.
+   KPI-centre drill test contracts untouched.
+5. **Multi-select apply-to-all** — element ko **long-press** karne se
+   multi-selection mein add hota hai (CHECK-IN+FREEZE, 4 KPI tiles);
+   panel ka har change (font, color, move, bg, layer, clip, img)
+   ab saare ringed elements par ek saath apply hota hai, Text tab
+   har element ko uske apne text layer par route karta hai.
+6. **Per-component gradient** — Box/BG tab mein `BG2` dusra gradient
+   stop; BG Tint + BG2 = top→bottom gradient pair
+   (`bgGradientValue` model field, JSON persisted).
+7. **Internet image import** — Assets mein URL paste karke Import:
+   image download hokar uploads grid mein aati hai (existing
+   saveProcessedImage channel; INTERNET permission added). On-device
+   AI generation deliberately nahi banaya — uske liye API key/backend
+   chahiye; fake button nahi lagaya.
+
+Locked contracts: tag ids/labels same, `checkin-activity-time` key
+same, first-tap outermost KPI drill same, distribute/lasso same.

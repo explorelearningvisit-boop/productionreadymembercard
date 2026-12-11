@@ -444,44 +444,47 @@ class DashboardMetricTile extends StatelessWidget {
                                   fit: BoxFit.cover,
                                   alignment: Alignment.topCenter,
                                 );
+                          final shellArtInner = AnimatedScale(
+                            scale: 1.0,
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            child: Transform.translate(
+                              offset: Offset(
+                                dbg.graphicOffsetX,
+                                dbg.graphicOffsetY,
+                              ),
+                              child: Transform.scale(
+                                scale: dbg.graphicScale,
+                                child: ArtworkEntrance(
+                                  key: ValueKey('artwork-$label'),
+                                  motion: metricMotion,
+                                  child: DebugBoundsTag(
+                                    label: '$tagId:Art',
+                                    isGraphic: true,
+                                    color: const Color(0xFFF97316),
+                                    child: shellArtClip
+                                        ? ClipRRect(
+                                            borderRadius: radius,
+                                            child: shellArtImg,
+                                          )
+                                        : shellArtImg,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
                               Positioned.fill(
-                                child: ClipRRect(
-                                  borderRadius: radius,
-                                  child: AnimatedScale(
-                                    scale: 1.0,
-                                    duration: reduceMotion
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 200),
-                                    curve: Curves.easeOutCubic,
-                                    child: Transform.translate(
-                                      offset: Offset(
-                                        dbg.graphicOffsetX,
-                                        dbg.graphicOffsetY,
-                                      ),
-                                      child: Transform.scale(
-                                        scale: dbg.graphicScale,
-                                        child: ArtworkEntrance(
-                                          key: ValueKey('artwork-$label'),
-                                          motion: metricMotion,
-                                          child: DebugBoundsTag(
-                                            label: '$tagId:Art',
-                                            isGraphic: true,
-                                            color: const Color(0xFFF97316),
-                                            child: shellArtClip
-                                                ? ClipRRect(
-                                                    borderRadius: radius,
-                                                    child: shellArtImg,
-                                                  )
-                                                : shellArtImg,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                child: shellArtClip
+                                    ? ClipRRect(
+                                        borderRadius: radius,
+                                        child: shellArtInner,
+                                      )
+                                    : shellArtInner,
                               ),
                               if (shellTint != null)
                                 Positioned.fill(
@@ -591,9 +594,8 @@ class DashboardMetricTile extends StatelessWidget {
                             '$tagId:Art',
                             dbg.effectiveImage(tagId, asset),
                           );
-                          final artClip =
-                              dbg.overrideFor('$tagId:Art').clipContent ??
-                              false;
+                          final artOv = dbg.overrideFor('$tagId:Art');
+                          final artClip = artOv.clipContent ?? false;
                           final artImg = artSrc == null
                               ? const SizedBox.shrink()
                               : dbg.buildResolvedImage(
@@ -602,6 +604,21 @@ class DashboardMetricTile extends StatelessWidget {
                                   fit: BoxFit.cover,
                                   alignment: Alignment.bottomCenter,
                                 );
+                          // Owner b66: the art slot's top edge follows
+                          // the Art element's own Move Y (its tag
+                          // transform is compensated below so the photo
+                          // shifts exactly once) — dragging the photo up
+                          // now opens the slot upward instead of pushing
+                          // against a fixed 42% ceiling.
+                          final artTopBase = label == 'Payment'
+                              ? tileH * 0.42
+                              : (trend != null && !inlineTrend
+                                    ? tileH * 0.46
+                                    : tileH * 0.40);
+                          final artSlotTop = (artTopBase + artOv.dy).clamp(
+                            0.0,
+                            tileH * 0.9,
+                          );
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -634,11 +651,7 @@ class DashboardMetricTile extends StatelessWidget {
                               Positioned(
                                 left: 0,
                                 right: 0,
-                                top: label == 'Payment'
-                                    ? tileH * 0.42
-                                    : (trend != null && !inlineTrend
-                                          ? tileH * 0.46
-                                          : tileH * 0.40),
+                                top: artSlotTop,
                                 bottom: 0,
                                 child: AnimatedScale(
                                   scale: selected ? 1.16 : 1.1,
@@ -647,19 +660,22 @@ class DashboardMetricTile extends StatelessWidget {
                                       ? Duration.zero
                                       : const Duration(milliseconds: 220),
                                   curve: Curves.easeOutCubic,
-                                  child: ArtworkEntrance(
-                                    key: ValueKey('artwork-$label'),
-                                    motion: metricMotion,
-                                    child: DebugBoundsTag(
-                                      label: '$tagId:Art',
-                                      isGraphic: true,
-                                      color: const Color(0xFFF97316),
-                                      child: artClip
-                                          ? ClipRRect(
-                                              borderRadius: radius,
-                                              child: artImg,
-                                            )
-                                          : artImg,
+                                  child: Transform.translate(
+                                    offset: Offset(0, -artOv.dy),
+                                    child: ArtworkEntrance(
+                                      key: ValueKey('artwork-$label'),
+                                      motion: metricMotion,
+                                      child: DebugBoundsTag(
+                                        label: '$tagId:Art',
+                                        isGraphic: true,
+                                        color: const Color(0xFFF97316),
+                                        child: artClip
+                                            ? ClipRRect(
+                                                borderRadius: radius,
+                                                child: artImg,
+                                              )
+                                            : artImg,
+                                      ),
                                     ),
                                   ),
                                 ),

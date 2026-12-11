@@ -89,6 +89,7 @@ class ElementOverride {
     this.textColorValue,
     this.borderColorValue,
     this.bgColorValue,
+    this.bgGradientValue,
     this.borderWidth,
     this.borderRadius,
     this.opacity = 1.0,
@@ -124,6 +125,11 @@ class ElementOverride {
   final int? textColorValue;
   final int? borderColorValue;
   final int? bgColorValue;
+
+  /// Second gradient stop: when set together with [bgColorValue] the
+  /// box paints a top→bottom gradient instead of the flat tint
+  /// (owner b66: per-component colour combinations).
+  final int? bgGradientValue;
   final double? borderWidth;
   final double? borderRadius;
   final double opacity;
@@ -175,6 +181,7 @@ class ElementOverride {
       textColorValue == null &&
       borderColorValue == null &&
       bgColorValue == null &&
+      bgGradientValue == null &&
       borderWidth == null &&
       borderRadius == null &&
       opacity == 1.0 &&
@@ -228,6 +235,8 @@ class ElementOverride {
     clearBorderColor: source.borderColorValue == null,
     bgColorValue: source.bgColorValue,
     clearBgColor: source.bgColorValue == null,
+    bgGradientValue: source.bgGradientValue,
+    clearBgGradient: source.bgGradientValue == null,
     borderWidth: source.borderWidth,
     clearBorderWidth: source.borderWidth == null,
     borderRadius: source.borderRadius,
@@ -265,6 +274,8 @@ class ElementOverride {
     bool clearBorderColor = false,
     int? bgColorValue,
     bool clearBgColor = false,
+    int? bgGradientValue,
+    bool clearBgGradient = false,
     double? borderWidth,
     bool clearBorderWidth = false,
     double? borderRadius,
@@ -317,6 +328,9 @@ class ElementOverride {
           ? null
           : (borderColorValue ?? this.borderColorValue),
       bgColorValue: clearBgColor ? null : (bgColorValue ?? this.bgColorValue),
+      bgGradientValue: clearBgGradient
+          ? null
+          : (bgGradientValue ?? this.bgGradientValue),
       borderWidth: clearBorderWidth ? null : (borderWidth ?? this.borderWidth),
       borderRadius: clearBorderRadius
           ? null
@@ -363,6 +377,7 @@ class ElementOverride {
     if (textColorValue != null) 'textColorValue': textColorValue,
     if (borderColorValue != null) 'borderColorValue': borderColorValue,
     if (bgColorValue != null) 'bgColorValue': bgColorValue,
+    if (bgGradientValue != null) 'bgGradientValue': bgGradientValue,
     if (borderWidth != null)
       'borderWidth': double.parse(borderWidth!.toStringAsFixed(1)),
     if (borderRadius != null)
@@ -407,6 +422,7 @@ class ElementOverride {
       textColorValue: json['textColorValue'] as int?,
       borderColorValue: json['borderColorValue'] as int?,
       bgColorValue: json['bgColorValue'] as int?,
+      bgGradientValue: json['bgGradientValue'] as int?,
       borderWidth: (json['borderWidth'] as num?)?.toDouble(),
       borderRadius: (json['borderRadius'] as num?)?.toDouble(),
       opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
@@ -436,9 +452,9 @@ class ElementOverride {
         1.0,
       ),
       blur: ((json['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0),
-      imgScale: ((json['imgScale'] as num?)?.toDouble() ?? 1.0).clamp(1.0, 3.0),
-      imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
-      imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-120.0, 120.0),
+      imgScale: ((json['imgScale'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 3.0),
+      imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
+      imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       tapModule: json['tapModule'] as String?,
       fontFamily: json['fontFamily'] as String?,
     );

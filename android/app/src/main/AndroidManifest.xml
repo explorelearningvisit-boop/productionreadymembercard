@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Owner b66: studio Assets can import images from a pasted URL. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="BAD GYM"
         android:name="${applicationName}"
