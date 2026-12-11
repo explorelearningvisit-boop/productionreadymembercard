@@ -1465,7 +1465,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             if (ctrl.pendingAssetSrc != null)
               Positioned(
                 right: 12,
-                bottom: 96,
+                top: 56,
                 child: GestureDetector(
                   onTap: ctrl.clearPendingAsset,
                   child: Container(
