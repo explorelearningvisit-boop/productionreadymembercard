@@ -74,7 +74,7 @@ class CampaignFooterLabel extends StatelessWidget {
                   campaign.offer,
                   maxLines: 1,
                   style: TextStyle(
-                    color: onDark ? MemberTheme.neon : MemberTheme.ink,
+                    color: Colors.white,
                     fontSize: compact ? 7.8 : 8.8,
                     height: 1.0,
                     fontWeight: FontWeight.w900,

@@ -3221,7 +3221,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                               ),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Colors.black.withOpacity(0.55),
+                                  color: Color(0x8C000000),
                                   blurRadius: 8,
                                   offset: Offset(0, 2.5),
                                 ),
