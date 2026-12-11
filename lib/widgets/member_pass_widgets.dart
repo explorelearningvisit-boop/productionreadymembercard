@@ -124,6 +124,7 @@ class _MemberPassHeaderPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     final pill = Container(
       key: const ValueKey('member-pass-header-pill'),
       padding: EdgeInsets.symmetric(
@@ -156,12 +157,22 @@ class _MemberPassHeaderPill extends StatelessWidget {
           ),
           SizedBox(width: compact ? 4 : 5),
           Text(
-            'MEMBER PASS',
+            // Owner b65: the header "PASS" pill must follow the Text tab
+            // when PassFrame is selected (no new child id, so routing
+            // for PassFrame itself keeps pointing at the container).
+            dbg.effectiveText('PassFrame', 'MEMBER PASS'),
             style: TextStyle(
-              color: const Color(0xFF241A00),
-              fontSize: compact ? 9.5 : 11.5,
+              color: dbg.overrideFor('PassFrame').textColorValue != null
+                  ? Color(dbg.overrideFor('PassFrame').textColorValue!)
+                  : const Color(0xFF241A00),
+              fontSize:
+                  ((compact ? 9.5 : 11.5) +
+                          dbg.overrideFor('PassFrame').fontSizeDelta)
+                      .clamp(6.0, 26.0),
               height: 1,
-              fontWeight: FontWeight.w900,
+              fontWeight:
+                  dbg.overrideFor('PassFrame').resolvedFontWeight ??
+                  FontWeight.w900,
             ),
           ),
         ],
@@ -200,6 +211,7 @@ class UpdatesBellBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
     return Semantics(
       button: true,
       label: '$label: $count unread notifications',
@@ -284,13 +296,37 @@ class UpdatesBellBadge extends StatelessWidget {
                                 width: 1.0,
                               ),
                             ),
-                            child: Text(
-                              '$count',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: compact ? 7.4 : 8.4,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
+                            DebugBoundsTag(
+                              label: 'BellBadge:Count',
+                              child: Text(
+                                dbg.effectiveText('BellBadge:Count', '$count'),
+                                style: TextStyle(
+                                  color:
+                                      dbg
+                                              .overrideFor('BellBadge:Count')
+                                              .textColorValue !=
+                                          null
+                                      ? Color(
+                                          dbg
+                                              .overrideFor('BellBadge:Count')
+                                              .textColorValue!,
+                                        )
+                                      : Colors.white,
+                                  fontSize:
+                                      ((compact ? 7.4 : 8.4) +
+                                              dbg
+                                                  .overrideFor(
+                                                    'BellBadge:Count',
+                                                  )
+                                                  .fontSizeDelta)
+                                          .clamp(6.0, 26.0),
+                                  height: 1,
+                                  fontWeight:
+                                      dbg
+                                          .overrideFor('BellBadge:Count')
+                                          .resolvedFontWeight ??
+                                      FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
@@ -593,62 +629,66 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   CrossAxisAlignment.start,
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Text(
-                                                  dbg
-                                                      .effectiveText(
-                                                        'CheckIn',
-                                                        activityTitle,
-                                                      )
-                                                      .toUpperCase(),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'CheckIn',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'CheckIn',
-                                                                )
-                                                                .textColorValue!,
-                                                          )
-                                                        : Colors.white,
-                                                    fontSize:
-                                                        ((compact
-                                                                    ? 15.0
-                                                                    : 18.5) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'CheckIn',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(8.0, 28.0),
-                                                    height: 1.0,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'CheckIn',
+                                                DebugBoundsTag(
+                                                  label: 'CheckIn:Title',
+                                                  child: Text(
+                                                    dbg
+                                                        .effectiveText(
+                                                          'CheckIn:Title',
+                                                          activityTitle,
+                                                        )
+                                                        .toUpperCase(),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color:
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'CheckIn:Title',
+                                                                  )
+                                                                  .textColorValue !=
+                                                              null
+                                                          ? Color(
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'CheckIn:Title',
+                                                                  )
+                                                                  .textColorValue!,
                                                             )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w900,
-                                                    shadows: useArtShell
-                                                        ? const [
-                                                            Shadow(
-                                                              color: Color(
-                                                                0x9900220C,
+                                                          : Colors.white,
+                                                      // Owner: the top text must be enlargeable.
+                                                      fontSize:
+                                                          ((compact
+                                                                      ? 15.0
+                                                                      : 18.5) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'CheckIn:Title',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(8.0, 40.0),
+                                                      height: 1.0,
+                                                      fontWeight:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'CheckIn:Title',
+                                                              )
+                                                              .resolvedFontWeight ??
+                                                          FontWeight.w900,
+                                                      shadows: useArtShell
+                                                          ? const [
+                                                              Shadow(
+                                                                color: Color(
+                                                                  0x9900220C,
+                                                                ),
+                                                                blurRadius: 2,
+                                                                offset: Offset(
+                                                                  0,
+                                                                  1,
+                                                                ),
                                                               ),
-                                                              blurRadius: 2,
-                                                              offset: Offset(
-                                                                0,
-                                                                1,
-                                                              ),
-                                                            ),
-                                                          ]
-                                                        : null,
+                                                            ]
+                                                          : null,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(height: 2),
@@ -687,36 +727,74 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                       ),
                                                     ),
                                                     const SizedBox(width: 3),
-                                                    Text(
-                                                      activityTime,
-                                                      key: const ValueKey(
-                                                        'checkin-activity-time',
-                                                      ),
-                                                      maxLines: 1,
-                                                      style: TextStyle(
-                                                        color: Colors.white
-                                                            .withOpacity(0.95),
-                                                        fontSize: compact
-                                                            ? 10.8
-                                                            : 13.0,
-                                                        height: 1.05,
-                                                        fontWeight:
-                                                            FontWeight.w900,
-                                                        shadows: useArtShell
-                                                            ? const [
-                                                                Shadow(
-                                                                  color: Color(
-                                                                    0x9900220C,
+                                                    DebugBoundsTag(
+                                                      label: 'CheckIn:Time',
+                                                      child: Text(
+                                                        dbg.effectiveText(
+                                                          'CheckIn:Time',
+                                                          activityTime,
+                                                        ),
+                                                        key: const ValueKey(
+                                                          'checkin-activity-time',
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: TextStyle(
+                                                          color:
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'CheckIn:Time',
+                                                                      )
+                                                                      .textColorValue !=
+                                                                  null
+                                                              ? Color(
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'CheckIn:Time',
+                                                                      )
+                                                                      .textColorValue!,
+                                                                )
+                                                              : Colors.white
+                                                                    .withOpacity(
+                                                                      0.95,
+                                                                    ),
+                                                          fontSize:
+                                                              ((compact
+                                                                          ? 10.8
+                                                                          : 13.0) +
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'CheckIn:Time',
+                                                                          )
+                                                                          .fontSizeDelta)
+                                                                  .clamp(
+                                                                    6.0,
+                                                                    30.0,
                                                                   ),
-                                                                  blurRadius: 2,
-                                                                  offset:
-                                                                      Offset(
-                                                                        0,
-                                                                        1,
-                                                                      ),
-                                                                ),
-                                                              ]
-                                                            : null,
+                                                          height: 1.05,
+                                                          fontWeight:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'CheckIn:Time',
+                                                                  )
+                                                                  .resolvedFontWeight ??
+                                                              FontWeight.w900,
+                                                          shadows: useArtShell
+                                                              ? const [
+                                                                  Shadow(
+                                                                    color: Color(
+                                                                      0x9900220C,
+                                                                    ),
+                                                                    blurRadius:
+                                                                        2,
+                                                                    offset:
+                                                                        Offset(
+                                                                          0,
+                                                                          1,
+                                                                        ),
+                                                                  ),
+                                                                ]
+                                                              : null,
+                                                        ),
                                                       ),
                                                     ),
                                                   ],
@@ -881,18 +959,45 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   ),
                                                   maxLines: 1,
                                                   style: TextStyle(
-                                                    color: useArtShell
+                                                    color:
+                                                        dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Title',
+                                                                )
+                                                                .textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Title',
+                                                                )
+                                                                .textColorValue!,
+                                                          )
+                                                        : useArtShell
                                                         ? Colors.white
                                                         : isUrgentAlert
                                                         ? const Color(
                                                             0xFFFF6B6B,
                                                           )
                                                         : MemberTheme.ink,
-                                                    fontSize: compact
-                                                        ? 13.5
-                                                        : 15.5,
+                                                    fontSize:
+                                                        ((compact
+                                                                    ? 13.5
+                                                                    : 15.5) +
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Title',
+                                                                    )
+                                                                    .fontSizeDelta)
+                                                            .clamp(8.0, 34.0),
                                                     height: 1.0,
-                                                    fontWeight: FontWeight.w900,
+                                                    fontWeight:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Freeze:Title',
+                                                            )
+                                                            .resolvedFontWeight ??
+                                                        FontWeight.w900,
                                                     shadows: useArtShell
                                                         ? const [
                                                             Shadow(
@@ -920,16 +1025,41 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   ),
                                                   maxLines: 1,
                                                   style: TextStyle(
-                                                    color: useArtShell
+                                                    color:
+                                                        dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Sub',
+                                                                )
+                                                                .textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Sub',
+                                                                )
+                                                                .textColorValue!,
+                                                          )
+                                                        : useArtShell
                                                         ? const Color(
                                                             0xF2FFFFFF,
                                                           )
                                                         : MemberTheme.muted,
-                                                    fontSize: compact
-                                                        ? 8.4
-                                                        : 9.6,
+                                                    fontSize:
+                                                        ((compact ? 8.4 : 9.6) +
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Sub',
+                                                                    )
+                                                                    .fontSizeDelta)
+                                                            .clamp(6.0, 26.0),
                                                     height: 1.1,
-                                                    fontWeight: FontWeight.w800,
+                                                    fontWeight:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Freeze:Sub',
+                                                            )
+                                                            .resolvedFontWeight ??
+                                                        FontWeight.w800,
                                                     shadows: useArtShell
                                                         ? const [
                                                             Shadow(
@@ -958,13 +1088,41 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                     ),
                                                     maxLines: 1,
                                                     style: TextStyle(
-                                                      color: Colors.white
-                                                          .withOpacity(0.92),
-                                                      fontSize: compact
-                                                          ? 8.0
-                                                          : 9.2,
+                                                      color:
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Date',
+                                                                  )
+                                                                  .textColorValue !=
+                                                              null
+                                                          ? Color(
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Date',
+                                                                  )
+                                                                  .textColorValue!,
+                                                            )
+                                                          : Colors.white
+                                                                .withOpacity(
+                                                                  0.92,
+                                                                ),
+                                                      fontSize:
+                                                          ((compact
+                                                                      ? 8.0
+                                                                      : 9.2) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Date',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(6.0, 24.0),
                                                       height: 1,
                                                       fontWeight:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Freeze:Date',
+                                                              )
+                                                              .resolvedFontWeight ??
                                                           FontWeight.w800,
                                                       shadows: const [
                                                         Shadow(
@@ -1005,12 +1163,38 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                     ),
                                                     maxLines: 1,
                                                     style: TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: compact
-                                                          ? 8.0
-                                                          : 9.2,
+                                                      color:
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Days',
+                                                                  )
+                                                                  .textColorValue !=
+                                                              null
+                                                          ? Color(
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Days',
+                                                                  )
+                                                                  .textColorValue!,
+                                                            )
+                                                          : Colors.white,
+                                                      fontSize:
+                                                          ((compact
+                                                                      ? 8.0
+                                                                      : 9.2) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Days',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(6.0, 24.0),
                                                       height: 1,
                                                       fontWeight:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Freeze:Days',
+                                                              )
+                                                              .resolvedFontWeight ??
                                                           FontWeight.w900,
                                                     ),
                                                   ),
@@ -1622,27 +1806,53 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 const SizedBox(
                                                                   width: 3,
                                                                 ),
-                                                                Text(
-                                                                  member
-                                                                      .memberBadge,
-                                                                  maxLines: 1,
-                                                                  style: TextStyle(
-                                                                    color:
-                                                                        MemberTheme
-                                                                            .ink,
-                                                                    fontSize:
-                                                                        compact
-                                                                        ? 9.8
-                                                                        : 11.0,
-                                                                    height: 1,
-                                                                    fontFamily: dbg
-                                                                        .overrideFor(
-                                                                          'Info',
-                                                                        )
-                                                                        .fontFamily,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700,
+                                                                DebugBoundsTag(
+                                                                  label: 'Info:Badge',
+                                                                  child: Text(
+                                                                    dbg.effectiveText(
+                                                                      'Info:Badge',
+                                                                      member
+                                                                          .memberBadge,
+                                                                    ),
+                                                                    maxLines: 1,
+                                                                    style: TextStyle(
+                                                                      color:
+                                                                          dbg.overrideFor('Info:Badge').textColorValue !=
+                                                                              null
+                                                                          ? Color(
+                                                                              dbg
+                                                                                  .overrideFor(
+                                                                                    'Info:Badge',
+                                                                                  )
+                                                                                  .textColorValue!,
+                                                                            )
+                                                                          : MemberTheme.ink,
+                                                                      fontSize:
+                                                                          ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(
+                                                                            6.0,
+                                                                            26.0,
+                                                                          ),
+                                                                      height: 1,
+                                                                      fontFamily:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Badge',
+                                                                              )
+                                                                              .fontFamily ??
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info',
+                                                                              )
+                                                                              .fontFamily,
+                                                                      fontWeight:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Badge',
+                                                                              )
+                                                                              .resolvedFontWeight ??
+                                                                          FontWeight
+                                                                              .w700,
+                                                                    ),
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
@@ -1671,26 +1881,49 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 const SizedBox(
                                                                   width: 2,
                                                                 ),
-                                                                Text(
-                                                                  member.age,
-                                                                  maxLines: 1,
-                                                                  style: TextStyle(
-                                                                    color:
-                                                                        MemberTheme
-                                                                            .ink,
-                                                                    fontSize:
-                                                                        compact
-                                                                        ? 9.8
-                                                                        : 11.0,
-                                                                    height: 1,
-                                                                    fontFamily: dbg
-                                                                        .overrideFor(
-                                                                          'Info',
-                                                                        )
-                                                                        .fontFamily,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w700,
+                                                                DebugBoundsTag(
+                                                                  label: 'Info:Age',
+                                                                  child: Text(
+                                                                    dbg.effectiveText(
+                                                                      'Info:Age',
+                                                                      member
+                                                                          .age,
+                                                                    ),
+                                                                    maxLines: 1,
+                                                                    style: TextStyle(
+                                                                      color:
+                                                                          dbg.overrideFor('Info:Age').textColorValue !=
+                                                                              null
+                                                                          ? Color(
+                                                                              dbg.overrideFor('Info:Age').textColorValue!,
+                                                                            )
+                                                                          : MemberTheme.ink,
+                                                                      fontSize:
+                                                                          ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(
+                                                                            6.0,
+                                                                            26.0,
+                                                                          ),
+                                                                      height: 1,
+                                                                      fontFamily:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Age',
+                                                                              )
+                                                                              .fontFamily ??
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info',
+                                                                              )
+                                                                              .fontFamily,
+                                                                      fontWeight:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Age',
+                                                                              )
+                                                                              .resolvedFontWeight ??
+                                                                          FontWeight
+                                                                              .w700,
+                                                                    ),
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
@@ -1709,26 +1942,53 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 const SizedBox(
                                                                   width: 2,
                                                                 ),
-                                                                Text(
-                                                                  member.gender,
-                                                                  maxLines: 1,
-                                                                  style: TextStyle(
-                                                                    color:
-                                                                        MemberTheme
-                                                                            .ink,
-                                                                    fontSize:
-                                                                        compact
-                                                                        ? 9.8
-                                                                        : 11.0,
-                                                                    height: 1,
-                                                                    fontFamily: dbg
-                                                                        .overrideFor(
-                                                                          'Info',
-                                                                        )
-                                                                        .fontFamily,
-                                                                    fontWeight:
-                                                                        FontWeight
-                                                                            .w800,
+                                                                DebugBoundsTag(
+                                                                  label: 'Info:Gender',
+                                                                  child: Text(
+                                                                    dbg.effectiveText(
+                                                                      'Info:Gender',
+                                                                      member
+                                                                          .gender,
+                                                                    ),
+                                                                    maxLines: 1,
+                                                                    style: TextStyle(
+                                                                      color:
+                                                                          dbg.overrideFor('Info:Gender').textColorValue !=
+                                                                              null
+                                                                          ? Color(
+                                                                              dbg
+                                                                                  .overrideFor(
+                                                                                    'Info:Gender',
+                                                                                  )
+                                                                                  .textColorValue!,
+                                                                            )
+                                                                          : MemberTheme.ink,
+                                                                      fontSize:
+                                                                          ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(
+                                                                            6.0,
+                                                                            26.0,
+                                                                          ),
+                                                                      height: 1,
+                                                                      fontFamily:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Gender',
+                                                                              )
+                                                                              .fontFamily ??
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info',
+                                                                              )
+                                                                              .fontFamily,
+                                                                      fontWeight:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info:Gender',
+                                                                              )
+                                                                              .resolvedFontWeight ??
+                                                                          FontWeight
+                                                                              .w800,
+                                                                    ),
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
@@ -1794,15 +2054,19 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               1,
                                                                           style: TextStyle(
                                                                             color:
-                                                                                Colors.white,
-                                                                            fontFamily: 'PlusJakartaSans',
-                                                                            fontSize:
-                                                                                compact
-                                                                                ? 8.6
-                                                                                : 9.4,
+                                                                                dbg.overrideFor('StatusPill').textColorValue != null
+                                                                                ? Color(dbg.overrideFor('StatusPill').textColorValue!)
+                                                                                : Colors.white,
+                                                                            fontFamily:
+                                                                                dbg.overrideFor('StatusPill').fontFamily ?? 'PlusJakartaSans',
+                                                                            fontSize: ((compact ? 8.6 : 9.4) + dbg.overrideFor('StatusPill').fontSizeDelta).clamp(
+                                                                              6.0,
+                                                                              26.0,
+                                                                            ),
                                                                             height:
                                                                                 1,
                                                                             fontWeight:
+                                                                                dbg.overrideFor('StatusPill').resolvedFontWeight ??
                                                                                 FontWeight.w800,
                                                                           ),
                                                                         ),
@@ -2176,16 +2440,95 @@ class HangingPassTag extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      title,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      style: TextStyle(
-                                        color: inkColor,
-                                        fontSize: compact ? 7.8 : 8.8,
-                                        height: 0.96,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: -0.2,
+                                    DebugBoundsTag(
+                                      label: 'Pay+Promo:Sub',
+                                      child: Text(
+                                        DebugBoundsTag(
+                                          label: 'Pay+Promo:OfferLead',
+                                          DebugBoundsTag(
+                                            label: 'Pay+Promo:OfferVal',
+                                            DebugBoundsTag(
+                                              label: 'Pay+Promo:OfferSub',
+                                              child: Text(
+                                                dbg.effectiveText(
+                                                  'Pay+Promo:OfferSub',
+                                                  activeOffer.sub,
+                                                ),
+                                                style: TextStyle(
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferSub',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferSub',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white
+                                                            .withOpacity(0.95),
+                                                  fontSize:
+                                                      ((compact ? 7.6 : 8.6) +
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:OfferSub',
+                                                                  )
+                                                                  .fontSizeDelta)
+                                                          .clamp(6.0, 26.0),
+                                                  height: 1.0,
+                                                  fontWeight:
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:OfferSub',
+                                                          )
+                                                          .resolvedFontWeight ??
+                                                      FontWeight.w800,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        maxLines: 2,
+                                        style: TextStyle(
+                                          color:
+                                              dbg
+                                                      .overrideFor(
+                                                        'Pay+Promo:Sub',
+                                                      )
+                                                      .textColorValue !=
+                                                  null
+                                              ? Color(
+                                                  dbg
+                                                      .overrideFor(
+                                                        'Pay+Promo:Sub',
+                                                      )
+                                                      .textColorValue!,
+                                                )
+                                              : Colors.white.withOpacity(0.95),
+                                          fontSize:
+                                              ((compact ? 8.4 : 9.4) +
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:Sub',
+                                                          )
+                                                          .fontSizeDelta)
+                                                  .clamp(6.0, 26.0),
+                                          height: 1,
+                                          fontFamily:
+                                              dbg
+                                                  .overrideFor('Pay+Promo:Sub')
+                                                  .fontFamily ??
+                                              'PlusJakartaSans',
+                                          fontWeight:
+                                              dbg
+                                                  .overrideFor('Pay+Promo:Sub')
+                                                  .resolvedFontWeight ??
+                                              FontWeight.w800,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -2829,16 +3172,49 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Text(
-                                                  activeOffer.cta,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: MemberTheme.ink,
-                                                    fontSize: compact
-                                                        ? 7.8
-                                                        : 8.8,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w900,
+                                                DebugBoundsTag(
+                                                  label: 'Pay+Promo:CTA',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'Pay+Promo:CTA',
+                                                      activeOffer.cta,
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color:
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:CTA',
+                                                                  )
+                                                                  .textColorValue !=
+                                                              null
+                                                          ? Color(
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:CTA',
+                                                                  )
+                                                                  .textColorValue!,
+                                                            )
+                                                          : MemberTheme.ink,
+                                                      fontSize:
+                                                          ((compact
+                                                                      ? 7.8
+                                                                      : 8.8) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:CTA',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(6.0, 26.0),
+                                                      height: 1,
+                                                      fontWeight:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:CTA',
+                                                              )
+                                                              .resolvedFontWeight ??
+                                                          FontWeight.w900,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(width: 1),
@@ -2999,15 +3375,40 @@ class MembershipProgressCard extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: compact ? 11.0 : 12.6,
-                        height: 1,
-                        fontFamily: dbg.overrideFor('Progress').fontFamily,
-                        fontWeight: FontWeight.w900,
+                    DebugBoundsTag(
+                      label: 'Progress:Days',
+                      child: Text(
+                        dbg.effectiveText(
+                          'Progress:Days',
+                          'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
+                        ),
+                        maxLines: 1,
+                        style: TextStyle(
+                          color:
+                              dbg.overrideFor('Progress:Days').textColorValue !=
+                                  null
+                              ? Color(
+                                  dbg
+                                      .overrideFor('Progress:Days')
+                                      .textColorValue!,
+                                )
+                              : MemberTheme.ink,
+                          fontSize:
+                              ((compact ? 11.0 : 12.6) +
+                                      dbg
+                                          .overrideFor('Progress:Days')
+                                          .fontSizeDelta)
+                                  .clamp(6.0, 26.0),
+                          height: 1,
+                          fontFamily:
+                              dbg.overrideFor('Progress:Days').fontFamily ??
+                              dbg.overrideFor('Progress').fontFamily,
+                          fontWeight:
+                              dbg
+                                  .overrideFor('Progress:Days')
+                                  .resolvedFontWeight ??
+                              FontWeight.w900,
+                        ),
                       ),
                     ),
                   ),
@@ -3033,15 +3434,42 @@ class MembershipProgressCard extends StatelessWidget {
                         size: compact ? 9 : 10,
                       ),
                       const SizedBox(width: 3),
-                      Text(
-                        '${member.daysRemaining} Days Left',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: compact ? 8.0 : 9.0,
-                          height: 1,
-                          fontFamily: dbg.overrideFor('Progress').fontFamily,
-                          fontWeight: FontWeight.w900,
+                      DebugBoundsTag(
+                        label: 'Progress:Left',
+                        child: Text(
+                          dbg.effectiveText(
+                            'Progress:Left',
+                            '${member.daysRemaining} Days Left',
+                          ),
+                          maxLines: 1,
+                          style: TextStyle(
+                            color:
+                                dbg
+                                        .overrideFor('Progress:Left')
+                                        .textColorValue !=
+                                    null
+                                ? Color(
+                                    dbg
+                                        .overrideFor('Progress:Left')
+                                        .textColorValue!,
+                                  )
+                                : Colors.white,
+                            fontSize:
+                                ((compact ? 8.0 : 9.0) +
+                                        dbg
+                                            .overrideFor('Progress:Left')
+                                            .fontSizeDelta)
+                                    .clamp(6.0, 26.0),
+                            height: 1,
+                            fontFamily:
+                                dbg.overrideFor('Progress:Left').fontFamily ??
+                                dbg.overrideFor('Progress').fontFamily,
+                            fontWeight:
+                                dbg
+                                    .overrideFor('Progress:Left')
+                                    .resolvedFontWeight ??
+                                FontWeight.w900,
+                          ),
                         ),
                       ),
                     ],
@@ -3054,14 +3482,29 @@ class MembershipProgressCard extends StatelessWidget {
                   color: const Color(0xFF33594A),
                 ),
                 SizedBox(width: compact ? 5 : 7),
-                Text(
-                  '$pct%',
-                  style: TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: compact ? 12.5 : 14.2,
-                    height: 1,
-                    fontFamily: dbg.overrideFor('Progress').fontFamily,
-                    fontWeight: FontWeight.w900,
+                DebugBoundsTag(
+                  label: 'Progress:Pct',
+                  child: Text(
+                    dbg.effectiveText('Progress:Pct', '$pct%'),
+                    style: TextStyle(
+                      color:
+                          dbg.overrideFor('Progress:Pct').textColorValue != null
+                          ? Color(
+                              dbg.overrideFor('Progress:Pct').textColorValue!,
+                            )
+                          : MemberTheme.ink,
+                      fontSize:
+                          ((compact ? 12.5 : 14.2) +
+                                  dbg.overrideFor('Progress:Pct').fontSizeDelta)
+                              .clamp(6.0, 26.0),
+                      height: 1,
+                      fontFamily:
+                          dbg.overrideFor('Progress:Pct').fontFamily ??
+                          dbg.overrideFor('Progress').fontFamily,
+                      fontWeight:
+                          dbg.overrideFor('Progress:Pct').resolvedFontWeight ??
+                          FontWeight.w900,
+                    ),
                   ),
                 ),
               ],

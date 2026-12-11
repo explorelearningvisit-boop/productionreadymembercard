@@ -75,6 +75,11 @@ class LayoutDebugController extends ChangeNotifier {
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
 
+  /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
+  /// full-bleed gallery image. null = the built-in Neon Iron ramp.
+  int? _dashboardBgColor;
+  String? _dashboardBgImage;
+
   final Map<String, ElementOverride> _overrides = {};
   final Map<String, Size> _measuredSizes = {};
   final Map<String, Rect> _measuredRects = {};
@@ -660,19 +665,11 @@ class LayoutDebugController extends ChangeNotifier {
   bool isGraphicId(String id) =>
       _graphicIds.contains(id) || _graphicIds.contains(id.split(':').first);
 
-  /// Panel auto-open rule: images/shapes always show their properties on
-  /// tap (the owner taps an image expecting its panel); other elements
-  /// open only in the upper ~62% so the panel never covers the tap spot.
-  bool shouldOpenPanelFor(Offset tap, String id) {
-    final ov = overrideFor(id);
-    final isImage =
-        id.startsWith('Shape:') ||
-        isGraphicId(id) ||
-        (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
-        (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty);
-    if (isImage) return true;
-    return tap.dy < _viewport.height * 0.62;
-  }
+  /// Panel auto-open rule: ALWAYS open. The owner taps a component
+  /// expecting its properties right in front of them ("direct open ho
+  /// jaye"), including KPI tiles in the lower third the old 62% rule
+  /// skipped. No test asserts a panel stays closed on select.
+  bool shouldOpenPanelFor(Offset tap, String id) => true;
 
   List<String> get registeredIds => List.unmodifiable(_registeredIds);
   bool get canUndo => _undoHistory.isNotEmpty;
@@ -689,6 +686,8 @@ class LayoutDebugController extends ChangeNotifier {
   double get paymentHeightDelta => _paymentHeightDelta;
   double get kpiHeightDelta => _kpiHeightDelta;
   double get railWidthDelta => _railWidthDelta;
+  int? get dashboardBgColor => _dashboardBgColor;
+  String? get dashboardBgImage => _dashboardBgImage;
 
   Future<void> loadBundledAssets() async {
     try {
@@ -795,6 +794,8 @@ class LayoutDebugController extends ChangeNotifier {
         (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
+    _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
+    _dashboardBgImage = decoded['dashboardBgImage'] as String?;
     _overrides.clear();
     final elements = decoded['elements'] as Map<String, dynamic>?;
     if (elements != null) {
@@ -1346,6 +1347,9 @@ class LayoutDebugController extends ChangeNotifier {
     final cur = overrideFor(id);
     if (cur.locked) return;
     if (_resizeCornerX != 0 && pinchScale == null) {
+      // _resizeBase.height is the CLIPPED box when Height × != 1, so
+      // scale the delta by the current factor for a 1:1 drag feel with
+      // the visible edge (identical to the old formula at Height × = 1).
       updateElement(
         id,
         cur.copyWith(
@@ -1353,7 +1357,11 @@ class LayoutDebugController extends ChangeNotifier {
               (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
                   .clamp(0.6, 2.5),
           heightScale:
-              (cur.heightScale + delta.dy * _resizeCornerY / _resizeBase.height)
+              (cur.heightScale +
+                      delta.dy *
+                          _resizeCornerY *
+                          cur.heightScale /
+                          _resizeBase.height)
                   .clamp(0.6, 2.5),
         ),
       );
@@ -2004,6 +2012,104 @@ class LayoutDebugController extends ChangeNotifier {
     updateElement(id, cur.copyWith(clearBgImageSource: true));
   }
 
+  /// Canvas-level background colour (Global → Canvas swatch row). null
+  /// clears back to the built-in Neon Iron ramp.
+  void setDashboardBgColor(int? color) {
+    if (_dashboardBgColor == color) return;
+    _recordUndo();
+    _dashboardBgColor = color;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Picks a gallery image and keeps it as the full-bleed dashboard
+  /// background (no element selection needed).
+  Future<void> pickDashboardBgImage() async {
+    try {
+      final path = await _channel.invokeMethod<String>('pickImage', {
+        'folder': uploadTargetFolder,
+      });
+      await refreshUploadedImages();
+      if (path != null && path.isNotEmpty) {
+        _recordUndo();
+        _dashboardBgImage = path;
+        savePersisted();
+        notifyListeners();
+      }
+    } catch (_) {}
+  }
+
+  void clearDashboardBgImage() {
+    if (_dashboardBgImage == null) return;
+    _recordUndo();
+    _dashboardBgImage = null;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Writes the owner's live tweaks to a Markdown design-decisions file
+  /// (with the full studio spec JSON embedded) in Downloads. Finalize
+  /// workflow: the agent reads this file, bakes the values into source as
+  /// the final design, then deletes the file and runs [resetAll].
+  Future<String?> saveDesignDecisionsFile() async {
+    try {
+      final spec = exportFullCodeSpecJson();
+      final map = jsonDecode(spec) as Map<String, dynamic>;
+      final md = StringBuffer()
+        ..writeln('# BAD GYM - Design Decisions (owner live tweaks)')
+        ..writeln()
+        ..writeln('- Generated: ${DateTime.now().toIso8601String()}')
+        ..writeln(
+          '- Workflow: owner finalizes -> agent reads this file, bakes the '
+          'values into source as the final design, then deletes this file '
+          'and runs Reset All in the studio.',
+        )
+        ..writeln()
+        ..writeln('## Global tweaks')
+        ..writeln();
+      for (final key in [
+        'fontScale',
+        'borderWidthDelta',
+        'radiusDelta',
+        'graphicScale',
+        'graphicOffsetX',
+        'graphicOffsetY',
+        'animSpeed',
+        'topStripHeightDelta',
+        'paymentHeightDelta',
+        'kpiHeightDelta',
+        'railWidthDelta',
+        'dashboardBgColor',
+        'dashboardBgImage',
+      ]) {
+        if (map.containsKey(key)) md.writeln('- $key: ${map[key]}');
+      }
+      final elements = map['elements'] as Map<String, dynamic>?;
+      if (elements != null && elements.isNotEmpty) {
+        md
+          ..writeln()
+          ..writeln('## Element overrides (${elements.length})')
+          ..writeln();
+        for (final entry in elements.entries) {
+          md.writeln('- ${entry.key}: ${entry.value}');
+        }
+      }
+      md
+        ..writeln()
+        ..writeln('## Full studio spec (JSON)')
+        ..writeln()
+        ..writeln('```json')
+        ..writeln(spec)
+        ..writeln('```');
+      return await _channel.invokeMethod<String>('saveSpecToDownloads', {
+        'fileName': 'BADGYM_DESIGN_DECISIONS.md',
+        'json': md.toString(),
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
   void resetElement(String id) {
     if (!_overrides.containsKey(id)) return;
     _recordUndo();
@@ -2072,6 +2178,8 @@ class LayoutDebugController extends ChangeNotifier {
         _paymentHeightDelta != 0.0 ||
         _kpiHeightDelta != 0.0 ||
         _railWidthDelta != 0.0 ||
+        _dashboardBgColor != null ||
+        _dashboardBgImage != null ||
         _overrides.isNotEmpty ||
         _shapes.isNotEmpty;
     if (hasChanges) _recordUndo();
@@ -2086,6 +2194,8 @@ class LayoutDebugController extends ChangeNotifier {
     _paymentHeightDelta = 0.0;
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
+    _dashboardBgColor = null;
+    _dashboardBgImage = null;
     _overrides.clear();
     _shapes.clear();
     _customTokenSets.clear();
@@ -2270,6 +2380,8 @@ class LayoutDebugController extends ChangeNotifier {
       ),
       'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
+      if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
+      if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],

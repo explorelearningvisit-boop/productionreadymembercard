@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'studio_controller.dart';
@@ -265,13 +266,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
     final zScale = ov.zLayer == 1 ? 1.03 : (ov.zLayer == -1 ? 0.96 : 1.0);
-    if (ov.widthScale != 1.0 ||
-        ov.heightScale != 1.0 ||
-        ov.scale != 1.0 ||
-        zScale != 1.0) {
+    // Owner b65: heightScale is a layout clip (_HeightClip wraps the
+    // body), never a paint squash — only the uniform Scale / Width × /
+    // z-layer emphasis still scale paint here.
+    if (ov.widthScale != 1.0 || ov.scale != 1.0 || zScale != 1.0) {
       out = Transform.scale(
         scaleX: ov.scale * ov.widthScale * zScale,
-        scaleY: ov.scale * ov.heightScale * zScale,
+        scaleY: ov.scale * zScale,
         child: out,
       );
     }
@@ -310,7 +311,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       listenable: ctrl,
       builder: (context, _) {
         final ov = ctrl.overrideFor(widget.label);
-        final rawChild = KeyedSubtree(key: _key, child: widget.child);
+        // Owner b65: Height × clips the body to a shorter box instead of
+        // paint-squashing it (see _HeightClip).
+        final rawChild = KeyedSubtree(
+          key: _key,
+          child: ov.heightScale == 1.0
+              ? widget.child
+              : _HeightClip(factor: ov.heightScale, child: widget.child),
+        );
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
@@ -380,7 +388,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             // to content height the moment DBG turns on (65.5dp -> 41dp
             // on the check-in shell). ConstrainedBox re-applies the
             // incoming minimums so tight stays tight, loose stays loose.
-            return LayoutBuilder(
+            Widget chrome = LayoutBuilder(
               builder: (context, constraints) => Stack(
                 clipBehavior: Clip.none,
                 children: [
@@ -510,6 +518,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 ],
               ),
             );
+            // Owner b65: drop the height floor so the selection chrome
+            // (ring, tag pill, handles) shrinks together with the
+            // clipped body instead of snapping back to the tight-parent
+            // height. At Height × = 1 this wrapper is never created.
+            if (ov.heightScale != 1.0) {
+              chrome = _HeightClip(factor: 1.0, child: chrome);
+            }
+            return chrome;
           },
         );
 
@@ -546,6 +562,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         onEnd: ctrl.endEditTransaction,
         onUpdate: (delta) {
           final current = ctrl.overrideFor(widget.label);
+          // size.height is the CLIPPED box, so scale the delta by the
+          // current factor to keep a 1:1 drag feel with the visible edge
+          // (at Height × = 1 this is the exact old formula).
           ctrl.updateElement(
             widget.label,
             current.copyWith(
@@ -553,7 +572,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                   (current.widthScale + delta.dx * horizontalSign / size.width)
                       .clamp(0.6, 2.5),
               heightScale:
-                  (current.heightScale + delta.dy * verticalSign / size.height)
+                  (current.heightScale +
+                          delta.dy *
+                              verticalSign *
+                              current.heightScale /
+                              size.height)
                       .clamp(0.6, 2.5),
               dx: (current.dx + delta.dx / 2).clamp(-180.0, 180.0),
               dy: (current.dy + delta.dy / 2).clamp(-260.0, 260.0),
@@ -604,6 +627,96 @@ class _StudioResizeHandle extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Owner b65: Height × must SHORTEN the box without squashing what is
+/// inside it — glyphs, borders and images keep their natural ratios and
+/// the box simply cuts off at the new height (clip, never distort). The
+/// child lays out with the incoming width but a dropped height minimum
+/// (so a tight-parented shell can actually shrink), the box reports
+/// `child height × factor`, and paint is clipped to that box. A factor
+/// of 1.0 never instantiates this, so default geometry stays identical.
+class _HeightClip extends StatelessWidget {
+  const _HeightClip({required this.factor, required this.child});
+
+  final double factor;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _HeightClipRenderWidget(factor: factor, child: child);
+  }
+}
+
+class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
+  const _HeightClipRenderWidget({required this.factor, required super.child});
+
+  final double factor;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _HeightClipRender(factor: factor);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _HeightClipRender renderObject,
+  ) {
+    renderObject.factor = factor;
+  }
+}
+
+class _HeightClipRender extends RenderProxyBox {
+  _HeightClipRender({required double factor}) : _factor = factor;
+
+  double _factor;
+  set factor(double value) {
+    if (value == _factor) return;
+    _factor = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _childConstraints(BoxConstraints c) => BoxConstraints(
+    minWidth: c.minWidth,
+    minHeight: 0.0,
+    maxWidth: c.maxWidth,
+    maxHeight: c.maxHeight,
+  );
+
+  @override
+  void performLayout() {
+    child!.layout(_childConstraints(constraints), parentUsesSize: true);
+    size = Size(child!.size.width, child!.size.height * _factor);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return Size.zero;
+    final s = c.getDryLayout(_childConstraints(constraints));
+    return Size(s.width, s.height * _factor);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    // Cut off at the clipped height instead of stretching the child.
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      (context, offset) => c.paint(context, offset),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(width) * _factor;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(width) * _factor;
 }
 
 class _StudioAnimWrapper extends StatefulWidget {
@@ -3138,6 +3251,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               );
                             },
                           ),
+                          _HeaderBtn(
+                            label: 'Design File',
+                            color: const Color(0xFFA78BFA),
+                            onTap: () async {
+                              final path = await ctrl.saveDesignDecisionsFile();
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    path == null
+                                        ? 'Design file export failed'
+                                        : 'Design file: $path',
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            },
+                          ),
                           if (selectedId != null)
                             _HeaderBtn(
                               label: 'Reset El',
@@ -4244,6 +4375,45 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // Canvas: dashboard-level background the owner restyles without
+        // selecting any element — colour sample or a gallery image.
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            'Canvas',
+            style: TextStyle(color: Colors.white70, fontSize: 10),
+          ),
+        ),
+        _ColorSwatchRow(
+          label: 'BG',
+          selected: ctrl.dashboardBgColor,
+          onSelect: ctrl.setDashboardBgColor,
+        ),
+        Row(
+          children: [
+            _HeaderBtn(
+              label: 'Set BG Img',
+              color: const Color(0xFF38BDF8),
+              onTap: () => ctrl.pickDashboardBgImage(),
+            ),
+            if (ctrl.dashboardBgImage != null)
+              _HeaderBtn(
+                label: 'Clear BG Img',
+                color: const Color(0xFFF87171),
+                onTap: ctrl.clearDashboardBgImage,
+              ),
+            if (ctrl.dashboardBgImage != null)
+              Expanded(
+                child: Text(
+                  ctrl.dashboardBgImage!.split('/').last,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white38, fontSize: 9),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
         _SliderRow(
           label: 'Font',
           valueText: '${ctrl.fontScale.toStringAsFixed(2)}x',

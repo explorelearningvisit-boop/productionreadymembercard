@@ -1336,3 +1336,117 @@ tha, aur Assets + Pages panels ek saath overlap ho rahe the
 - Pages pill opens Pages with Assets closed (no overlapping panels,
   fixing the owner's screenshot). Insert-with-no-selection and the
   Clip Inside/Overflow chips are covered by the b61 widget tests.
+
+## Stage — b62 owner uploads into PulseVault pack + studio tray (2026-12-10)
+
+- Six owner-provided images added to the PulseVault asset pack and
+  surfaced in the studio Assets tray (commit `504957a`), so replace-
+  in-place flows can pick the owner's own artwork.
+
+## Stage — b63 Neon Iron dark retheme + owner shopping concepts (2026-12-10)
+
+- Member dashboard retheme to the confirmed **Neon Iron dark**
+  direction: charcoal canvas, champagne-gold hero frame, lime progress
+  and dark KPI glass tiles, preserving pass / payment / KPI / promo
+  hierarchy and every widget-test contract (texts, keys, geometry,
+  `navigation-rail`).
+- Store module gained the owner's shopping-app concepts (offer cards,
+  product shelf, cart-style summary) on the body module's Nutrition
+  route.
+- Two CI repairs on the way to green: analyze fix (const shadow
+  literal + white brand-pill offer text, `fc1b31e`) and a test fix
+  (offer-card price row scales instead of overflowing, `3211a88`).
+  CI run 48739274900 green (format, analyze, 18 tests, ARM64 build).
+- Installed on the owner's device and verified live: dark dashboard
+  (gold hero border, lime progress, dark KPI tiles) and the dark
+  Activity Center.
+
+## Stage — b64 studio editor fixes from owner manual test (2026-12-11)
+
+- Four issues from the owner's manual run of the studio editor
+  (commit `4edea9e`, CI run 48752895221 green — format, analyze,
+  18 tests, ARM64 build):
+  1. **Text edit on Check-In/Freeze/promo** — Freeze's four strings and
+     the PerfAd brand/title/features read raw values, so the Text tab
+     wrote overrides nothing consumed. Each is now a nested
+     `DebugBoundsTag` (`Freeze:Title/Sub/Date/Days`,
+     `PerfAd:Brand/Title/Features`) read through `dbg.effectiveText`,
+     making the copy editable and every layer drill-selectable
+     (CheckIn already worked).
+  2. **Move froze near the portrait** — drag/nudge/align/distribute
+     clamps were absolute ±220/320 dp (sliders ±120), hard-stopping
+     elements whose layout x sat near the left edge exactly at the
+     photo. All move clamps unified at ±600/900 and the Move X/Y
+     sliders widened to match.
+  3. **Equal spacing for menus** — new `spaceMulti` (equal edge gaps,
+     ends fixed, ≥3 items) with Space H/V pills; one shared pill row
+     now serves both the floating multi bar and a new in-panel strip
+     (the bar used to hide while the inspector was open — exactly when
+     tuning one-by-one); bar FittedBox'd so 8 pills fit at 360dp; nudge
+     arrows move the whole multi selection.
+  4. **Gold main component unselectable** — the champagne-gold frame
+     had no tag, so border taps hit nothing. Wrapped as `PassFrame`;
+     children (CheckIn/Freeze/Portrait/Info/Pay/Progress) are nested,
+     so selecting and moving the parent carries them and their
+     properties compose (second tap drills in).
+- Locked contracts untouched: multi-tap toggle, lasso outermost
+  filter, drill cycle, distribute-centres behaviour, all widget-test
+  geometry.
+
+### b65 — owner feature batch (2026-12-11)
+
+Owner ke voice asks par saat fixes (versionCode 62 par bump):
+
+1. **Height × ab clip karta hai, squash nahi** — naya `_HeightClip`
+   render object (`studio_widgets.dart`): body natural size par layout
+   hota hai aur box `height × factor` par paint-clip ho jata hai —
+   glyphs/borders/images ke ratios kabhi distort nahi hote. Purana
+   `Transform.scale` Y-abuse hata diya (Scale/Width × ab bhi paint).
+   Corner/canvas handle math clipped-box ke hisaab se 1:1 recalibrated
+   (factor 1.0 par puraana formula hi hai). Selection chrome bhi
+   clipped box ke saath shrink hota hai. Default (×1.0) par wrapper
+   kabhi banta hi nahi — clean geometry byte-identical.
+2. **Top texts sahi kiye** — CheckIn title ab apna nested tag
+   `CheckIn:Title` hai (style reads bhi usi par, clamp 28→40 taaki
+   bada ho sake); "Today, 6:20" ko `CheckIn:Time` tag + `effectiveText`
+   + full style reads (pehle raw hardcoded tha); header "MEMBER PASS"
+   pill `PassFrame` override read karta hai (text/color/size/weight).
+3. **Baaki components ke texts bhi** — Freeze ke chaaron texts,
+   StatusPill, Info ke Badge/Age/Gender (`Info:Badge/Age/Gender`),
+   Progress ke teeno (`Progress:Days/Left/Pct`), bell count
+   (`BellBadge:Count`), Pay+Promo ke Sub/CTA/OfferLead/OfferVal/
+   OfferSub, KPI tile ka `Due` suffix (`<tile>:Due`) aur campaign
+   footer offer (`<tile>:Offer` via optional `studioId` param) — sab
+   nested tag + `effectiveText` + `fontSizeDelta`/weight/color reads.
+   Ordering-trap dhyaan rakha: koi probe-suffix (`:Val/:Label/:Title/
+   :Text`) naya id nahi banaya jahan container-read test locked tha
+   (`Info`, `StatusPill`, `Progress`).
+4. **Tap → properties panel seedha khulta hai** —
+   `shouldOpenPanelFor` ab hamesha `true` (purana 62%-height rule
+   lower-third ke KPI tiles ko skip kar deta tha).
+5. **Background restyle (Global → Canvas)** — panel me naya `Canvas`
+   section: BG color swatches (Neon Iron ramp fallback) + "Set BG Img"
+   gallery pick jo full-bleed background ban jata hai (translucent
+   veil ke saath taaki contrast bane rahe) + "Clear BG Img". Values
+   `dashboardBgColor`/`dashboardBgImage` globals me persist hote hain
+   (export/reset/undo sab me wired).
+6. **Design File export ⭐** — header `Design File` button saare live
+   tweaks ko `BADGYM_DESIGN_DECISIONS.md` (Downloads) me likhta hai:
+   global values + per-element overrides + full spec JSON embedded.
+   Finalize workflow: owner "final design implement karo" bole →
+   agent ye file padhe, values source me bake kare, phir file delete
+   + Reset All. (Import button jaan-bujh kar nahi — finalize par
+   agent khud bake karta hai.)
+7. Layer Back/Front + Overflow/Clip chips pehle se har component par
+   unconditional the (Move tab Layer row, Box/BG tab) — koi change
+   nahi chahiye tha, verify kiya gaya agent report se.
+
+Pending (agle batch): sheets/store/attendance ke C-class texts
+(177-site inventory me ~104 rendered-C bache hain — modal/storefront
+copy). Dormant widgets (PerfAd/WheyCarousel/HangingPassTag) test-door
+se unmounted rehte hain, unhe route nahi kiya.
+
+- Locked contracts untouched: tag-pill labels ek-ek baar render hote
+  hain (naye `:Title` tag par bhi `CheckIn ` containing-match outer
+  pill par hi rehta hai), `checkin-activity-time` key barkarar,
+  `Info`/`StatusPill` effectiveText ids same, KPI `:Val` reads same.

@@ -301,19 +301,29 @@ class DashboardMetricTile extends StatelessWidget {
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
             const SizedBox(width: 2.5),
-            Text(
-              valueSuffix!,
-              maxLines: 1,
-              style: TextStyle(
-                color: resolvedColor,
-                fontFamily: valOv.fontFamily,
-                fontSize: ((baseValFont * 0.54) + valOv.fontSizeDelta).clamp(
-                  6.0,
-                  18.0,
+            // Owner b65: the "Due" suffix is its own selectable text
+            // layer (`$tagId:Due` never steals the value's Text-tab
+            // routing — :Due is not a probe suffix).
+            DebugBoundsTag(
+              label: '$tagId:Due',
+              child: Text(
+                dbg.effectiveText('$tagId:Due', valueSuffix!),
+                maxLines: 1,
+                style: TextStyle(
+                  color: dbg.overrideFor('$tagId:Due').textColorValue != null
+                      ? Color(dbg.overrideFor('$tagId:Due').textColorValue!)
+                      : resolvedColor,
+                  fontFamily: valOv.fontFamily,
+                  fontSize:
+                      ((baseValFont * 0.54) +
+                              dbg.overrideFor('$tagId:Due').fontSizeDelta)
+                          .clamp(6.0, 22.0),
+                  height: 1,
+                  fontWeight:
+                      dbg.overrideFor('$tagId:Due').resolvedFontWeight ??
+                      FontWeight.w800,
+                  letterSpacing: -0.1,
                 ),
-                height: 1,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.1,
               ),
             ),
           ],
@@ -524,6 +534,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     campaign: campaign,
                                     compact: compact,
                                     transparentShell: true,
+                                    studioId: '$tagId:Offer',
                                   ),
                                 ),
                               ),
@@ -679,6 +690,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     child: CampaignFooterLabel(
                                       campaign: campaign,
                                       compact: compact,
+                                      studioId: '$tagId:Offer',
                                     ),
                                   ),
                                 ],

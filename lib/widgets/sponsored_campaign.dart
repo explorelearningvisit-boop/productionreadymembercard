@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
+import '../studio_editor/studio_controller.dart';
+import '../studio_editor/studio_models.dart';
+import '../studio_editor/studio_widgets.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'perspective_tilt.dart';
@@ -11,6 +14,7 @@ class CampaignFooterLabel extends StatelessWidget {
     required this.campaign,
     this.compact = false,
     this.transparentShell = false,
+    this.studioId,
     super.key,
   });
 
@@ -18,8 +22,37 @@ class CampaignFooterLabel extends StatelessWidget {
   final bool compact;
   final bool transparentShell;
 
+  /// Owner b65: when set (e.g. `PayKPI:Offer` from the KPI tiles), the
+  /// footer offer text becomes its own selectable/editable studio layer
+  /// instead of riding on the whole tile. Null keeps the old behaviour.
+  final String? studioId;
+
   @override
   Widget build(BuildContext context) {
+    final dbg = LayoutDebugController.instance;
+    final ov = studioId != null
+        ? dbg.overrideFor(studioId!)
+        : const ElementOverride();
+    final offerText = studioId != null
+        ? dbg.effectiveText(studioId!, campaign.offer)
+        : campaign.offer;
+    final offerLabel = Text(
+      offerText,
+      maxLines: 1,
+      style: TextStyle(
+        color: ov.textColorValue != null
+            ? Color(ov.textColorValue!)
+            : Colors.white,
+        fontFamily: ov.fontFamily,
+        fontSize: ((compact ? 7.8 : 8.8) + ov.fontSizeDelta).clamp(6.0, 26.0),
+        height: 1.0,
+        fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
+        letterSpacing: -0.2,
+        shadows: transparentShell
+            ? const [Shadow(color: Color(0x70000000), blurRadius: 2)]
+            : null,
+      ),
+    );
     final pillHeight = compact ? 16.0 : 17.5;
     final circleSize = compact ? 12.0 : 14.0;
     return Semantics(
@@ -70,22 +103,9 @@ class CampaignFooterLabel extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.center,
-                child: Text(
-                  campaign.offer,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: compact ? 7.8 : 8.8,
-                    height: 1.0,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.2,
-                    shadows: transparentShell
-                        ? const [
-                            Shadow(color: Color(0x70000000), blurRadius: 2),
-                          ]
-                        : null,
-                  ),
-                ),
+                child: studioId != null
+                    ? DebugBoundsTag(label: studioId!, child: offerLabel)
+                    : offerLabel,
               ),
             ),
             const SizedBox(width: 2.0),

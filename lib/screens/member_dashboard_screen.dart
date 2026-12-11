@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -214,136 +215,183 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       ),
     );
 
-    return MemberPlanTheme(
-      palette: palette,
-      child: Theme(
-        data: planTheme,
-        child: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: const SystemUiOverlayStyle(
-            // Owner Neon Iron override (2026-12-07): charcoal status bar.
-            statusBarColor: Color(0xFF02120B),
-            statusBarIconBrightness: Brightness.light,
-            systemNavigationBarColor: Color(0xFF04170F),
-            systemNavigationBarIconBrightness: Brightness.light,
-            systemNavigationBarDividerColor: Color(0xFF0A3524),
-          ),
-          child: Scaffold(
-            backgroundColor: const Color(0xFF02120B),
-            body: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  // Owner Neon Iron: charcoal-green glass ramp so the lime
-                  // accents and 3D cut-outs read with real contrast.
-                  colors: [
-                    Color(0xFF02120B),
-                    Color(0xFF06231A),
-                    Color(0xFF0A3524),
-                    Color(0xFF04170F),
-                  ],
-                  stops: [0.0, 0.22, 0.62, 1.0],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+    final dbgCtrl = LayoutDebugController.instance;
+    return ListenableBuilder(
+      listenable: dbgCtrl,
+      builder: (context, _) {
+        final bgCol = dbgCtrl.dashboardBgColor;
+        final bgImg = dbgCtrl.dashboardBgImage;
+        final hasImg = bgImg != null && bgImg.isNotEmpty;
+        return MemberPlanTheme(
+          palette: palette,
+          child: Theme(
+            data: planTheme,
+            child: AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                // Owner Neon Iron override (2026-12-07): charcoal status bar.
+                statusBarColor: bgCol ?? const Color(0xFF02120B),
+                statusBarIconBrightness: Brightness.light,
+                systemNavigationBarColor: bgCol ?? const Color(0xFF04170F),
+                systemNavigationBarIconBrightness: Brightness.light,
+                systemNavigationBarDividerColor: const Color(0xFF0A3524),
               ),
-              child: Stack(
-                children: [
-                  Positioned(
-                    top: -90,
-                    right: -70,
-                    child: IgnorePointer(
-                      child: Container(
-                        width: 240,
-                        height: 240,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: const Color(0xFFC6FF32).withOpacity(0.07),
-                          boxShadow: [
-                            BoxShadow(
-                              color: const Color(0xFFC6FF32).withOpacity(0.10),
-                              blurRadius: 70,
-                            ),
-                          ],
-                        ),
+              child: Scaffold(
+                backgroundColor: bgCol ?? const Color(0xFF02120B),
+                body: Stack(
+                  children: [
+                    if (hasImg)
+                      Positioned.fill(child: _DashboardBgImage(src: bgImg!)),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: bgCol == null && !hasImg
+                            ? const LinearGradient(
+                                // Owner Neon Iron: charcoal-green glass ramp so
+                                // the lime accents and 3D cut-outs read with
+                                // real contrast.
+                                colors: [
+                                  Color(0xFF02120B),
+                                  Color(0xFF06231A),
+                                  Color(0xFF0A3524),
+                                  Color(0xFF04170F),
+                                ],
+                                stops: [0.0, 0.22, 0.62, 1.0],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              )
+                            : hasImg
+                            ? LinearGradient(
+                                // Translucent veil so the owner's background
+                                // image shows through without killing the
+                                // Neon Iron contrast ramp.
+                                colors: bgCol == null
+                                    ? [
+                                        const Color(0xFF02120B)
+                                            .withValues(alpha: 0.58),
+                                        const Color(0xFF06231A)
+                                            .withValues(alpha: 0.62),
+                                        const Color(0xFF0A3524)
+                                            .withValues(alpha: 0.66),
+                                        const Color(0xFF04170F)
+                                            .withValues(alpha: 0.70),
+                                      ]
+                                    : [
+                                        bgCol.withValues(alpha: 0.72),
+                                        bgCol.withValues(alpha: 0.66),
+                                      ],
+                                stops: bgCol == null
+                                    ? const [0.0, 0.22, 0.62, 1.0]
+                                    : null,
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              )
+                            : null,
+                        color: bgCol != null && !hasImg ? bgCol : null,
                       ),
-                    ),
-                  ),
-                  StudioZoomCanvas(
-                    child: SafeArea(
-                      child: ListenableBuilder(
-                        listenable: LayoutDebugController.instance,
-                        builder: (context, _) {
-                          final dbg = LayoutDebugController.instance;
-                          return MediaQuery(
-                            data: MediaQuery.of(context).copyWith(
-                              textScaler: TextScaler.linear(
-                                dbg.fontScale * 1.1,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: -90,
+                            right: -70,
+                            child: IgnorePointer(
+                              child: Container(
+                                width: 240,
+                                height: 240,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFFC6FF32)
+                                      .withOpacity(0.07),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFC6FF32)
+                                          .withOpacity(0.10),
+                                      blurRadius: 70,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                            child: LayoutBuilder(
-                              builder: (context, bounds) {
-                                final compact = bounds.maxHeight <= 650;
-                                final heightProgress =
-                                    ((bounds.maxHeight - 560.0) / 220.0).clamp(
-                                      0.0,
-                                      1.0,
-                                    );
-                                final baseRailWidth = bounds.maxWidth < 340
-                                    ? 48.0
-                                    : bounds.maxWidth < 380
-                                    ? 52.0
-                                    : 56.0;
-                                final railWidth =
-                                    (baseRailWidth + dbg.railWidthDelta).clamp(
-                                      40.0,
-                                      92.0,
-                                    );
-
-                                final horizPad = bounds.maxWidth < 340
-                                    ? 5.0
-                                    : 7.0;
-
-                                return Align(
-                                  alignment: Alignment.topCenter,
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth:
-                                          dbg.enabled && dbg.previewWidth > 0
-                                          ? dbg.previewWidth
-                                          : 420,
-                                    ),
-                                    child: Container(
-                                      key: const ValueKey('dashboard-shell'),
-                                      padding: EdgeInsets.fromLTRB(
-                                        horizPad,
-                                        compact ? 3 : 5,
-                                        horizPad,
-                                        compact ? 3 : 5,
-                                      ),
-                                      child: _buildDashboardHome(
-                                        compact: compact,
-                                        heightProgress: heightProgress,
-                                        railWidth: railWidth,
-                                        palette: palette,
+                          ),
+                          StudioZoomCanvas(
+                            child: SafeArea(
+                              child: ListenableBuilder(
+                                listenable: LayoutDebugController.instance,
+                                builder: (context, _) {
+                                  final dbg = LayoutDebugController.instance;
+                                  return MediaQuery(
+                                    data: MediaQuery.of(context).copyWith(
+                                      textScaler: TextScaler.linear(
+                                        dbg.fontScale * 1.1,
                                       ),
                                     ),
-                                  ),
-                                );
-                              },
+                                    child: LayoutBuilder(
+                                      builder: (context, bounds) {
+                                        final compact = bounds.maxHeight <= 650;
+                                        final heightProgress =
+                                            ((bounds.maxHeight - 560.0) / 220.0)
+                                                .clamp(0.0, 1.0);
+                                        final baseRailWidth =
+                                            bounds.maxWidth < 340
+                                            ? 48.0
+                                            : bounds.maxWidth < 380
+                                            ? 52.0
+                                            : 56.0;
+                                        final railWidth =
+                                            (baseRailWidth + dbg.railWidthDelta)
+                                                .clamp(40.0, 92.0);
+
+                                        final horizPad = bounds.maxWidth < 340
+                                            ? 5.0
+                                            : 7.0;
+
+                                        return Align(
+                                          alignment: Alignment.topCenter,
+                                          child: ConstrainedBox(
+                                            constraints: BoxConstraints(
+                                              maxWidth:
+                                                  dbg.enabled &&
+                                                      dbg.previewWidth > 0
+                                                  ? dbg.previewWidth
+                                                  : 420,
+                                            ),
+                                            child: Container(
+                                              key: const ValueKey(
+                                                'dashboard-shell',
+                                              ),
+                                              padding: EdgeInsets.fromLTRB(
+                                                horizPad,
+                                                compact ? 3 : 5,
+                                                horizPad,
+                                                compact ? 3 : 5,
+                                              ),
+                                              child: _buildDashboardHome(
+                                                compact: compact,
+                                                heightProgress: heightProgress,
+                                                railWidth: railWidth,
+                                                palette: palette,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  );
+                                },
+                              ),
                             ),
-                          );
-                        },
+                          ),
+                          const Positioned.fill(
+                            child: SafeArea(child: DebugInspectorOverlay()),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                  const Positioned.fill(
-                    child: SafeArea(child: DebugInspectorOverlay()),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -2151,4 +2199,30 @@ class _ScanBarcodePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScanBarcodePainter old) => old.color != color;
+}
+
+/// Full-bleed owner-selected background image for the dashboard canvas
+/// (Global → Set BG Img). Falls back to nothing when the file is gone.
+class _DashboardBgImage extends StatelessWidget {
+  const _DashboardBgImage({required this.src});
+
+  final String src;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = src.replaceFirst('file://', '');
+    if (path.startsWith('/')) {
+      return Image.file(
+        File(path),
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      );
+    }
+    return Image.asset(
+      src,
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+  }
 }
