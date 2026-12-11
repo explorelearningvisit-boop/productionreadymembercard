@@ -109,6 +109,12 @@ class ElementOverride {
     this.pressScale = 1.0,
     this.blur = 0.0,
     this.imgScale = 1.0,
+    this.cropTop = 0.0,
+    this.cropBottom = 0.0,
+    this.cropLeft = 0.0,
+    this.cropRight = 0.0,
+    this.imgFlipH = false,
+    this.imgFlipV = false,
     this.imgDx = 0.0,
     this.imgDy = 0.0,
     this.tapModule,
@@ -167,6 +173,18 @@ class ElementOverride {
   final double imgDx;
   final double imgDy;
 
+  /// Owner b70: directional crop — fraction (0..0.9) of the natural
+  /// box cut off each side. All zero = no crop (no wrapper built).
+  /// Cut from any side independently, or not at all.
+  final double cropTop;
+  final double cropBottom;
+  final double cropLeft;
+  final double cropRight;
+
+  /// Mirror the content horizontally/vertically (Figma flip).
+  final bool imgFlipH;
+  final bool imgFlipV;
+
   /// Prototype link: dashboard module name this element navigates to
   /// when tapped in Tap (preview) mode. Null = no link.
   final String? tapModule;
@@ -207,6 +225,12 @@ class ElementOverride {
       pressScale == 1.0 &&
       blur == 0.0 &&
       imgScale == 1.0 &&
+      cropTop == 0.0 &&
+      cropBottom == 0.0 &&
+      cropLeft == 0.0 &&
+      cropRight == 0.0 &&
+      !imgFlipH &&
+      !imgFlipV &&
       imgDx == 0.0 &&
       imgDy == 0.0 &&
       tapModule == null &&
@@ -309,6 +333,12 @@ class ElementOverride {
     double? pressScale,
     double? blur,
     double? imgScale,
+    double? cropTop,
+    double? cropBottom,
+    double? cropLeft,
+    double? cropRight,
+    bool? imgFlipH,
+    bool? imgFlipV,
     double? imgDx,
     double? imgDy,
     String? tapModule,
@@ -364,6 +394,12 @@ class ElementOverride {
       pressScale: pressScale ?? this.pressScale,
       blur: blur ?? this.blur,
       imgScale: imgScale ?? this.imgScale,
+      cropTop: cropTop ?? this.cropTop,
+      cropBottom: cropBottom ?? this.cropBottom,
+      cropLeft: cropLeft ?? this.cropLeft,
+      cropRight: cropRight ?? this.cropRight,
+      imgFlipH: imgFlipH ?? this.imgFlipH,
+      imgFlipV: imgFlipV ?? this.imgFlipV,
       imgDx: imgDx ?? this.imgDx,
       imgDy: imgDy ?? this.imgDy,
       tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
@@ -412,6 +448,13 @@ class ElementOverride {
       'pressScale': double.parse(pressScale.toStringAsFixed(2)),
     if (blur != 0) 'blur': double.parse(blur.toStringAsFixed(1)),
     if (imgScale != 1.0) 'imgScale': double.parse(imgScale.toStringAsFixed(2)),
+    if (cropTop != 0) 'cropTop': double.parse(cropTop.toStringAsFixed(2)),
+    if (cropBottom != 0)
+      'cropBottom': double.parse(cropBottom.toStringAsFixed(2)),
+    if (cropLeft != 0) 'cropLeft': double.parse(cropLeft.toStringAsFixed(2)),
+    if (cropRight != 0) 'cropRight': double.parse(cropRight.toStringAsFixed(2)),
+    if (imgFlipH) 'imgFlipH': true,
+    if (imgFlipV) 'imgFlipV': true,
     if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
     if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
     if (tapModule != null) 'tapModule': tapModule,
@@ -464,6 +507,18 @@ class ElementOverride {
       ),
       blur: ((json['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 20.0),
       imgScale: ((json['imgScale'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 3.0),
+      cropTop: ((json['cropTop'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 0.9),
+      cropBottom: ((json['cropBottom'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      cropLeft: ((json['cropLeft'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 0.9),
+      cropRight: ((json['cropRight'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      imgFlipH: json['imgFlipH'] == true,
+      imgFlipV: json['imgFlipV'] == true,
       imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       tapModule: json['tapModule'] as String?,

@@ -2173,24 +2173,52 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Owner b70: tile-level and Art-level image slots must agree —
+  /// deleting the Art image left an '' sentinel that blocked every
+  /// later asset tap on the tile ("delete ke baad image aa hi nahi
+  /// raha"). Applying/removing on either level now syncs the other
+  /// (only when the Art child is registered, so leaf elements and
+  /// shape ids are untouched).
+  void _syncArtImage(String id, String? imageSource, String? bgSource) {
+    final artId = '$id:Art';
+    if (!_registeredIds.contains(artId)) return;
+    final artOv = overrideFor(artId);
+    if (imageSource != null) {
+      updateElement(
+        artId,
+        artOv.copyWith(imageSource: imageSource, hidden: false),
+      );
+    }
+    if (bgSource != null) {
+      updateElement(
+        artId,
+        overrideFor(artId).copyWith(bgImageSource: bgSource, hidden: false),
+      );
+    }
+  }
+
   void applyImageToElement(String id, String sourcePath) {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(imageSource: sourcePath, hidden: false));
+    _syncArtImage(id, sourcePath, null);
   }
 
   void applyBgImageToElement(String id, String sourcePath) {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(bgImageSource: sourcePath, hidden: false));
+    _syncArtImage(id, null, sourcePath);
   }
 
   void removeImageFromElement(String id) {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(imageSource: '', hidden: false));
+    _syncArtImage(id, '', null);
   }
 
   void removeBgImageFromElement(String id) {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(clearBgImageSource: true));
+    _syncArtImage(id, null, '');
   }
 
   /// Canvas-level background colour (Global → Canvas swatch row). null

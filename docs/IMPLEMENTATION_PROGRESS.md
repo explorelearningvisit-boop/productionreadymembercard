@@ -1582,3 +1582,24 @@ us hisaab se UX fixes:
 Figma/Framer integration par imaandaar jawab summary mein diya —
 features modeled hain, apps integrate nahi hoti; AI generation ke
 liye API key chahiye (roadmap doc mein likha hai).
+
+### b70 — owner round-7 (2026-12-11, versionCode 67)
+
+1. **Delete ke baad image wapas nahi aata tha** — asal wajah:
+   `PayKPI:Art` par delete karne se override mein `imageSource: ''`
+   sentinel reh jata tha, aur `effectiveImage` Art-level `''` ko
+   "koi image nahi" samajh kar tile-level nayi image ko bhi block
+   kar deta tha. Ab `applyImageToElement`/`removeImageFromElement`
+   (aur BG variants) tile ↔ `:Art` dono levels ko sync karte hain —
+   delete ke baad asset tap turant nayi image lagata hai.
+2. **Poori directional crop freedom** — naya `_CropBox` render
+   object + `cropTop/cropBottom/cropLeft/cropRight` fractions
+   (Img/Anim tab mein Cut Top/Bot/Left/Right sliders 0–80%):
+   jis side se chaaho utna kaato, sab 0% par koi cut nahi. Height ×
+   clip (top/bottom anchor) ke saath stack hota hai.
+3. **Flip H / Flip V** chips Img/Anim tab mein (multi-apply ke
+   saath). Reset Size ab crop + flip bhi reset karta hai.
+
+Locked contracts: b61 art-chain test ke semantics same (apply
+tile→Art sync chain result nahi badalta), PromoGfx jaise leaf ids
+par sync no-op (Art child registered nahi to skip).

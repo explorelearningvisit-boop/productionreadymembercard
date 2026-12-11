@@ -262,7 +262,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
-    if (ov.imgScale != 1.0 || ov.imgDx != 0 || ov.imgDy != 0) {
+    if (ov.imgScale != 1.0 ||
+        ov.imgDx != 0 ||
+        ov.imgDy != 0 ||
+        ov.imgFlipH ||
+        ov.imgFlipV) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(
           ov.borderRadius ?? widget.radius ?? 0,
@@ -270,7 +274,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         clipBehavior: Clip.antiAlias,
         child: Transform.translate(
           offset: Offset(ov.imgDx, ov.imgDy),
-          child: Transform.scale(scale: ov.imgScale, child: out),
+          child: Transform.scale(
+            scaleX: ov.imgScale * (ov.imgFlipH ? -1.0 : 1.0),
+            scaleY: ov.imgScale * (ov.imgFlipV ? -1.0 : 1.0),
+            child: out,
+          ),
         ),
       );
     }
@@ -358,16 +366,29 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final ov = ctrl.overrideFor(widget.label);
         // Owner b65: Height × clips the body to a shorter box instead of
         // paint-squashing it (see _HeightClip).
-        final rawChild = KeyedSubtree(
-          key: _key,
-          child: ov.heightScale == 1.0
-              ? widget.child
-              : _HeightClip(
-                  factor: ov.heightScale,
-                  alignBottom: ov.heightAnchorBottom,
-                  child: widget.child,
-                ),
-        );
+        // Owner b70: directional crop wraps inside the height clip —
+        // crop cuts chosen sides, Height × then clips the remainder.
+        Widget content = widget.child;
+        if (ov.cropTop > 0 ||
+            ov.cropBottom > 0 ||
+            ov.cropLeft > 0 ||
+            ov.cropRight > 0) {
+          content = _CropBox(
+            top: ov.cropTop,
+            bottom: ov.cropBottom,
+            left: ov.cropLeft,
+            right: ov.cropRight,
+            child: content,
+          );
+        }
+        if (ov.heightScale != 1.0) {
+          content = _HeightClip(
+            factor: ov.heightScale,
+            alignBottom: ov.heightAnchorBottom,
+            child: content,
+          );
+        }
+        final rawChild = KeyedSubtree(key: _key, child: content);
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
@@ -829,6 +850,167 @@ class _HeightClipRender extends RenderProxyBox {
   @override
   double computeMaxIntrinsicHeight(double width) =>
       child!.getMaxIntrinsicHeight(width) * _factor;
+}
+
+/// Owner b70: directional crop box — cuts a chosen fraction off each
+/// side (top/bottom/left/right independently, or none at all). The
+/// child lays out naturally; the box reports the cropped size and
+/// paints the child shifted by (-left, -top) inside a clip. All-zero
+/// crops never instantiate this widget.
+class _CropBox extends StatelessWidget {
+  const _CropBox({
+    required this.top,
+    required this.bottom,
+    required this.left,
+    required this.right,
+    required this.child,
+  });
+
+  final double top;
+  final double bottom;
+  final double left;
+  final double right;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _CropBoxRenderWidget(
+      top: top,
+      bottom: bottom,
+      left: left,
+      right: right,
+      child: child,
+    );
+  }
+}
+
+class _CropBoxRenderWidget extends SingleChildRenderObjectWidget {
+  const _CropBoxRenderWidget({
+    required this.top,
+    required this.bottom,
+    required this.left,
+    required this.right,
+    required super.child,
+  });
+
+  final double top;
+  final double bottom;
+  final double left;
+  final double right;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _CropBoxRender(top: top, bottom: bottom, left: left, right: right);
+
+  @override
+  void updateRenderObject(BuildContext context, _CropBoxRender renderObject) {
+    renderObject
+      ..top = top
+      ..bottom = bottom
+      ..left = left
+      ..right = right;
+  }
+}
+
+class _CropBoxRender extends RenderProxyBox {
+  _CropBoxRender({
+    required double top,
+    required double bottom,
+    required double left,
+    required double right,
+  }) : _top = top,
+       _bottom = bottom,
+       _left = left,
+       _right = right;
+
+  double _top;
+  set top(double v) {
+    if (v == _top) return;
+    _top = v;
+    markNeedsLayout();
+  }
+
+  double _bottom;
+  set bottom(double v) {
+    if (v == _bottom) return;
+    _bottom = v;
+    markNeedsLayout();
+  }
+
+  double _left;
+  set left(double v) {
+    if (v == _left) return;
+    _left = v;
+    markNeedsLayout();
+  }
+
+  double _right;
+  set right(double v) {
+    if (v == _right) return;
+    _right = v;
+    markNeedsLayout();
+  }
+
+  Size _cropped(Size s) =>
+      Size(s.width * (1 - _left - _right), s.height * (1 - _top - _bottom));
+
+  @override
+  void performLayout() {
+    child!.layout(
+      BoxConstraints(
+        minWidth: 0.0,
+        minHeight: 0.0,
+        maxWidth: constraints.maxWidth,
+        maxHeight: constraints.maxHeight,
+      ),
+      parentUsesSize: true,
+    );
+    size = _cropped(child!.size);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final c = child;
+    if (c == null) return Size.zero;
+    final s = c.getDryLayout(
+      BoxConstraints(
+        minWidth: 0.0,
+        minHeight: 0.0,
+        maxWidth: constraints.maxWidth,
+        maxHeight: constraints.maxHeight,
+      ),
+    );
+    return _cropped(s);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final c = child;
+    if (c == null) return;
+    final shift = Offset(-_left * c.size.width, -_top * c.size.height);
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      (context, offset) => c.paint(context, offset + shift),
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      child!.getMinIntrinsicWidth(height) * (1 - _left - _right);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      child!.getMaxIntrinsicWidth(height) * (1 - _left - _right);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(width) * (1 - _top - _bottom);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(width) * (1 - _top - _bottom);
 }
 
 class _StudioAnimWrapper extends StatefulWidget {
@@ -4552,6 +4734,100 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            // Owner b70: directional cut — kaatna hai to jis side se
+            // chaaho utna kaato, nahi kaatna to sab 0% (poori photo).
+            _SliderRow(
+              label: 'Cut Top',
+              valueText: '${(ov.cropTop * 100).toStringAsFixed(0)}%',
+              value: ov.cropTop,
+              min: 0.0,
+              max: 0.8,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(cropTop: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Cut Bot',
+              valueText: '${(ov.cropBottom * 100).toStringAsFixed(0)}%',
+              value: ov.cropBottom,
+              min: 0.0,
+              max: 0.8,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(cropBottom: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Cut Left',
+              valueText: '${(ov.cropLeft * 100).toStringAsFixed(0)}%',
+              value: ov.cropLeft,
+              min: 0.0,
+              max: 0.8,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(cropLeft: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Cut Right',
+              valueText: '${(ov.cropRight * 100).toStringAsFixed(0)}%',
+              value: ov.cropRight,
+              min: 0.0,
+              max: 0.8,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(cropRight: v),
+                  );
+                }
+              },
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _TabChip(
+                  label: 'Flip H',
+                  active: ov.imgFlipH,
+                  onTap: () {
+                    for (final t in targets) {
+                      final tov = ctrl.overrideFor(t);
+                      ctrl.updateElement(
+                        t,
+                        tov.copyWith(imgFlipH: !tov.imgFlipH),
+                      );
+                    }
+                  },
+                ),
+                _TabChip(
+                  label: 'Flip V',
+                  active: ov.imgFlipV,
+                  onTap: () {
+                    for (final t in targets) {
+                      final tov = ctrl.overrideFor(t);
+                      ctrl.updateElement(
+                        t,
+                        tov.copyWith(imgFlipV: !tov.imgFlipV),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
             _SliderRow(
               label: 'Press',
               valueText: ov.pressScale >= 0.999
@@ -4911,6 +5187,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               widthScale: 1.0,
                               heightScale: 1.0,
                               heightAnchorBottom: false,
+                              cropTop: 0.0,
+                              cropBottom: 0.0,
+                              cropLeft: 0.0,
+                              cropRight: 0.0,
+                              imgFlipH: false,
+                              imgFlipV: false,
                             ),
                       );
                     }
