@@ -1289,7 +1289,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                       // Owner b66: long-press adds the pressed element to
                       // the multi-selection (no need to open Multi mode
                       // and lasso for two cards / four KPI tiles).
-                      onLongPress: (details) =>
+                      onLongPress: (LongPressStartDetails details) =>
                           ctrl.longPressAddAt(details.globalPosition),
                       onScaleStart: (details) {
                         if (ctrl.multiMode) {
