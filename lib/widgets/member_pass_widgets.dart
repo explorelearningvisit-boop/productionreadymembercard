@@ -296,7 +296,7 @@ class UpdatesBellBadge extends StatelessWidget {
                                 width: 1.0,
                               ),
                             ),
-                            DebugBoundsTag(
+                            child: DebugBoundsTag(
                               label: 'BellBadge:Count',
                               child: Text(
                                 dbg.effectiveText('BellBadge:Count', '$count'),
@@ -2440,95 +2440,16 @@ class HangingPassTag extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    DebugBoundsTag(
-                                      label: 'Pay+Promo:Sub',
-                                      child: Text(
-                                        DebugBoundsTag(
-                                          label: 'Pay+Promo:OfferLead',
-                                          DebugBoundsTag(
-                                            label: 'Pay+Promo:OfferVal',
-                                            DebugBoundsTag(
-                                              label: 'Pay+Promo:OfferSub',
-                                              child: Text(
-                                                dbg.effectiveText(
-                                                  'Pay+Promo:OfferSub',
-                                                  activeOffer.sub,
-                                                ),
-                                                style: TextStyle(
-                                                  color:
-                                                      dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:OfferSub',
-                                                              )
-                                                              .textColorValue !=
-                                                          null
-                                                      ? Color(
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:OfferSub',
-                                                              )
-                                                              .textColorValue!,
-                                                        )
-                                                      : Colors.white
-                                                            .withOpacity(0.95),
-                                                  fontSize:
-                                                      ((compact ? 7.6 : 8.6) +
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:OfferSub',
-                                                                  )
-                                                                  .fontSizeDelta)
-                                                          .clamp(6.0, 26.0),
-                                                  height: 1.0,
-                                                  fontWeight:
-                                                      dbg
-                                                          .overrideFor(
-                                                            'Pay+Promo:OfferSub',
-                                                          )
-                                                          .resolvedFontWeight ??
-                                                      FontWeight.w800,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                        maxLines: 2,
-                                        style: TextStyle(
-                                          color:
-                                              dbg
-                                                      .overrideFor(
-                                                        'Pay+Promo:Sub',
-                                                      )
-                                                      .textColorValue !=
-                                                  null
-                                              ? Color(
-                                                  dbg
-                                                      .overrideFor(
-                                                        'Pay+Promo:Sub',
-                                                      )
-                                                      .textColorValue!,
-                                                )
-                                              : Colors.white.withOpacity(0.95),
-                                          fontSize:
-                                              ((compact ? 8.4 : 9.4) +
-                                                      dbg
-                                                          .overrideFor(
-                                                            'Pay+Promo:Sub',
-                                                          )
-                                                          .fontSizeDelta)
-                                                  .clamp(6.0, 26.0),
-                                          height: 1,
-                                          fontFamily:
-                                              dbg
-                                                  .overrideFor('Pay+Promo:Sub')
-                                                  .fontFamily ??
-                                              'PlusJakartaSans',
-                                          fontWeight:
-                                              dbg
-                                                  .overrideFor('Pay+Promo:Sub')
-                                                  .resolvedFontWeight ??
-                                              FontWeight.w800,
-                                        ),
+                                    child: Text(
+                                      title,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      style: TextStyle(
+                                        color: inkColor,
+                                        fontSize: compact ? 7.8 : 8.8,
+                                        height: 0.96,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: -0.2,
                                       ),
                                     ),
                                   ),
@@ -2980,9 +2901,59 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ),
                                               const SizedBox(width: 2.5),
                                               Text(
-                                                dbg.effectiveText(
-                                                  'Pay+Promo:Sub',
-                                                  '${member.daysRemaining} Days Left',
+                                                DebugBoundsTag(
+                                                  label: 'Pay+Promo:Sub',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'Pay+Promo:Sub',
+                                                      '${member.daysRemaining} Days Left',
+                                                    ),
+                                                    style: TextStyle(
+                                                      color:
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:Sub',
+                                                                  )
+                                                                  .textColorValue !=
+                                                              null
+                                                          ? Color(
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:Sub',
+                                                                  )
+                                                                  .textColorValue!,
+                                                            )
+                                                          : Colors.white
+                                                                .withOpacity(
+                                                                  0.95,
+                                                                ),
+                                                      fontSize:
+                                                          ((compact
+                                                                      ? 8.4
+                                                                      : 9.4) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:Sub',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(6.0, 26.0),
+                                                      height: 1.0,
+                                                      fontFamily:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:Sub',
+                                                              )
+                                                              .fontFamily ??
+                                                          'PlusJakartaSans',
+                                                      fontWeight:
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:Sub',
+                                                              )
+                                                              .resolvedFontWeight ??
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
                                                 ),
                                                 maxLines: 1,
                                                 style: TextStyle(
@@ -3071,9 +3042,48 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            dbg.effectiveText(
-                                              'Pay+Promo:OfferLead',
-                                              activeOffer.lead,
+                                            DebugBoundsTag(
+                                              label: 'Pay+Promo:OfferLead',
+                                              child: Text(
+                                                dbg.effectiveText(
+                                                  'Pay+Promo:OfferLead',
+                                                  activeOffer.lead,
+                                                ),
+                                                style: TextStyle(
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferLead',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferLead',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white,
+                                                  fontSize:
+                                                      ((compact ? 8.8 : 10.0) +
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:OfferLead',
+                                                                  )
+                                                                  .fontSizeDelta)
+                                                          .clamp(6.0, 26.0),
+                                                  height: 1.0,
+                                                  fontWeight:
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:OfferLead',
+                                                          )
+                                                          .resolvedFontWeight ??
+                                                      FontWeight.w800,
+                                                  fontStyle: FontStyle.italic,
+                                                ),
+                                              ),
                                             ),
                                             maxLines: 1,
                                             style: TextStyle(
@@ -3110,9 +3120,52 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               ],
                                             ),
                                             child: Text(
-                                              dbg.effectiveText(
-                                                'Pay+Promo:OfferVal',
-                                                activeOffer.highlight,
+                                              DebugBoundsTag(
+                                                label: 'Pay+Promo:OfferVal',
+                                                child: Text(
+                                                  dbg.effectiveText(
+                                                    'Pay+Promo:OfferVal',
+                                                    activeOffer.highlight,
+                                                  ),
+                                                  style: TextStyle(
+                                                    color:
+                                                        dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:OfferVal',
+                                                                )
+                                                                .textColorValue !=
+                                                            null
+                                                        ? Color(
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Pay+Promo:OfferVal',
+                                                                )
+                                                                .textColorValue!,
+                                                          )
+                                                        : const Color(
+                                                            0xFF10151C,
+                                                          ),
+                                                    fontSize:
+                                                        ((compact
+                                                                    ? 10.8
+                                                                    : 12.6) +
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Pay+Promo:OfferVal',
+                                                                    )
+                                                                    .fontSizeDelta)
+                                                            .clamp(6.0, 26.0),
+                                                    height: 1.0,
+                                                    fontWeight:
+                                                        dbg
+                                                            .overrideFor(
+                                                              'Pay+Promo:OfferVal',
+                                                            )
+                                                            .resolvedFontWeight ??
+                                                        FontWeight.w900,
+                                                    fontStyle: FontStyle.italic,
+                                                  ),
+                                                ),
                                               ),
                                               maxLines: 1,
                                               style: TextStyle(
@@ -3126,9 +3179,48 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                           ),
                                           const SizedBox(height: 1.5),
                                           Text(
-                                            dbg.effectiveText(
-                                              'Pay+Promo:OfferSub',
-                                              activeOffer.sub,
+                                            DebugBoundsTag(
+                                              label: 'Pay+Promo:OfferSub',
+                                              child: Text(
+                                                dbg.effectiveText(
+                                                  'Pay+Promo:OfferSub',
+                                                  activeOffer.sub,
+                                                ),
+                                                style: TextStyle(
+                                                  color:
+                                                      dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferSub',
+                                                              )
+                                                              .textColorValue !=
+                                                          null
+                                                      ? Color(
+                                                          dbg
+                                                              .overrideFor(
+                                                                'Pay+Promo:OfferSub',
+                                                              )
+                                                              .textColorValue!,
+                                                        )
+                                                      : Colors.white
+                                                            .withOpacity(0.95),
+                                                  fontSize:
+                                                      ((compact ? 7.6 : 8.6) +
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:OfferSub',
+                                                                  )
+                                                                  .fontSizeDelta)
+                                                          .clamp(6.0, 26.0),
+                                                  height: 1.0,
+                                                  fontWeight:
+                                                      dbg
+                                                          .overrideFor(
+                                                            'Pay+Promo:OfferSub',
+                                                          )
+                                                          .resolvedFontWeight ??
+                                                      FontWeight.w800,
+                                                ),
+                                              ),
                                             ),
                                             maxLines: 1,
                                             style: TextStyle(
@@ -3375,7 +3467,7 @@ class MembershipProgressCard extends StatelessWidget {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    DebugBoundsTag(
+                    child: DebugBoundsTag(
                       label: 'Progress:Days',
                       child: Text(
                         dbg.effectiveText(

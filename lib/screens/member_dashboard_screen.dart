@@ -220,6 +220,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       listenable: dbgCtrl,
       builder: (context, _) {
         final bgCol = dbgCtrl.dashboardBgColor;
+        final bgColor = bgCol == null ? null : Color(bgCol);
         final bgImg = dbgCtrl.dashboardBgImage;
         final hasImg = bgImg != null && bgImg.isNotEmpty;
         return MemberPlanTheme(
@@ -229,21 +230,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 // Owner Neon Iron override (2026-12-07): charcoal status bar.
-                statusBarColor: bgCol ?? const Color(0xFF02120B),
+                statusBarColor: bgColor ?? const Color(0xFF02120B),
                 statusBarIconBrightness: Brightness.light,
-                systemNavigationBarColor: bgCol ?? const Color(0xFF04170F),
+                systemNavigationBarColor: bgColor ?? const Color(0xFF04170F),
                 systemNavigationBarIconBrightness: Brightness.light,
                 systemNavigationBarDividerColor: const Color(0xFF0A3524),
               ),
               child: Scaffold(
-                backgroundColor: bgCol ?? const Color(0xFF02120B),
+                backgroundColor: bgColor ?? const Color(0xFF02120B),
                 body: Stack(
                   children: [
-                    if (hasImg)
-                      Positioned.fill(child: _DashboardBgImage(src: bgImg!)),
+                    if (hasImg && bgImg != null)
+                      Positioned.fill(child: _DashboardBgImage(src: bgImg)),
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: bgCol == null && !hasImg
+                        gradient: bgColor == null && !hasImg
                             ? const LinearGradient(
                                 // Owner Neon Iron: charcoal-green glass ramp so
                                 // the lime accents and 3D cut-outs read with
@@ -263,7 +264,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Translucent veil so the owner's background
                                 // image shows through without killing the
                                 // Neon Iron contrast ramp.
-                                colors: bgCol == null
+                                colors: bgColor == null
                                     ? [
                                         const Color(0xFF02120B)
                                             .withValues(alpha: 0.58),
@@ -275,17 +276,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             .withValues(alpha: 0.70),
                                       ]
                                     : [
-                                        bgCol.withValues(alpha: 0.72),
-                                        bgCol.withValues(alpha: 0.66),
+                                        bgColor.withValues(alpha: 0.72),
+                                        bgColor.withValues(alpha: 0.66),
                                       ],
-                                stops: bgCol == null
+                                stops: bgColor == null
                                     ? const [0.0, 0.22, 0.62, 1.0]
                                     : null,
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                               )
                             : null,
-                        color: bgCol != null && !hasImg ? bgCol : null,
+                        color: bgColor != null && !hasImg ? bgColor : null,
                       ),
                       child: Stack(
                         children: [
@@ -2216,13 +2217,13 @@ class _DashboardBgImage extends StatelessWidget {
         File(path),
         fit: BoxFit.cover,
         filterQuality: FilterQuality.high,
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
       );
     }
     return Image.asset(
       src,
       fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
     );
   }
 }
