@@ -240,7 +240,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 backgroundColor: bgColor ?? const Color(0xFF02120B),
                 body: Stack(
                   children: [
-                    if (hasImg && bgImg != null)
+                    if (hasImg)
                       Positioned.fill(child: _DashboardBgImage(src: bgImg)),
                     DecoratedBox(
                       decoration: BoxDecoration(
