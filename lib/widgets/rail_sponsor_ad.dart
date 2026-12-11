@@ -185,7 +185,7 @@ class _RailSponsorAdTileState extends State<RailSponsorAdTile> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.62), width: 1),
+            border: Border.all(color: Colors.white.withOpacity(0.30), width: 1),
             boxShadow: [
               BoxShadow(
                 color: slide.glow.withOpacity(0.45),

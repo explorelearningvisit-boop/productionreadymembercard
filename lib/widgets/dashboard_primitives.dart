@@ -55,7 +55,7 @@ class DashboardPanel extends StatelessWidget {
             offset: const Offset(0, 2.5),
           ),
           const BoxShadow(
-            color: Color(0x88FFFFFF),
+            color: Color(0x26FFFFFF),
             blurRadius: 1.5,
             offset: Offset(0, -0.5),
           ),
@@ -164,7 +164,11 @@ class DashboardMetricTile extends StatelessWidget {
     final radius = BorderRadius.circular(radiusVal);
     final colors =
         gradientColors ??
-        [Color.lerp(color, Colors.white, 0.35)!, Colors.white, color];
+        [
+          Color.lerp(color, const Color(0xFF1A241C), 0.45)!,
+          const Color(0xFF101811),
+          color,
+        ];
     final activeGlowColor = label == 'Payment'
         ? const Color(0xFF1967D2)
         : label == 'Workout'
@@ -554,7 +558,7 @@ class DashboardMetricTile extends StatelessWidget {
                             offset: const Offset(2.5, 3.5),
                           ),
                           BoxShadow(
-                            color: Colors.white.withOpacity(0.75),
+                            color: MemberTheme.neon.withOpacity(0.30),
                             blurRadius: 4,
                             offset: const Offset(-1.5, -1.5),
                           ),
@@ -724,7 +728,7 @@ class _KpiCrystalWavePainter extends CustomPainter {
 
     final radialGlow = Paint()
       ..shader = RadialGradient(
-        colors: [Colors.white.withOpacity(0.75), accentColor.withOpacity(0.0)],
+        colors: [Colors.white.withOpacity(0.32), accentColor.withOpacity(0.0)],
         radius: 0.62,
         center: const Alignment(0, 0.25),
       ).createShader(Rect.fromLTWH(0, h * 0.25, w, h * 0.70));
@@ -923,7 +927,7 @@ class AttendanceDayCell extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: selected
               ? Border.all(color: selectedColor, width: 1.8)
-              : Border.all(color: Colors.white.withOpacity(0.65), width: 0.7),
+              : Border.all(color: Colors.white.withOpacity(0.18), width: 0.7),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,

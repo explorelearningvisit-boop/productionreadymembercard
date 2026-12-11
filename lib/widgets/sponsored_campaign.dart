@@ -53,7 +53,7 @@ class CampaignFooterLabel extends StatelessWidget {
                 ),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.8),
+                  color: Colors.white.withOpacity(0.18),
                   width: 0.85,
                 ),
                 boxShadow: [
@@ -74,7 +74,7 @@ class CampaignFooterLabel extends StatelessWidget {
                   campaign.offer,
                   maxLines: 1,
                   style: TextStyle(
-                    color: Colors.white,
+                    color: onDark ? MemberTheme.neon : MemberTheme.ink,
                     fontSize: compact ? 7.8 : 8.8,
                     height: 1.0,
                     fontWeight: FontWeight.w900,
@@ -220,18 +220,18 @@ abstract final class CampaignPreviewSheet {
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFFFCFDFF), Color(0xFFE6EEFD)],
+              colors: [Color(0xFF161F17), Color(0xFF0B110C)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             border: Border.all(
-              color: Colors.white.withOpacity(0.95),
+              color: Colors.white.withOpacity(0.18),
               width: 1.6,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x322E58B8),
+                color: Color(0xB3000000),
                 blurRadius: 16,
                 offset: Offset(0, -4),
               ),

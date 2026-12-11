@@ -18,6 +18,7 @@ class AttendancePanel extends StatelessWidget {
     required this.sectionIndex,
     required this.member,
     this.onToggleShowcase,
+    this.onViewPlan,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class AttendancePanel extends StatelessWidget {
   final int sectionIndex;
   final MemberSample member;
   final VoidCallback? onToggleShowcase;
+
+  /// Opens the member pass sheet from the storefront's floating plan pill.
+  final VoidCallback? onViewPlan;
 
   @override
   Widget build(BuildContext context) {
@@ -111,15 +115,15 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(7, compact ? 4 : 7, 7, compact ? 3 : 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFAFBFD), Color(0xFFE7EFFD)],
+          colors: [Color(0xFF131C14), Color(0xFF0B120D)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.6),
+        border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.6),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x284C7BE8),
+            color: Color(0x99000000),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -252,7 +256,7 @@ class AttendancePanel extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 16 : 22,
-                  color: const Color(0xFFD6DFEF),
+                  color: const Color(0xFF2A3A2D),
                 ),
                 Expanded(
                   child: _CompactStatChip(
@@ -267,15 +271,15 @@ class AttendancePanel extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 16 : 22,
-                  color: const Color(0xFFD6DFEF),
+                  color: const Color(0xFF2A3A2D),
                 ),
                 Expanded(
                   child: _CompactStatChip(
                     icon: Icons.trending_up_rounded,
-                    iconColor: const Color(0xFF0AA63A),
+                    iconColor: const Color(0xFF4ADE80),
                     value: '+6%',
                     subtitle: 'vs Last Month',
-                    valueColor: const Color(0xFF0AA63A),
+                    valueColor: const Color(0xFF4ADE80),
                     compact: compact,
                   ),
                 ),
@@ -301,7 +305,7 @@ class AttendancePanel extends StatelessWidget {
               WeekdayLabel(
                 'Wed',
                 compact: compact,
-                textColor: const Color(0xFF1A56DB),
+                textColor: const Color(0xFF7CC8FF),
               ),
               WeekdayLabel('Thu', compact: compact),
               WeekdayLabel('Fri', compact: compact),
@@ -313,54 +317,54 @@ class AttendancePanel extends StatelessWidget {
             children: [
               AttendanceDayCell(
                 '13',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
                 key: const ValueKey('attendance-day-13'),
               ),
               AttendanceDayCell(
                 '14',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '15',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '16',
-                color: const Color(0xFFD6FAD9),
-                textColor: const Color(0xFF075920),
+                color: const Color(0xFF102E18),
+                textColor: const Color(0xFFC6FF32),
                 selected: true,
-                selectedColor: const Color(0xFF0E7A3A),
+                selectedColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '17',
-                color: const Color(0xFFFED4DC),
-                textColor: const Color(0xFFC41224),
+                color: const Color(0xFF2B0D11),
+                textColor: const Color(0xFFFF6B6B),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '18',
-                color: const Color(0xFFD5D7DB),
-                textColor: const Color(0xFF3A3D45),
+                color: const Color(0xFF1C1E20),
+                textColor: const Color(0xFF8A8D93),
                 off: true,
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '19',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
@@ -370,43 +374,43 @@ class AttendancePanel extends StatelessWidget {
             children: [
               AttendanceDayCell(
                 '20',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '21',
-                color: const Color(0xFFFCE588),
-                textColor: const Color(0xFF925B00),
+                color: const Color(0xFF2B1F0A),
+                textColor: const Color(0xFFFFD84D),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '22',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '23',
-                color: const Color(0xFFFED4DC),
-                textColor: const Color(0xFFC41224),
+                color: const Color(0xFF2B0D11),
+                textColor: const Color(0xFFFF6B6B),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '24',
-                color: const Color(0xFFC6FAD5),
-                textColor: const Color(0xFF076C24),
+                color: const Color(0xFF0F2B17),
+                textColor: const Color(0xFFC6FF32),
                 height: cellHeight,
                 compact: compact,
               ),
               AttendanceDayCell(
                 '25',
-                color: const Color(0xFFD5D7DB),
-                textColor: const Color(0xFF3A3D45),
+                color: const Color(0xFF1C1E20),
+                textColor: const Color(0xFF8A8D93),
                 off: true,
                 height: cellHeight,
                 compact: compact,
@@ -491,21 +495,21 @@ class AttendancePanel extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          // Frosted pearl-mint card floating softly above the workspace frame.
-          colors: [Color(0xFFFFFFFF), Color(0xFFF6FCF9), Color(0xFFEDF8F2)],
+          // Charcoal glass card floating softly above the workspace frame.
+          colors: [Color(0xFF151E16), Color(0xFF101811), Color(0xFF0C130D)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.96), width: 1.5),
+        border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.5),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1C0A7E3C),
+            color: Color(0x99000000),
             blurRadius: 11,
             offset: Offset(0, 3.5),
           ),
           BoxShadow(
-            color: Color(0xEBFFFFFF),
+            color: Color(0x26FFFFFF),
             blurRadius: 5,
             offset: Offset(-1.5, -1.5),
           ),
@@ -528,7 +532,7 @@ class AttendancePanel extends StatelessWidget {
                     ),
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: Colors.white.withOpacity(0.85),
+                      color: Colors.white.withOpacity(0.18),
                       width: 1.0,
                     ),
                     boxShadow: const [
@@ -575,7 +579,7 @@ class AttendancePanel extends StatelessWidget {
                         ),
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: Colors.white.withOpacity(0.7),
+                          color: Colors.white.withOpacity(0.18),
                           width: 1,
                         ),
                         boxShadow: const [
@@ -601,7 +605,7 @@ class AttendancePanel extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFFFFFFFF), Color(0xFFE7F7EE)],
+                        colors: [Color(0xFF1B2A16), Color(0xFF111A0E)],
                       ),
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(
@@ -646,6 +650,7 @@ class AttendancePanel extends StatelessWidget {
                   compact: compact,
                   palette: palette,
                   member: member,
+                  onViewPlan: onViewPlan,
                 ),
               ),
             ),
@@ -675,12 +680,14 @@ class AttendancePanel extends StatelessWidget {
     required bool compact,
     required MemberPlanPalette palette,
     required MemberSample member,
+    VoidCallback? onViewPlan,
   }) => ModuleDashboardView(
     module: module,
     sectionIndex: sectionIndex,
     compact: compact,
     palette: palette,
     member: member,
+    onViewPlan: onViewPlan,
   );
   Widget _header({
     required BuildContext context,
@@ -694,7 +701,7 @@ class AttendancePanel extends StatelessWidget {
         children: [
           Icon(
             Icons.bar_chart_rounded,
-            color: const Color(0xFF0B8450),
+            color: const Color(0xFF4ADE80),
             size: compact ? 17 : 20,
           ),
           const SizedBox(width: 4),
@@ -772,9 +779,12 @@ class AttendancePanel extends StatelessWidget {
                 vertical: compact ? 2 : 3,
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF0F3),
+                color: const Color(0xFF2B0D11),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF39CA9), width: 1.0),
+                border: Border.all(
+                  color: const Color(0xFFFF3B55).withOpacity(0.45),
+                  width: 1.0,
+                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -791,7 +801,7 @@ class AttendancePanel extends StatelessWidget {
                   Text(
                     'LIVE',
                     style: TextStyle(
-                      color: const Color(0xFFD61D30),
+                      color: const Color(0xFFFF6B6B),
                       fontSize: compact ? 7.5 : 8.5,
                       height: 1,
                       fontWeight: FontWeight.w900,
@@ -1015,7 +1025,7 @@ class _AttendanceRingPainter extends CustomPainter {
         Offset(stroke / 2, stroke / 2) &
         Size(size.width - stroke, size.height - stroke);
     final track = Paint()
-      ..color = const Color(0xFFE3D7EC)
+      ..color = const Color(0xFF2A3A2D)
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
     canvas.drawArc(rect, 0, math.pi * 2, false, track);
@@ -1119,7 +1129,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
           colors: [
             campaign.surface,
             campaign.accent,
-            Colors.white,
+            campaign.surface.withOpacity(0.55),
             campaign.surface.withOpacity(0.11),
           ],
           stops: const [0.0, 0.28, 0.37, 1.0],
@@ -1244,7 +1254,7 @@ class _SwipeablePromoBannerState extends State<_SwipeablePromoBanner> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: campaign.accent,
+                    color: Color.lerp(campaign.accent, Colors.white, 0.58)!,
                     fontSize: widget.compact ? 8.5 : 9.4,
                     height: 1.05,
                     fontWeight: FontWeight.w900,

@@ -1,3 +1,27 @@
+# OWNER OVERRIDE — NEON IRON (2026-12-07) — CURRENT CANVAS AUTHORITY
+
+The owner reviewed the b16 Emerald + Pearl build on device and rejected the
+pastel canvas and the artwork collisions (product cut-outs printed over
+values, tiny white logo squares in perk rows, clipped Check-in art). The
+member dashboard now runs the dark **Neon Iron** direction. This supersedes
+the "never a black or dark app canvas" lines in the Emerald + Pearl spec
+below from 2026-12-07 onward. The Emerald + Pearl spec remains the authority
+for composition, order, hierarchy and geometry.
+
+- World: charcoal glass canvas `#02120B` → `#06231A` → `#0A3524`, cards in
+  `#101811` / `#121B14` / `#1A241C` with `#2A3A2D` hairline edges.
+- Accent: neon lime `#C6FF32` (dim `#6E9E14`) for selected states, offers and
+  positive trends; champagne gold `#FFD84D` plates and semantic rose
+  `#FF3B55` / sky `#7CC8FF` accents stay.
+- Type: pearl `#F3FAF3` primary, `#A9BBAE` muted, `#7E9184` muted-soft.
+- Art: 3D cut-outs stay confined to their own art zones; no printed-over
+  values, no white logo squares in perk rows.
+- Unchanged: member pass / payment / KPI / promo hierarchy, component
+  geometry, feature order and every widget-test contract.
+- Source of truth: tokens in `lib/theme/member_theme.dart` (restored from
+  the b17/b41a/b42 implementation), regression-locked by
+  `test/neon_iron_store_test.dart`.
+
 # OWNER OVERRIDE — FINAL VISUAL AUTHORITY (2026-12-03)
 
 This file is the active design authority. The former Pink + Pearl and Frosted Ice-Pearl directions are historical and superseded.

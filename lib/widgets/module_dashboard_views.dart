@@ -19,6 +19,7 @@ class ModuleDashboardView extends StatefulWidget {
     required this.compact,
     required this.palette,
     required this.member,
+    this.onViewPlan,
     super.key,
   });
 
@@ -27,6 +28,9 @@ class ModuleDashboardView extends StatefulWidget {
   final bool compact;
   final MemberPlanPalette palette;
   final MemberSample member;
+
+  /// Opens the member pass sheet from the storefront's floating plan pill.
+  final VoidCallback? onViewPlan;
 
   @override
   State<ModuleDashboardView> createState() => _ModuleDashboardViewState();
@@ -135,7 +139,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Member Salon & Grooming · Up to 30% OFF',
         'MEMBER PERK PREVIEW',
         'beauty_grooming_partner_cutout.png',
-        const Color(0xFFFFEEF4),
+        const Color(0xFF2B0D11),
       ),
       _note(
         'WEEKLY ACTIVITY',
@@ -328,7 +332,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             _legend(MemberTheme.amber, 'Late'),
             _legend(MemberTheme.rose, 'Absent'),
             _legend(MemberTheme.purple, 'Holiday'),
-            _legend(const Color(0xFFE5E1EB), 'Off'),
+            _legend(const Color(0xFF8A8D93), 'Off'),
           ],
         ),
         SizedBox(height: compact ? 3 : 5),
@@ -346,7 +350,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     final date = DateTime(_calendarMonth.year, _calendarMonth.month, day);
     final isOff = date.weekday == DateTime.sunday;
     final status = _calendarStatus(day);
-    final tint = isOff ? const Color(0xFFE5E1EB) : _calendarColor(status);
+    final tint = isOff ? const Color(0xFF1C1E20) : _calendarColor(status);
     final selected = day == _selectedCalendarDay;
 
     return Semantics(
@@ -362,7 +366,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             color: tint,
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: selected ? palette.accent : Colors.white,
+              color: selected ? palette.accent : Colors.white.withOpacity(0.18),
               width: selected ? 1.8 : 0.8,
             ),
           ),
@@ -391,11 +395,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   }
 
   Color _calendarColor(String status) => switch (status) {
-    'Present' => const Color(0xFFD9F5E2),
-    'Late' => const Color(0xFFFFE9BD),
-    'Absent' => const Color(0xFFFFDDE4),
-    'Holiday' => const Color(0xFFEBDDFC),
-    _ => const Color(0xFFE5E1EB),
+    'Present' => const Color(0xFF0F2B17),
+    'Late' => const Color(0xFF2B1F0A),
+    'Absent' => const Color(0xFF2B0D11),
+    'Holiday' => const Color(0xFF1E1630),
+    _ => const Color(0xFF1C1E20),
   };
 
   String _monthName(int month) => const [
@@ -806,7 +810,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         Icons.monitor_weight_rounded,
       ),
     ]),
-    4 => GymStoreDiscovery(compact: compact, palette: palette),
+    4 => GymStoreDiscovery(
+      compact: compact,
+      palette: palette,
+      onViewPlan: widget.onViewPlan,
+    ),
     5 => _page([
       _goal('Weight target', 'Set a personal target first', 0, palette.accent),
       _goal(
@@ -915,8 +923,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 ? palette.accent.withOpacity(0.35)
                 : MemberTheme.glassEdge,
           ),
-          backgroundColor: Colors.white,
-          selectedColor: MemberTheme.lavender,
+          backgroundColor: const Color(0xFF141D15),
+          selectedColor: const Color(0xFF1F2C14),
           labelStyle: TextStyle(
             color: _range == _PreviewRange.values[i]
                 ? palette.accent
@@ -1190,12 +1198,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 6),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [Colors.white, tint.withOpacity(0.10)],
+            colors: [
+              const Color(0xFF151E16),
+              Color.lerp(const Color(0xFF101811), tint, 0.10)!,
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
+          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
           boxShadow: [
             BoxShadow(
               color: tint.withOpacity(0.12),
@@ -1303,16 +1314,16 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Colors.white,
-                tint.withOpacity(0.32),
-                tint.withOpacity(0.58),
+                const Color(0xFF121A13),
+                Color.lerp(const Color(0xFF0E1610), tint, 0.24)!,
+                Color.lerp(const Color(0xFF0A100B), tint, 0.38)!,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(
-              color: Colors.white.withOpacity(0.95),
+              color: Colors.white.withOpacity(0.12),
               width: 1.5,
             ),
             boxShadow: [
@@ -1322,7 +1333,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 offset: const Offset(0, 3),
               ),
               const BoxShadow(
-                color: Color(0xAAFFFFFF),
+                color: Color(0x26FFFFFF),
                 blurRadius: 1.5,
                 offset: Offset(0, -0.5),
               ),
@@ -1410,7 +1421,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                   ),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withOpacity(0.18),
                     width: 0.9,
                   ),
                   boxShadow: const [
@@ -1452,12 +1463,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFE7F7EE), Color(0xFFFFFFFF)],
+            colors: [Color(0xFF131C15), Color(0xFF0C130E)],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.95), width: 1.2),
+          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x140FA958),

@@ -59,9 +59,9 @@ class GoldMemberPassFrame extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFFEFFFE),
-                  Color(0xFFF3FBF6),
-                  Color(0xFFE7F7EE),
+                  Color(0xFF0C2E21),
+                  Color(0xFF07271A),
+                  Color(0xFF04170F),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -78,7 +78,7 @@ class GoldMemberPassFrame extends StatelessWidget {
                   offset: Offset(0, 4),
                 ),
                 BoxShadow(
-                  color: Color(0xB3FFFFFF),
+                  color: Color(0x33C6FF32),
                   blurRadius: 6,
                   offset: Offset(-2, -2),
                 ),
@@ -228,13 +228,13 @@ class UpdatesBellBadge extends StatelessWidget {
                     ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFEAF5EE)],
+                  colors: [Color(0xFF1A241C), Color(0xFF121B14)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 shape: showLabel ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: showLabel ? BorderRadius.circular(20) : null,
-                border: Border.all(color: const Color(0xD8FFFFFF), width: 1.2),
+                border: Border.all(color: MemberTheme.glassEdge, width: 1.2),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x240C3820),
@@ -242,7 +242,7 @@ class UpdatesBellBadge extends StatelessWidget {
                     offset: Offset(1.5, 2),
                   ),
                   BoxShadow(
-                    color: Color(0xEBFFFFFF),
+                    color: Color(0x33C6FF32),
                     blurRadius: 4,
                     offset: Offset(-1.5, -1.5),
                   ),
@@ -773,14 +773,14 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     gradient: LinearGradient(
                                       colors: isUrgentAlert
                                           ? const [
-                                              Color(0xFFFFF5F5),
-                                              Color(0xFFFEE2E2),
-                                              Color(0xFFFECACA),
+                                              Color(0xFF2B0D11),
+                                              Color(0xFF210A0E),
+                                              Color(0xFF17080B),
                                             ]
                                           : const [
-                                              Color(0xFFF7FBFF),
-                                              Color(0xFFE6F3FF),
-                                              Color(0xFFC4E4FF),
+                                              Color(0xFF1A241C),
+                                              Color(0xFF121B14),
+                                              Color(0xFF101811),
                                             ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -789,7 +789,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     border: Border.all(
                                       color: isUrgentAlert
                                           ? const Color(0xFFFCA5A5)
-                                          : Colors.white.withOpacity(0.95),
+                                          : MemberTheme.glassEdge,
                                       width: 1.3,
                                     ),
                                     boxShadow: [
@@ -879,8 +879,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   color: useArtShell
                                                       ? Colors.white
                                                       : isUrgentAlert
-                                                      ? const Color(0xFF991B1B)
-                                                      : const Color(0xFF0F2948),
+                                                      ? const Color(0xFFFF6B6B)
+                                                      : MemberTheme.ink,
                                                   fontSize: compact
                                                       ? 13.5
                                                       : 15.5,
@@ -909,7 +909,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 style: TextStyle(
                                                   color: useArtShell
                                                       ? const Color(0xF2FFFFFF)
-                                                      : const Color(0xFF1F2B47),
+                                                      : MemberTheme.muted,
                                                   fontSize: compact ? 8.4 : 9.6,
                                                   height: 1.1,
                                                   fontWeight: FontWeight.w800,
@@ -1583,9 +1583,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFF1F293D,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 3,
@@ -1595,9 +1595,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       .memberBadge,
                                                                   maxLines: 1,
                                                                   style: TextStyle(
-                                                                    color: const Color(
-                                                                      0xFF1E293B,
-                                                                    ),
+                                                                    color:
+                                                                        MemberTheme
+                                                                            .ink,
                                                                     fontSize:
                                                                         compact
                                                                         ? 9.8
@@ -1632,9 +1632,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFF1F293D,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -1670,9 +1670,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFF1F293D,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -1907,7 +1907,7 @@ class _DynamicPill extends StatelessWidget {
         : textColor;
     final resolvedColors = ov.bgColorValue != null
         ? [
-            Color.lerp(Color(ov.bgColorValue!), Colors.white, 0.22)!,
+            Color.lerp(Color(ov.bgColorValue!), const Color(0xFF141D15), 0.22)!,
             Color(ov.bgColorValue!),
           ]
         : gradient;
@@ -1925,7 +1925,7 @@ class _DynamicPill extends StatelessWidget {
         border: Border.all(
           color: ov.borderColorValue != null
               ? Color(ov.borderColorValue!)
-              : Colors.white.withOpacity(0.85),
+              : MemberTheme.glassEdge,
           width: ov.borderWidth ?? 1.0,
         ),
         boxShadow: [
@@ -2123,7 +2123,7 @@ class HangingPassTag extends StatelessWidget {
                                     width: 6.5,
                                     height: 6.5,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF6FBF8),
+                                      color: const Color(0xFF101811),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: inkColor.withOpacity(0.45),
@@ -2428,7 +2428,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   border: Border.all(
-                    color: const Color(0xFFD3F0DF),
+                    color: MemberTheme.glassEdge,
                     width: borderW,
                   ),
                   boxShadow: const [
@@ -2649,7 +2649,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                     Container(
                       width: 1,
                       height: h,
-                      color: Colors.white.withOpacity(0.6),
+                      color: const Color(0xFFC6FF32).withOpacity(0.28),
                     ),
                     // Right Digital Payment UPI Cashback emerald offer zone
                     Expanded(
@@ -2669,9 +2669,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFF0A662E),
-                                    Color(0xFF087A37),
-                                    Color(0xFF033E1A),
+                                    Color(0xFF17360F),
+                                    Color(0xFF102A0C),
+                                    Color(0xFF071307),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -2774,8 +2774,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFFFFFFF),
-                                                  Color(0xFFEEF6F1),
+                                                  Color(0xFF1A241C),
+                                                  Color(0xFF121B14),
                                                 ],
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -2783,7 +2783,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                               borderRadius:
                                                   BorderRadius.circular(10),
                                               border: Border.all(
-                                                color: Colors.white,
+                                                color: MemberTheme.glassEdge,
                                                 width: 0.8,
                                               ),
                                               boxShadow: const [
@@ -2801,9 +2801,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                   activeOffer.cta,
                                                   maxLines: 1,
                                                   style: TextStyle(
-                                                    color: const Color(
-                                                      0xFF0A1E12,
-                                                    ),
+                                                    color: MemberTheme.ink,
                                                     fontSize: compact
                                                         ? 7.8
                                                         : 8.8,
@@ -2814,9 +2812,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                 const SizedBox(width: 1),
                                                 Icon(
                                                   Icons.chevron_right_rounded,
-                                                  color: const Color(
-                                                    0xFF0A1E12,
-                                                  ),
+                                                  color: MemberTheme.ink,
                                                   size: compact ? 9.5 : 11,
                                                 ),
                                               ],
@@ -2926,12 +2922,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF3FAF6), Color(0xFFE9F6EE)],
+            colors: [Color(0xFF0C2E21), Color(0xFF07271A), Color(0xFF04170F)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xD8FFFFFF), width: borderW),
+          border: Border.all(color: const Color(0x4DA7F7C3), width: borderW),
           boxShadow: const [
             BoxShadow(
               color: Color(0x190A6633),
@@ -2939,7 +2935,7 @@ class MembershipProgressCard extends StatelessWidget {
               offset: Offset(0, 3),
             ),
             BoxShadow(
-              color: Color(0xB3FFFFFF),
+              color: Color(0x33C6FF32),
               blurRadius: 4,
               offset: Offset(-1.5, -1.5),
             ),
@@ -3023,7 +3019,7 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFFB4C3BA),
+                  color: const Color(0xFF33594A),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 Text(
@@ -3043,9 +3039,9 @@ class MembershipProgressCard extends StatelessWidget {
               height: compact ? 7.5 : 8.5,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: const Color(0xFFE3ECE7),
+                color: const Color(0xFF0E2E20),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFA8C2B5), width: 0.7),
+                border: Border.all(color: const Color(0xFF2E5C46), width: 0.7),
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
@@ -3067,9 +3063,9 @@ class MembershipProgressCard extends StatelessWidget {
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          Color(0xFF53FA86),
-                          Color(0xFF14C250),
-                          Color(0xFF04752A),
+                          Color(0xFFE6FF8A),
+                          Color(0xFFC6FF32),
+                          Color(0xFF7BD40A),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
@@ -3152,8 +3148,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                     height: 5.0,
                     decoration: BoxDecoration(
                       color: _index == i
-                          ? const Color(0xFF0C8E3E)
-                          : const Color(0xFFAEC8BA),
+                          ? MemberTheme.neon
+                          : Colors.white.withOpacity(0.24),
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -3225,7 +3221,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                               ),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x28064E22),
+                                  color: Colors.black.withOpacity(0.55),
                                   blurRadius: 8,
                                   offset: Offset(0, 2.5),
                                 ),
@@ -3533,8 +3529,8 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFFFFFFF),
-                                                  Color(0xFFEEF3EF),
+                                                  Color(0xFF1A241C),
+                                                  Color(0xFF121B14),
                                                 ],
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -3557,9 +3553,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                     slide.ctaLabel,
                                                     maxLines: 1,
                                                     style: TextStyle(
-                                                      color: const Color(
-                                                        0xFF10151C,
-                                                      ),
+                                                      color: MemberTheme.ink,
                                                       fontSize: widget.compact
                                                           ? 8.2
                                                           : 9.2,
@@ -3571,9 +3565,7 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                   const SizedBox(width: 1.5),
                                                   Icon(
                                                     Icons.chevron_right_rounded,
-                                                    color: const Color(
-                                                      0xFF10151C,
-                                                    ),
+                                                    color: MemberTheme.ink,
                                                     size: widget.compact
                                                         ? 10.5
                                                         : 12.5,

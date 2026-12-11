@@ -12,11 +12,15 @@ class GymStoreDiscovery extends StatefulWidget {
     required this.compact,
     required this.palette,
     this.initialCategory = 'All',
+    this.onViewPlan,
     super.key,
   });
   final bool compact;
   final MemberPlanPalette palette;
   final String initialCategory;
+
+  /// Opens the member's plan/pass details from the floating "View plan" pill.
+  final VoidCallback? onViewPlan;
   @override
   State<GymStoreDiscovery> createState() => _GymStoreDiscoveryState();
 }
@@ -25,6 +29,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   String _category = 'All';
+  final Set<String> _added = <String>{};
+  bool _weekExpanded = false;
+  bool _picksExpanded = false;
 
   static const _categories = <_StoreCategory>[
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
@@ -62,6 +69,31 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaigns.sbiPayment,
     DashboardCampaigns.hydration7up,
   ];
+
+  /// Editorial "Featured this week" strip (owner shopping-app concept): the
+  /// physical-product offers with real discount copy. Independent of the
+  /// category filter, the way a storefront's featured rail behaves.
+  static const _weekPicks = <DashboardCampaign>[
+    DashboardCampaigns.wheyTop,
+    DashboardCampaigns.creatineWorkout,
+    DashboardCampaigns.hydration7up,
+    DashboardCampaigns.proteinYogurt,
+    DashboardCampaigns.shakerAccessories,
+    DashboardCampaigns.litchiDrink,
+  ];
+
+  /// Illustrative Demo-store prices so the offer cards can carry a real
+  /// shopping price row. The storefront has no checkout (see the Demo bar)
+  /// and no verified price exists in DashboardCampaigns — these are display
+  /// only, never a claim about a real offer.
+  static const _demoPrices = <String, String>{
+    'muscleblaze-creatine-25': '₹1,499',
+    'creatine-workout-15': '₹999',
+    '7up-hydration-zone': '₹99',
+    'protein-yogurt-shake': '₹129',
+    'shaker-accessories': '₹499',
+    'morton-litchi-drink': '₹79',
+  };
 
   @override
   void initState() {
@@ -143,9 +175,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     final featured = campaigns.isEmpty ? null : campaigns.first;
     // The default storefront shows the curated three-card picks strip; once a
     // category or search is active the strip follows the filtered catalogue.
-    final picks = _category == 'All' && _query.trim().isEmpty
+    final picks = _category == 'All' && _query.trim().isEmpty && !_picksExpanded
         ? _currentPicks
         : campaigns;
+    // "Featured this week" collapses to the first four cards; See all swaps
+    // in the full strip without changing the section height.
+    final week = _weekExpanded ? _weekPicks : _weekPicks.take(4).toList();
     return LayoutBuilder(
       builder: (context, constraints) {
         // Threshold raised 225 -> 240 (b44): removing the performance
@@ -171,15 +206,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: const Color(0xFF141D15),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFFCCE7D8),
+                    color: const Color(0xFF2A3A2D),
                     width: 1.1,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x0D0A7E3C),
+                      color: Color(0x66000000),
                       blurRadius: 4,
                       offset: Offset(0, 1.5),
                     ),
@@ -241,17 +276,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : compact
                   ? 16.0
                   : 19.0,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Shop by category',
-                  style: TextStyle(
-                    color: MemberTheme.ink,
-                    fontSize: tightLayout ? 10.8 : 12.0,
-                    height: 1,
-                    fontWeight: FontWeight.w800,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Shop by category',
+                      style: TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: tightLayout ? 10.8 : 12.0,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                ),
+                  _seeAllLink(
+                    key: const ValueKey('gym-store-see-all-categories'),
+                    onTap: () => _showCategorySheet(context),
+                  ),
+                ],
               ),
             ),
             SizedBox(
@@ -297,6 +339,50 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   ),
                 ),
               ),
+            if (week.isNotEmpty) ...[
+              SizedBox(
+                height: tightLayout
+                    ? 13.0
+                    : compact
+                    ? 16.0
+                    : 19.0,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Featured this week',
+                        style: TextStyle(
+                          color: MemberTheme.ink,
+                          fontSize: tightLayout ? 10.8 : 12.0,
+                          height: 1,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _seeAllLink(
+                      key: const ValueKey('gym-store-see-all-week'),
+                      onTap: () =>
+                          setState(() => _weekExpanded = !_weekExpanded),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: tightLayout
+                    ? 62.0
+                    : compact
+                    ? 70.0
+                    : 80.0,
+                child: ListView.separated(
+                  key: const ValueKey('gym-store-week-carousel'),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: week.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 5.5),
+                  itemBuilder: (context, index) =>
+                      _offerCard(week[index], compact, tight: tightLayout),
+                ),
+              ),
+            ],
             SizedBox(
               height: tightLayout
                   ? 13.0
@@ -324,6 +410,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       height: 1,
                       fontWeight: FontWeight.w600,
                     ),
+                  ),
+                  const SizedBox(width: 5),
+                  _seeAllLink(
+                    key: const ValueKey('gym-store-see-all-picks'),
+                    onTap: () =>
+                        setState(() => _picksExpanded = !_picksExpanded),
                   ),
                 ],
               ),
@@ -364,8 +456,12 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF064E24),
+                  color: const Color(0xFF0F2B17),
                   borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: const Color(0xFF2A3A2D),
+                    width: 1.0,
+                  ),
                 ),
                 child: Row(
                   children: [
@@ -421,10 +517,205 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
             ),
+            // Owner shopping concept: reserve a strip for the floating
+            // "View plan" pill so it never covers the Demo bar.
+            const SizedBox(height: 26),
           ],
         );
-        return tightLayout ? SingleChildScrollView(child: content) : content;
+        final body = constraints.hasBoundedHeight
+            ? SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: content,
+                ),
+              )
+            : content;
+        if (widget.onViewPlan == null) return body;
+        return Stack(
+          children: [
+            body,
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 4,
+              child: Center(child: _viewPlanPill()),
+            ),
+          ],
+        );
       },
+    );
+  }
+
+  /// Shared "See all ›" affordance for the storefront section headers.
+  Widget _seeAllLink({required Key key, required VoidCallback onTap}) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'See all',
+              style: TextStyle(
+                color: MemberTheme.neon,
+                fontSize: 9.4,
+                height: 1,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 11,
+              color: MemberTheme.neon,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Floating plan pill anchored to the bottom of the storefront.
+  Widget _viewPlanPill() {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const ValueKey('gym-store-view-plan'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: widget.onViewPlan,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5.5),
+          decoration: BoxDecoration(
+            color: const Color(0xF2101811),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: MemberTheme.neon.withOpacity(0.65),
+              width: 1.1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: MemberTheme.neon.withOpacity(0.22),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.workspace_premium_rounded,
+                size: 13,
+                color: MemberTheme.neon,
+              ),
+              SizedBox(width: 5),
+              Text(
+                'View plan',
+                style: TextStyle(
+                  color: MemberTheme.ink,
+                  fontSize: 10.4,
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "See all" on the category header opens the full category grid.
+  void _showCategorySheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Container(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+        decoration: const BoxDecoration(
+          color: MemberTheme.surface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'All categories',
+              style: TextStyle(
+                color: MemberTheme.ink,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final category in _categories)
+                  Builder(
+                    builder: (tileContext) {
+                      final selected = _category == category.label;
+                      return InkWell(
+                        key: ValueKey('gym-store-sheet-${category.id}'),
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () {
+                          setState(() => _category = category.label);
+                          Navigator.of(sheetContext).pop();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? MemberTheme.neon
+                                : MemberTheme.raised,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: selected
+                                  ? MemberTheme.neon
+                                  : MemberTheme.glassEdge,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                category.icon,
+                                size: 14,
+                                color: selected
+                                    ? const Color(0xFF0B1207)
+                                    : MemberTheme.muted,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                category.label,
+                                style: TextStyle(
+                                  color: selected
+                                      ? const Color(0xFF0B1207)
+                                      : MemberTheme.ink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -465,22 +756,22 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFF19B658), Color(0xFF077D36)],
+                            colors: [Color(0xFFC6FF32), Color(0xFF8DE01A)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : Colors.white,
+                    color: selected ? null : const Color(0xFF17211A),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
-                          ? const Color(0xFF045620)
+                          ? const Color(0xFFE7FFA8)
                           : const Color(0xD8FFFFFF),
                     ),
                     boxShadow: selected
                         ? const [
                             BoxShadow(
-                              color: Color(0x30066E2E),
+                              color: Color(0x40C6FF32),
                               blurRadius: 4,
                               offset: Offset(0, 1.5),
                             ),
@@ -492,7 +783,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                               offset: Offset(1, 1.5),
                             ),
                             BoxShadow(
-                              color: Color(0xEEFFFFFF),
+                              color: Color(0x2EFFFFFF),
                               blurRadius: 2.5,
                               offset: Offset(-1, -1),
                             ),
@@ -505,7 +796,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         : compact
                         ? 14
                         : 16,
-                    color: selected ? Colors.white : const Color(0xFF066E2E),
+                    color: selected
+                        ? const Color(0xFF0B1207)
+                        : MemberTheme.muted,
                   ),
                 ),
                 const SizedBox(height: 1.5),
@@ -516,7 +809,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected ? const Color(0xFF065E2A) : MemberTheme.ink,
+                    color: selected ? MemberTheme.neon : MemberTheme.ink,
                     fontSize: tight
                         ? 7.2
                         : compact
@@ -711,13 +1004,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFFFFFF), Color(0xFFF3FAF6)],
+                    colors: [Color(0xFF141D15), Color(0xFF101811)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xE0FFFFFF),
+                    color: const Color(0x2EFFFFFF),
                     width: 1.1,
                   ),
                   boxShadow: const [
@@ -727,7 +1020,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       offset: Offset(1.5, 2.5),
                     ),
                     BoxShadow(
-                      color: Color(0xF0FFFFFF),
+                      color: Color(0x26C6FF32),
                       blurRadius: 4,
                       offset: Offset(-1.5, -1.5),
                     ),
@@ -798,6 +1091,153 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// Shopping-concept offer card: product art, name, real discount copy,
+  /// Demo price and an Add affordance. Card tap opens the existing preview
+  /// sheet; Add toggles the local Demo basket only (no checkout exists).
+  Widget _offerCard(
+    DashboardCampaign campaign,
+    bool compact, {
+    bool tight = false,
+  }) {
+    final imgW = compact ? 38.0 : 44.0;
+    final added = _added.contains(campaign.id);
+    final price = _demoPrices[campaign.id];
+    return InkWell(
+      key: ValueKey('gym-store-offer-${campaign.id}'),
+      borderRadius: BorderRadius.circular(11),
+      onTap: () => _preview(campaign),
+      child: SizedBox(
+        width: tight ? 126 : (compact ? 134 : 142),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Container(
+                padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF141D15), Color(0xFF0F1712)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: const Color(0x2EFFFFFF),
+                    width: 1.1,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x59000000),
+                      blurRadius: 7,
+                      offset: Offset(1.5, 2.5),
+                    ),
+                    BoxShadow(
+                      color: Color(0x26C6FF32),
+                      blurRadius: 4,
+                      offset: Offset(-1.5, -1.5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      campaign.cardLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: MemberTheme.ink,
+                        fontSize: 9.8,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2.5),
+                    Text(
+                      _cardOffer(campaign),
+                      maxLines: 1,
+                      style: const TextStyle(
+                        color: MemberTheme.rose,
+                        fontSize: 9.0,
+                        height: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4.5),
+                    Row(
+                      children: [
+                        if (price != null)
+                          Text(
+                            price,
+                            style: const TextStyle(
+                              color: MemberTheme.neon,
+                              fontSize: 11,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        const Spacer(),
+                        _addButton(campaign, added),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              left: 2,
+              top: 2,
+              bottom: 2,
+              width: imgW,
+              child: IgnorePointer(
+                child: campaign.asset.isNotEmpty
+                    ? Image.asset(
+                        campaign.asset,
+                        fit: BoxFit.contain,
+                        alignment: Alignment.bottomCenter,
+                        filterQuality: FilterQuality.high,
+                      )
+                    : Icon(
+                        campaign.fallbackIcon ?? Icons.fitness_center_rounded,
+                        size: 24,
+                        color: campaign.accent,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _addButton(DashboardCampaign campaign, bool added) {
+    return InkWell(
+      key: ValueKey('gym-store-add-${campaign.id}'),
+      borderRadius: BorderRadius.circular(7),
+      onTap: () => setState(() {
+        if (!_added.remove(campaign.id)) _added.add(campaign.id);
+      }),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: added ? const Color(0xFF2A3A2D) : MemberTheme.neon,
+          borderRadius: BorderRadius.circular(7),
+        ),
+        child: Text(
+          added ? 'Added' : 'Add',
+          style: TextStyle(
+            color: added ? MemberTheme.muted : const Color(0xFF0B1207),
+            fontSize: 8.8,
+            height: 1,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ),
     );
@@ -879,10 +1319,10 @@ class MemberRewardsBanner extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFF797C1),
-                  Color(0xFFFFEDF5),
-                  Color(0xFFFFF7FB),
-                  Color(0xFFF68BB9),
+                  Color(0xFFB02A63),
+                  Color(0xFF6E1440),
+                  Color(0xFF3D0C24),
+                  Color(0xFFC43777),
                 ],
                 stops: [0.0, 0.28, 0.72, 1.0],
                 begin: Alignment.centerLeft,
@@ -897,7 +1337,7 @@ class MemberRewardsBanner extends StatelessWidget {
                   offset: Offset(0, 2),
                 ),
                 BoxShadow(
-                  color: Color(0xCCFFFFFF),
+                  color: Color(0x59FFE3EF),
                   blurRadius: 1,
                   offset: Offset(0, -1),
                 ),
@@ -935,7 +1375,7 @@ class MemberRewardsBanner extends StatelessWidget {
                           'Member Rewards',
                           maxLines: 1,
                           style: TextStyle(
-                            color: const Color(0xFF9C174F),
+                            color: const Color(0xFFFFE7F2),
                             fontSize: compact ? 16 : 19,
                             height: 1,
                             fontWeight: FontWeight.w800,
@@ -949,7 +1389,7 @@ class MemberRewardsBanner extends StatelessWidget {
                         'Train · Earn · Redeem',
                         maxLines: 1,
                         style: TextStyle(
-                          color: const Color(0xFF381B2B),
+                          color: const Color(0xFFF5CBDE),
                           fontSize: compact ? 8 : 9.5,
                           height: 1,
                           fontWeight: FontWeight.w700,
