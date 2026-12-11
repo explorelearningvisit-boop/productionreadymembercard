@@ -352,6 +352,11 @@ class LayoutDebugController extends ChangeNotifier {
       for (final entry in _measuredRects.entries)
         if (entry.key != 'Workspace' &&
             entry.key != 'Rail' &&
+            // Owner b72 repair: backdrop layers (full-tile rects like
+            // `:Wave`) must not participate — their rect equals the
+            // tile's, which mutual-containment-dropped BOTH from the
+            // outermost filter and zeroed the lasso.
+            !entry.key.endsWith(':Wave') &&
             !overrideFor(entry.key).hidden &&
             !overrideFor(entry.key).locked &&
             pointInPolygon(entry.value.center, polygon))
