@@ -2745,12 +2745,13 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     if (_urlBusy) return;
     final url = _urlController.text.trim();
     if (url.isEmpty) return;
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _urlBusy = true);
     final path = await ctrl.importImageFromUrl(url);
     if (!mounted) return;
     setState(() => _urlBusy = false);
     if (path != null) _urlController.clear();
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
           path == null
@@ -3959,11 +3960,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.0,
               max: 6.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(borderWidth: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -3973,11 +3975,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.0,
               max: 36.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(borderRadius: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -3987,11 +3990,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.1,
               max: 1.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(opacity: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4001,11 +4005,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.0,
               max: 24.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(shadowBlur: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4015,8 +4020,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.0,
               max: 12.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(blur: v));
+                }
               },
             ),
             _ColorSwatchRow(
@@ -4042,22 +4048,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   label: 'Overflow',
                   active: ov.clipContent != true,
                   onTap: () {
-                    for (final t in targets)
+                    for (final t in targets) {
                       ctrl.updateElement(
                         t,
                         ctrl.overrideFor(t).copyWith(clipContent: false),
                       );
+                    }
                   },
                 ),
                 _TabChip(
                   label: 'Clip Inside',
                   active: ov.clipContent == true,
                   onTap: () {
-                    for (final t in targets)
+                    for (final t in targets) {
                       ctrl.updateElement(
                         t,
                         ctrl.overrideFor(t).copyWith(clipContent: true),
                       );
+                    }
                   },
                 ),
                 _ActionChip(
@@ -4136,11 +4144,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           children: [
             InkWell(
               onTap: () {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(clearIconName: true),
                   );
+                }
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -4163,11 +4172,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             for (final entry in kStudioIcons.entries)
               InkWell(
                 onTap: () {
-                  for (final t in targets)
+                  for (final t in targets) {
                     ctrl.updateElement(
                       t,
                       ctrl.overrideFor(t).copyWith(iconName: entry.key),
                     );
+                  }
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
@@ -4213,13 +4223,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   label: ov.hidden ? 'Show Element' : 'Hide Element',
                   color: const Color(0xFFF59E0B),
                   onTap: () {
-                    for (final t in targets)
+                    for (final t in targets) {
                       ctrl.updateElement(
                         t,
                         ctrl
                             .overrideFor(t)
                             .copyWith(hidden: !ctrl.overrideFor(t).hidden),
                       );
+                    }
                   },
                 ),
                 _ActionChip(
@@ -4288,11 +4299,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     label: anim.name,
                     active: ov.animType == anim,
                     onTap: () {
-                      for (final t in targets)
+                      for (final t in targets) {
                         ctrl.updateElement(
                           t,
                           ctrl.overrideFor(t).copyWith(animType: anim),
                         );
+                      }
                     },
                   ),
               ],
@@ -4304,11 +4316,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.25,
               max: 3.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(animSpeed: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4318,11 +4331,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.3,
               max: 3.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(imgScale: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4332,8 +4346,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: -200,
               max: 200,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDx: v));
+                }
               },
             ),
             _SliderRow(
@@ -4343,8 +4358,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: -200,
               max: 200,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDy: v));
+                }
               },
             ),
             _SliderRow(
@@ -4356,11 +4372,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.8,
               max: 1.0,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(pressScale: v),
                   );
+                }
               },
             ),
           ],
@@ -4558,8 +4575,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: -600,
               max: 600,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(dx: v));
+                }
               },
             ),
             _SliderRow(
@@ -4569,8 +4587,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: -900,
               max: 900,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(dy: v));
+                }
               },
             ),
             _SliderRow(
@@ -4580,8 +4599,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.4,
               max: 2.2,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
+                }
               },
             ),
             _SliderRow(
@@ -4591,11 +4611,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.4,
               max: 2.2,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(widthScale: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4605,11 +4626,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: 0.4,
               max: 2.2,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(heightScale: v),
                   );
+                }
               },
             ),
             _SliderRow(
@@ -4619,11 +4641,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               min: -180,
               max: 180,
               onChanged: (v) {
-                for (final t in targets)
+                for (final t in targets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(rotationDeg: v),
                   );
+                }
               },
             ),
             const SizedBox(height: 4),
@@ -4644,11 +4667,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       label: entry.$2,
                       active: ov.zLayer == entry.$1,
                       onTap: () {
-                        for (final t in targets)
+                        for (final t in targets) {
                           ctrl.updateElement(
                             t,
                             ctrl.overrideFor(t).copyWith(zLayer: entry.$1),
                           );
+                        }
                       },
                     ),
                   ),
