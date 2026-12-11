@@ -1302,7 +1302,7 @@ class DebugInspectorOverlay extends StatelessWidget {
           // Owner b69 repair: the bottom pill bar now wraps to two
           // rows (~64dp), so docked panels sit above it instead of
           // their lower chips hiding under the bar.
-          final baseBottom = ctrl.enabled ? 80.0 : 42.0;
+          final baseBottom = ctrl.enabled ? 64.0 : 42.0;
           final w = (size?.width ?? screen.width - 16).clamp(
             220.0,
             screen.width - 4,
@@ -2515,8 +2515,8 @@ class _MiniPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: active ? 11 : 10,
-            vertical: active ? 6.5 : 5.5,
+            horizontal: active ? 8 : 7,
+            vertical: active ? 4.5 : 3.5,
           ),
           decoration: BoxDecoration(
             color: active
@@ -2532,7 +2532,7 @@ class _MiniPill extends StatelessWidget {
             label,
             style: TextStyle(
               color: Colors.white,
-              fontSize: active ? 11.5 : 11.0,
+              fontSize: active ? 9.2 : 8.5,
               fontWeight: FontWeight.w700,
             ),
           ),
