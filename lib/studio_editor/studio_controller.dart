@@ -359,14 +359,22 @@ class LayoutDebugController extends ChangeNotifier {
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     // Outermost only: drop anything fully contained in another candidate
     // (tiles keep their `:Value`/`:Trend` children out of the selection).
+    // Owner b72 repair: equal-size rects (e.g. a full-tile `:Wave`
+    // backdrop layer) mutually contain each other — without a
+    // tie-break both were dropped and the lasso returned zero.
+    // Keep the earlier-registered (outer) one on ties.
     final outer = candidates.where((id) {
       final rect = _measuredRects[id]!;
       return !candidates.any((other) {
         if (other == id) return false;
         final o = _measuredRects[other]!;
         final inflated = o.inflate(1.5 + o.shortestSide * 0.10);
-        return inflated.contains(rect.topLeft) &&
-            inflated.contains(rect.bottomRight);
+        if (!(inflated.contains(rect.topLeft) &&
+            inflated.contains(rect.bottomRight))) {
+          return false;
+        }
+        final sameSize = (o.size - rect.size).distance < 0.5;
+        return !sameSize || _orderOf(other) < _orderOf(id);
       });
     }).toList();
     _multiSelected
