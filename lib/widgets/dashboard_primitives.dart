@@ -441,7 +441,7 @@ class DashboardMetricTile extends StatelessWidget {
                               : dbg.buildResolvedImage(
                                   '$tagId:Art',
                                   shellArtSrc,
-                                  fit: BoxFit.cover,
+                                  fit: dbg.artFitFor(tagId),
                                   alignment: Alignment.topCenter,
                                 );
                           final shellArtInner = AnimatedScale(
@@ -601,7 +601,7 @@ class DashboardMetricTile extends StatelessWidget {
                               : dbg.buildResolvedImage(
                                   '$tagId:Art',
                                   artSrc,
-                                  fit: BoxFit.cover,
+                                  fit: dbg.artFitFor(tagId),
                                   alignment: Alignment.center,
                                 );
                           // Owner b67: the frame stays FIXED (Figma-like

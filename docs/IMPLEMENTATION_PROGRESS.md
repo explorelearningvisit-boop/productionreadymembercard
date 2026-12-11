@@ -1603,3 +1603,20 @@ liye API key chahiye (roadmap doc mein likha hai).
 Locked contracts: b61 art-chain test ke semantics same (apply
 tile→Art sync chain result nahi badalta), PromoGfx jaise leaf ids
 par sync no-op (Art child registered nahi to skip).
+
+### b71 — owner round-8 (2026-12-11, versionCode 68)
+
+1. **Lagayi gayi image default poori dikhegi (cut nahi)** — art
+   slots pehle hamesha `BoxFit.cover` the: tall girl photo tile
+   mein sirf baal/torso dikhta tha. Ab naya `imgFitMode`:
+   Auto (0) par user-applied images **contain** (poori photo,
+   chhoti ho to chhoti, koi hissa cut nahi, ratio safe) jabki
+   bundled art pehle wala cover fill rakhta hai. Img/Anim tab mein
+   Fit Auto/Cover/Full/Stretch chips — tile par set karo ya Art par,
+   dono kaam karte hain (`artFitFor` Art mode → tile mode → auto).
+2. Drag-drop ka sahi tareeka summary mein samjhaya: thumbnail ko
+   aadha second rok kar pakdo, phir kheecho (scroll se takraav
+   nahi isiliye long-press drag hai).
+
+Locked contracts: bundled art default look same (cover), naye
+fields default-neutral (JSON mein tabhi jab set hon).

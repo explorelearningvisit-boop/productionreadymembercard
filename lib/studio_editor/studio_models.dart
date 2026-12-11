@@ -115,6 +115,7 @@ class ElementOverride {
     this.cropRight = 0.0,
     this.imgFlipH = false,
     this.imgFlipV = false,
+    this.imgFitMode = 0,
     this.imgDx = 0.0,
     this.imgDy = 0.0,
     this.tapModule,
@@ -185,6 +186,11 @@ class ElementOverride {
   final bool imgFlipH;
   final bool imgFlipV;
 
+  /// Owner b71: art fit mode — 0=auto (applied images contain=whole
+  /// photo visible, bundled art cover=fill), 1=cover (fill+crop),
+  /// 2=contain (whole photo, letterboxed), 3=fill (stretch).
+  final int imgFitMode;
+
   /// Prototype link: dashboard module name this element navigates to
   /// when tapped in Tap (preview) mode. Null = no link.
   final String? tapModule;
@@ -231,6 +237,7 @@ class ElementOverride {
       cropRight == 0.0 &&
       !imgFlipH &&
       !imgFlipV &&
+      imgFitMode == 0 &&
       imgDx == 0.0 &&
       imgDy == 0.0 &&
       tapModule == null &&
@@ -339,6 +346,7 @@ class ElementOverride {
     double? cropRight,
     bool? imgFlipH,
     bool? imgFlipV,
+    int? imgFitMode,
     double? imgDx,
     double? imgDy,
     String? tapModule,
@@ -400,6 +408,7 @@ class ElementOverride {
       cropRight: cropRight ?? this.cropRight,
       imgFlipH: imgFlipH ?? this.imgFlipH,
       imgFlipV: imgFlipV ?? this.imgFlipV,
+      imgFitMode: imgFitMode ?? this.imgFitMode,
       imgDx: imgDx ?? this.imgDx,
       imgDy: imgDy ?? this.imgDy,
       tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
@@ -455,6 +464,7 @@ class ElementOverride {
     if (cropRight != 0) 'cropRight': double.parse(cropRight.toStringAsFixed(2)),
     if (imgFlipH) 'imgFlipH': true,
     if (imgFlipV) 'imgFlipV': true,
+    if (imgFitMode != 0) 'imgFitMode': imgFitMode,
     if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
     if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
     if (tapModule != null) 'tapModule': tapModule,
@@ -519,6 +529,7 @@ class ElementOverride {
       ),
       imgFlipH: json['imgFlipH'] == true,
       imgFlipV: json['imgFlipV'] == true,
+      imgFitMode: ((json['imgFitMode'] as num?)?.toInt() ?? 0).clamp(0, 3),
       imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       tapModule: json['tapModule'] as String?,

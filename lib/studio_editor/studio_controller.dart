@@ -973,6 +973,22 @@ class LayoutDebugController extends ChangeNotifier {
     return _overrides[id]?.resolvedIcon ?? fallback;
   }
 
+  /// Owner b71: which BoxFit an art slot should use. Mode 0 (auto)
+  /// shows the WHOLE applied photo (contain — never cut) while
+  /// bundled art keeps the designed cover fill; modes 1/2/3 force
+  /// cover/contain/fill regardless of source.
+  BoxFit artFitFor(String tagId) {
+    final artMode = overrideFor('$tagId:Art').imgFitMode;
+    final mode = artMode != 0 ? artMode : overrideFor(tagId).imgFitMode;
+    if (mode == 1) return BoxFit.cover;
+    if (mode == 2) return BoxFit.contain;
+    if (mode == 3) return BoxFit.fill;
+    final applied =
+        (overrideFor('$tagId:Art').imageSource?.isNotEmpty ?? false) ||
+        (overrideFor(tagId).imageSource?.isNotEmpty ?? false);
+    return applied ? BoxFit.contain : BoxFit.cover;
+  }
+
   String? effectiveImage(String id, String? fallback) {
     final ov = _overrides[id];
     if (ov == null) return fallback;

@@ -4828,6 +4828,33 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
               ],
             ),
+            // Owner b71: fit switch — Auto dikhata hai poori photo
+            // (contain) jab image aap lagate ho; Cover = fill+cut,
+            // Contain = hamesha poora, Fill = stretch.
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final entry in const [
+                  (0, 'Fit Auto'),
+                  (1, 'Fit Cover'),
+                  (2, 'Fit Full'),
+                  (3, 'Fit Stretch'),
+                ])
+                  _TabChip(
+                    label: entry.$2,
+                    active: ov.imgFitMode == entry.$1,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(imgFitMode: entry.$1),
+                        );
+                      }
+                    },
+                  ),
+              ],
+            ),
             _SliderRow(
               label: 'Press',
               valueText: ov.pressScale >= 0.999
@@ -5193,6 +5220,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               cropRight: 0.0,
                               imgFlipH: false,
                               imgFlipV: false,
+                              imgFitMode: 0,
                             ),
                       );
                     }
