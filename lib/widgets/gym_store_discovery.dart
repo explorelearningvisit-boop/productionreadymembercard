@@ -1174,16 +1174,25 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     Row(
                       children: [
                         if (price != null)
-                          Text(
-                            price,
-                            style: const TextStyle(
-                              color: MemberTheme.neon,
-                              fontSize: 11,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
+                          // Scales down instead of overflowing the tight
+                          // card: the demo price row must never push the
+                          // Add affordance out of the hit area.
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                price,
+                                style: const TextStyle(
+                                  color: MemberTheme.neon,
+                                  fontSize: 11,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                             ),
                           ),
-                        const Spacer(),
+                        if (price == null) const Spacer(),
                         _addButton(campaign, added),
                       ],
                     ),
