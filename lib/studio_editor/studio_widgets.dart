@@ -3361,22 +3361,24 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 ctrl.applyImageToElement(selected, src);
                               }
                             } else {
-                              // Owner b69: nothing selected — queue the
-                              // asset; the NEXT component tap on the
-                              // canvas receives it (the reported "image
-                              // andar hi nahi raha" when Payment had no
-                              // selection). Tray closes so the canvas
-                              // is tappable.
-                              ctrl.queueAssetApply(src, _applyAsBg);
-                              ctrl.toggleAssetsTray();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Ab dashboard par component tap karo — image usi par lag jayegi',
-                                  ),
-                                  duration: Duration(seconds: 3),
-                                ),
-                              );
+                              // Owner b69 (+b61 contract): nothing
+                              // selected — insert the asset as a new
+                              // image shape at centre (visible feedback,
+                              // tap is never a no-op) AND queue it: the
+                              // NEXT component tap receives the image
+                              // inside that component, and the temp
+                              // placeholder shape is then removed.
+                              final shape = ctrl.addPresetComponent('image');
+                              if (shape != null) {
+                                ctrl.applyBgImageToElement(shape.id, src);
+                                ctrl.queueAssetApply(
+                                  src,
+                                  _applyAsBg,
+                                  placeholderId: shape.id,
+                                );
+                                ctrl.toggleAssetsTray();
+                                ctrl.selectElement(shape.id);
+                              }
                             }
                           },
                           onLongPress: isFile

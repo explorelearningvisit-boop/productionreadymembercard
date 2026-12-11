@@ -484,12 +484,23 @@ class LayoutDebugController extends ChangeNotifier {
   /// hi nahi raha" when Payment had no selection).
   String? _pendingAssetSrc;
   bool _pendingAssetAsBg = false;
+  String? _pendingPlaceholderId;
   String? get pendingAssetSrc => _pendingAssetSrc;
 
-  void queueAssetApply(String src, bool asBg) {
+  void queueAssetApply(String src, bool asBg, {String? placeholderId}) {
     _pendingAssetSrc = src;
     _pendingAssetAsBg = asBg;
+    _pendingPlaceholderId = placeholderId;
     notifyListeners();
+  }
+
+  /// After a queued asset lands on its real target, the temporary
+  /// centre-screen placeholder shape (inserted on tap so the tap is
+  /// never a no-op — b61 contract) is removed to avoid duplicates.
+  void _consumePendingPlaceholder() {
+    final pid = _pendingPlaceholderId;
+    _pendingPlaceholderId = null;
+    if (pid != null) deleteShape(pid);
   }
 
   void clearPendingAsset() {
@@ -1277,6 +1288,7 @@ class LayoutDebugController extends ChangeNotifier {
         if (pending != null) {
           if (_pendingAssetAsBg) setDashboardBgImagePath(pending);
           _pendingAssetSrc = null;
+          _consumePendingPlaceholder();
         }
         selectElement(canvasBgId);
       } else {
@@ -1310,6 +1322,7 @@ class LayoutDebugController extends ChangeNotifier {
       } else {
         applyImageToElement(target, pendingSrc);
       }
+      _consumePendingPlaceholder();
     }
 
     if (_multiMode) {
@@ -2427,6 +2440,8 @@ class LayoutDebugController extends ChangeNotifier {
     cancelLassoDrag();
     _multiSelected.clear();
     _multiMode = false;
+    _pendingAssetSrc = null;
+    _pendingPlaceholderId = null;
     _selectedId = null;
     savePersisted();
     notifyListeners();
