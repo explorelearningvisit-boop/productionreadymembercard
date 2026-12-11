@@ -1723,10 +1723,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
               ),
             Positioned(
-              left: (8 + ctrl.toolBarOffset.dx).clamp(0.0, screen.width * 0.5),
+              left: (8 + ctrl.toolBarOffset.dx).clamp(
+                0.0,
+                math.max(0.0, screen.width * 0.5),
+              ),
               bottom: (4 + ctrl.toolBarOffset.dy).clamp(
                 4.0,
-                screen.height * 0.5,
+                math.max(4.0, screen.height * 0.5),
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: screen.width - 16),
