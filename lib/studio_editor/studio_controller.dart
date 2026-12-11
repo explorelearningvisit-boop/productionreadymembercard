@@ -373,7 +373,9 @@ class LayoutDebugController extends ChangeNotifier {
             inflated.contains(rect.bottomRight))) {
           return false;
         }
-        final sameSize = (o.size - rect.size).distance < 0.5;
+        final sameSize =
+            (o.width - rect.width).abs() < 0.5 &&
+            (o.height - rect.height).abs() < 0.5;
         return !sameSize || _orderOf(other) < _orderOf(id);
       });
     }).toList();
