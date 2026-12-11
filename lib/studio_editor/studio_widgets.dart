@@ -1318,6 +1318,55 @@ class _LassoPainter extends CustomPainter {
 /// anywhere on screen, double-tap to reset it to the docked position.
 /// Raw Listener tracking (like the edit barrier) so the grip never
 /// loses the gesture arena to panel scroll views or sliders.
+/// Owner b74: drag grip for the packed bottom tool bar (mirrors the
+/// panel grips — raw Listener, arena-proof).
+class _ToolBarGripHandle extends StatefulWidget {
+  const _ToolBarGripHandle({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_ToolBarGripHandle> createState() => _ToolBarGripHandleState();
+}
+
+class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
+  int? _pointerId;
+  Offset _lastPosition = Offset.zero;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (event) {
+        _pointerId = event.pointer;
+        _lastPosition = event.position;
+      },
+      onPointerMove: (event) {
+        if (event.pointer != _pointerId) return;
+        widget.ctrl.moveToolBarBy(event.position - _lastPosition);
+        _lastPosition = event.position;
+      },
+      onPointerUp: (event) {
+        if (event.pointer == _pointerId) _pointerId = null;
+      },
+      onPointerCancel: (_) => _pointerId = null,
+      child: Container(
+        width: double.infinity,
+        height: 16,
+        alignment: Alignment.center,
+        child: Container(
+          width: 44,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Colors.white30,
+            borderRadius: BorderRadius.circular(99),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _PanelGripHandle extends StatefulWidget {
   const _PanelGripHandle({required this.ctrl});
 
@@ -1623,7 +1672,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                 !ctrl.panelExpanded)
               Positioned(
                 right: 8,
-                bottom: 42,
+                bottom: 118,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 5,
@@ -1674,124 +1723,142 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
               ),
             Positioned(
-              left: 8,
-              right: 6,
-              bottom: 4,
-              child: Align(
-                alignment: Alignment.centerRight,
-                // Owner b69: pills wrap to a second row at readable
-                // size instead of FittedBox shrinking 14 labels to
-                // unreadable 8px text ("tool kis kam ka jo insan
-                // dekhe na paye").
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: 3,
-                  runSpacing: 4,
-                  children: [
-                    if (ctrl.enabled) ...[
-                      _MiniPill(
-                        // Owner b67: the old label read "Edit" in BOTH
-                        // states, so tapping it to "enter edit" actually
-                        // switched editing OFF — the recurring "select
-                        // hi nahi hota" report. State is now explicit.
-                        label: ctrl.editMode ? 'Editing ✓' : 'Edit',
-                        active: ctrl.editMode,
-                        onTap: ctrl.toggleEditMode,
+              left: (8 + ctrl.toolBarOffset.dx).clamp(0.0, screen.width * 0.5),
+              bottom: (4 + ctrl.toolBarOffset.dy).clamp(
+                4.0,
+                screen.height * 0.5,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: screen.width - 16),
+                // Owner b74: all pills packed in ONE bordered
+                // container with a drag grip on top — drag it anywhere
+                // on screen out of the editing area (like panels).
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF334155)),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      _ToolBarGripHandle(ctrl: ctrl),
+                      Wrap(
+                        alignment: WrapAlignment.end,
+                        spacing: 3,
+                        runSpacing: 4,
+                        children: [
+                          if (ctrl.enabled) ...[
+                            _MiniPill(
+                              // Owner b67: the old label read "Edit" in BOTH
+                              // states, so tapping it to "enter edit" actually
+                              // switched editing OFF — the recurring "select
+                              // hi nahi hota" report. State is now explicit.
+                              label: ctrl.editMode ? 'Editing ✓' : 'Edit',
+                              active: ctrl.editMode,
+                              onTap: ctrl.toggleEditMode,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                              active: ctrl.showGrid,
+                              onTap: ctrl.toggleGrid,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Box',
+                              active: ctrl.showBounds,
+                              onTap: ctrl.toggleBounds,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
+                              active: ctrl.showAllTags,
+                              onTap: ctrl.toggleShowAllTags,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.canvasZoomEnabled
+                                  ? 'Zoom:ON'
+                                  : 'Zoom',
+                              active: ctrl.canvasZoomEnabled,
+                              onTap: ctrl.toggleCanvasZoom,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.previewWidth == 0
+                                  ? 'W:Auto'
+                                  : 'W:${ctrl.previewWidth.toInt()}',
+                              active: ctrl.previewWidth > 0,
+                              onTap: ctrl.cyclePreviewWidth,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Layers',
+                              active: ctrl.layersPanelOpen,
+                              onTap: ctrl.toggleLayersPanel,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Assets',
+                              active: ctrl.assetsTrayOpen,
+                              onTap: ctrl.toggleAssetsTray,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Shapes',
+                              active: ctrl.shapesPanelOpen,
+                              onTap: ctrl.toggleShapesPanel,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.multiMode
+                                  ? 'Multi:${ctrl.multiSelectedIds.length}'
+                                  : 'Multi',
+                              active: ctrl.multiMode,
+                              onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Pages',
+                              active: ctrl.pagesPanelOpen,
+                              onTap: ctrl.togglePagesPanel,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Undo',
+                              active: ctrl.canUndo,
+                              onTap: () {
+                                if (ctrl.canUndo) ctrl.undo();
+                              },
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Redo',
+                              active: ctrl.canRedo,
+                              onTap: () {
+                                if (ctrl.canRedo) ctrl.redo();
+                              },
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                              active: ctrl.panelExpanded,
+                              onTap: ctrl.togglePanel,
+                            ),
+                            const SizedBox(width: 3),
+                          ],
+                          _MiniPill(
+                            label: ctrl.enabled ? 'DBG:ON' : 'DBG',
+                            active: ctrl.enabled,
+                            onTap: ctrl.toggleEnabled,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.showGrid ? 'Grid' : 'NoGrid',
-                        active: ctrl.showGrid,
-                        onTap: ctrl.toggleGrid,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Box',
-                        active: ctrl.showBounds,
-                        onTap: ctrl.toggleBounds,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
-                        active: ctrl.showAllTags,
-                        onTap: ctrl.toggleShowAllTags,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
-                        active: ctrl.canvasZoomEnabled,
-                        onTap: ctrl.toggleCanvasZoom,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.previewWidth == 0
-                            ? 'W:Auto'
-                            : 'W:${ctrl.previewWidth.toInt()}',
-                        active: ctrl.previewWidth > 0,
-                        onTap: ctrl.cyclePreviewWidth,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Layers',
-                        active: ctrl.layersPanelOpen,
-                        onTap: ctrl.toggleLayersPanel,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Assets',
-                        active: ctrl.assetsTrayOpen,
-                        onTap: ctrl.toggleAssetsTray,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Shapes',
-                        active: ctrl.shapesPanelOpen,
-                        onTap: ctrl.toggleShapesPanel,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.multiMode
-                            ? 'Multi:${ctrl.multiSelectedIds.length}'
-                            : 'Multi',
-                        active: ctrl.multiMode,
-                        onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Pages',
-                        active: ctrl.pagesPanelOpen,
-                        onTap: ctrl.togglePagesPanel,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Undo',
-                        active: ctrl.canUndo,
-                        onTap: () {
-                          if (ctrl.canUndo) ctrl.undo();
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Redo',
-                        active: ctrl.canRedo,
-                        onTap: () {
-                          if (ctrl.canRedo) ctrl.redo();
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                        active: ctrl.panelExpanded,
-                        onTap: ctrl.togglePanel,
-                      ),
-                      const SizedBox(width: 3),
                     ],
-                    _MiniPill(
-                      label: ctrl.enabled ? 'DBG:ON' : 'DBG',
-                      active: ctrl.enabled,
-                      onTap: ctrl.toggleEnabled,
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -3087,6 +3154,18 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
     );
   }
 
+  /// Owner b74: insert an asset as a NEW layer shape at canvas centre
+  /// (Canva-style: unlimited stacked graphics over any component,
+  /// each independently draggable/animatable). Returns its id.
+  String? _insertAsLayer(LayoutDebugController ctrl, String src) {
+    final shape = ctrl.addPresetComponent('image');
+    if (shape == null) return null;
+    ctrl.applyBgImageToElement(shape.id, src);
+    if (ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
+    ctrl.selectElement(shape.id);
+    return shape.id;
+  }
+
   Future<void> _showNewFolderDialog(
     BuildContext context,
     LayoutDebugController ctrl,
@@ -3451,7 +3530,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           margin: const EdgeInsets.only(
                             left: 16,
                             right: 16,
-                            bottom: 110,
+                            bottom: 150,
                           ),
                           content: Text(
                             path == null
@@ -3606,7 +3685,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                   margin: const EdgeInsets.only(
                                     left: 16,
                                     right: 16,
-                                    bottom: 110,
+                                    bottom: 150,
                                   ),
                                   content: Text('Image $selected par lagi'),
                                   duration: const Duration(seconds: 4),
@@ -3624,16 +3703,13 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               // NEXT component tap receives the image
                               // inside that component, and the temp
                               // placeholder shape is then removed.
-                              final shape = ctrl.addPresetComponent('image');
-                              if (shape != null) {
-                                ctrl.applyBgImageToElement(shape.id, src);
+                              final shapeId = _insertAsLayer(ctrl, src);
+                              if (shapeId != null) {
                                 ctrl.queueAssetApply(
                                   src,
                                   _applyAsBg,
-                                  placeholderId: shape.id,
+                                  placeholderId: shapeId,
                                 );
-                                ctrl.toggleAssetsTray();
-                                ctrl.selectElement(shape.id);
                               }
                             }
                           },
@@ -3641,6 +3717,25 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               ? () => _showMoveSheet(context, ctrl, src)
                               : null,
                           child: tile,
+                        ),
+                      ),
+                      Positioned(
+                        right: 2,
+                        bottom: 2,
+                        child: InkWell(
+                          onTap: () => _insertAsLayer(ctrl, src),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Color(0xCC2563EB),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add,
+                              size: 10,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                       if (isFile)

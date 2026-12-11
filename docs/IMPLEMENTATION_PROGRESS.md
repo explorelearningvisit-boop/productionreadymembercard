@@ -1669,3 +1669,28 @@ sab same; trash folder list/folders se filtered hai.
 White/light chrome par imaandaar jawab summary mein: studio panels
 dark professional rakhe hain (contrast), light colours components
 ke liye Light Fusion palette mein hain.
+
+### b74 — owner round-11 (2026-12-11, versionCode 71)
+
+Screenshot ki asal wajah: owner Multi mode mein phas gaya tha
+(`Multi:2` dikh raha tha) — har tap sirf ring toggle karta tha,
+properties kabhi nahi khulti thi, isliye "Attendance/CheckIn/Freeze
+select hi nahi hota" laga.
+
+1. **Multi mode se nikalne ka raasta** — khaali jagah par tap ab
+   Multi mode band kar deta hai (pehle kuch nahi hota tha). Ab
+   normal select wapas turant milega.
+2. **Bottom bar packed + draggable** — saare pills ek bordered
+   container mein band (grip upar), poori bar ko drag karke screen
+   par kahin bhi park kar sakte ho, editing area khaali. Multi bar
+   ab bottom bar ke upar baithti hai (overlap khatam), snackbars
+   uske bhi upar float karte hain.
+3. **Canva-style unlimited layers** — har asset thumb par ab `+`
+   button hai: image nayi layer (shape) ban kar canvas par aati
+   hai — jitni chaaho graphics ek component ke upar stack karo,
+   har ek alag drag/crop/animation (Img/Anim presets) ke saath.
+   (True parent-grouping — layer tile ke saath hile — roadmap mein
+   hai; abhi layers shapes ke roop mein canvas par rehti hain.)
+
+Locked contracts: b61 insert test (fallback ab bhi insert karta
+hai, + queue), lasso, panel geometry — sab same.

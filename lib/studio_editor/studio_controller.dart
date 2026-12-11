@@ -465,6 +465,16 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  /// Owner b74: bottom tool bar is a packed, draggable container —
+  /// offset persists for the session so the owner can park it out of
+  /// the way of whatever component is being edited.
+  Offset _toolBarOffset = Offset.zero;
+  Offset get toolBarOffset => _toolBarOffset;
+  void moveToolBarBy(Offset delta) {
+    _toolBarOffset += delta;
+    notifyListeners();
+  }
+
   void setMultiMode(bool on) {
     _multiMode = on;
     if (!on) _multiSelected.clear();
@@ -1311,6 +1321,13 @@ class LayoutDebugController extends ChangeNotifier {
   void selectOnPointerDown(Offset position) {
     final resolved = _resolveChain(position);
     if (resolved.noHits) {
+      // Owner b74: in multi-select, tapping empty canvas EXITS multi
+      // mode (the owner was trapped — every tap toggled rings and no
+      // properties ever opened, "select hi nahi ho raha").
+      if (_multiMode) {
+        setMultiMode(false);
+        return;
+      }
       // Owner b67: tapping truly empty canvas selects the background
       // itself (its colour/gradient/image panel), instead of just
       // deselecting into nothing.
@@ -1322,6 +1339,8 @@ class LayoutDebugController extends ChangeNotifier {
           _consumePendingPlaceholder();
         }
         selectElement(canvasBgId);
+      } else if (_multiMode) {
+        setMultiMode(false);
       } else {
         _deselect();
       }
