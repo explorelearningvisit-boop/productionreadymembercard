@@ -456,6 +456,18 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Owner b68: aspect-ratio lock for corner/slider resizing — when
+  /// ON, resizing scales uniformly so the photo/component ratio never
+  /// distorts (the "ratio bigad raha hai" report). Session-only
+  /// studio preference, like grid/zoom toggles.
+  bool _aspectLock = false;
+  bool get aspectLock => _aspectLock;
+  void setAspectLock(bool on) {
+    if (_aspectLock == on) return;
+    _aspectLock = on;
+    notifyListeners();
+  }
+
   void toggleMultiSelection(String id) {
     if (!_multiSelected.remove(id)) {
       _multiSelected.add(id);
@@ -1158,9 +1170,19 @@ class LayoutDebugController extends ChangeNotifier {
   ) {
     final hits = <String>[
       for (final entry in _measuredRects.entries)
-        // Owner b67: 3dp touch tolerance (was 1dp) — edge taps on small
-        // tiles/texts were landing just outside the measured rect.
-        if (entry.value.inflate(3.0).contains(position)) entry.key,
+        // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
+        // small tiles/texts were landing just outside the measured
+        // rect. Art layers also paint overflow (scaled/cropped
+        // photos spill past the slot), so their hit area grows with
+        // the slot — tapping the spilled photo still selects it.
+        if (entry.value
+            .inflate(
+              entry.key.endsWith(':Art')
+                  ? (3.0 + entry.value.shortestSide * 0.25).clamp(3.0, 30.0)
+                  : 3.0,
+            )
+            .contains(position))
+          entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     if (hits.isEmpty) {
       return (editable: const [], allHidden: false, noHits: true);
@@ -1346,6 +1368,8 @@ class LayoutDebugController extends ChangeNotifier {
   int _resizeCornerX = 0;
   int _resizeCornerY = 0;
   Size _resizeBase = Size.zero;
+  double _resizeBaseWidthScale = 1.0;
+  double _resizeBaseHeightScale = 1.0;
   String? _gestureTargetId;
   double _pinchStartScale = 1.0;
 
@@ -1382,6 +1406,9 @@ class LayoutDebugController extends ChangeNotifier {
       _resizeCornerX = nearLeft ? -1 : 1;
       _resizeCornerY = nearTop ? -1 : 1;
       _resizeBase = _measuredSizes[id] ?? rect.size;
+      final baseOv = overrideFor(id);
+      _resizeBaseWidthScale = baseOv.widthScale;
+      _resizeBaseHeightScale = baseOv.heightScale;
       if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
       _gestureTargetId = id;
       _pinchStartScale = overrideFor(id).scale;
@@ -1406,20 +1433,49 @@ class LayoutDebugController extends ChangeNotifier {
       // _resizeBase.height is the CLIPPED box when Height × != 1, so
       // scale the delta by the current factor for a 1:1 drag feel with
       // the visible edge (identical to the old formula at Height × = 1).
+      final newW =
+          (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
+              .clamp(0.6, 2.5);
+      final newH =
+          (cur.heightScale +
+                  delta.dy *
+                      _resizeCornerY *
+                      cur.heightScale /
+                      _resizeBase.height)
+              .clamp(0.6, 2.5);
+      if (_aspectLock) {
+        // Uniform scale from the dominant axis — ratio can never break.
+        final fW = delta.dx * _resizeCornerX / _resizeBase.width;
+        final fH = delta.dy * _resizeCornerY / _resizeBase.height;
+        final f = fW.abs() >= fH.abs() ? fW : fH;
+        updateElement(
+          id,
+          cur.copyWith(scale: (cur.scale * (1 + f)).clamp(0.6, 2.5)),
+        );
+        return;
+      }
+      // Owner b68: top/left corner drags move the TOP/LEFT edge with
+      // the finger (compensating dy/dx) instead of only growing from
+      // the bottom — height previously only ever changed at the bottom.
+      var newDx = cur.dx;
+      var newDy = cur.dy;
+      if (_resizeCornerY < 0 && _resizeBaseHeightScale > 0) {
+        final naturalH = _resizeBase.height / _resizeBaseHeightScale;
+        newDy = (cur.dy - (newH - cur.heightScale) * naturalH).clamp(
+          -900.0,
+          900.0,
+        );
+      }
+      if (_resizeCornerX < 0 && _resizeBaseWidthScale > 0) {
+        final naturalW = _resizeBase.width / _resizeBaseWidthScale;
+        newDx = (cur.dx - (newW - cur.widthScale) * naturalW).clamp(
+          -600.0,
+          600.0,
+        );
+      }
       updateElement(
         id,
-        cur.copyWith(
-          widthScale:
-              (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
-                  .clamp(0.6, 2.5),
-          heightScale:
-              (cur.heightScale +
-                      delta.dy *
-                          _resizeCornerY *
-                          cur.heightScale /
-                          _resizeBase.height)
-                  .clamp(0.6, 2.5),
-        ),
+        cur.copyWith(widthScale: newW, heightScale: newH, dx: newDx, dy: newDy),
       );
       return;
     }

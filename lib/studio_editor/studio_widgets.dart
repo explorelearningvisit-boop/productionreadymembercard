@@ -176,25 +176,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = Container(
         clipBehavior: (ov.clipContent ?? false) ? Clip.antiAlias : Clip.none,
         decoration: BoxDecoration(
-          // Owner b66: BG Tint + BG2 paints a top→bottom gradient pair
-          // (the flat 0.35 tint stays when only BG is set).
-          gradient: ov.bgGradientValue != null
-              ? LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    ov.bgColorValue != null
-                        ? Color(ov.bgColorValue!).withValues(alpha: 0.78)
-                        : const Color(0x00000000),
-                    Color(ov.bgGradientValue!).withValues(alpha: 0.78),
-                  ],
-                )
-              : null,
-          color: ov.bgGradientValue != null
-              ? null
-              : ov.bgColorValue != null
-              ? Color(ov.bgColorValue!).withValues(alpha: 0.35)
-              : null,
+          // Owner b68: the tint/gradient is NO LONGER painted here —
+          // most components carry their own opaque decoration, so a
+          // behind-the-child tint was invisible ("background change
+          // nahi hota" on the Info card etc.). It now paints as an
+          // overlay ABOVE the child (below), so every component's
+          // background visibly responds. Border stays here.
           borderRadius: r > 0 ? BorderRadius.circular(r) : null,
           border: (ov.borderColorValue != null || ov.borderWidth != null)
               ? Border.all(
@@ -231,6 +218,47 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(widget.radius ?? 0.0),
         child: out,
+      );
+    }
+
+    // Owner b68: visible-on-every-component tint/gradient overlay
+    // (see the decoration note above). IgnorePointer so taps can
+    // never be stolen by the wash.
+    if (ov.bgColorValue != null || ov.bgGradientValue != null) {
+      final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
+      out = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          out,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(r2),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: ov.bgGradientValue != null
+                        ? LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              ov.bgColorValue != null
+                                  ? Color(ov.bgColorValue!)
+                                        .withValues(alpha: 0.55)
+                                  : const Color(0x00000000),
+                              Color(ov.bgGradientValue!)
+                                  .withValues(alpha: 0.55),
+                            ],
+                          )
+                        : null,
+                    color: ov.bgGradientValue == null && ov.bgColorValue != null
+                        ? Color(ov.bgColorValue!).withValues(alpha: 0.35)
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       );
     }
 
@@ -582,21 +610,52 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // size.height is the CLIPPED box, so scale the delta by the
           // current factor to keep a 1:1 drag feel with the visible edge
           // (at Height × = 1 this is the exact old formula).
+          final newW =
+              (current.widthScale + delta.dx * horizontalSign / size.width)
+                  .clamp(0.6, 2.5);
+          final newH =
+              (current.heightScale +
+                      delta.dy *
+                          verticalSign *
+                          current.heightScale /
+                          size.height)
+                  .clamp(0.6, 2.5);
+          if (ctrl.aspectLock) {
+            final fW = delta.dx * horizontalSign / size.width;
+            final fH = delta.dy * verticalSign / size.height;
+            final f = fW.abs() >= fH.abs() ? fW : fH;
+            ctrl.updateElement(
+              widget.label,
+              current.copyWith(
+                scale: (current.scale * (1 + f)).clamp(0.6, 2.5),
+              ),
+            );
+            return;
+          }
+          // Owner b68: top/left handles move the top/left edge with the
+          // finger (dy/dx compensation) instead of only growing the
+          // box from the bottom.
+          var newDx = current.dx;
+          var newDy = current.dy;
+          if (verticalSign < 0 && current.heightScale > 0) {
+            final naturalH = size.height / current.heightScale;
+            newDy = (current.dy - (newH - current.heightScale) * naturalH)
+                .clamp(-260.0, 260.0);
+          }
+          if (horizontalSign < 0 && current.widthScale > 0) {
+            final naturalW = size.width / current.widthScale;
+            newDx = (current.dx - (newW - current.widthScale) * naturalW).clamp(
+              -180.0,
+              180.0,
+            );
+          }
           ctrl.updateElement(
             widget.label,
             current.copyWith(
-              widthScale:
-                  (current.widthScale + delta.dx * horizontalSign / size.width)
-                      .clamp(0.6, 2.5),
-              heightScale:
-                  (current.heightScale +
-                          delta.dy *
-                              verticalSign *
-                              current.heightScale /
-                              size.height)
-                      .clamp(0.6, 2.5),
-              dx: (current.dx + delta.dx / 2).clamp(-180.0, 180.0),
-              dy: (current.dy + delta.dy / 2).clamp(-260.0, 260.0),
+              widthScale: newW,
+              heightScale: newH,
+              dx: newDx,
+              dy: newDy,
             ),
           );
         },
@@ -3220,7 +3279,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
 
                   return Stack(
                     children: [
-                      Draggable<String>(
+                      LongPressDraggable<String>(
                         data: src,
                         feedback: Material(
                           color: Colors.transparent,
@@ -4668,9 +4727,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 2.2,
               onChanged: (v) {
                 for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  // Owner b68: with Lock Ratio on, Height follows Width
+                  // keeping the element's current W:H proportion.
                   ctrl.updateElement(
                     t,
-                    ctrl.overrideFor(t).copyWith(widthScale: v),
+                    tov.copyWith(
+                      widthScale: v,
+                      heightScale: ctrl.aspectLock && tov.widthScale > 0
+                          ? (v * tov.heightScale / tov.widthScale).clamp(
+                              0.4,
+                              2.2,
+                            )
+                          : tov.heightScale,
+                    ),
                   );
                 }
               },
@@ -4683,9 +4753,18 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 2.2,
               onChanged: (v) {
                 for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
                   ctrl.updateElement(
                     t,
-                    ctrl.overrideFor(t).copyWith(heightScale: v),
+                    tov.copyWith(
+                      heightScale: v,
+                      widthScale: ctrl.aspectLock && tov.heightScale > 0
+                          ? (v * tov.widthScale / tov.heightScale).clamp(
+                              0.4,
+                              2.2,
+                            )
+                          : tov.widthScale,
+                    ),
                   );
                 }
               },
@@ -4739,6 +4818,29 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               spacing: 6,
               runSpacing: 4,
               children: [
+                _TabChip(
+                  label: ctrl.aspectLock ? 'Ratio Locked' : 'Lock Ratio',
+                  active: ctrl.aspectLock,
+                  onTap: () => ctrl.setAspectLock(!ctrl.aspectLock),
+                ),
+                _ActionChip(
+                  label: 'Reset Size',
+                  color: const Color(0xFF38BDF8),
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(
+                              scale: 1.0,
+                              widthScale: 1.0,
+                              heightScale: 1.0,
+                            ),
+                      );
+                    }
+                  },
+                ),
                 _ActionChip(
                   label: 'Centre H',
                   color: const Color(0xFF38BDF8),

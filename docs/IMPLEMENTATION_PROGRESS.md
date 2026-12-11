@@ -1517,3 +1517,36 @@ same, first-tap outermost KPI drill same, distribute/lasso same.
 Locked contracts re-check: KPI first-tap outermost same, tag/kPI
 ids same, canvas tap sirf truly-empty (noHits) par hai — element
 taps par koi farak nahi.
+
+### b68 — owner round-5 (2026-12-11, versionCode 65)
+
+Owner ke screenshot (PayKPI:Art 82×259, Height 2.50×, Scale 1.49×)
+par teeno shikayaton ke targeted fixes:
+
+1. **Height sirf bottom se badhti thi** — corner resize mein
+   top/left edge ab finger ke saath move hota hai (dy/dx
+   compensation dono resize paths mein: canvas gesture + corner
+   handles). Height upar se bhi badhegi/ghatengi.
+2. **Ratio lock + Reset Size** — Move/Size tab mein naya
+   `Lock Ratio` chip: ON par corner drags uniform scale karte hain,
+   Width/Height sliders ek dusre ko proportion mein follow karte
+   hain — ratio kabhi nahi bigadta. `Reset Size` chip scale/width/
+   height ko 1.0 par wapas karta hai (multi-apply ke saath).
+3. **Overflow photo select nahi hoti thi** — Art layers ki hit-rect
+   slot se badi paint hoti hai (scaled/cropped overflow); ab unki
+   touch area slot ke hisaab se inflate hoti hai, overflow par tap
+   bhi Art select karega.
+4. **Assets list scroll nahi hoti thi** — thumbnails par
+   `Draggable` laga tha jo vertical swipe ko drag-to-drop claim kar
+   leta tha. Ab `LongPressDraggable`: swipe = scroll, long-press
+   kheench = drop on component.
+5. **Component background change dikhta nahi tha** — BG tint pehle
+   child ke PEECHE paint hota tha, aur zyadaatar components ka apna
+   opaque background hota hai isliye tint chhup jata tha (Info card
+   wala case). Ab tint/gradient child ke UPAR overlay paint hota
+   hai (IgnorePointer, radius-clipped) — har component par visible
+   fark dikhega.
+
+AI generation / background-removal ke liye owner ko honest jawab:
+capability ka tool/API key chahiye (Gemini image model) — roadmap
+doc mein detail hai; bina key ke fake button nahi lagaya.
