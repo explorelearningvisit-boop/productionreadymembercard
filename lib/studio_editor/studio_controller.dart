@@ -433,8 +433,16 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Nudge by direction signs, scaled by the pad step (1/5/10dp).
-  void stepNudge(String id, double dxSign, double dySign) =>
-      nudgeElement(id, dxSign * _nudgeStep, dySign * _nudgeStep);
+  /// With a multi selection active every ringed element moves together, so
+  /// the arrows never silently shift just one of four menu items.
+  void stepNudge(String id, double dxSign, double dySign) {
+    final targets = _multiMode && _multiSelected.isNotEmpty
+        ? _multiSelected.toList()
+        : [id];
+    for (final target in targets) {
+      nudgeElement(target, dxSign * _nudgeStep, dySign * _nudgeStep);
+    }
+  }
 
   void setMultiMode(bool on) {
     _multiMode = on;
@@ -478,11 +486,11 @@ class LayoutDebugController extends ChangeNotifier {
       if (ov.locked) continue;
       if (horizontal) {
         _overrides[entry.key] = ov.copyWith(
-          dx: (ov.dx + cx - entry.value.center.dx).clamp(-220.0, 220.0),
+          dx: (ov.dx + cx - entry.value.center.dx).clamp(-600.0, 600.0),
         );
       } else {
         _overrides[entry.key] = ov.copyWith(
-          dy: (ov.dy + cy - entry.value.center.dy).clamp(-320.0, 320.0),
+          dy: (ov.dy + cy - entry.value.center.dy).clamp(-900.0, 900.0),
         );
       }
     }
@@ -519,13 +527,63 @@ class LayoutDebugController extends ChangeNotifier {
       final target = first + step * i;
       if (horizontal) {
         _overrides[id] = ov.copyWith(
-          dx: (ov.dx + target - rect!.center.dx).clamp(-220.0, 220.0),
+          dx: (ov.dx + target - rect!.center.dx).clamp(-600.0, 600.0),
         );
       } else {
         _overrides[id] = ov.copyWith(
-          dy: (ov.dy + target - rect!.center.dy).clamp(-320.0, 320.0),
+          dy: (ov.dy + target - rect!.center.dy).clamp(-900.0, 900.0),
         );
       }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Spaces multi-selected elements with EQUAL EDGE GAPS along [horizontal]
+  /// (Figma "space evenly"): the first and last elements stay fixed and
+  /// every gap between neighbours becomes identical — unlike [distributeMulti]
+  /// this keeps margins equal even when the items have different widths.
+  void spaceMulti({required bool horizontal}) {
+    final entries =
+        _multiSelected
+            .map((id) => (id, _measuredRects[id]))
+            .where((e) => e.$2 != null)
+            .toList()
+          ..sort(
+            (a, b) => horizontal
+                ? a.$2!.left.compareTo(b.$2!.left)
+                : a.$2!.top.compareTo(b.$2!.top),
+          );
+    if (entries.length < 3) return;
+    _recordUndo();
+    final firstEdge = horizontal
+        ? entries.first.$2!.left
+        : entries.first.$2!.top;
+    final lastEdge = horizontal
+        ? entries.last.$2!.right
+        : entries.last.$2!.bottom;
+    var used = 0.0;
+    for (final e in entries) {
+      used += horizontal ? e.$2!.width : e.$2!.height;
+    }
+    final gap = (lastEdge - firstEdge - used) / (entries.length - 1);
+    var cursor = firstEdge;
+    for (var i = 0; i < entries.length; i++) {
+      final (id, rect) = entries[i];
+      final ov = overrideFor(id);
+      if (!ov.locked) {
+        final target = i == 0 ? firstEdge : cursor;
+        if (horizontal) {
+          _overrides[id] = ov.copyWith(
+            dx: (ov.dx + target - rect!.left).clamp(-600.0, 600.0),
+          );
+        } else {
+          _overrides[id] = ov.copyWith(
+            dy: (ov.dy + target - rect!.top).clamp(-900.0, 900.0),
+          );
+        }
+      }
+      cursor += (horizontal ? rect!.width : rect!.height) + gap;
     }
     savePersisted();
     notifyListeners();
@@ -1320,8 +1378,11 @@ class LayoutDebugController extends ChangeNotifier {
     updateElement(
       id,
       cur.copyWith(
-        dx: (cur.dx + step.dx).clamp(-220.0, 220.0),
-        dy: (cur.dy + step.dy).clamp(-320.0, 320.0),
+        // Generous override range: the old ±220/±320 dp floor froze
+        // elements whose layout x sat near the left edge (they hard-stopped
+        // exactly at the portrait card). Tests only use small deltas.
+        dx: (cur.dx + step.dx).clamp(-600.0, 600.0),
+        dy: (cur.dy + step.dy).clamp(-900.0, 900.0),
         scale: pinchScale ?? cur.scale,
       ),
     );
@@ -1374,8 +1435,8 @@ class LayoutDebugController extends ChangeNotifier {
         id,
         cur.copyWith(
           dx: (cur.dx + _viewport.width / 2 - rect.center.dx).clamp(
-            -220.0,
-            220.0,
+            -600.0,
+            600.0,
           ),
         ),
       );
@@ -1384,8 +1445,8 @@ class LayoutDebugController extends ChangeNotifier {
         id,
         cur.copyWith(
           dy: (cur.dy + _viewport.height / 2 - rect.center.dy).clamp(
-            -320.0,
-            320.0,
+            -900.0,
+            900.0,
           ),
         ),
       );
@@ -1421,8 +1482,8 @@ class LayoutDebugController extends ChangeNotifier {
     updateElement(
       id,
       cur.copyWith(
-        dx: (cur.dx + deltaX).clamp(-180.0, 180.0),
-        dy: (cur.dy + deltaY).clamp(-260.0, 260.0),
+        dx: (cur.dx + deltaX).clamp(-600.0, 600.0),
+        dy: (cur.dy + deltaY).clamp(-900.0, 900.0),
       ),
     );
   }

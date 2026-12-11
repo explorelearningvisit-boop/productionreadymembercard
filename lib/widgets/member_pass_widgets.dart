@@ -872,85 +872,110 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 CrossAxisAlignment.start,
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Text(
-                                                freezeTitle,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: useArtShell
-                                                      ? Colors.white
-                                                      : isUrgentAlert
-                                                      ? const Color(0xFFFF6B6B)
-                                                      : MemberTheme.ink,
-                                                  fontSize: compact
-                                                      ? 13.5
-                                                      : 15.5,
-                                                  height: 1.0,
-                                                  fontWeight: FontWeight.w900,
-                                                  shadows: useArtShell
-                                                      ? const [
-                                                          Shadow(
-                                                            color: Color(
-                                                              0x66021A44,
+                                              DebugBoundsTag(
+                                                label: 'Freeze:Title',
+                                                child: Text(
+                                                  dbg.effectiveText(
+                                                    'Freeze:Title',
+                                                    freezeTitle,
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: useArtShell
+                                                        ? Colors.white
+                                                        : isUrgentAlert
+                                                        ? const Color(
+                                                            0xFFFF6B6B,
+                                                          )
+                                                        : MemberTheme.ink,
+                                                    fontSize: compact
+                                                        ? 13.5
+                                                        : 15.5,
+                                                    height: 1.0,
+                                                    fontWeight: FontWeight.w900,
+                                                    shadows: useArtShell
+                                                        ? const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x66021A44,
+                                                              ),
+                                                              blurRadius: 2,
+                                                              offset: Offset(
+                                                                0,
+                                                                1,
+                                                              ),
                                                             ),
-                                                            blurRadius: 2,
-                                                            offset: Offset(
-                                                              0,
-                                                              1,
-                                                            ),
-                                                          ),
-                                                        ]
-                                                      : null,
+                                                          ]
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(height: 1),
-                                              Text(
-                                                freezeSubtitle,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: useArtShell
-                                                      ? const Color(0xF2FFFFFF)
-                                                      : MemberTheme.muted,
-                                                  fontSize: compact ? 8.4 : 9.6,
-                                                  height: 1.1,
-                                                  fontWeight: FontWeight.w800,
-                                                  shadows: useArtShell
-                                                      ? const [
-                                                          Shadow(
-                                                            color: Color(
-                                                              0x66021A44,
+                                              DebugBoundsTag(
+                                                label: 'Freeze:Sub',
+                                                child: Text(
+                                                  dbg.effectiveText(
+                                                    'Freeze:Sub',
+                                                    freezeSubtitle,
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: useArtShell
+                                                        ? const Color(
+                                                            0xF2FFFFFF,
+                                                          )
+                                                        : MemberTheme.muted,
+                                                    fontSize: compact
+                                                        ? 8.4
+                                                        : 9.6,
+                                                    height: 1.1,
+                                                    fontWeight: FontWeight.w800,
+                                                    shadows: useArtShell
+                                                        ? const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x66021A44,
+                                                              ),
+                                                              blurRadius: 2,
+                                                              offset: Offset(
+                                                                0,
+                                                                1,
+                                                              ),
                                                             ),
-                                                            blurRadius: 2,
-                                                            offset: Offset(
-                                                              0,
-                                                              1,
-                                                            ),
-                                                          ),
-                                                        ]
-                                                      : null,
+                                                          ]
+                                                        : null,
+                                                  ),
                                                 ),
                                               ),
                                               if (useArtShell) ...[
                                                 const SizedBox(height: 1.5),
-                                                Text(
-                                                  freezeDateRange,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: Colors.white
-                                                        .withOpacity(0.92),
-                                                    fontSize: compact
-                                                        ? 8.0
-                                                        : 9.2,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w800,
-                                                    shadows: const [
-                                                      Shadow(
-                                                        color: Color(
-                                                          0x99021A44,
+                                                DebugBoundsTag(
+                                                  label: 'Freeze:Date',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'Freeze:Date',
+                                                      freezeDateRange,
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: Colors.white
+                                                          .withOpacity(0.92),
+                                                      fontSize: compact
+                                                          ? 8.0
+                                                          : 9.2,
+                                                      height: 1,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      shadows: const [
+                                                        Shadow(
+                                                          color: Color(
+                                                            0x99021A44,
+                                                          ),
+                                                          blurRadius: 2,
+                                                          offset: Offset(0, 1),
                                                         ),
-                                                        blurRadius: 2,
-                                                        offset: Offset(0, 1),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ],
@@ -971,16 +996,23 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                   borderRadius:
                                                       BorderRadius.circular(10),
                                                 ),
-                                                child: Text(
-                                                  freezeDaysLeft,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: compact
-                                                        ? 8.0
-                                                        : 9.2,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w900,
+                                                child: DebugBoundsTag(
+                                                  label: 'Freeze:Days',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'Freeze:Days',
+                                                      freezeDaysLeft,
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: compact
+                                                          ? 8.0
+                                                          : 9.2,
+                                                      height: 1,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -3306,16 +3338,22 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                 CrossAxisAlignment.start,
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              Text(
-                                                slide.brand,
-                                                maxLines: 1,
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: widget.compact
-                                                      ? 7.8
-                                                      : 8.8,
-                                                  height: 1.0,
-                                                  fontWeight: FontWeight.w800,
+                                              DebugBoundsTag(
+                                                label: 'PerfAd:Brand',
+                                                child: Text(
+                                                  dbg.effectiveText(
+                                                    'PerfAd:Brand',
+                                                    slide.brand,
+                                                  ),
+                                                  maxLines: 1,
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: widget.compact
+                                                        ? 7.8
+                                                        : 8.8,
+                                                    height: 1.0,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
                                                 ),
                                               ),
                                               const SizedBox(height: 1.5),
@@ -3353,34 +3391,51 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                                   ),
                                                 ),
                                               ] else ...[
-                                                Text(
-                                                  slide.title,
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: const Color(
-                                                      0xFFFFDE3B,
+                                                DebugBoundsTag(
+                                                  label: 'PerfAd:Title',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'PerfAd:Title',
+                                                      slide.title,
                                                     ),
-                                                    fontSize: widget.compact
-                                                        ? 14.0
-                                                        : 16.5,
-                                                    height: 1.0,
-                                                    fontWeight: FontWeight.w900,
-                                                    fontStyle: FontStyle.italic,
-                                                    letterSpacing: -0.3,
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: const Color(
+                                                        0xFFFFDE3B,
+                                                      ),
+                                                      fontSize: widget.compact
+                                                          ? 14.0
+                                                          : 16.5,
+                                                      height: 1.0,
+                                                      fontWeight:
+                                                          FontWeight.w900,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                      letterSpacing: -0.3,
+                                                    ),
                                                   ),
                                                 ),
                                                 const SizedBox(height: 3),
-                                                Text(
-                                                  slide.features.join('  |  '),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color: Colors.white
-                                                        .withOpacity(0.95),
-                                                    fontSize: widget.compact
-                                                        ? 7.2
-                                                        : 8.2,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w700,
+                                                DebugBoundsTag(
+                                                  label: 'PerfAd:Features',
+                                                  child: Text(
+                                                    dbg.effectiveText(
+                                                      'PerfAd:Features',
+                                                      slide.features.join(
+                                                        '  |  ',
+                                                      ),
+                                                    ),
+                                                    maxLines: 1,
+                                                    style: TextStyle(
+                                                      color: Colors.white
+                                                          .withOpacity(0.95),
+                                                      fontSize: widget.compact
+                                                          ? 7.2
+                                                          : 8.2,
+                                                      height: 1,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
                                                   ),
                                                 ),
                                               ],

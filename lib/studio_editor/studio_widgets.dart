@@ -1147,45 +1147,15 @@ class DebugInspectorOverlay extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: const Color(0xFF334155)),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _MiniPill(
-                        label: 'Centre H',
-                        active: false,
-                        onTap: () => ctrl.alignMultiToCenter(horizontal: true),
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Centre V',
-                        active: false,
-                        onTap: () => ctrl.alignMultiToCenter(horizontal: false),
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Dist H',
-                        active: false,
-                        onTap: () => ctrl.distributeMulti(horizontal: true),
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Dist V',
-                        active: false,
-                        onTap: () => ctrl.distributeMulti(horizontal: false),
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Delete',
-                        active: false,
-                        onTap: ctrl.deleteMultiSelection,
-                      ),
-                      const SizedBox(width: 3),
-                      _MiniPill(
-                        label: 'Done',
-                        active: true,
-                        onTap: () => ctrl.setMultiMode(false),
-                      ),
-                    ],
+                  // FittedBox keeps the bar on-screen at 360dp even with
+                  // the extra Space pills (intrinsic row would overflow).
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: _multiActionPills(ctrl),
+                    ),
                   ),
                 ),
               ),
@@ -2140,6 +2110,51 @@ class _ShapesDrawerPanel extends StatelessWidget {
     );
   }
 }
+
+/// Align / distribute / space pills shared by the floating multi bar and
+/// the inspector strip, so the grouping tools stay reachable whether the
+/// panel is open or closed (the bar used to vanish while tuning).
+List<Widget> _multiActionPills(LayoutDebugController ctrl) => [
+  _MiniPill(
+    label: 'Centre H',
+    active: false,
+    onTap: () => ctrl.alignMultiToCenter(horizontal: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Centre V',
+    active: false,
+    onTap: () => ctrl.alignMultiToCenter(horizontal: false),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Dist H',
+    active: false,
+    onTap: () => ctrl.distributeMulti(horizontal: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Dist V',
+    active: false,
+    onTap: () => ctrl.distributeMulti(horizontal: false),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Space H',
+    active: false,
+    onTap: () => ctrl.spaceMulti(horizontal: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Space V',
+    active: false,
+    onTap: () => ctrl.spaceMulti(horizontal: false),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(label: 'Delete', active: false, onTap: ctrl.deleteMultiSelection),
+  const SizedBox(width: 3),
+  _MiniPill(label: 'Done', active: true, onTap: () => ctrl.setMultiMode(false)),
+];
 
 class _MiniPill extends StatelessWidget {
   const _MiniPill({
@@ -3192,6 +3207,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ],
               ),
             ),
+            // Multi-select tools live here too: the floating bar hides
+            // while the panel is open, which is exactly when someone is
+            // tuning items one-by-one and needs equal spacing.
+            if (ctrl.multiSelectedIds.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: _multiActionPills(ctrl),
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             if (selectedId != null) ...[
               const SizedBox(height: 4),
               SingleChildScrollView(
@@ -4064,16 +4093,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Move X',
               valueText: '${ov.dx.toStringAsFixed(0)}dp',
               value: ov.dx,
-              min: -120,
-              max: 120,
+              min: -600,
+              max: 600,
               onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dx: v)),
             ),
             _SliderRow(
               label: 'Move Y',
               valueText: '${ov.dy.toStringAsFixed(0)}dp',
               value: ov.dy,
-              min: -160,
-              max: 160,
+              min: -900,
+              max: 900,
               onChanged: (v) => ctrl.updateElement(id, ov.copyWith(dy: v)),
             ),
             _SliderRow(

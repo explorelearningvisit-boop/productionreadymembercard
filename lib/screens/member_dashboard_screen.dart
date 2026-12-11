@@ -431,80 +431,90 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   key: const ValueKey('dashboard-top'),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    GoldMemberPassFrame(
-                      compact: tightHome,
-                      showTopUpdatesPill: false,
-                      showTopMemberPassPill: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            height: profileH,
-                            child: MemberIdentityCard(
-                              compact: tightHome,
-                              member: _member,
-                              palette: palette,
-                              onTapProfile: () => _showMemberProfile(context),
-                              onTapPassTag: () =>
-                                  _showMemberPassSheet(context, palette),
-                              onTapUpdates: () =>
-                                  _showNotificationsSheet(context, palette),
-                              activityTitle: activityTitle,
-                              activityTime: activityTime,
-                              streakText: _member.streakText,
-                              freezeTitle: freezeTitle,
-                              freezeSubtitle: _member.freezeSubtitle,
-                              freezeDateRange: freezeDateRange,
-                              freezeDaysLeft: freezeDaysLeft,
-                              isCheckOut: isCheckOut,
-                              isUrgentAlert: urgent,
-                              useCompositeActivityShell:
-                                  useCompositeActivityShell,
-                              onTapActivity: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => ActivityCenterScreen(
-                                      member: _member,
-                                      initialTabIndex: urgent ? 2 : 0,
-                                    ),
-                                  ),
-                                );
-                              },
-                              onTapFreeze: () {
-                                if (urgent) {
+                    // Studio-selectable main component: the champagne-gold
+                    // frame owns the whole top summary, so selecting and
+                    // moving PassFrame carries CheckIn/Freeze, identity,
+                    // promo and progress as nested children.
+                    DebugBoundsTag(
+                      label: 'PassFrame',
+                      radius: 21,
+                      borderWidth: 2.5,
+                      color: const Color(0xFFE3B341),
+                      child: GoldMemberPassFrame(
+                        compact: tightHome,
+                        showTopUpdatesPill: false,
+                        showTopMemberPassPill: false,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              height: profileH,
+                              child: MemberIdentityCard(
+                                compact: tightHome,
+                                member: _member,
+                                palette: palette,
+                                onTapProfile: () => _showMemberProfile(context),
+                                onTapPassTag: () =>
+                                    _showMemberPassSheet(context, palette),
+                                onTapUpdates: () =>
+                                    _showNotificationsSheet(context, palette),
+                                activityTitle: activityTitle,
+                                activityTime: activityTime,
+                                streakText: _member.streakText,
+                                freezeTitle: freezeTitle,
+                                freezeSubtitle: _member.freezeSubtitle,
+                                freezeDateRange: freezeDateRange,
+                                freezeDaysLeft: freezeDaysLeft,
+                                isCheckOut: isCheckOut,
+                                isUrgentAlert: urgent,
+                                useCompositeActivityShell:
+                                    useCompositeActivityShell,
+                                onTapActivity: () {
                                   Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => ActivityCenterScreen(
                                         member: _member,
-                                        initialTabIndex: 2,
+                                        initialTabIndex: urgent ? 2 : 0,
                                       ),
                                     ),
                                   );
-                                } else {
-                                  _showFreezeDetails(context);
-                                }
-                              },
+                                },
+                                onTapFreeze: () {
+                                  if (urgent) {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => ActivityCenterScreen(
+                                          member: _member,
+                                          initialTabIndex: 2,
+                                        ),
+                                      ),
+                                    );
+                                  } else {
+                                    _showFreezeDetails(context);
+                                  }
+                                },
+                              ),
                             ),
-                          ),
-                          SizedBox(height: innerGap),
-                          SizedBox(
-                            height: paymentH,
-                            child: PaymentShakerPromoBanner(
+                            SizedBox(height: innerGap),
+                            SizedBox(
+                              height: paymentH,
+                              child: PaymentShakerPromoBanner(
+                                compact: tightHome,
+                                member: _member,
+                                onTapPayment: () =>
+                                    _selectModule(DashboardModule.payment),
+                                onTapPromo: () =>
+                                    _selectModule(DashboardModule.payment),
+                              ),
+                            ),
+                            SizedBox(height: innerGap),
+                            MembershipProgressCard(
                               compact: tightHome,
                               member: _member,
-                              onTapPayment: () =>
-                                  _selectModule(DashboardModule.payment),
-                              onTapPromo: () =>
-                                  _selectModule(DashboardModule.payment),
+                              palette: palette,
                             ),
-                          ),
-                          SizedBox(height: innerGap),
-                          MembershipProgressCard(
-                            compact: tightHome,
-                            member: _member,
-                            palette: palette,
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     SizedBox(height: sectionGap),
