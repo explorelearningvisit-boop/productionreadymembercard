@@ -1749,7 +1749,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _ToolBarGripHandle(ctrl: ctrl),
+                      // Grip only while the studio is on — when DBG is
+                      // off the bar must stay a slim single pill row or
+                      // it covers the rail's bottom icon (real taps +
+                      // widget tests hit it).
+                      if (ctrl.enabled) _ToolBarGripHandle(ctrl: ctrl),
                       Wrap(
                         alignment: WrapAlignment.end,
                         spacing: 3,
