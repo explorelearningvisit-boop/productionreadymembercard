@@ -1620,3 +1620,33 @@ par sync no-op (Art child registered nahi to skip).
 
 Locked contracts: bundled art default look same (cover), naye
 fields default-neutral (JSON mein tabhi jab set hon).
+
+### b72 — owner round-9 (2026-12-11, versionCode 69)
+
+1. **Wave background selectable** — KPI tile ki crystal-wave painter
+   pehle bina tag ke thi (select/delete/tint impossible). Ab
+   `$tagId:Wave` tag ke andar hai: hide karo, tint karo, move karo.
+2. **Offer pill poora selectable** — "Protein 10% OFF" wale button
+   par tap ab properties kholta hai: poori pill = `:Offer:Pill`,
+   text = `:Offer`. Icon/text/bg sab usi par.
+3. **Galat tile par image lag jaye to Undo** — asset apply ke baad
+   snackbar aata hai "Image <target> par lagi [Undo]" — multi-step
+   undo pehle se tha, ab apply ke turant baad dikhta hai.
+4. **Multi-upload** — gallery picker ab multiple images ek saath
+   leta hai (EXTRA_ALLOW_MULTIPLE); sab uploads mein copy hoti hain.
+5. **Delete = trash, permanent nahi** — asset delete ab
+   `uploaded_assets/_removed/` mein move hota hai (timestamp ke
+   saath), list se gayab lekin file surakshit. Kabhi galti se
+   delete ho to file wapas mil sakti hai.
+6. **Backup ZIP** — Assets mein `Backup ZIP` button: poora uploads
+   tree (trash chhodkar) Downloads mein `badgym_assets_backup.zip`
+   ban jata hai — owner usey GitHub PulseVault folder mein rakh
+   sakta hai. Auto GitHub push deliberately nahi (credentials/
+   backend chahiye); production mein server se connect hoga to ye
+   zip flow replace ho jayega.
+7. **Canvas tap har khaali jagah par** — Workspace-only hits par bhi
+   ab DashboardBg select hota hai (pehle deselect ho jata tha,
+   isliye background "milta hi nahi tha").
+
+Locked contracts: b61 insert+clip test, KPI first-tap, tag ids —
+sab same; trash folder list/folders se filtered hai.

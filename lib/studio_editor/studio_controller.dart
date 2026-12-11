@@ -1315,7 +1315,22 @@ class LayoutDebugController extends ChangeNotifier {
     final editable = resolved.editable;
     if (resolved.allHidden) return;
     if (editable.isEmpty) {
-      _deselect();
+      // Owner b72: hits that filter down to nothing selectable
+      // (Workspace shell, locked-only) still mean "empty canvas" to
+      // the owner — select the background instead of deselecting
+      // into nothing (the noHits branch above does the same).
+      if (_enabled && !_multiMode) {
+        final pending = _pendingAssetSrc;
+        if (pending != null) {
+          if (_pendingAssetAsBg) setDashboardBgImagePath(pending);
+          _pendingAssetSrc = null;
+          _consumePendingPlaceholder();
+        }
+        _longPressTimer?.cancel();
+        selectElement(canvasBgId);
+      } else {
+        _deselect();
+      }
       return;
     }
     // Owner b66: a tap landing directly on a top title/time glyphs
@@ -2294,6 +2309,17 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgGradient = color;
     savePersisted();
     notifyListeners();
+  }
+
+  /// Owner b72: zips the whole uploads tree (minus trash) to
+  /// Downloads for safekeeping/versioning (e.g. a PulseVault folder
+  /// on GitHub). Returns the saved path.
+  Future<String?> exportAssetsBackup() async {
+    try {
+      return await _channel.invokeMethod<String>('exportAssetsZip');
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Picks a gallery image and keeps it as the full-bleed dashboard

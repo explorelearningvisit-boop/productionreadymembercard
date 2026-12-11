@@ -618,10 +618,18 @@ class DashboardMetricTile extends StatelessWidget {
                             clipBehavior: Clip.none,
                             children: [
                               Positioned.fill(
-                                child: IgnorePointer(
-                                  child: CustomPaint(
-                                    painter: _KpiCrystalWavePainter(
-                                      accentColor: campaign.surface,
+                                // Owner b72: the crystal-wave backdrop is
+                                // its own selectable layer ($tagId:Wave)
+                                // — hide/tint/move it like any component
+                                // instead of an untouchable painter.
+                                child: DebugBoundsTag(
+                                  label: '$tagId:Wave',
+                                  radius: radius,
+                                  child: IgnorePointer(
+                                    child: CustomPaint(
+                                      painter: _KpiCrystalWavePainter(
+                                        accentColor: campaign.surface,
+                                      ),
                                     ),
                                   ),
                                 ),

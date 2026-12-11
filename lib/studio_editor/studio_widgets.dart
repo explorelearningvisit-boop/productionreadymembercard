@@ -3435,6 +3435,25 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     active: false,
                     onTap: () => _importUrl(ctrl, context),
                   ),
+                  const SizedBox(width: 5),
+                  _TabChip(
+                    label: 'Backup ZIP',
+                    active: false,
+                    onTap: () async {
+                      final path = await ctrl.exportAssetsBackup();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            path == null
+                                ? 'Backup fail ho gaya'
+                                : 'Backup ready: $path',
+                          ),
+                          duration: const Duration(seconds: 3),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -3544,6 +3563,19 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               } else {
                                 ctrl.applyImageToElement(selected, src);
                               }
+                              // Owner b72: wrong-tile accidents are one
+                              // tap away from gone (multi-step undo
+                              // exists, this makes it discoverable).
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Image $selected par lagi'),
+                                  duration: const Duration(seconds: 4),
+                                  action: SnackBarAction(
+                                    label: 'Undo',
+                                    onPressed: ctrl.undo,
+                                  ),
+                                ),
+                              );
                             } else {
                               // Owner b69 (+b61 contract): nothing
                               // selected — insert the asset as a new

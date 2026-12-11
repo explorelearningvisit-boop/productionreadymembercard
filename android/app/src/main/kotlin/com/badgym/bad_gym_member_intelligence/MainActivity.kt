@@ -12,8 +12,11 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class MainActivity : FlutterActivity() {
   private val channelName = "bad_gym/asset_picker"
@@ -40,6 +43,8 @@ class MainActivity : FlutterActivity() {
                 Intent.EXTRA_MIME_TYPES,
                 arrayOf("image/*", "application/zip", "application/x-zip-compressed")
               )
+              // Owner b72: multi-select upload in one go.
+              putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
             }
             startActivityForResult(intent, pickImageReq)
           }
@@ -47,7 +52,7 @@ class MainActivity : FlutterActivity() {
             val dir = assetsRoot()
             val paths = if (dir.exists()) {
               dir.walkTopDown()
-                .filter { it.isFile }
+                .filter { it.isFile && !it.absolutePath.contains("/_removed/") }
                 .sortedByDescending { it.lastModified() }
                 .map { it.absolutePath }
                 .toList()
@@ -59,7 +64,9 @@ class MainActivity : FlutterActivity() {
           "listAssetFolders" -> {
             val dir = assetsRoot()
             val folders = if (dir.exists()) {
-              dir.listFiles()?.filter { it.isDirectory }?.map { it.name } ?: emptyList()
+              dir.listFiles()
+                ?.filter { it.isDirectory && it.name != "_removed" }
+                ?.map { it.name } ?: emptyList()
             } else {
               emptyList()
             }
@@ -79,15 +86,32 @@ class MainActivity : FlutterActivity() {
             result.success(moved)
           }
           "deleteUploadedImage" -> {
+            // Owner b72: deletes go to a recoverable _removed/ trash
+            // folder inside uploaded_assets — never permanently
+            // erased, so an accidental tap can't lose precious art.
             val path = call.argument<String>("path")
             if (path != null) {
               val f = File(path)
               val root = assetsRoot().canonicalPath
               if (f.exists() && f.canonicalPath.startsWith("$root/")) {
-                f.delete()
+                try {
+                  val trash = File(assetsRoot(), "_removed")
+                  trash.mkdirs()
+                  val dest = File(trash, "${System.currentTimeMillis()}_${f.name}")
+                  if (!f.renameTo(dest)) {
+                    f.copyTo(dest, overwrite = true)
+                    f.delete()
+                  }
+                } catch (_: Exception) {
+                  // Keep the file if the move fails — losing art is
+                  // worse than a failed cleanup.
+                }
               }
             }
             result.success(true)
+          }
+          "exportAssetsZip" -> {
+            result.success(exportAssetsZip())
           }
           "saveProcessedImage" -> {
             val folder = sanitizeFolder(call.argument<String>("folder") ?: "edited")
@@ -160,16 +184,31 @@ class MainActivity : FlutterActivity() {
     if (requestCode != pickImageReq) return
     val res = pendingResult ?: return
     pendingResult = null
-    if (resultCode != Activity.RESULT_OK || data?.data == null) {
+    val uris = mutableListOf<Uri>()
+    if (data != null) {
+      data.data?.let { uris.add(it) }
+      data.clipData?.let { clip ->
+        for (i in 0 until clip.itemCount) {
+          val u = clip.getItemAt(i).uri
+          if (u != null && !uris.contains(u)) uris.add(u)
+        }
+      }
+    }
+    if (resultCode != Activity.RESULT_OK || uris.isEmpty()) {
       pendingFolder = ""
       res.success(null)
       return
     }
     try {
-      val uri = data.data!!
-      val savedPath = copyOrExtractUriToAssetsDir(uri)
+      // Owner b72: copy every picked file; first path wins for the
+      // caller's apply step, the rest land in the tray grid.
+      var firstPath: String? = null
+      for (uri in uris) {
+        val saved = copyOrExtractUriToAssetsDir(uri)
+        if (firstPath == null) firstPath = saved
+      }
       pendingFolder = ""
-      res.success(savedPath)
+      res.success(firstPath)
     } catch (e: Exception) {
       pendingFolder = ""
       res.error("COPY_FAILED", e.message, null)
@@ -226,6 +265,55 @@ class MainActivity : FlutterActivity() {
       }
     }
     return outFile.absolutePath
+  }
+
+  /** Owner b72: zip the whole uploaded-assets tree (minus trash) to
+   * Downloads so the owner can version it (e.g. a PulseVault folder
+   * on GitHub) from the file manager / any backup tool. */
+  private fun exportAssetsZip(): String {
+    val fileName = "badgym_assets_backup.zip"
+    fun writeZip(out: java.io.OutputStream) {
+      val root = assetsRoot()
+      ZipOutputStream(out).use { zos ->
+        if (root.exists()) {
+          root.walkTopDown()
+            .filter { it.isFile && !it.absolutePath.contains("/_removed/") }
+            .forEach { file ->
+              val rel = file.relativeTo(root).path
+              zos.putNextEntry(ZipEntry(rel))
+              FileInputStream(file).use { it.copyTo(zos) }
+              zos.closeEntry()
+            }
+        }
+      }
+    }
+    return try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val resolver = contentResolver
+        resolver.delete(
+          MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+          "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+          arrayOf(fileName),
+        )
+        val values = ContentValues().apply {
+          put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+          put(MediaStore.Downloads.MIME_TYPE, "application/zip")
+          put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        if (uri != null) {
+          resolver.openOutputStream(uri)?.use { writeZip(it) }
+          return "/sdcard/Download/$fileName"
+        }
+      }
+      val fallback = File(filesDir, fileName)
+      FileOutputStream(fallback).use { writeZip(it) }
+      fallback.absolutePath
+    } catch (_: Exception) {
+      val fallback = File(filesDir, fileName)
+      FileOutputStream(fallback).use { writeZip(it) }
+      fallback.absolutePath
+    }
   }
 
   private fun exportSpecFile(fileName: String, content: String): String {

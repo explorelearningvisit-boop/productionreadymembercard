@@ -55,83 +55,90 @@ class CampaignFooterLabel extends StatelessWidget {
     );
     final pillHeight = compact ? 16.0 : 17.5;
     final circleSize = compact ? 12.0 : 14.0;
+    final pillBody = Container(
+      key: ValueKey('campaign-footer-${campaign.id}'),
+      width: double.infinity,
+      height: transparentShell ? null : pillHeight,
+      padding: transparentShell
+          ? EdgeInsets.symmetric(horizontal: compact ? 3.5 : 4.5, vertical: 1.5)
+          : EdgeInsets.fromLTRB(
+              compact ? 4.5 : 5.5,
+              1.5,
+              compact ? 2.5 : 3.0,
+              1.5,
+            ),
+      decoration: transparentShell
+          ? null
+          : BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Color.lerp(campaign.surface, Colors.white, 0.10)!,
+                  campaign.surface,
+                  campaign.accent,
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withOpacity(0.18),
+                width: 0.85,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: campaign.accent.withOpacity(0.28),
+                  blurRadius: 4,
+                  offset: const Offset(0, 1.5),
+                ),
+              ],
+            ),
+      child: Row(
+        children: [
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.center,
+              child: studioId != null
+                  ? DebugBoundsTag(label: studioId!, child: offerLabel)
+                  : offerLabel,
+            ),
+          ),
+          const SizedBox(width: 2.0),
+          Container(
+            width: circleSize,
+            height: circleSize,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x28000000),
+                  blurRadius: 2,
+                  offset: Offset(0, 0.8),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.chevron_right_rounded,
+              color: campaign.accent,
+              size: circleSize * 0.84,
+            ),
+          ),
+        ],
+      ),
+    );
     return Semantics(
       label: 'Sponsored content: ${campaign.brand}, ${campaign.offer}.',
-      child: Container(
-        key: ValueKey('campaign-footer-${campaign.id}'),
-        width: double.infinity,
-        height: transparentShell ? null : pillHeight,
-        padding: transparentShell
-            ? EdgeInsets.symmetric(
-                horizontal: compact ? 3.5 : 4.5,
-                vertical: 1.5,
-              )
-            : EdgeInsets.fromLTRB(
-                compact ? 4.5 : 5.5,
-                1.5,
-                compact ? 2.5 : 3.0,
-                1.5,
-              ),
-        decoration: transparentShell
-            ? null
-            : BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color.lerp(campaign.surface, Colors.white, 0.10)!,
-                    campaign.surface,
-                    campaign.accent,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.18),
-                  width: 0.85,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: campaign.accent.withOpacity(0.28),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1.5),
-                  ),
-                ],
-              ),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: studioId != null
-                    ? DebugBoundsTag(label: studioId!, child: offerLabel)
-                    : offerLabel,
-              ),
-            ),
-            const SizedBox(width: 2.0),
-            Container(
-              width: circleSize,
-              height: circleSize,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x28000000),
-                    blurRadius: 2,
-                    offset: Offset(0, 0.8),
-                  ),
-                ],
-              ),
-              child: Icon(
-                Icons.chevron_right_rounded,
-                color: campaign.accent,
-                size: circleSize * 0.84,
-              ),
-            ),
-          ],
-        ),
-      ),
+      // Owner b72: the whole pill is selectable (padding taps land on
+      // ':Offer:Pill', text taps on the inner ':Offer' label).
+      child: studioId != null
+          ? DebugBoundsTag(
+              label: '$studioId:Pill',
+              radius: 12,
+              fontSize: compact ? 8 : 9,
+              child: pillBody,
+            )
+          : pillBody,
     );
   }
 }
