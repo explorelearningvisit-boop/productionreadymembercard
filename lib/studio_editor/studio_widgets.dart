@@ -1299,6 +1299,10 @@ class DebugInspectorOverlay extends StatelessWidget {
         );
         Widget floatingPanel(Widget child) {
           final size = ctrl.panelSize;
+          // Owner b69 repair: the bottom pill bar now wraps to two
+          // rows (~64dp), so docked panels sit above it instead of
+          // their lower chips hiding under the bar.
+          final baseBottom = ctrl.enabled ? 80.0 : 42.0;
           final w = (size?.width ?? screen.width - 16).clamp(
             220.0,
             screen.width - 4,
@@ -1319,7 +1323,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               0.0,
               screen.width - w,
             );
-            final bottom = (42.0 - ctrl.panelOffset.dy).clamp(
+            final bottom = (baseBottom - ctrl.panelOffset.dy).clamp(
               8.0,
               screen.height - 90.0,
             );
@@ -1332,10 +1336,8 @@ class DebugInspectorOverlay extends StatelessWidget {
           }
           final h = size.height.clamp(170.0, screen.height - 24);
           final left = (8.0 + ctrl.panelOffset.dx).clamp(0.0, screen.width - w);
-          final top = (screen.height - 42.0 - h + ctrl.panelOffset.dy).clamp(
-            0.0,
-            screen.height - h,
-          );
+          final top = (screen.height - baseBottom - h + ctrl.panelOffset.dy)
+              .clamp(0.0, screen.height - h);
           return Positioned(
             left: left,
             top: top,
