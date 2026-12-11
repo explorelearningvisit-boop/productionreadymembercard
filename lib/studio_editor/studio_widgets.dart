@@ -1732,7 +1732,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                 math.max(4.0, screen.height * 0.5),
               ),
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: screen.width - 16),
+                constraints: BoxConstraints(
+                  maxWidth: math.max(0.0, screen.width - 16),
+                ),
                 // Owner b74: all pills packed in ONE bordered
                 // container with a drag grip on top — drag it anywhere
                 // on screen out of the editing area (like panels).
