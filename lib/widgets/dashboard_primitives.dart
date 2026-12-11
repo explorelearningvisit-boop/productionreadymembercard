@@ -624,7 +624,7 @@ class DashboardMetricTile extends StatelessWidget {
                                 // instead of an untouchable painter.
                                 child: DebugBoundsTag(
                                   label: '$tagId:Wave',
-                                  radius: radius,
+                                  radius: 14,
                                   child: IgnorePointer(
                                     child: CustomPaint(
                                       painter: _KpiCrystalWavePainter(
