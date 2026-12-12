@@ -1718,8 +1718,6 @@ class MemberIdentityCard extends StatelessWidget {
                                                             MainAxisSize.min,
                                                         children: [
                                                           UnconstrainedBox(
-                                                            maxWidth:
-                                                                double.infinity,
                                                             alignment: Alignment
                                                                 .centerLeft,
                                                             child: Text(
