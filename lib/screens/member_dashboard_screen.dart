@@ -1150,7 +1150,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             borderRadius: BorderRadius.circular(railRadius),
             border: Border.all(
-              color: Colors.white.withOpacity(0.18),
+              color: const Color(0xFFE1E5ED),
               width: railBorderW,
             ),
             boxShadow: [
@@ -1192,15 +1192,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   List<Color> get _railGradientForModule {
+    // Owner b87: light tinted rail surfaces per module.
     switch (_activeModule) {
       case DashboardModule.attendance:
-        return const [Color(0xFF16301E), Color(0xFF0A1710)];
+        return const [Color(0xFFE7F6EE), Color(0xFFFFFFFF)];
       case DashboardModule.workout:
-        return const [Color(0xFF1C1633), Color(0xFF0E0A1A)];
+        return const [Color(0xFFE9E7FA), Color(0xFFFFFFFF)];
       case DashboardModule.payment:
-        return const [Color(0xFF10263A), Color(0xFF081523)];
+        return const [Color(0xFFE5EDFF), Color(0xFFFFFFFF)];
       case DashboardModule.body:
-        return const [Color(0xFF0F2C26), Color(0xFF081815)];
+        return const [Color(0xFFFCE5EF), Color(0xFFFFFFFF)];
     }
   }
 
