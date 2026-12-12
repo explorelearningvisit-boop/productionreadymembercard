@@ -4816,12 +4816,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     }
                   },
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(left: 6),
-                  child: Text(
-                    'Board BG:',
-                    style: TextStyle(color: Colors.white54, fontSize: 9.5),
-                  ),
+              ],
+            ),
+            Row(
+              children: [
+                const Text(
+                  'Board BG ',
+                  style: TextStyle(color: Colors.white54, fontSize: 9.5),
                 ),
                 _TabChip(
                   label: '→ Canvas',
