@@ -92,6 +92,10 @@ class ElementOverride {
     this.bgColorValue,
     this.bgGradientValue,
     this.borderWidth,
+    this.borderTop,
+    this.borderRight,
+    this.borderBottom,
+    this.borderLeft,
     this.borderRadius,
     this.opacity = 1.0,
     this.hidden = false,
@@ -144,6 +148,14 @@ class ElementOverride {
   /// (owner b66: per-component colour combinations).
   final int? bgGradientValue;
   final double? borderWidth;
+
+  /// Owner b75: per-side border widths (null = use [borderWidth]).
+  /// Lets a border be reduced/thickened on ONE side only (e.g. the
+  /// gold frame's left edge) without touching the other three.
+  final double? borderTop;
+  final double? borderRight;
+  final double? borderBottom;
+  final double? borderLeft;
   final double? borderRadius;
   final double opacity;
   final bool hidden;
@@ -214,6 +226,10 @@ class ElementOverride {
       bgColorValue == null &&
       bgGradientValue == null &&
       borderWidth == null &&
+      borderTop == null &&
+      borderRight == null &&
+      borderBottom == null &&
+      borderLeft == null &&
       borderRadius == null &&
       opacity == 1.0 &&
       !hidden &&
@@ -277,6 +293,15 @@ class ElementOverride {
     clearBgGradient: source.bgGradientValue == null,
     borderWidth: source.borderWidth,
     clearBorderWidth: source.borderWidth == null,
+    borderTop: source.borderTop,
+    borderRight: source.borderRight,
+    borderBottom: source.borderBottom,
+    borderLeft: source.borderLeft,
+    clearBorderSides:
+        source.borderTop == null &&
+        source.borderRight == null &&
+        source.borderBottom == null &&
+        source.borderLeft == null,
     borderRadius: source.borderRadius,
     clearBorderRadius: source.borderRadius == null,
     opacity: source.opacity,
@@ -316,6 +341,11 @@ class ElementOverride {
     int? bgGradientValue,
     bool clearBgGradient = false,
     double? borderWidth,
+    double? borderTop,
+    double? borderRight,
+    double? borderBottom,
+    double? borderLeft,
+    bool clearBorderSides = false,
     bool clearBorderWidth = false,
     double? borderRadius,
     bool clearBorderRadius = false,
@@ -379,6 +409,12 @@ class ElementOverride {
           ? null
           : (bgGradientValue ?? this.bgGradientValue),
       borderWidth: clearBorderWidth ? null : (borderWidth ?? this.borderWidth),
+      borderTop: clearBorderSides ? null : (borderTop ?? this.borderTop),
+      borderRight: clearBorderSides ? null : (borderRight ?? this.borderRight),
+      borderBottom: clearBorderSides
+          ? null
+          : (borderBottom ?? this.borderBottom),
+      borderLeft: clearBorderSides ? null : (borderLeft ?? this.borderLeft),
       borderRadius: clearBorderRadius
           ? null
           : (borderRadius ?? this.borderRadius),
@@ -435,6 +471,14 @@ class ElementOverride {
     if (bgGradientValue != null) 'bgGradientValue': bgGradientValue,
     if (borderWidth != null)
       'borderWidth': double.parse(borderWidth!.toStringAsFixed(1)),
+    if (borderTop != null)
+      'borderTop': double.parse(borderTop!.toStringAsFixed(1)),
+    if (borderRight != null)
+      'borderRight': double.parse(borderRight!.toStringAsFixed(1)),
+    if (borderBottom != null)
+      'borderBottom': double.parse(borderBottom!.toStringAsFixed(1)),
+    if (borderLeft != null)
+      'borderLeft': double.parse(borderLeft!.toStringAsFixed(1)),
     if (borderRadius != null)
       'borderRadius': double.parse(borderRadius!.toStringAsFixed(1)),
     if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
@@ -488,6 +532,10 @@ class ElementOverride {
       bgColorValue: json['bgColorValue'] as int?,
       bgGradientValue: json['bgGradientValue'] as int?,
       borderWidth: (json['borderWidth'] as num?)?.toDouble(),
+      borderTop: (json['borderTop'] as num?)?.toDouble(),
+      borderRight: (json['borderRight'] as num?)?.toDouble(),
+      borderBottom: (json['borderBottom'] as num?)?.toDouble(),
+      borderLeft: (json['borderLeft'] as num?)?.toDouble(),
       borderRadius: (json['borderRadius'] as num?)?.toDouble(),
       opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
       hidden: (json['hidden'] as bool?) ?? false,
@@ -815,6 +863,43 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFFEFF6FF,
       0xFFFDF2F8,
       0xFFFEF3C7,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Neumorph Soft',
+    builtin: true,
+    colors: [
+      0xFFECF0F3,
+      0xFFFFFFFF,
+      0xFF7B81BE,
+      0xFF6B92E5,
+      0xFFF88AB0,
+      0xFFA6B4C8,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Pastel Store',
+    builtin: true,
+    colors: [
+      0xFFFBF7FF,
+      0xFF8B7CF6,
+      0xFFFDE7F1,
+      0xFFE3F2FD,
+      0xFFFFF3E0,
+      0xFFE8F8F0,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Clean White',
+    builtin: true,
+    colors: [
+      0xFFFFFFFF,
+      0xFFF8FAFC,
+      0xFF0F172A,
+      0xFF10B981,
+      0xFFF59E0B,
+      0xFF3B82F6,
+      0xFFEC4899,
     ],
   ),
 ];

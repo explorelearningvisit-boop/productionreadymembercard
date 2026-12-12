@@ -1694,3 +1694,28 @@ select hi nahi hota" laga.
 
 Locked contracts: b61 insert test (fallback ab bhi insert karta
 hai, + queue), lasso, panel geometry — sab same.
+
+### b75 — owner round-12 design languages (2026-12-12, versionCode 72)
+
+Owner ke 4 reference boards (Style Guide, neumorphism specs,
+pastel store, white dashboard, light BAD GYM screens) ko studio
+features mein badla:
+
+1. **3 naye one-tap palette sets** — Neumorph Soft (Style Guide ke
+   exact hex: #ECF0F3 #7B81BE #6B92E5 #F88AB0 #A6B4C8), Pastel
+   Store, Clean White. Token set tap karte hi saare swatches wo
+   palette lete hain AUR canvas background bhi pehle do colours ka
+   gradient ban jata hai — ek tap mein poori design direction.
+2. **Neumorph preset chip** (Img/Anim): shadow 20px #A6B4C8 +
+   #ECF0F3 fill + radius 24 — soft raised look ka starting point.
+3. **Per-side border widths** — B.Top/Right/Bottom/Left sliders
+   (Box/BG): kisi component (gold frame sahit) ki border ek side se
+   ghata-badha sakte ho, baaki sides untouched. Copy-style bhi
+   sides carry karta hai.
+4. **docs/DESIGN_LANGUAGE.md** — saare palettes hex ke saath,
+   neumorphism specs, typography scale (H1 24 Bold … H4 12), aur
+   per-component styling checklist. Imaandaar limits bhi likhi
+   hain (internal decorations, single-shadow model).
+
+Locked contracts: token-set switch ke purane assertions same
+(name/palette), naye fields default-neutral.

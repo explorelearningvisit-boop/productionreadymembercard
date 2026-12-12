@@ -243,7 +243,17 @@ class LayoutDebugController extends ChangeNotifier {
   void applyTokenSet(String name) {
     if (!tokenSets.any((set) => set.name == name)) return;
     if (_activeTokenSetName == name) return;
+    _recordUndo();
     _activeTokenSetName = name;
+    // Owner b75: one-tap theme — the canvas follows the palette
+    // (first colour = canvas top, second = gradient bottom) so a
+    // whole design language lands in one tap, then per-component
+    // colours use the same palette swatches.
+    final set = tokenSets.firstWhere((s) => s.name == name);
+    if (set.colors.isNotEmpty) {
+      _dashboardBgColor = set.colors.first;
+      _dashboardBgGradient = set.colors.length > 1 ? set.colors[1] : null;
+    }
     savePersisted();
     notifyListeners();
   }

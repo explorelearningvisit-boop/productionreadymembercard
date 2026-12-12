@@ -183,12 +183,41 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // overlay ABOVE the child (below), so every component's
           // background visibly responds. Border stays here.
           borderRadius: r > 0 ? BorderRadius.circular(r) : null,
-          border: (ov.borderColorValue != null || ov.borderWidth != null)
-              ? Border.all(
-                  color: ov.borderColorValue != null
-                      ? Color(ov.borderColorValue!)
-                      : widget.color,
-                  width: ov.borderWidth ?? 1.5,
+          border:
+              (ov.borderColorValue != null ||
+                  ov.borderWidth != null ||
+                  ov.borderTop != null ||
+                  ov.borderRight != null ||
+                  ov.borderBottom != null ||
+                  ov.borderLeft != null)
+              ? Border(
+                  // Owner b75: per-side widths — any side can be
+                  // thinned/thickened independently (null side falls
+                  // back to the uniform borderWidth).
+                  top: BorderSide(
+                    color: ov.borderColorValue != null
+                        ? Color(ov.borderColorValue!)
+                        : widget.color,
+                    width: ov.borderTop ?? ov.borderWidth ?? 1.5,
+                  ),
+                  right: BorderSide(
+                    color: ov.borderColorValue != null
+                        ? Color(ov.borderColorValue!)
+                        : widget.color,
+                    width: ov.borderRight ?? ov.borderWidth ?? 1.5,
+                  ),
+                  bottom: BorderSide(
+                    color: ov.borderColorValue != null
+                        ? Color(ov.borderColorValue!)
+                        : widget.color,
+                    width: ov.borderBottom ?? ov.borderWidth ?? 1.5,
+                  ),
+                  left: BorderSide(
+                    color: ov.borderColorValue != null
+                        ? Color(ov.borderColorValue!)
+                        : widget.color,
+                    width: ov.borderLeft ?? ov.borderWidth ?? 1.5,
+                  ),
                 )
               : null,
         ),
@@ -4514,6 +4543,72 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            // Owner b75: per-side border widths — har side ko kam
+            // ya zyada kar sakte ho bina baaki sides ko chhede.
+            _SliderRow(
+              label: 'B.Top',
+              valueText:
+                  '${(ov.borderTop ?? ov.borderWidth ?? 0).toStringAsFixed(1)}dp',
+              value: ov.borderTop ?? ov.borderWidth ?? 0.0,
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderTop: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'B.Right',
+              valueText:
+                  '${(ov.borderRight ?? ov.borderWidth ?? 0).toStringAsFixed(1)}dp',
+              value: ov.borderRight ?? ov.borderWidth ?? 0.0,
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderRight: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'B.Bottom',
+              valueText:
+                  '${(ov.borderBottom ?? ov.borderWidth ?? 0).toStringAsFixed(1)}dp',
+              value: ov.borderBottom ?? ov.borderWidth ?? 0.0,
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderBottom: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'B.Left',
+              valueText:
+                  '${(ov.borderLeft ?? ov.borderWidth ?? 0).toStringAsFixed(1)}dp',
+              value: ov.borderLeft ?? ov.borderWidth ?? 0.0,
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(borderLeft: v),
+                  );
+                }
+              },
+            ),
             _SliderRow(
               label: 'Radius',
               valueText: '${(ov.borderRadius ?? 14.0).toStringAsFixed(0)}dp',
@@ -5066,6 +5161,30 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                             .copyWith(
                               shadowBlur: 24,
                               shadowColorValue: 0x6622C55E,
+                            ),
+                      );
+                    }
+                  },
+                ),
+                _ActionChip(
+                  label: 'Neumorph',
+                  color: const Color(0xFF7B81BE),
+                  onTap: () {
+                    // Owner b75 (Style Guide reference): soft raised
+                    // look — light fill, wide soft shadow in the
+                    // guide's #A6B4C8, big radius, no border. Tune
+                    // further with the sliders above.
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(
+                              shadowBlur: 20,
+                              shadowColorValue: 0xFFA6B4C8,
+                              bgColorValue: 0xFFECF0F3,
+                              borderRadius: 24,
+                              borderWidth: 0.0,
                             ),
                       );
                     }
