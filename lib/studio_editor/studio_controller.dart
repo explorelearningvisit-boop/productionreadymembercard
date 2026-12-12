@@ -1053,6 +1053,19 @@ class LayoutDebugController extends ChangeNotifier {
     return (src != null && src.isNotEmpty) ? src : null;
   }
 
+  /// Owner b84: a component's own background image can be Cover /
+  /// Contain / Stretch, exactly like the global canvas image.
+  BoxFit resolvedBgFit(String id) {
+    switch (overrideFor(id).bgImageFit) {
+      case 1:
+        return BoxFit.contain;
+      case 2:
+        return BoxFit.fill;
+      default:
+        return BoxFit.cover;
+    }
+  }
+
   /// Renders either a bundled asset or a phone-uploaded local file image.
   Widget buildResolvedImage(
     String id,
@@ -1520,8 +1533,6 @@ class LayoutDebugController extends ChangeNotifier {
   int _resizeCornerX = 0;
   int _resizeCornerY = 0;
   Size _resizeBase = Size.zero;
-  double _resizeBaseWidthScale = 1.0;
-  double _resizeBaseHeightScale = 1.0;
   String? _gestureTargetId;
   double _pinchStartScale = 1.0;
 
@@ -1549,7 +1560,7 @@ class LayoutDebugController extends ChangeNotifier {
     // Owner b66: shrink the corner-grab zone (was up to 20dp on every
     // edge — on 92dp-wide KPI tiles a plain move-drag near an edge was
     // misread as a resize, the "slide nahi hota" report).
-    final grab = (rect.shortestSide * 0.28).clamp(6.0, 12.0);
+    final grab = (rect.shortestSide * 0.28).clamp(8.0, 14.0);
     final nearLeft = (position.dx - rect.left).abs() < grab;
     final nearRight = (position.dx - rect.right).abs() < grab;
     final nearTop = (position.dy - rect.top).abs() < grab;
@@ -1558,9 +1569,6 @@ class LayoutDebugController extends ChangeNotifier {
       _resizeCornerX = nearLeft ? -1 : 1;
       _resizeCornerY = nearTop ? -1 : 1;
       _resizeBase = _measuredSizes[id] ?? rect.size;
-      final baseOv = overrideFor(id);
-      _resizeBaseWidthScale = baseOv.widthScale;
-      _resizeBaseHeightScale = baseOv.heightScale;
       if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
       _gestureTargetId = id;
       _pinchStartScale = overrideFor(id).scale;
@@ -1575,9 +1583,6 @@ class LayoutDebugController extends ChangeNotifier {
       _resizeCornerX = nearLeft && !nearRight ? -1 : (nearRight ? 1 : 0);
       _resizeCornerY = nearTop && !nearBottom ? -1 : (nearBottom ? 1 : 0);
       _resizeBase = _measuredSizes[id] ?? rect.size;
-      final baseOv = overrideFor(id);
-      _resizeBaseWidthScale = baseOv.widthScale;
-      _resizeBaseHeightScale = baseOv.heightScale;
       if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
       _gestureTargetId = id;
       _pinchStartScale = overrideFor(id).scale;
@@ -1628,39 +1633,30 @@ class LayoutDebugController extends ChangeNotifier {
         );
         return;
       }
-      // Owner b68: top/left corner drags move the TOP/LEFT edge with
-      // the finger (compensating dy/dx) instead of only growing from
-      // the bottom — height previously only ever changed at the bottom.
-      var newDx = cur.dx;
-      var newDy = cur.dy;
-      if (_resizeCornerY < 0 && _resizeBaseHeightScale > 0) {
-        final naturalH = _resizeBase.height / _resizeBaseHeightScale;
-        newDy = (cur.dy - (newH - cur.heightScale) * naturalH).clamp(
-          -900.0,
-          900.0,
-        );
-      }
-      if (_resizeCornerX < 0 && _resizeBaseWidthScale > 0) {
-        final naturalW = _resizeBase.width / _resizeBaseWidthScale;
-        newDx = (cur.dx - (newW - cur.widthScale) * naturalW).clamp(
-          -600.0,
-          600.0,
-        );
-      }
+      // Owner b84: THE root cause of "ek side se resize nahi hota,
+      // pura ratio gira" — the opposite edge is pinned with
+      // widthAnchor/heightAnchorBottom, so the paint scale ALREADY
+      // moves the grabbed edge. The old code ALSO translated by
+      // (newScale - oldScale) * naturalSize on top of that, so the
+      // edge jumped twice and the card looked uniformly smaller.
+      // Keep dx/dy untouched during a resize: only the pinned axis moves.
+      final pinnedX = _resizeCornerX > 0
+          ? -1
+          : _resizeCornerX < 0
+          ? 1
+          : cur.widthAnchor;
+      final pinnedBottom = _resizeCornerY != 0
+          ? _resizeCornerY < 0
+          : cur.heightAnchorBottom;
       updateElement(
         id,
         cur.copyWith(
           widthScale: newW,
           heightScale: newH,
-          // Owner b83: dragged edge moves; opposite edge stays pinned.
-          widthAnchor: _resizeCornerX > 0
-              ? -1
-              : _resizeCornerX < 0
-              ? 1
-              : cur.widthAnchor,
-          heightAnchorBottom: _resizeCornerY < 0,
-          dx: newDx,
-          dy: newDy,
+          widthAnchor: pinnedX,
+          heightAnchorBottom: pinnedBottom,
+          dx: cur.dx,
+          dy: cur.dy,
         ),
       );
       return;

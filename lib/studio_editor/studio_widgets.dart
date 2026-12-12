@@ -165,7 +165,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
 
     Widget out = child;
-    final hasBgImg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+    // Owner b84: PassFrame paints its own background image (behind its
+    // cards), so the generic wrapper must not paint a second copy behind
+    // the opaque frame.
+    final hasBgImg =
+        widget.label != 'PassFrame' &&
+        ov.bgImageSource != null &&
+        ov.bgImageSource!.isNotEmpty;
     if (hasBgImg ||
         ov.bgColorValue != null ||
         ov.bgGradientValue != null ||
@@ -253,53 +259,42 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // Owner b68: visible-on-every-component tint/gradient overlay
     // (see the decoration note above). IgnorePointer so taps can
     // never be stolen by the wash.
-    if (ov.bgColorValue != null || ov.bgGradientValue != null) {
+    if ((ov.bgColorValue != null || ov.bgGradientValue != null) &&
+        widget.label != 'PassFrame') {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
-      // Owner b83: owner-controlled strength (default 0.6) and the tint
-      // is ALSO painted underneath, so translucent cards really change.
+      // Owner b84: a background paints BEHIND the content by default —
+      // that is the fix for "background change board ke upar ho raha
+      // hai". The old top wash is still available as BG Wash.
       final strength = (ov.bgStrength ?? 0.6).clamp(0.0, 1.0);
-      out = Stack(
-        fit: StackFit.passthrough,
-        children: [
-          if (ov.bgColorValue != null)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(r2),
-                  child: ColoredBox(color: Color(ov.bgColorValue!)),
-                ),
-              ),
-            ),
-          out,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(r2),
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: ov.bgGradientValue != null
-                        ? LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              ov.bgColorValue != null
-                                  ? Color(ov.bgColorValue!)
-                                        .withValues(alpha: strength)
-                                  : const Color(0x00000000),
-                              Color(ov.bgGradientValue!)
-                                  .withValues(alpha: strength),
-                            ],
-                          )
-                        : null,
-                    color: ov.bgGradientValue == null && ov.bgColorValue != null
-                        ? Color(ov.bgColorValue!).withValues(alpha: strength)
-                        : null,
-                  ),
-                ),
+      Widget paintBg(double alpha) => Positioned.fill(
+        child: IgnorePointer(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(r2),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: ov.bgGradientValue != null
+                    ? LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          ov.bgColorValue != null
+                              ? Color(ov.bgColorValue!).withValues(alpha: alpha)
+                              : const Color(0x00000000),
+                          Color(ov.bgGradientValue!).withValues(alpha: alpha),
+                        ],
+                      )
+                    : null,
+                color: ov.bgGradientValue == null && ov.bgColorValue != null
+                    ? Color(ov.bgColorValue!).withValues(alpha: alpha)
+                    : null,
               ),
             ),
           ),
-        ],
+        ),
+      );
+      out = Stack(
+        fit: StackFit.passthrough,
+        children: [paintBg(1.0), out, if (ov.bgWash) paintBg(strength)],
       );
     }
 
@@ -780,38 +775,25 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             );
             return;
           }
-          // Owner b68: top/left handles move the top/left edge with the
-          // finger (dy/dx compensation) instead of only growing the
-          // box from the bottom.
-          var newDx = current.dx;
-          var newDy = current.dy;
-          if (verticalSign < 0 && current.heightScale > 0) {
-            final naturalH = size.height / current.heightScale;
-            newDy = (current.dy - (newH - current.heightScale) * naturalH)
-                .clamp(-260.0, 260.0);
-          }
-          if (horizontalSign < 0 && current.widthScale > 0) {
-            final naturalW = size.width / current.widthScale;
-            newDx = (current.dx - (newW - current.widthScale) * naturalW).clamp(
-              -180.0,
-              180.0,
-            );
-          }
+          // Owner b84: anchored paint scaling already moves the
+          // grabbed edge; an extra translate here moved it twice and
+          // made the whole card look like it shrank uniformly. Only
+          // the pinned axis changes, existing dx/dy stay put.
           ctrl.updateElement(
             widget.label,
             current.copyWith(
               widthScale: newW,
               heightScale: newH,
-              // Owner b83: jo side pakdi usi ko chalna chahiye -
-              // opposite edge anchor hota hai (center collapse band).
               widthAnchor: horizontalSign > 0
                   ? -1
                   : horizontalSign < 0
                   ? 1
                   : current.widthAnchor,
-              heightAnchorBottom: verticalSign < 0,
-              dx: newDx,
-              dy: newDy,
+              heightAnchorBottom: verticalSign != 0
+                  ? verticalSign < 0
+                  : current.heightAnchorBottom,
+              dx: current.dx,
+              dy: current.dy,
             ),
           );
         },
@@ -4712,6 +4694,41 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            Row(
+              children: [
+                const Text(
+                  'BG Mode ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    label: 'Behind',
+                    active: !ov.bgWash,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(bgWash: false),
+                        );
+                      }
+                    },
+                  ),
+                ),
+                _TabChip(
+                  label: 'Wash',
+                  active: ov.bgWash,
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl.overrideFor(t).copyWith(bgWash: true),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
             _SliderRow(
               label: 'Border',
               valueText: '${(ov.borderWidth ?? 1.2).toStringAsFixed(1)}dp',
@@ -4934,6 +4951,76 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     },
                   ),
               ],
+            ),
+            // Owner b84: missing options aapne maange the — ab har
+            // component ke background image ke liye Fit + Opacity bhi
+            // type karke set hote hain (asli background, overlay nahi).
+            if (ov.bgImageSource != null) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Text(
+                    'BG Fit ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final entry in const [
+                    (0, 'Cov'),
+                    (1, 'Con'),
+                    (2, 'Str'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: entry.$2,
+                        active: ov.bgImageFit == entry.$1,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(bgImageFit: entry.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+              _SliderRow(
+                label: 'BG Img Op',
+                valueText: '${(ov.bgOpacity * 100).round()}%',
+                value: ov.bgOpacity,
+                min: 0.1,
+                max: 1.0,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(bgOpacity: v),
+                    );
+                  }
+                },
+              ),
+            ],
+            const SizedBox(height: 4),
+            _ActionChip(
+              label: 'Clear All BG',
+              color: const Color(0xFFF87171),
+              onTap: () {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl
+                        .overrideFor(t)
+                        .copyWith(
+                          clearBgColor: true,
+                          clearBgGradient: true,
+                          clearBgImageSource: true,
+                        ),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 4),
             _ColorSwatchRow(

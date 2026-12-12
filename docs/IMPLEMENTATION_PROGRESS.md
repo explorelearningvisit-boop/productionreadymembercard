@@ -1855,3 +1855,33 @@ Owner feedback (screenshot ke saath):
 - **Multi-drag**: Multi mode mein jitne ringed elements hain, kisi ek ko
   kheencho to sab saath move hote hain (KPI group ke liye).
 - **UpdatesBell** ab studio element hai (tag), select/type ho sakta hai.
+
+### b84 — true component background, real side resize, KPI parent, more tools (2026-12-12, versionCode 81)
+
+Owner feedback (4 screenshots): big member-pass board ka colour "board ke
+upar" (overlay) badalta hai, background image nahi lagti; fridge graphic
+hatane par galat cheez hat gayi; kisi ek side se resize par poora ratio
+gir jata hai; Attendance/Workout/Payment/Body ko ek component mein chahiye;
+upload kiye hue soft-UI/neumorph colours tools mein chahiye; bahut saare
+buttons/options missing hain (kuch bhi remove nahi karna).
+
+- **Root cause resize**: edit-mode barrier opaque GestureDetector upar se
+  saare pointers pakadta hai, isliye blue handles ka `onPanUpdate` hi nahi
+  chalta tha. Barrier wale resize path mein opposite edge anchor ke upar
+  ek extra `(newScale-oldScale)*naturalSize` translate tha — isliye grabbed
+  edge do baar chalta tha aur poora card chhota dikhta tha. Ab translation
+  hata diya: sirf pinned axis badalta hai, dx/dy preserved. Grab zone bhi
+  thoda bada kiya (8–14dp).
+- **True background**: ab tint/gradient/image component ke CONTENT KE
+  PEeche paint hote hain (`Stack`: bg → child → optional wash). Purana
+  "upar wala wash" ab sirf `BG Mode → Wash` par milta hai; default
+  `Behind` hai. PassFrame apna asli background khud paint karta hai —
+  hardcoded green gradient ki jagah owner ka colour/gradient aur uploaded
+  image frame ke andar, sab cards ke peeche.
+- **Per-component BG image controls** (naye options): `BG Fit` = Cov/Con/Str,
+  `BG Img Op` slider, `Clear All BG`. PassFrame par `Set BG Img` ab asli
+  mein dikhta hai.
+- **Soft Slider token set** (uploaded soft-UI reference): #ECF0F3, white,
+  #A6B4C8, Focus #7C5CFC, Energy #34C759, Calm #FF9F0A, coral #FF6B6B.
+- **KPIStats** naya selectable parent: chaaron KPI cards ek hi component
+  ke andar; select + drag = sab ek saath. Individual tags bhi maujood hain.

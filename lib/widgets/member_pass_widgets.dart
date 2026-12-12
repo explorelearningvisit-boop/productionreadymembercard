@@ -43,6 +43,19 @@ class GoldMemberPassFrame extends StatelessWidget {
         : 0.0;
     final frameRadius = (21.0 + dbg.radiusDelta).clamp(6.0, 34.0);
     final frameBorderW = (1.3 + dbg.borderWidthDelta).clamp(0.4, 5.0);
+
+    // Owner b84: the big member-pass board now owns a REAL background.
+    // Earlier the studio tint was painted as an overlay above the whole
+    // board ("board ke upar change ho raha tha") and an uploaded image
+    // sat behind the opaque card, so neither was visible. The override
+    // now feeds the frame's own decoration, and the image is the first
+    // child of the frame — behind every card.
+    final frameOv = dbg.overrideFor('PassFrame');
+    final bgSrc = dbg.effectiveBgImage('PassFrame');
+    final hasBgImg = bgSrc != null && bgSrc.isNotEmpty;
+    final bgColor = frameOv.bgColorValue;
+    final bgGradient = frameOv.bgGradientValue;
+    final customBg = bgColor != null || bgGradient != null;
     return Padding(
       padding: EdgeInsets.only(top: topOverlapClearance),
       child: Stack(
@@ -57,15 +70,26 @@ class GoldMemberPassFrame extends StatelessWidget {
               compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [
-                  Color(0xFF0C2E21),
-                  Color(0xFF07271A),
-                  Color(0xFF04170F),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              // Default luxe gradient; replaced by the owner's own
+              // colour / gradient as soon as one is picked in Box/BG.
+              gradient: customBg
+                  ? LinearGradient(
+                      colors: [
+                        Color(bgColor ?? 0xFF0C2E21),
+                        Color(bgGradient ?? bgColor ?? 0xFF04170F),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                  : const LinearGradient(
+                      colors: [
+                        Color(0xFF0C2E21),
+                        Color(0xFF07271A),
+                        Color(0xFF04170F),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
                 color: const Color(0xFFE3B341),
@@ -84,7 +108,28 @@ class GoldMemberPassFrame extends StatelessWidget {
                 ),
               ],
             ),
-            child: child,
+            child: hasBgImg
+                ? Stack(
+                    fit: StackFit.passthrough,
+                    children: [
+                      Positioned.fill(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(frameRadius),
+                          child: Opacity(
+                            opacity: frameOv.bgOpacity.clamp(0.0, 1.0),
+                            child: dbg.buildResolvedImage(
+                              'PassFrame',
+                              '',
+                              fit: dbg.resolvedBgFit('PassFrame'),
+                              backgroundSlot: true,
+                            ),
+                          ),
+                        ),
+                      ),
+                      child,
+                    ],
+                  )
+                : child,
           ),
           if (showTopUpdatesPill && onTapUpdates != null)
             Positioned(

@@ -599,7 +599,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     SizedBox(height: sectionGap),
                     SizedBox(
                       height: kpiH,
-                      child: _buildKpiRow(compact: tightHome, palette: palette),
+                      // Owner b84: all four KPI cards now live inside ONE
+                      // selectable parent. Select `KPIStats` and drag it —
+                      // Attendance, Workout, Payment and Body move as a
+                      // single component; their own tags stay editable.
+                      child: DebugBoundsTag(
+                        label: 'KPIStats',
+                        radius: 12,
+                        color: const Color(0xFF38BDF8),
+                        child: _buildKpiRow(
+                          compact: tightHome,
+                          palette: palette,
+                        ),
+                      ),
                     ),
                   ],
                 ),

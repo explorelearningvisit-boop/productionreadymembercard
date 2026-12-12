@@ -87,6 +87,7 @@ class ElementOverride {
     this.widthAnchor = 0,
     this.neumorph = false,
     this.bgStrength,
+    this.bgWash = false,
     this.fontSizeDelta = 0.0,
     this.fontWeightLevel,
     this.textOverride,
@@ -107,6 +108,8 @@ class ElementOverride {
     this.zLayer = 0,
     this.imageSource,
     this.bgImageSource,
+    this.bgImageFit = 0,
+    this.bgOpacity = 1.0,
     this.iconName,
     this.animType = DebugAnimType.none,
     this.animSpeed = 1.0,
@@ -153,6 +156,11 @@ class ElementOverride {
   /// Owner b83: how strongly the BG tint/gradient paints (0–1). Null =
   /// the default 0.6. At 1.0 the chosen colour really covers the card.
   final double? bgStrength;
+
+  /// Owner b84: false = tint/gradient/image paint BEHIND the component's
+  /// content (a real background). true = the old translucent wash above
+  /// the content. Both are available; behind is the default.
+  final bool bgWash;
   final double fontSizeDelta;
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
@@ -182,6 +190,13 @@ class ElementOverride {
   final int zLayer; // -1 = behind, 0 = normal, 1 = front
   final String? imageSource; // asset path, file path, or '' (removed)
   final String? bgImageSource; // background graphic inside container
+
+  /// Owner b84: fit for a component's own background image —
+  /// 0 = Cover, 1 = Contain, 2 = Stretch (paint fills the frame).
+  final int bgImageFit;
+
+  /// Owner b84: opacity of the component's own background image.
+  final double bgOpacity;
   final String? iconName; // key in kStudioIcons
   final DebugAnimType animType;
   final double animSpeed;
@@ -238,6 +253,7 @@ class ElementOverride {
       widthAnchor == 0 &&
       !neumorph &&
       bgStrength == null &&
+      !bgWash &&
       fontSizeDelta == 0.0 &&
       fontWeightLevel == null &&
       textOverride == null &&
@@ -258,6 +274,8 @@ class ElementOverride {
       zLayer == 0 &&
       imageSource == null &&
       bgImageSource == null &&
+      bgImageFit == 0 &&
+      bgOpacity == 1.0 &&
       iconName == null &&
       animType == DebugAnimType.none &&
       animSpeed == 1.0 &&
@@ -350,6 +368,7 @@ class ElementOverride {
     int? widthAnchor,
     bool? neumorph,
     double? bgStrength,
+    bool? bgWash,
     double? fontSizeDelta,
     int? fontWeightLevel,
     bool clearFontWeight = false,
@@ -382,6 +401,8 @@ class ElementOverride {
     bool clearImageSource = false,
     String? bgImageSource,
     bool clearBgImageSource = false,
+    int? bgImageFit,
+    double? bgOpacity,
     String? iconName,
     bool clearIconName = false,
     DebugAnimType? animType,
@@ -417,6 +438,7 @@ class ElementOverride {
       widthAnchor: widthAnchor ?? this.widthAnchor,
       neumorph: neumorph ?? this.neumorph,
       bgStrength: bgStrength ?? this.bgStrength,
+      bgWash: bgWash ?? this.bgWash,
       fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
       fontWeightLevel: clearFontWeight
           ? null
@@ -453,6 +475,8 @@ class ElementOverride {
       bgImageSource: clearBgImageSource
           ? null
           : (bgImageSource ?? this.bgImageSource),
+      bgImageFit: bgImageFit ?? this.bgImageFit,
+      bgOpacity: bgOpacity ?? this.bgOpacity,
       iconName: clearIconName ? null : (iconName ?? this.iconName),
       animType: animType ?? this.animType,
       animSpeed: animSpeed ?? this.animSpeed,
@@ -489,6 +513,7 @@ class ElementOverride {
     if (heightAnchorBottom) 'heightAnchorBottom': true,
     if (widthAnchor != 0) 'widthAnchor': widthAnchor,
     if (neumorph) 'neumorph': true,
+    if (bgWash) 'bgWash': true,
     if (bgStrength != null)
       'bgStrength': double.parse(bgStrength!.toStringAsFixed(2)),
     if (fontSizeDelta != 0)
@@ -518,6 +543,9 @@ class ElementOverride {
     if (zLayer != 0) 'zLayer': zLayer,
     if (imageSource != null) 'imageSource': imageSource,
     if (bgImageSource != null) 'bgImageSource': bgImageSource,
+    if (bgImageFit != 0) 'bgImageFit': bgImageFit,
+    if (bgOpacity != 1.0)
+      'bgOpacity': double.parse(bgOpacity.toStringAsFixed(2)),
     if (iconName != null) 'iconName': iconName,
     if (animType != DebugAnimType.none) 'animType': animType.name,
     if (animSpeed != 1.0)
@@ -557,6 +585,7 @@ class ElementOverride {
       widthAnchor: (json['widthAnchor'] as num?)?.toInt() ?? 0,
       neumorph: json['neumorph'] == true,
       bgStrength: (json['bgStrength'] as num?)?.toDouble(),
+      bgWash: json['bgWash'] == true,
       fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,
@@ -577,6 +606,8 @@ class ElementOverride {
       zLayer: (json['zLayer'] as int?) ?? 0,
       imageSource: json['imageSource'] as String?,
       bgImageSource: json['bgImageSource'] as String?,
+      bgImageFit: (json['bgImageFit'] as num?)?.toInt() ?? 0,
+      bgOpacity: (json['bgOpacity'] as num?)?.toDouble() ?? 1.0,
       iconName: json['iconName'] as String?,
       animType: DebugAnimType.values.firstWhere(
         (e) => e.name == animName,
@@ -908,6 +939,20 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFF6B92E5,
       0xFFF88AB0,
       0xFFA6B4C8,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Soft Slider',
+    builtin: true,
+    colors: [
+      0xFFECF0F3, // soft UI canvas
+      0xFFFFFFFF, // raised highlight
+      0xFFA6B4C8, // soft shadow
+      0xFF7C5CFC, // Focus purple
+      0xFF34C759, // Energy green
+      0xFFFF9F0A, // Calm orange
+      0xFFFF6B6B, // coral accent
+      0xFF4A5568, // track ink
     ],
   ),
   StudioTokenSet(
