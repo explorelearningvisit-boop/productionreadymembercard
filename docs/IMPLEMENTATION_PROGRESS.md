@@ -1719,3 +1719,22 @@ features mein badla:
 
 Locked contracts: token-set switch ke purane assertions same
 (name/palette), naye fields default-neutral.
+
+### b76 — self-test round fixes (2026-12-12, versionCode 73)
+
+Owner ke kehne par main khud device par ek-ek feature test kar raha
+hun (hot-reload local SDK ke bina possible nahi — loop: test → fix →
+CI build → install → retest).
+
+**Test mila bug:** CheckIn:Title par Font Δ 13.4dp set hua lekin
+title bada NAHI hua — wajah: title ek `FittedBox(scaleDown)` ke
+andar tha jo growth ko wapas scale-down kar deta tha (owner ki
+purani "font size increase nahi hota" shikayat ki jad).
+
+Fix: CheckIn title aur Info name se FittedBox hata kar OverflowBox
+lagaya — layout size same (tests geometry safe), lekin glyphs ab
+asli font size par paint hote hain, container se bahar overflow
+dikhta hai. Dono texts ab sach mein bade honge.
+
+Baaki tour (Cut/Fit/Wave/OfferPill/theme/multi-exit/bar-drag/
+layer/backup) is build ke install ke baad verify honge.

@@ -609,27 +609,28 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                         SizedBox(width: compact ? 4.5 : 6),
                                       ],
                                       Expanded(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: const Color(0x33001408),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: const Color(0x33001408),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
                                             ),
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 4,
-                                              vertical: 2,
-                                            ),
-                                            child: Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                DebugBoundsTag(
+                                          ),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 2,
+                                          ),
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              OverflowBox(
+                                                maxWidth: double.infinity,
+                                                alignment: Alignment.centerLeft,
+                                                child: DebugBoundsTag(
                                                   label: 'CheckIn:Title',
                                                   child: Text(
                                                     dbg
@@ -691,116 +692,113 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                     ),
                                                   ),
                                                 ),
-                                                const SizedBox(height: 2),
-                                                Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Container(
-                                                      width: compact ? 10 : 13,
-                                                      height: compact ? 10 : 13,
-                                                      decoration: BoxDecoration(
-                                                        color: isUrgentAlert
-                                                            ? const Color(
-                                                                0xFFEF4444,
-                                                              )
-                                                            : const Color(
-                                                                0xFF22E054,
-                                                              ),
-                                                        shape: BoxShape.circle,
-                                                        border: Border.all(
-                                                          color: Colors.white,
-                                                          width: 0.9,
-                                                        ),
-                                                      ),
-                                                      child: Icon(
-                                                        isUrgentAlert
-                                                            ? Icons
-                                                                  .priority_high_rounded
-                                                            : isCheckOut
-                                                            ? Icons
-                                                                  .north_east_rounded
-                                                            : Icons
-                                                                  .check_rounded,
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Container(
+                                                    width: compact ? 10 : 13,
+                                                    height: compact ? 10 : 13,
+                                                    decoration: BoxDecoration(
+                                                      color: isUrgentAlert
+                                                          ? const Color(
+                                                              0xFFEF4444,
+                                                            )
+                                                          : const Color(
+                                                              0xFF22E054,
+                                                            ),
+                                                      shape: BoxShape.circle,
+                                                      border: Border.all(
                                                         color: Colors.white,
-                                                        size: compact ? 7 : 8.5,
+                                                        width: 0.9,
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 3),
-                                                    DebugBoundsTag(
-                                                      label: 'CheckIn:Time',
-                                                      child: Text(
-                                                        dbg.effectiveText(
-                                                          'CheckIn:Time',
-                                                          activityTime,
-                                                        ),
-                                                        key: const ValueKey(
-                                                          'checkin-activity-time',
-                                                        ),
-                                                        maxLines: 1,
-                                                        style: TextStyle(
-                                                          color:
-                                                              dbg
-                                                                      .overrideFor(
-                                                                        'CheckIn:Time',
-                                                                      )
-                                                                      .textColorValue !=
-                                                                  null
-                                                              ? Color(
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'CheckIn:Time',
-                                                                      )
-                                                                      .textColorValue!,
+                                                    child: Icon(
+                                                      isUrgentAlert
+                                                          ? Icons
+                                                                .priority_high_rounded
+                                                          : isCheckOut
+                                                          ? Icons
+                                                                .north_east_rounded
+                                                          : Icons.check_rounded,
+                                                      color: Colors.white,
+                                                      size: compact ? 7 : 8.5,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 3),
+                                                  DebugBoundsTag(
+                                                    label: 'CheckIn:Time',
+                                                    child: Text(
+                                                      dbg.effectiveText(
+                                                        'CheckIn:Time',
+                                                        activityTime,
+                                                      ),
+                                                      key: const ValueKey(
+                                                        'checkin-activity-time',
+                                                      ),
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color:
+                                                            dbg
+                                                                    .overrideFor(
+                                                                      'CheckIn:Time',
+                                                                    )
+                                                                    .textColorValue !=
+                                                                null
+                                                            ? Color(
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'CheckIn:Time',
+                                                                    )
+                                                                    .textColorValue!,
+                                                              )
+                                                            : Colors.white
+                                                                  .withOpacity(
+                                                                    0.95,
+                                                                  ),
+                                                        fontSize:
+                                                            ((compact
+                                                                        ? 10.8
+                                                                        : 13.0) +
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'CheckIn:Time',
+                                                                        )
+                                                                        .fontSizeDelta)
+                                                                .clamp(
+                                                                  6.0,
+                                                                  30.0,
+                                                                ),
+                                                        height: 1.05,
+                                                        fontWeight:
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'CheckIn:Time',
                                                                 )
-                                                              : Colors.white
-                                                                    .withOpacity(
-                                                                      0.95,
-                                                                    ),
-                                                          fontSize:
-                                                              ((compact
-                                                                          ? 10.8
-                                                                          : 13.0) +
-                                                                      dbg
-                                                                          .overrideFor(
-                                                                            'CheckIn:Time',
-                                                                          )
-                                                                          .fontSizeDelta)
-                                                                  .clamp(
-                                                                    6.0,
-                                                                    30.0,
+                                                                .resolvedFontWeight ??
+                                                            FontWeight.w900,
+                                                        shadows: useArtShell
+                                                            ? const [
+                                                                Shadow(
+                                                                  color: Color(
+                                                                    0x9900220C,
                                                                   ),
-                                                          height: 1.05,
-                                                          fontWeight:
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'CheckIn:Time',
-                                                                  )
-                                                                  .resolvedFontWeight ??
-                                                              FontWeight.w900,
-                                                          shadows: useArtShell
-                                                              ? const [
-                                                                  Shadow(
-                                                                    color: Color(
-                                                                      0x9900220C,
-                                                                    ),
-                                                                    blurRadius:
-                                                                        2,
-                                                                    offset:
-                                                                        Offset(
-                                                                          0,
-                                                                          1,
-                                                                        ),
-                                                                  ),
-                                                                ]
-                                                              : null,
-                                                        ),
+                                                                  blurRadius: 2,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1,
+                                                                      ),
+                                                                ),
+                                                              ]
+                                                            : null,
                                                       ),
                                                     ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -1720,9 +1718,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                         mainAxisSize:
                                                             MainAxisSize.min,
                                                         children: [
-                                                          FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
+                                                          OverflowBox(
+                                                            maxWidth:
+                                                                double.infinity,
                                                             alignment: Alignment
                                                                 .centerLeft,
                                                             child: Text(
