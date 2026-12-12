@@ -1034,7 +1034,7 @@ class _HeightClipRender extends RenderProxyBox {
         _borderWidth > 0 &&
         size.width > 1 &&
         size.height > 1) {
-      final box = (Offset.zero & size).translate(offset);
+      final box = (Offset.zero & size).shift(offset);
       final inset = _borderWidth / 2;
       final rr = RRect.fromRectAndRadius(
         box.deflate(inset),
