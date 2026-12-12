@@ -709,7 +709,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                           current.heightScale /
                           size.height)
                   .clamp(0.1, 4.0);
-          if (ctrl.aspectLock) {
+          // Owner b80: ratio lock sirf CORNER ke liye hai. Edge handle
+          // (ek axis) hamesha sirf wahi axis badalta hai warna "sirf
+          // height kam karni thi par pura dashboard scale ho gaya".
+          if (ctrl.aspectLock && horizontalSign != 0 && verticalSign != 0) {
             final fW = delta.dx * horizontalSign / size.width;
             final fH = delta.dy * verticalSign / size.height;
             final f = fW.abs() >= fH.abs() ? fW : fH;
@@ -5562,20 +5565,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 4.0,
               onChanged: (v) {
                 for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
-                  // Owner b68: with Lock Ratio on, Height follows Width
-                  // keeping the element's current W:H proportion.
+                  // Owner b80: Width × sirf width badalta hai. Pehle
+                  // Ratio Lock on hone par height bhi khinchti thi, isliye
+                  // "sirf vertically kam karo" kabhi hota hi nahi tha.
                   ctrl.updateElement(
                     t,
-                    tov.copyWith(
-                      widthScale: v,
-                      heightScale: ctrl.aspectLock && tov.widthScale > 0
-                          ? (v * tov.heightScale / tov.widthScale).clamp(
-                              0.1,
-                              4.0,
-                            )
-                          : tov.heightScale,
-                    ),
+                    ctrl.overrideFor(t).copyWith(widthScale: v),
                   );
                 }
               },
@@ -5588,18 +5583,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               max: 4.0,
               onChanged: (v) {
                 for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
+                  // Owner b80: Height × sirf height clip karta hai.
                   ctrl.updateElement(
                     t,
-                    tov.copyWith(
-                      heightScale: v,
-                      widthScale: ctrl.aspectLock && tov.heightScale > 0
-                          ? (v * tov.widthScale / tov.heightScale).clamp(
-                              0.1,
-                              4.0,
-                            )
-                          : tov.widthScale,
-                    ),
+                    ctrl.overrideFor(t).copyWith(heightScale: v),
                   );
                 }
               },

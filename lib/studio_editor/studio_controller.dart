@@ -1612,8 +1612,9 @@ class LayoutDebugController extends ChangeNotifier {
                       cur.heightScale /
                       _resizeBase.height)
               .clamp(0.1, 4.0);
-      if (_aspectLock) {
+      if (_aspectLock && _resizeCornerX != 0 && _resizeCornerY != 0) {
         // Uniform scale from the dominant axis — ratio can never break.
+        // Owner b80: sirf corner par; edge drag single-axis rehta hai.
         final fW = delta.dx * _resizeCornerX / _resizeBase.width;
         final fH = delta.dy * _resizeCornerY / _resizeBase.height;
         final f = fW.abs() >= fH.abs() ? fW : fH;

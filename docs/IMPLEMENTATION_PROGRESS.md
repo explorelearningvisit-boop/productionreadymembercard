@@ -1787,3 +1787,18 @@ chhota karne ki had jaldi aa jaati thi.
 - Width ×/Height ×/Scale sliders: 0.1x – 4.0x (Lock Ratio wali inner
   clamp bhi).
 - Height × ab bhi CLIP karta hai (squash nahi), sirf range badi hai.
+
+### b80 — edge resize = one axis only (2026-12-12, versionCode 77)
+
+Owner (screenshot ke saath): "membership ke niche space khali hai ... border
+pakad kar upar kiya to pura dashboard ratio change ho gaya, jabki sirf
+vertically height kam karni thi".
+
+Root cause: b78 mein Ratio Lock default ON kar diya tha, par lock ki uniform
+scale branch EDGE handles aur Width/Height sliders par bhi lag rahi thi.
+
+- Corner handles: ratio lock ab bhi lagta hai (uniform scale).
+- Edge handles (top/right/bottom/left): hamesha sirf wahi ek axis.
+- Width × / Height × sliders: apni hi axis badalte hain, cross-adjust nahi.
+- Height × clip hi rahta hai (squash nahi), isliye PassFrame ka neeche ka
+  khali hissa frame ki height ghatakar hata sakte hain.
