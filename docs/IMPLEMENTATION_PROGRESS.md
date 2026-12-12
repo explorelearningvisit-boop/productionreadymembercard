@@ -1738,3 +1738,18 @@ dikhta hai. Dono texts ab sach mein bade honge.
 
 Baaki tour (Cut/Fit/Wave/OfferPill/theme/multi-exit/bar-drag/
 layer/backup) is build ke install ke baad verify honge.
+
+### b77 — edge-midpoint resize handles (2026-12-12, versionCode 74)
+
+Owner ki nayi demand: kisi ek side se pakad kar sirf wahi side
+ghata-badha sakein (jaise yellow circle wala handle right side se
+xpakdo to right side badhe).
+
+- Selection par ab 8 handles: 4 corners + 4 edge-midpoints
+  (top/right/bottom/left centre). Edge handle = ek axis resize.
+- Canvas gesture bhi edge-aware: kinare ke paas se drag = usi side
+  ka resize, centre se drag = move (bell-icon centre-move test
+  untouched).
+- Top edge resize mein content top-anchor compensation (b68) isi
+  liye kaam karta hai — upar wala kinara finger ke saath chalta hai,
+  andar ka material clip/reflow hota hai, squash nahi.
