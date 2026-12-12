@@ -1551,6 +1551,23 @@ class LayoutDebugController extends ChangeNotifier {
       beginEditTransaction();
       return;
     }
+    // Owner b77: edge-midpoint drags resize ONE axis only — grab the
+    // right edge to change width, the top edge to change height
+    // (content clips/reflows from that side, Figma-style).
+    if ((nearLeft || nearRight) != (nearTop || nearBottom)) {
+      _resizeCornerX = nearLeft && !nearRight ? -1 : (nearRight ? 1 : 0);
+      _resizeCornerY = nearTop && !nearBottom ? -1 : (nearBottom ? 1 : 0);
+      _resizeBase = _measuredSizes[id] ?? rect.size;
+      final baseOv = overrideFor(id);
+      _resizeBaseWidthScale = baseOv.widthScale;
+      _resizeBaseHeightScale = baseOv.heightScale;
+      if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
+      _gestureTargetId = id;
+      _pinchStartScale = overrideFor(id).scale;
+      _canvasDragActive = true;
+      beginEditTransaction();
+      return;
+    }
     if (!rect.inflate(4.0).contains(position)) return;
     _gestureTargetId = id;
     _pinchStartScale = overrideFor(id).scale;
@@ -1564,7 +1581,7 @@ class LayoutDebugController extends ChangeNotifier {
   void _applyGestureDelta(String id, Offset delta, {double? pinchScale}) {
     final cur = overrideFor(id);
     if (cur.locked) return;
-    if (_resizeCornerX != 0 && pinchScale == null) {
+    if ((_resizeCornerX != 0 || _resizeCornerY != 0) && pinchScale == null) {
       // _resizeBase.height is the CLIPPED box when Height × != 1, so
       // scale the delta by the current factor for a 1:1 drag feel with
       // the visible edge (identical to the old formula at Height × = 1).

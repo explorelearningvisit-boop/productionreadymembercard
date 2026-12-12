@@ -627,8 +627,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                                 CrossAxisAlignment.start,
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              OverflowBox(
-                                                maxWidth: double.infinity,
+                                              UnconstrainedBox(
                                                 alignment: Alignment.centerLeft,
                                                 child: DebugBoundsTag(
                                                   label: 'CheckIn:Title',
@@ -1718,7 +1717,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                         mainAxisSize:
                                                             MainAxisSize.min,
                                                         children: [
-                                                          OverflowBox(
+                                                          UnconstrainedBox(
                                                             maxWidth:
                                                                 double.infinity,
                                                             alignment: Alignment

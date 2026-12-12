@@ -613,6 +613,33 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       horizontalSign: 1,
                       verticalSign: 1,
                     ),
+                    // Owner b77: edge-midpoint handles — grab ONE side
+                    // to resize only that axis (top edge moves the top,
+                    // right edge moves the right, Figma-style).
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.topCenter,
+                      horizontalSign: 0,
+                      verticalSign: -1,
+                    ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.bottomCenter,
+                      horizontalSign: 0,
+                      verticalSign: 1,
+                    ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.centerLeft,
+                      horizontalSign: -1,
+                      verticalSign: 0,
+                    ),
+                    _resizeHandle(
+                      ctrl,
+                      Alignment.centerRight,
+                      horizontalSign: 1,
+                      verticalSign: 0,
+                    ),
                   ],
                 ],
               ),
@@ -652,9 +679,17 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   }) {
     final size = _size ?? ctrl.sizeFor(widget.label) ?? const Size(1, 1);
     return Positioned(
-      top: alignment.y < 0 ? -12 : null,
+      top: alignment.y < 0
+          ? -12
+          : alignment.y == 0
+          ? size.height / 2 - 12
+          : null,
       bottom: alignment.y > 0 ? -12 : null,
-      left: alignment.x < 0 ? -12 : null,
+      left: alignment.x < 0
+          ? -12
+          : alignment.x == 0
+          ? size.width / 2 - 12
+          : null,
       right: alignment.x > 0 ? -12 : null,
       child: _StudioResizeHandle(
         onStart: ctrl.beginEditTransaction,
