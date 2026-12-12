@@ -1,19 +1,47 @@
 import 'package:flutter/material.dart';
 
-/// Semantic tokens for BAD GYM's Neon Iron Member Intelligence dashboard:
-/// charcoal glass, lime light and true product colour. The owner direction of
-/// 2026-12-07 replaced the Emerald + Pearl canvas with this look because the
-/// pearl version made every 3D cut-out read as a sticker on a pastel page
-/// (AGENTS.md owner override). Values restored from the b17/b41a/b42
-/// implementation so the direction stays documented rather than re-invented.
+/// Semantic tokens for BAD GYM's Member Intelligence dashboard.
+///
+/// OWNER OVERRIDE — 2026-12-12 (Premium Light Neumorphism): the owner
+/// supplied a master prompt + light lavender/white reference and asked for
+/// the existing dashboard to keep its structure/data while the dark
+/// Neon Iron treatment is replaced by soft light neumorphism with
+/// restrained glass layering. This supersedes the 2026-12-07 override.
+
 abstract final class MemberTheme {
-  static const canvas = Color(0xFF02120B);
+  /// Soft cloud white page background (master prompt §4).
+  static const canvas = Color(0xFFECF0F3);
+  static const neuMist = Color(0xFFF4F6FA);
+  static const neuPearl = Color(0xFFF7F8FC);
+  static const neuRecess = Color(0xFFE8ECF3);
+  static const neuLavender = Color(0xFF7B81BE);
+  static const neuBlue = Color(0xFF6B92E5);
+  static const neuPink = Color(0xFFF88AB0);
+  static const neuLavenderTint = Color(0xFFE9E7FA);
+  static const neuBlueTint = Color(0xFFE5EDFF);
+  static const neuPinkTint = Color(0xFFFCE5EF);
+  static const neuSuccess = Color(0xFF20B878);
+  static const neuWarning = Color(0xFFF0B43C);
+  static const neuCritical = Color(0xFFE85D78);
+
+  /// Physical dual-light shadow engine (master prompt §5, adapted to
+  /// mobile sizes): cool grey falls bottom-right, white light rises
+  /// top-left. Never black, never hard.
+  static const neuRaisedShadows = <BoxShadow>[
+    BoxShadow(color: Color(0x66A6B4C8), offset: Offset(6, 6), blurRadius: 14),
+    BoxShadow(color: Color(0xCCFFFFFF), offset: Offset(-6, -6), blurRadius: 14),
+  ];
+  static const neuSoftShadows = <BoxShadow>[
+    BoxShadow(color: Color(0x4DA6B4C8), offset: Offset(4, 6), blurRadius: 12),
+    BoxShadow(color: Color(0x99FFFFFF), offset: Offset(-4, -4), blurRadius: 10),
+  ];
   // Kept as compatibility names for older preview surfaces.
   static const burgundy = emeraldDeep;
   static const burgundyMid = Color(0xFF9BE51F);
   static const burgundyBright = emerald;
-  static const emerald = Color(0xFFC6FF32);
-  static const emeraldDeep = Color(0xFF9BE51F);
+  // Semantic success green in the light system (was neon lime).
+  static const emerald = Color(0xFF20B878);
+  static const emeraldDeep = Color(0xFF34C759);
   static const forest = Color(0xFF12301C);
   static const forestInk = Color(0xFF0B120D);
 
@@ -21,31 +49,31 @@ abstract final class MemberTheme {
   static const goldSoft = Color(0xFF3A2F0A);
 
   static const green = emerald;
-  static const rose = Color(0xFFFF3B55);
-  static const amber = Color(0xFFFFB627);
+  static const rose = Color(0xFFE85D78);
+  static const amber = Color(0xFFF0B43C);
   static const holiday = Color(0xFFB48CFF);
   static const off = Color(0xFF7E9184);
 
-  /// Primary type colour on the charcoal canvas.
-  static const ink = Color(0xFFF3FAF3);
-  static const muted = Color(0xFFA9BBAE);
-  static const mutedSoft = Color(0xFF7E9184);
+  /// Primary type colour on the light canvas: deep navy, never pure black.
+  static const ink = Color(0xFF20283A);
+  static const muted = Color(0xFF788195);
+  static const mutedSoft = Color(0xFF929BAA);
 
-  static const surface = Color(0xFF101811);
-  static const glass = Color(0xFF121B14);
-  static const raised = Color(0xFF1A241C);
-  static const glassEdge = Color(0xFF2A3A2D);
+  static const surface = Color(0xFFFFFFFF);
+  static const glass = Color(0xFFF7F8FC);
+  static const raised = Color(0xFFFFFFFF);
+  static const glassEdge = Color(0xFFE1E5ED);
 
-  /// Neon lime used for selected states, offers and positive trends.
-  static const neon = Color(0xFFC6FF32);
-  static const neonDim = Color(0xFF6E9E14);
+  /// Primary interaction accent: muted lavender (was neon lime).
+  static const neon = Color(0xFF7B81BE);
+  static const neonDim = Color(0xFF6B92E5);
 
-  static const sky = Color(0xFF0E1F2B);
-  static const skyInk = Color(0xFF7CC8FF);
-  static const mint = Color(0xFF152418);
-  static const lavender = Color(0xFF1E1630);
-  static const ice = Color(0xFF13232B);
-  static const iceInk = Color(0xFF7CC8FF);
+  static const sky = Color(0xFFE5EDFF);
+  static const skyInk = Color(0xFF6B92E5);
+  static const mint = Color(0xFFE3F5EC);
+  static const lavender = Color(0xFFE9E7FA);
+  static const ice = Color(0xFFE5EDFF);
+  static const iceInk = Color(0xFF6B92E5);
 
   static const purple = Color(0xFFB79CFF);
   static const deepPurple = Color(0xFF16092E);
@@ -54,8 +82,8 @@ abstract final class MemberTheme {
   static ThemeData get light {
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: emerald,
-          brightness: Brightness.dark,
+          seedColor: neuLavender,
+          brightness: Brightness.light,
         ).copyWith(
           primary: neon,
           secondary: gold,
@@ -86,7 +114,7 @@ abstract final class MemberTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
-          side: const BorderSide(color: Color(0xFF2A3A2D), width: 1.2),
+          side: const BorderSide(color: Color(0xFFDCE2EC), width: 1.2),
           textStyle: const TextStyle(
             fontFamily: 'PlusJakartaSans',
             fontWeight: FontWeight.w700,
@@ -95,7 +123,7 @@ abstract final class MemberTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1B2419),
+        backgroundColor: const Color(0xFF20283A),
         contentTextStyle: const TextStyle(
           fontFamily: 'PlusJakartaSans',
           color: Colors.white,
@@ -105,8 +133,8 @@ abstract final class MemberTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: emerald,
-        inactiveTrackColor: const Color(0xFF2A3A2D),
+        activeTrackColor: neuLavender,
+        inactiveTrackColor: const Color(0xFFDCE2EC),
         thumbColor: emeraldDeep,
         overlayColor: emerald.withOpacity(0.14),
         trackHeight: 5,
@@ -114,13 +142,13 @@ abstract final class MemberTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
-              ? const Color(0xFF0B120D)
-              : const Color(0xFF64748B);
+              ? Colors.white
+              : const Color(0xFF929BAA);
         }),
         trackColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
-              ? emerald
-              : const Color(0xFF2A3A2D);
+              ? neuLavender
+              : const Color(0xFFDCE2EC);
         }),
       ),
       textTheme: Typography.material2021().black.apply(
@@ -216,12 +244,12 @@ class MemberPlanPalette {
         Color(0xFF0A0F0B),
       ],
       checkInGradient: const [Color(0xFFD6FF3D), Color(0xFF63B908)],
-      progressGradient: const [Color(0xFFC6FF32), Color(0xFF7BD40A)],
-      frameRim: const Color(0xFFC6FF32),
+      progressGradient: const [Color(0xFF7B81BE), Color(0xFF6B92E5)],
+      frameRim: const Color(0xFFE3E7F0),
       panelEdge: const Color(0xFF2A3A2D),
-      accent: const Color(0xFFC6FF32),
+      accent: const Color(0xFF7B81BE),
       accentSoft: const Color(0xFF1B2A16),
-      railSelected: const Color(0xFFC6FF32),
+      railSelected: const Color(0xFFE9E7FA),
       planBadgeGradient: badge,
       planBadgeText: badgeText,
       surface: MemberTheme.surface,

@@ -14,26 +14,26 @@ void addViewportReset(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-/// Owner override 2026-12-07 (Neon Iron): charcoal glass canvas, lime accent.
-/// These tokens are the source of truth for the dark direction, so a
-/// regression back to the light Emerald + Pearl canvas fails here first.
+/// Owner override 2026-12-12 (Premium Light Neumorphism): soft cloud
+/// canvas, lavender accent. These tokens are the source of truth for the
+/// light direction, so a regression back to the dark canvas fails here.
+/// (Migrated from the 2026-12-07 Neon Iron contract by owner request;
+/// geometry/text contracts in this file are unchanged.)
 void main() {
-  test('Neon Iron tokens back the owner dark direction', () {
-    expect(MemberTheme.canvas, const Color(0xFF02120B));
-    expect(MemberTheme.surface, const Color(0xFF101811));
-    expect(MemberTheme.glass, const Color(0xFF121B14));
-    expect(MemberTheme.raised, const Color(0xFF1A241C));
-    expect(MemberTheme.glassEdge, const Color(0xFF2A3A2D));
-    expect(MemberTheme.ink, const Color(0xFFF3FAF3));
-    expect(MemberTheme.muted, const Color(0xFFA9BBAE));
-    expect(MemberTheme.neon, const Color(0xFFC6FF32));
-    expect(MemberTheme.emerald, const Color(0xFFC6FF32));
-    // The ThemeData entry point must be dark even though the getter keeps
-    // its historical `light` name for API compatibility.
-    expect(MemberTheme.light.brightness, Brightness.dark);
-    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFF02120B));
-    expect(MemberTheme.light.colorScheme.surface, const Color(0xFF101811));
-    expect(MemberTheme.light.colorScheme.primary, const Color(0xFFC6FF32));
+  test('Light neumorphic tokens back the owner direction', () {
+    expect(MemberTheme.canvas, const Color(0xFFECF0F3));
+    expect(MemberTheme.surface, const Color(0xFFFFFFFF));
+    expect(MemberTheme.glass, const Color(0xFFF7F8FC));
+    expect(MemberTheme.raised, const Color(0xFFFFFFFF));
+    expect(MemberTheme.glassEdge, const Color(0xFFE1E5ED));
+    expect(MemberTheme.ink, const Color(0xFF20283A));
+    expect(MemberTheme.muted, const Color(0xFF788195));
+    expect(MemberTheme.neon, const Color(0xFF7B81BE));
+    expect(MemberTheme.emerald, const Color(0xFF20B878));
+    expect(MemberTheme.light.brightness, Brightness.light);
+    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFECF0F3));
+    expect(MemberTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
+    expect(MemberTheme.light.colorScheme.primary, const Color(0xFF7B81BE));
   });
 
   testWidgets(

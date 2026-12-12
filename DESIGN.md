@@ -1,3 +1,14 @@
+# OWNER OVERRIDE — PREMIUM LIGHT NEUMORPHISM (2026-12-12) — CURRENT CANVAS AUTHORITY
+
+Owner supplied a master prompt + light lavender/white reference: keep the
+existing structure, data and geometry; replace the dark Neon Iron treatment
+with soft light neumorphism (pearl surfaces, dual-direction soft shadows),
+restrained glass layering and the controlled accent hierarchy (lavender
+primary, blue analytics, rose critical, green success, gold identity).
+Tokens live in `lib/theme/member_theme.dart` (`neu*`, flipped core tokens);
+`test/neon_iron_store_test.dart` token contract migrated to the new values.
+Geometry/text/key contracts unchanged.
+
 # OWNER OVERRIDE — NEON IRON (2026-12-07) — CURRENT CANVAS AUTHORITY
 
 The owner reviewed the b16 Emerald + Pearl build on device and rejected the

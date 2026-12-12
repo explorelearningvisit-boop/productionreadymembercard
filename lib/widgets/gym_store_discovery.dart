@@ -756,17 +756,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFFC6FF32), Color(0xFF8DE01A)],
+                            colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : const Color(0xFF17211A),
+                    color: selected ? null : const Color(0xFFE8ECF3),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
-                          ? const Color(0xFFE7FFA8)
-                          : const Color(0xD8FFFFFF),
+                          ? const Color(0xFFFFFFFF)
+                          : const Color(0xFF20283A),
                     ),
                     boxShadow: selected
                         ? const [

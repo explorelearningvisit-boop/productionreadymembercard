@@ -1922,3 +1922,25 @@ PassFrame foreground image render hi nahi karta.
 - **Inside by default**: background image component ke rounded box mein
   clip hoti hai; chahe kitni badi/chhoti karo, bahar nahi jati.
   `BG Overflow` explicitly choose karne par hi bahar flow karti hai.
+
+### b87 — Premium Light Neumorphism transformation (2026-12-12, versionCode 89)
+
+Owner master prompt: existing dashboard structure/data/geometry preserved;
+dark Neon Iron treatment replaced by light neumorphism × soft
+skeuomorphism × restrained glass, per the lavender/white reference.
+
+- **Tokens** (`member_theme.dart`): canvas `#ECF0F3`, pearl/glass surfaces,
+  navy ink `#20283A`, muted `#788195`, divider `#E1E5ED`; accents lavender
+  `#7B81BE`, blue `#6B92E5`, rose `#F88AB0`, success `#20B878`, warning
+  `#F0B43C`, critical `#E85D78`; `neuRaisedShadows`/`neuSoftShadows`
+  dual-light engine (bottom `#A6B4C8`, top white). ThemeData now light.
+- **Components**: PassFrame pearl surface + soft edge + neu shadows;
+  Payment banner soft-rose due card + white/lavender offer zone (dark
+  text, ink CTA pill); Progress white card, recessed track,
+  lavender→blue fill; KPI tiles light accent tints (mint/lavender/blue/
+  rose) with dark-ink labels and darkened metric colours; workspace,
+  module cards, campaign strips, calendar chips and attendance panel
+  lightened; rail selected state lavender instead of lime.
+- **Contracts**: texts, keys, tag ids and all geometry unchanged.
+  `neon_iron_store_test` token expectations migrated to the new owner
+  authority (same exactness). DESIGN.md records the override.

@@ -350,7 +350,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
     final date = DateTime(_calendarMonth.year, _calendarMonth.month, day);
     final isOff = date.weekday == DateTime.sunday;
     final status = _calendarStatus(day);
-    final tint = isOff ? const Color(0xFF1C1E20) : _calendarColor(status);
+    final tint = isOff ? const Color(0xFFE8ECF3) : _calendarColor(status);
     final selected = day == _selectedCalendarDay;
 
     return Semantics(
@@ -366,7 +366,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
             color: tint,
             borderRadius: BorderRadius.circular(7),
             border: Border.all(
-              color: selected ? palette.accent : Colors.white.withOpacity(0.18),
+              color: selected ? palette.accent : const Color(0xFFDCE2EC),
               width: selected ? 1.8 : 0.8,
             ),
           ),
@@ -395,11 +395,11 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
   }
 
   Color _calendarColor(String status) => switch (status) {
-    'Present' => const Color(0xFF0F2B17),
-    'Late' => const Color(0xFF2B1F0A),
-    'Absent' => const Color(0xFF2B0D11),
-    'Holiday' => const Color(0xFF1E1630),
-    _ => const Color(0xFF1C1E20),
+    'Present' => const Color(0xFFDFF5E9),
+    'Late' => const Color(0xFFFCEFD3),
+    'Absent' => const Color(0xFFFBD9E7),
+    'Holiday' => const Color(0xFFE4E2F7),
+    _ => const Color(0xFFE8ECF3),
   };
 
   String _monthName(int month) => const [
@@ -1199,14 +1199,14 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              const Color(0xFF151E16),
-              Color.lerp(const Color(0xFF101811), tint, 0.10)!,
+              const Color(0xFFFFFFFF),
+              Color.lerp(const Color(0xFFFFFFFF), tint, 0.08)!,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
+          border: Border.all(color: const Color(0xFFE1E5ED), width: 1.2),
           boxShadow: [
             BoxShadow(
               color: tint.withOpacity(0.12),
@@ -1314,18 +1314,15 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                const Color(0xFF121A13),
-                Color.lerp(const Color(0xFF0E1610), tint, 0.24)!,
-                Color.lerp(const Color(0xFF0A100B), tint, 0.38)!,
+                const Color(0xFFFFFFFF),
+                Color.lerp(const Color(0xFFFFFFFF), tint, 0.16)!,
+                Color.lerp(const Color(0xFFFFFFFF), tint, 0.28)!,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.12),
-              width: 1.5,
-            ),
+            border: Border.all(color: const Color(0xFFE1E5ED), width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: palette.accent.withOpacity(0.14),
@@ -1463,12 +1460,12 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         padding: EdgeInsets.symmetric(horizontal: 9, vertical: compact ? 3 : 7),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF131C15), Color(0xFF0C130E)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF4F6FA)],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.2),
+          border: Border.all(color: const Color(0xFFE1E5ED), width: 1.2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x140FA958),

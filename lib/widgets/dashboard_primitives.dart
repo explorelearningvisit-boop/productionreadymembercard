@@ -165,8 +165,8 @@ class DashboardMetricTile extends StatelessWidget {
     final colors =
         gradientColors ??
         [
-          Color.lerp(color, const Color(0xFF1A241C), 0.45)!,
-          const Color(0xFF101811),
+          Color.lerp(color, Colors.white, 0.72)!,
+          const Color(0xFFFFFFFF),
           color,
         ];
     final activeGlowColor = label == 'Payment'
@@ -955,7 +955,7 @@ class AttendanceDayCell extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           border: selected
               ? Border.all(color: selectedColor, width: 1.8)
-              : Border.all(color: Colors.white.withOpacity(0.18), width: 0.7),
+              : Border.all(color: const Color(0xFFE1E5ED), width: 0.7),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
