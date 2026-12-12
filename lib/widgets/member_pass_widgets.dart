@@ -90,12 +90,17 @@ class GoldMemberPassFrame extends StatelessWidget {
             Positioned(
               top: -(compact ? 7.0 : 8.5),
               right: compact ? 8 : 11,
-              child: UpdatesBellBadge(
-                count: updatesCount,
-                label: updatesLabel,
-                compact: compact,
-                showLabel: true,
-                onTap: onTapUpdates!,
+              child: DebugBoundsTag(
+                label: 'UpdatesBell',
+                radius: 18,
+                color: const Color(0xFFF59E0B),
+                child: UpdatesBellBadge(
+                  count: updatesCount,
+                  label: updatesLabel,
+                  compact: compact,
+                  showLabel: true,
+                  onTap: onTapUpdates!,
+                ),
               ),
             ),
           if (showTopMemberPassPill)

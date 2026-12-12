@@ -255,9 +255,21 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // never be stolen by the wash.
     if (ov.bgColorValue != null || ov.bgGradientValue != null) {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
+      // Owner b83: owner-controlled strength (default 0.6) and the tint
+      // is ALSO painted underneath, so translucent cards really change.
+      final strength = (ov.bgStrength ?? 0.6).clamp(0.0, 1.0);
       out = Stack(
         fit: StackFit.passthrough,
         children: [
+          if (ov.bgColorValue != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(r2),
+                  child: ColoredBox(color: Color(ov.bgColorValue!)),
+                ),
+              ),
+            ),
           out,
           Positioned.fill(
             child: IgnorePointer(
@@ -272,15 +284,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                             colors: [
                               ov.bgColorValue != null
                                   ? Color(ov.bgColorValue!)
-                                        .withValues(alpha: 0.55)
+                                        .withValues(alpha: strength)
                                   : const Color(0x00000000),
                               Color(ov.bgGradientValue!)
-                                  .withValues(alpha: 0.55),
+                                  .withValues(alpha: strength),
                             ],
                           )
                         : null,
                     color: ov.bgGradientValue == null && ov.bgColorValue != null
-                        ? Color(ov.bgColorValue!).withValues(alpha: 0.35)
+                        ? Color(ov.bgColorValue!).withValues(alpha: strength)
                         : null,
                   ),
                 ),
@@ -762,6 +774,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               widget.label,
               current.copyWith(
                 scale: (current.scale * (1 + f)).clamp(0.1, 4.0),
+                widthAnchor: horizontalSign > 0 ? -1 : 1,
+                heightAnchorBottom: verticalSign < 0,
               ),
             );
             return;
@@ -788,6 +802,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             current.copyWith(
               widthScale: newW,
               heightScale: newH,
+              // Owner b83: jo side pakdi usi ko chalna chahiye -
+              // opposite edge anchor hota hai (center collapse band).
+              widthAnchor: horizontalSign > 0
+                  ? -1
+                  : horizontalSign < 0
+                  ? 1
+                  : current.widthAnchor,
               heightAnchorBottom: verticalSign < 0,
               dx: newDx,
               dy: newDy,
@@ -4641,6 +4662,56 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildTokenSection(ctrl),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'BG Tint',
+              selected: ov.bgColorValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgColor: true)
+                        : tov.copyWith(bgColorValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            // Owner b66: second gradient stop — BG Tint (top) + BG2
+            // (bottom) paints a per-component vertical gradient.
+            _ColorSwatchRow(
+              label: 'BG2',
+              selected: ov.bgGradientValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgGradient: true)
+                        : tov.copyWith(bgGradientValue: c),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'BG Str',
+              valueText:
+                  '${((ov.bgStrength ?? 0.6) * 100).toStringAsFixed(0)}%',
+              value: ov.bgStrength ?? 0.6,
+              min: 0.0,
+              max: 1.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(bgStrength: v),
+                  );
+                }
+              },
+            ),
             _SliderRow(
               label: 'Border',
               valueText: '${(ov.borderWidth ?? 1.2).toStringAsFixed(1)}dp',
@@ -4733,40 +4804,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(borderRadius: v),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 4),
-            _ColorSwatchRow(
-              label: 'BG Tint',
-              selected: ov.bgColorValue,
-              onSelect: (c) {
-                for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
-                  ctrl.updateElement(
-                    t,
-                    c == null
-                        ? tov.copyWith(clearBgColor: true)
-                        : tov.copyWith(bgColorValue: c),
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 4),
-            // Owner b66: second gradient stop — BG Tint (top) + BG2
-            // (bottom) paints a per-component vertical gradient.
-            _ColorSwatchRow(
-              label: 'BG2',
-              selected: ov.bgGradientValue,
-              onSelect: (c) {
-                for (final t in targets) {
-                  final tov = ctrl.overrideFor(t);
-                  ctrl.updateElement(
-                    t,
-                    c == null
-                        ? tov.copyWith(clearBgGradient: true)
-                        : tov.copyWith(bgGradientValue: c),
                   );
                 }
               },

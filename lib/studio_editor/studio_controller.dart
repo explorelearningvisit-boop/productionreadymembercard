@@ -1620,7 +1620,11 @@ class LayoutDebugController extends ChangeNotifier {
         final f = fW.abs() >= fH.abs() ? fW : fH;
         updateElement(
           id,
-          cur.copyWith(scale: (cur.scale * (1 + f)).clamp(0.1, 4.0)),
+          cur.copyWith(
+            scale: (cur.scale * (1 + f)).clamp(0.1, 4.0),
+            widthAnchor: _resizeCornerX > 0 ? -1 : 1,
+            heightAnchorBottom: _resizeCornerY < 0,
+          ),
         );
         return;
       }
@@ -1648,6 +1652,12 @@ class LayoutDebugController extends ChangeNotifier {
         cur.copyWith(
           widthScale: newW,
           heightScale: newH,
+          // Owner b83: dragged edge moves; opposite edge stays pinned.
+          widthAnchor: _resizeCornerX > 0
+              ? -1
+              : _resizeCornerX < 0
+              ? 1
+              : cur.widthAnchor,
           heightAnchorBottom: _resizeCornerY < 0,
           dx: newDx,
           dy: newDy,
@@ -1671,17 +1681,37 @@ class LayoutDebugController extends ChangeNotifier {
         step = Offset(adjX, adjY);
       }
     }
+    final newDx = (cur.dx + step.dx).clamp(-600.0, 600.0);
+    final newDy = (cur.dy + step.dy).clamp(-900.0, 900.0);
     updateElement(
       id,
       cur.copyWith(
         // Generous override range: the old ±220/±320 dp floor froze
         // elements whose layout x sat near the left edge (they hard-stopped
         // exactly at the portrait card). Tests only use small deltas.
-        dx: (cur.dx + step.dx).clamp(-600.0, 600.0),
-        dy: (cur.dy + step.dy).clamp(-900.0, 900.0),
+        dx: newDx,
+        dy: newDy,
         scale: pinchScale ?? cur.scale,
       ),
     );
+    // Owner b83: in Multi mode every ringed element moves together, so
+    // the four KPI tiles (or any group) can be dragged as one unit.
+    if (_multiMode &&
+        _multiSelected.length > 1 &&
+        _multiSelected.contains(id)) {
+      for (final other in _multiSelected) {
+        if (other == id) continue;
+        final oov = overrideFor(other);
+        if (oov.locked) continue;
+        updateElement(
+          other,
+          oov.copyWith(
+            dx: (oov.dx + step.dx).clamp(-600.0, 600.0),
+            dy: (oov.dy + step.dy).clamp(-900.0, 900.0),
+          ),
+        );
+      }
+    }
   }
 
   /// Primitive-typed pinch/move update (avoids depending on the

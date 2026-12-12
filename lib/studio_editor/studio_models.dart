@@ -86,6 +86,7 @@ class ElementOverride {
     this.heightAnchorBottom = false,
     this.widthAnchor = 0,
     this.neumorph = false,
+    this.bgStrength,
     this.fontSizeDelta = 0.0,
     this.fontWeightLevel,
     this.textOverride,
@@ -148,6 +149,10 @@ class ElementOverride {
   /// Owner b82: soft-UI (double shadow) depth from the style guide:
   /// light from the top-left, cool grey from the bottom-right.
   final bool neumorph;
+
+  /// Owner b83: how strongly the BG tint/gradient paints (0–1). Null =
+  /// the default 0.6. At 1.0 the chosen colour really covers the card.
+  final double? bgStrength;
   final double fontSizeDelta;
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
@@ -232,6 +237,7 @@ class ElementOverride {
       heightAnchorBottom == false &&
       widthAnchor == 0 &&
       !neumorph &&
+      bgStrength == null &&
       fontSizeDelta == 0.0 &&
       fontWeightLevel == null &&
       textOverride == null &&
@@ -343,6 +349,7 @@ class ElementOverride {
     bool? heightAnchorBottom,
     int? widthAnchor,
     bool? neumorph,
+    double? bgStrength,
     double? fontSizeDelta,
     int? fontWeightLevel,
     bool clearFontWeight = false,
@@ -409,6 +416,7 @@ class ElementOverride {
       heightAnchorBottom: heightAnchorBottom ?? this.heightAnchorBottom,
       widthAnchor: widthAnchor ?? this.widthAnchor,
       neumorph: neumorph ?? this.neumorph,
+      bgStrength: bgStrength ?? this.bgStrength,
       fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
       fontWeightLevel: clearFontWeight
           ? null
@@ -481,6 +489,8 @@ class ElementOverride {
     if (heightAnchorBottom) 'heightAnchorBottom': true,
     if (widthAnchor != 0) 'widthAnchor': widthAnchor,
     if (neumorph) 'neumorph': true,
+    if (bgStrength != null)
+      'bgStrength': double.parse(bgStrength!.toStringAsFixed(2)),
     if (fontSizeDelta != 0)
       'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
     if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
@@ -546,6 +556,7 @@ class ElementOverride {
       heightAnchorBottom: json['heightAnchorBottom'] == true,
       widthAnchor: (json['widthAnchor'] as num?)?.toInt() ?? 0,
       neumorph: json['neumorph'] == true,
+      bgStrength: (json['bgStrength'] as num?)?.toDouble(),
       fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,

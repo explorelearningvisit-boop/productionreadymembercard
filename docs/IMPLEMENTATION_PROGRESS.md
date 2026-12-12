@@ -1833,3 +1833,25 @@ apply ho sake.
 - Neumorph Soft set pehle se maujood tha (#ECF0F3, #FFFFFF, #7B81BE,
   #6B92E5, #F88AB0, #A6B4C8) aur ab poore swatch picker (b78) mein har jagah
   selectable hai.
+
+### b83 — side-accurate resize, BG strength, multi-drag, bell tag (2026-12-12, versionCode 80)
+
+Owner feedback (screenshot ke saath):
+1. "Kisi ek side se type kar rahe hain to us side ka change nahi hota, pura ratio
+   badal jata hai."
+2. "Ashwani card ka background dark hai, color combination change karne ka
+   option khul hi nahi raha."
+3. "Attendance/Workout/Payment/Body ko ek component ke andar dalna hai taaki
+   charon ek saath move ho."
+4. "Bell icon select nahi hota, radius ke upar overlap karta hai."
+
+- **Resize**: handle drag ab hamesha OPPOSITE edge ko anchor karta hai
+  (right handle kheencho to left edge fixed, left handle to right fixed;
+  corner + Ratio Lock bhi opposite corner se scale hota hai). Pehle paint
+  center se scale hota tha isliye pakdi hui side nahi chalti thi.
+- **BG Str slider** (Box/BG, sabse upar BG Tint/BG2 ke saath): 0–100% control.
+  Tint ab component ke NEECHE bhi paint hota hai, isliye rang asli lagta hai;
+  default 60%.
+- **Multi-drag**: Multi mode mein jitne ringed elements hain, kisi ek ko
+  kheencho to sab saath move hote hain (KPI group ke liye).
+- **UpdatesBell** ab studio element hai (tag), select/type ho sakta hai.
