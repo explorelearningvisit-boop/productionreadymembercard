@@ -311,6 +311,29 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ),
       );
     }
+    // Owner b82: Neumorphism from the style guide (bottom layer
+    // #A6B4C8 @70%, top layer #FFFFFF @80%) on ANY component.
+    if (ov.neumorph) {
+      final rn = ov.borderRadius ?? widget.radius ?? 12.0;
+      out = Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(rn),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66A6B4C8),
+              offset: Offset(6, 6),
+              blurRadius: 14,
+            ),
+            BoxShadow(
+              color: Color(0xCCFFFFFF),
+              offset: Offset(-6, -6),
+              blurRadius: 14,
+            ),
+          ],
+        ),
+        child: out,
+      );
+    }
     if (ov.shadowBlur > 0) {
       out = Container(
         decoration: BoxDecoration(
@@ -4778,6 +4801,30 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                 }
               },
+            ),
+            Row(
+              children: [
+                const Text(
+                  'Style ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    label: 'Neumorph',
+                    active: ov.neumorph,
+                    onTap: () {
+                      for (final t in targets) {
+                        final tov = ctrl.overrideFor(t);
+                        ctrl.updateElement(
+                          t,
+                          tov.copyWith(neumorph: !tov.neumorph),
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ],
             ),
             _SliderRow(
               label: 'Blur',

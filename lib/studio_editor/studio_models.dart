@@ -85,6 +85,7 @@ class ElementOverride {
     this.heightScale = 1.0,
     this.heightAnchorBottom = false,
     this.widthAnchor = 0,
+    this.neumorph = false,
     this.fontSizeDelta = 0.0,
     this.fontWeightLevel,
     this.textOverride,
@@ -143,6 +144,10 @@ class ElementOverride {
   /// Double-tapping a blue side handle pins that side, so shrinking no
   /// longer collapses toward the middle.
   final int widthAnchor;
+
+  /// Owner b82: soft-UI (double shadow) depth from the style guide:
+  /// light from the top-left, cool grey from the bottom-right.
+  final bool neumorph;
   final double fontSizeDelta;
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
@@ -226,6 +231,7 @@ class ElementOverride {
       heightScale == 1.0 &&
       heightAnchorBottom == false &&
       widthAnchor == 0 &&
+      !neumorph &&
       fontSizeDelta == 0.0 &&
       fontWeightLevel == null &&
       textOverride == null &&
@@ -336,6 +342,7 @@ class ElementOverride {
     double? heightScale,
     bool? heightAnchorBottom,
     int? widthAnchor,
+    bool? neumorph,
     double? fontSizeDelta,
     int? fontWeightLevel,
     bool clearFontWeight = false,
@@ -401,6 +408,7 @@ class ElementOverride {
       heightScale: heightScale ?? this.heightScale,
       heightAnchorBottom: heightAnchorBottom ?? this.heightAnchorBottom,
       widthAnchor: widthAnchor ?? this.widthAnchor,
+      neumorph: neumorph ?? this.neumorph,
       fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
       fontWeightLevel: clearFontWeight
           ? null
@@ -472,6 +480,7 @@ class ElementOverride {
       'heightScale': double.parse(heightScale.toStringAsFixed(2)),
     if (heightAnchorBottom) 'heightAnchorBottom': true,
     if (widthAnchor != 0) 'widthAnchor': widthAnchor,
+    if (neumorph) 'neumorph': true,
     if (fontSizeDelta != 0)
       'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
     if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
@@ -536,6 +545,7 @@ class ElementOverride {
       heightScale: (json['heightScale'] as num?)?.toDouble() ?? 1.0,
       heightAnchorBottom: json['heightAnchorBottom'] == true,
       widthAnchor: (json['widthAnchor'] as num?)?.toInt() ?? 0,
+      neumorph: json['neumorph'] == true,
       fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,
@@ -887,6 +897,23 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFF6B92E5,
       0xFFF88AB0,
       0xFFA6B4C8,
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Lavender Store',
+    builtin: true,
+    colors: [
+      0xFFC9BDF6, // lavender canvas
+      0xFF8E7EF0, // sidebar purple
+      0xFFFFFFFF, // white card
+      0xFFE3F0FF, // blue card
+      0xFFFDE5EE, // pink card
+      0xFFFFF6D9, // yellow card
+      0xFFDFF5EC, // mint card
+      0xFFFFC94D, // accent yellow
+      0xFFFF8FB1, // accent pink
+      0xFF7C6FD0, // deep purple
+      0xFF2B2B3A, // ink
     ],
   ),
   StudioTokenSet(

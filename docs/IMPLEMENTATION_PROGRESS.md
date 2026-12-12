@@ -1816,3 +1816,20 @@ double tap karo to jis jagah se type kar raha hun usi side se chhoti ho".
   (left/right = width anchor, top/bottom = height anchor).
 - Move/Size panel mein "Anchor: Left / Centre / Right" chips bhi hain.
 - Anchor persist hota hai (studio overrides JSON ke saath).
+
+### b82 — design-system tools from the style guide (2026-12-12, versionCode 79)
+
+Owner: Style Guide (neumorphism, SF-style type, #ECF0F3/#7B81BE/#6B92E5/#F88AB0)
+aur commerce dashboard (lavender canvas, pastel cards) ki visual language ko
+dashboard par lagao, aur sab kuch per-component tool ke roop mein type karke
+apply ho sake.
+
+- **Neumorph style** ab kisi bhi component par: Box/BG → Style → `Neumorph`.
+  Bottom layer #A6B4C8 @ 66% (offset 6,6 blur 14) + top layer #FFFFFF @ 80%
+  (offset -6,-6 blur 14) — exactly style guide ke specs.
+- **Lavender Store** token set: lavender canvas, purple sidebar, white +
+  pastel blue/pink/yellow/mint cards, yellow/pink accents, deep purple, ink.
+  Theme chip tap se canvas bhi isi palette par chala jata hai.
+- Neumorph Soft set pehle se maujood tha (#ECF0F3, #FFFFFF, #7B81BE,
+  #6B92E5, #F88AB0, #A6B4C8) aur ab poore swatch picker (b78) mein har jagah
+  selectable hai.
