@@ -1289,19 +1289,23 @@ class LayoutDebugController extends ChangeNotifier {
   ) {
     final hits = <String>[
       for (final entry in _measuredRects.entries)
-        // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
-        // small tiles/texts were landing just outside the measured
-        // rect. Art layers also paint overflow (scaled/cropped
-        // photos spill past the slot), so their hit area grows with
-        // the slot — tapping the spilled photo still selects it.
-        if (entry.value
-            .inflate(
-              entry.key.endsWith(':Art')
-                  ? (3.0 + entry.value.shortestSide * 0.25).clamp(3.0, 30.0)
-                  : 3.0,
-            )
-            .contains(position))
-          entry.key,
+        // Owner b84: the KPI parent is a GROUP, not a tap target —
+        // taps must keep drilling into PayKPI/Attendance exactly as
+        // before. Select it from the Layers drawer to drag all four.
+        if (entry.key != 'KPIStats')
+          // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
+          // small tiles/texts were landing just outside the measured
+          // rect. Art layers also paint overflow (scaled/cropped
+          // photos spill past the slot), so their hit area grows with
+          // the slot — tapping the spilled photo still selects it.
+          if (entry.value
+              .inflate(
+                entry.key.endsWith(':Art')
+                    ? (3.0 + entry.value.shortestSide * 0.25).clamp(3.0, 30.0)
+                    : 3.0,
+              )
+              .contains(position))
+            entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     if (hits.isEmpty) {
       return (editable: const [], allHidden: false, noHits: true);
