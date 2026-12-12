@@ -478,12 +478,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final tightHome = compact || availH < 690;
             final baseProfileH = (123.0 + 23.0 * t).clamp(123.0, 146.0);
             const useCompositeActivityShell = false;
-            // Owner b85: opening the workspace must never compress the
-            // top summary. The old boost dropped to 0 when expanded,
-            // which squeezed the Check-in/Freeze strip until it
-            // overlapped the identity row ("upar ka sab compress").
-            // Layout is now identical in both states.
-            const collapsedBoost = 1.0;
+            final collapsedBoost = _detailsExpanded ? 0.0 : 1.0;
             final profileH =
                 (baseProfileH +
                         (tightHome ? 0.0 : 3.0 * t) +
@@ -500,7 +495,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             // Collapsed stretch keeps every KPI card within the
             // balanced height:width contract (<=2.15) at any viewport.
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            final kpiMaxH = (tileW * 2.15).clamp(120.0, 275.0);
+            final kpiMaxH = _detailsExpanded
+                ? 165.0
+                : (tileW * 2.15).clamp(120.0, 275.0);
             final kpiH =
                 ((116.0 + 40.0 * t).clamp(104.0, 180.0) +
                         dbg.kpiHeightDelta +

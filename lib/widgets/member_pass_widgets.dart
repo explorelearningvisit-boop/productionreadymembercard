@@ -1669,14 +1669,17 @@ class MemberIdentityCard extends StatelessWidget {
         // cards. The slightly shorter identity share gives the supplied
         // Check-in/Freeze shells more of the integrated card height.
         final stripGap = compact ? 4.0 : 5.0;
-        const identityMin = 56.0;
-        final stripMin = compact ? 30.0 : 34.0;
+        const identityMin = 52.0;
+        // Owner b85: the supplied Check-in/Freeze artwork needs real
+        // height. The old 30/34dp minimum let the expanded layout
+        // squeeze the strip until it overlapped the identity row.
+        final stripMin = compact ? 52.0 : 64.0;
         var identityHeight = h;
         var stripHeight = 0.0;
         if (hasActivityFreeze) {
           final maxIdentity = h - stripGap - stripMin;
           // Give Check-in & Freeze more vertical breathing room in the top white space.
-          identityHeight = (h * 0.50) - (dbg.topStripHeightDelta * 0.45);
+          identityHeight = (h * 0.46) - (dbg.topStripHeightDelta * 0.45);
           if (identityHeight < identityMin) identityHeight = identityMin;
           if (identityHeight > maxIdentity) identityHeight = maxIdentity;
           if (identityHeight < 0) identityHeight = 0;
