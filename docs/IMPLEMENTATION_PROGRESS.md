@@ -1885,3 +1885,22 @@ buttons/options missing hain (kuch bhi remove nahi karna).
   #A6B4C8, Focus #7C5CFC, Energy #34C759, Calm #FF9F0A, coral #FF6B6B.
 - **KPIStats** naya selectable parent: chaaron KPI cards ek hi component
   ke andar; select + drag = sab ek saath. Individual tags bhi maujood hain.
+
+### b85 — border survives height clips, no compressed summary, clearer board BG (2026-12-12, versionCode 84)
+
+Owner review ke saath do screenshots: Progress (yellow bar) ki height
+bottom se kam ki thi to uska border bhi cut ho gaya; workspace expand
+karne par upar ka Check-in/Freeze + identity section compress ho kar
+overlap hone laga; background colour samajh nahi aa raha.
+
+- **Border guard (har component ke liye)**: `_HeightClip` ab shorten
+  hone par apne border ko naye box ke around dobara paint karta hai.
+  Kisi bhi component ki height kam karo — bottom/right edge ya
+  Height × slider — border kabhi nahi katega.
+- **No top compression**: `collapsedBoost` hamesha 1.0; profile, payment
+  aur KPI heights expand aur collapse dono mein same. KPI cap bhi same.
+  Is se Check-in/Freeze strip identity row par overlap nahi karta.
+- **Board BG → Canvas** chip: selected component ka chosen colour/
+  gradient ek tap mein poore canvas par apply hota hai, taaki
+  "background colour" ka matlab clear ho (component BG alag, canvas BG
+  alag — ab dono ko sync bhi kar sakte ho).

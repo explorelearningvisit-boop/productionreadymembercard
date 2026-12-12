@@ -449,9 +449,24 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           );
         }
         if (ov.heightScale != 1.0) {
+          // Owner b85: cutting height from the bottom used to cut the
+          // component's OWN border with it (yellow progress bar). The
+          // clip now repaints the border around the shortened box, so
+          // no component ever loses its outline when resized.
+          final hasBorder =
+              widget.borderWidth != null ||
+              ov.borderWidth != null ||
+              ov.borderColorValue != null;
           content = _HeightClip(
             factor: ov.heightScale,
             alignBottom: ov.heightAnchorBottom,
+            borderColor: hasBorder
+                ? (ov.borderColorValue != null
+                      ? Color(ov.borderColorValue!)
+                      : widget.color)
+                : null,
+            borderWidth: ov.borderWidth ?? widget.borderWidth ?? 1.2,
+            radius: ov.borderRadius ?? widget.radius ?? 12.0,
             child: content,
           );
         }
@@ -861,10 +876,16 @@ class _HeightClip extends StatelessWidget {
     required this.factor,
     required this.child,
     this.alignBottom = false,
+    this.borderColor,
+    this.borderWidth = 0.0,
+    this.radius = 0.0,
   });
 
   final double factor;
   final Widget child;
+  final Color? borderColor;
+  final double borderWidth;
+  final double radius;
 
   /// Owner b69: true anchors the visible window at the child's
   /// BOTTOM (top-corner resizes reveal/hide the top part — the
@@ -876,6 +897,9 @@ class _HeightClip extends StatelessWidget {
     return _HeightClipRenderWidget(
       factor: factor,
       alignBottom: alignBottom,
+      borderColor: borderColor,
+      borderWidth: borderWidth,
+      radius: radius,
       child: child,
     );
   }
@@ -885,15 +909,26 @@ class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
   const _HeightClipRenderWidget({
     required this.factor,
     required this.alignBottom,
+    required this.borderColor,
+    required this.borderWidth,
+    required this.radius,
     required super.child,
   });
 
   final double factor;
   final bool alignBottom;
+  final Color? borderColor;
+  final double borderWidth;
+  final double radius;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _HeightClipRender(factor: factor, alignBottom: alignBottom);
+  RenderObject createRenderObject(BuildContext context) => _HeightClipRender(
+    factor: factor,
+    alignBottom: alignBottom,
+    borderColor: borderColor,
+    borderWidth: borderWidth,
+    radius: radius,
+  );
 
   @override
   void updateRenderObject(
@@ -902,13 +937,45 @@ class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
   ) {
     renderObject.factor = factor;
     renderObject.alignBottom = alignBottom;
+    renderObject.borderColor = borderColor;
+    renderObject.borderWidth = borderWidth;
+    renderObject.radius = radius;
   }
 }
 
 class _HeightClipRender extends RenderProxyBox {
-  _HeightClipRender({required double factor, required bool alignBottom})
-    : _factor = factor,
-      _alignBottom = alignBottom;
+  _HeightClipRender({
+    required double factor,
+    required bool alignBottom,
+    required Color? borderColor,
+    required double borderWidth,
+    required double radius,
+  }) : _factor = factor,
+       _alignBottom = alignBottom,
+       _borderColor = borderColor,
+       _borderWidth = borderWidth,
+       _radius = radius;
+
+  Color? _borderColor;
+  set borderColor(Color? value) {
+    if (value == _borderColor) return;
+    _borderColor = value;
+    markNeedsPaint();
+  }
+
+  double _borderWidth;
+  set borderWidth(double value) {
+    if (value == _borderWidth) return;
+    _borderWidth = value;
+    markNeedsPaint();
+  }
+
+  double _radius;
+  set radius(double value) {
+    if (value == _radius) return;
+    _radius = value;
+    markNeedsPaint();
+  }
 
   double _factor;
   set factor(double value) {
@@ -959,6 +1026,28 @@ class _HeightClipRender extends RenderProxyBox {
       Offset.zero & size,
       (context, offset) => c.paint(context, offset + Offset(0, dy)),
     );
+    // Owner b85: the child's original border lived at the OLD bottom
+    // edge and vanished with the clip. Repaint the outline around the
+    // shortened box so height edits never eat a component's border.
+    final stroke = _borderColor;
+    if (stroke != null &&
+        _borderWidth > 0 &&
+        size.width > 1 &&
+        size.height > 1) {
+      final box = (Offset.zero & size).translate(offset);
+      final inset = _borderWidth / 2;
+      final rr = RRect.fromRectAndRadius(
+        box.deflate(inset),
+        Radius.circular(_radius.clamp(0.0, size.shortestSide / 2)),
+      );
+      context.canvas.drawRRect(
+        rr,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = stroke
+          ..strokeWidth = _borderWidth,
+      );
+    }
   }
 
   @override
@@ -4724,6 +4813,25 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         t,
                         ctrl.overrideFor(t).copyWith(bgWash: true),
                       );
+                    }
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(left: 6),
+                  child: Text(
+                    'Board BG:',
+                    style: TextStyle(color: Colors.white54, fontSize: 9.5),
+                  ),
+                ),
+                _TabChip(
+                  label: '→ Canvas',
+                  active: false,
+                  onTap: () {
+                    if (ov.bgColorValue != null) {
+                      ctrl.setDashboardBgColor(ov.bgColorValue);
+                    }
+                    if (ov.bgGradientValue != null) {
+                      ctrl.setDashboardBgGradient(ov.bgGradientValue);
                     }
                   },
                 ),
