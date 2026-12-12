@@ -456,7 +456,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0F2B17),
+                  color: const Color(0xFFDFF5E9),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
                     color: const Color(0xFF2A3A2D),
@@ -771,7 +771,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     boxShadow: selected
                         ? const [
                             BoxShadow(
-                              color: Color(0x40C6FF32),
+                              color: Color(0x407B81BE),
                               blurRadius: 4,
                               offset: Offset(0, 1.5),
                             ),
@@ -1004,7 +1004,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF141D15), Color(0xFF101811)],
+                    colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -1020,7 +1020,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       offset: Offset(1.5, 2.5),
                     ),
                     BoxShadow(
-                      color: Color(0x26C6FF32),
+                      color: Color(0x267B81BE),
                       blurRadius: 4,
                       offset: Offset(-1.5, -1.5),
                     ),
@@ -1137,7 +1137,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       offset: Offset(1.5, 2.5),
                     ),
                     BoxShadow(
-                      color: Color(0x26C6FF32),
+                      color: Color(0x267B81BE),
                       blurRadius: 4,
                       offset: Offset(-1.5, -1.5),
                     ),

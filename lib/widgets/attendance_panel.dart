@@ -488,26 +488,15 @@ class AttendancePanel extends StatelessWidget {
       key: ValueKey('member-detail-${module.name}-$sectionIndex'),
       padding: EdgeInsets.fromLTRB(8.5, compact ? 5 : 7, 8.5, compact ? 5 : 7),
       decoration: BoxDecoration(
+        // Owner b87: pearl card floating softly above the workspace frame.
         gradient: const LinearGradient(
-          // Charcoal glass card floating softly above the workspace frame.
-          colors: [Color(0xFF151E16), Color(0xFF101811), Color(0xFF0C130D)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withOpacity(0.10), width: 1.5),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x99000000),
-            blurRadius: 11,
-            offset: Offset(0, 3.5),
-          ),
-          BoxShadow(
-            color: Color(0x26FFFFFF),
-            blurRadius: 5,
-            offset: Offset(-1.5, -1.5),
-          ),
-        ],
+        border: Border.all(color: const Color(0xFFE1E5ED), width: 1.5),
+        boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: Column(
         children: [
