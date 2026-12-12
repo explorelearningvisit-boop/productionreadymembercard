@@ -1802,3 +1802,17 @@ scale branch EDGE handles aur Width/Height sliders par bhi lag rahi thi.
 - Width × / Height × sliders: apni hi axis badalte hain, cross-adjust nahi.
 - Height × clip hi rahta hai (squash nahi), isliye PassFrame ka neeche ka
   khali hissa frame ki height ghatakar hata sakte hain.
+
+### b81 — anchored resize (2026-12-12, versionCode 78)
+
+Owner: "type karte hi width/height middle se badh rahi hai; blue circle par
+double tap karo to jis jagah se type kar raha hun usi side se chhoti ho".
+
+- Naya `ElementOverride.widthAnchor`: -1 = left edge fixed, 0 = centre
+  (purana behaviour), +1 = right edge fixed. Height ke liye pehle se maujood
+  `heightAnchorBottom` y-anchor deta hai.
+- Paint scale ab anchored alignment se hota hai (centre collapse nahi).
+- Blue resize handle par DOUBLE TAP: us side ko pin kar deta hai
+  (left/right = width anchor, top/bottom = height anchor).
+- Move/Size panel mein "Anchor: Left / Centre / Right" chips bhi hain.
+- Anchor persist hota hai (studio overrides JSON ke saath).

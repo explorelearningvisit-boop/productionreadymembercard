@@ -84,6 +84,7 @@ class ElementOverride {
     this.widthScale = 1.0,
     this.heightScale = 1.0,
     this.heightAnchorBottom = false,
+    this.widthAnchor = 0,
     this.fontSizeDelta = 0.0,
     this.fontWeightLevel,
     this.textOverride,
@@ -136,6 +137,12 @@ class ElementOverride {
   /// (top-corner resizes reveal/hide the photo's top part instead of
   /// shifting the whole box) — the camel "kata hua face" fix.
   final bool heightAnchorBottom;
+
+  /// Owner b81: which horizontal edge stays FIXED while Width × changes:
+  /// -1 = left edge, 0 = centre (old behaviour), 1 = right edge.
+  /// Double-tapping a blue side handle pins that side, so shrinking no
+  /// longer collapses toward the middle.
+  final int widthAnchor;
   final double fontSizeDelta;
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
@@ -218,6 +225,7 @@ class ElementOverride {
       widthScale == 1.0 &&
       heightScale == 1.0 &&
       heightAnchorBottom == false &&
+      widthAnchor == 0 &&
       fontSizeDelta == 0.0 &&
       fontWeightLevel == null &&
       textOverride == null &&
@@ -327,6 +335,7 @@ class ElementOverride {
     double? widthScale,
     double? heightScale,
     bool? heightAnchorBottom,
+    int? widthAnchor,
     double? fontSizeDelta,
     int? fontWeightLevel,
     bool clearFontWeight = false,
@@ -391,6 +400,7 @@ class ElementOverride {
       widthScale: widthScale ?? this.widthScale,
       heightScale: heightScale ?? this.heightScale,
       heightAnchorBottom: heightAnchorBottom ?? this.heightAnchorBottom,
+      widthAnchor: widthAnchor ?? this.widthAnchor,
       fontSizeDelta: fontSizeDelta ?? this.fontSizeDelta,
       fontWeightLevel: clearFontWeight
           ? null
@@ -461,6 +471,7 @@ class ElementOverride {
     if (heightScale != 1.0)
       'heightScale': double.parse(heightScale.toStringAsFixed(2)),
     if (heightAnchorBottom) 'heightAnchorBottom': true,
+    if (widthAnchor != 0) 'widthAnchor': widthAnchor,
     if (fontSizeDelta != 0)
       'fontSizeDelta': double.parse(fontSizeDelta.toStringAsFixed(1)),
     if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
@@ -524,6 +535,7 @@ class ElementOverride {
       widthScale: (json['widthScale'] as num?)?.toDouble() ?? 1.0,
       heightScale: (json['heightScale'] as num?)?.toDouble() ?? 1.0,
       heightAnchorBottom: json['heightAnchorBottom'] == true,
+      widthAnchor: (json['widthAnchor'] as num?)?.toInt() ?? 0,
       fontSizeDelta: (json['fontSizeDelta'] as num?)?.toDouble() ?? 0.0,
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,

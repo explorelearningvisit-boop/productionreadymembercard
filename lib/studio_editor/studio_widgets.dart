@@ -352,7 +352,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // body), never a paint squash — only the uniform Scale / Width × /
     // z-layer emphasis still scale paint here.
     if (ov.widthScale != 1.0 || ov.scale != 1.0 || zScale != 1.0) {
+      // Owner b81: scale around the pinned edge instead of the centre,
+      // so shrinking keeps the side being edited in place.
+      final ax = ov.widthAnchor < 0
+          ? -1.0
+          : ov.widthAnchor > 0
+          ? 1.0
+          : 0.0;
       out = Transform.scale(
+        alignment: Alignment(ax, ov.heightAnchorBottom ? 1.0 : 0.0),
         scaleX: ov.scale * ov.widthScale * zScale,
         scaleY: ov.scale * zScale,
         child: out,
@@ -694,6 +702,17 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       child: _StudioResizeHandle(
         onStart: ctrl.beginEditTransaction,
         onEnd: ctrl.endEditTransaction,
+        onDoubleTap: () {
+          // Pin the touched side: left/right edge for width, top/bottom
+          // for the height clip. Then sliders shrink away from it.
+          final cur = ctrl.overrideFor(widget.label);
+          var next = cur;
+          if (horizontalSign < 0) next = next.copyWith(widthAnchor: -1);
+          if (horizontalSign > 0) next = next.copyWith(widthAnchor: 1);
+          if (verticalSign < 0) next = next.copyWith(heightAnchorBottom: false);
+          if (verticalSign > 0) next = next.copyWith(heightAnchorBottom: true);
+          ctrl.updateElement(widget.label, next);
+        },
         onUpdate: (delta) {
           final current = ctrl.overrideFor(widget.label);
           // size.height is the CLIPPED box, so scale the delta by the
@@ -762,16 +781,22 @@ class _StudioResizeHandle extends StatelessWidget {
     required this.onStart,
     required this.onUpdate,
     required this.onEnd,
+    this.onDoubleTap,
   });
 
   final VoidCallback onStart;
   final ValueChanged<Offset> onUpdate;
   final VoidCallback onEnd;
 
+  /// Owner b81: double-tap pins this side as the anchor for later
+  /// Width/Height changes.
+  final VoidCallback? onDoubleTap;
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onDoubleTap: onDoubleTap,
       onPanStart: (_) => onStart(),
       onPanUpdate: (details) => onUpdate(details.delta),
       onPanEnd: (_) => onEnd(),
@@ -5590,6 +5615,34 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                 }
               },
+            ),
+            Row(
+              children: [
+                const Text(
+                  'Anchor ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final entry in const [
+                  (-1, 'Left'),
+                  (0, 'Centre'),
+                  (1, 'Right'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: entry.$2,
+                      active: ov.widthAnchor == entry.$1,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(widthAnchor: entry.$1),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+              ],
             ),
             _SliderRow(
               label: 'Rotate',
