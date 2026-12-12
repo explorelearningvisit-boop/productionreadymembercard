@@ -4320,6 +4320,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             onSelect: ctrl.setDashboardBgGradient,
           ),
           const SizedBox(height: 4),
+          _CanvasBgFitRow(ctrl: ctrl),
+          _SliderRow(
+            label: 'BG Op',
+            valueText: '${(ctrl.dashboardBgOpacity * 100).round()}%',
+            value: ctrl.dashboardBgOpacity,
+            min: 0.2,
+            max: 1.0,
+            onChanged: ctrl.setDashboardBgOpacity,
+          ),
           Row(
             children: [
               _HeaderBtn(
@@ -4367,39 +4376,57 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   'Font ',
                   style: TextStyle(color: Colors.white70, fontSize: 10),
                 ),
-                for (final f in const [
-                  null,
-                  'PlusJakartaSans',
-                  'Roboto',
-                  'serif',
-                  'monospace',
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: _TabChip(
-                      label: f == null
-                          ? 'Default'
-                          : f == 'PlusJakartaSans'
-                          ? 'Jakarta'
-                          : f == 'serif'
-                          ? 'Serif'
-                          : f == 'monospace'
-                          ? 'Mono'
-                          : f,
-                      active: targetOv.fontFamily == f,
-                      onTap: () {
-                        for (final t in textTargets) {
-                          final tov = ctrl.overrideFor(t);
-                          ctrl.updateElement(
-                            t,
-                            f == null
-                                ? tov.copyWith(clearFontFamily: true)
-                                : tov.copyWith(fontFamily: f),
-                          );
-                        }
-                      },
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in const [
+                          null,
+                          'PlusJakartaSans',
+                          'SourceSans',
+                          'NotoSerif',
+                          'DroidMono',
+                          'ComingSoon',
+                          'DancingScript',
+                          'ChamberiDisplay',
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              label: f == null
+                                  ? 'Default'
+                                  : f == 'PlusJakartaSans'
+                                  ? 'Jakarta'
+                                  : f == 'SourceSans'
+                                  ? 'Sans'
+                                  : f == 'NotoSerif'
+                                  ? 'Serif'
+                                  : f == 'DroidMono'
+                                  ? 'Mono'
+                                  : f == 'ComingSoon'
+                                  ? 'Hand'
+                                  : f == 'DancingScript'
+                                  ? 'Script'
+                                  : 'Display',
+                              active: targetOv.fontFamily == f,
+                              onTap: () {
+                                for (final t in textTargets) {
+                                  final tov = ctrl.overrideFor(t);
+                                  ctrl.updateElement(
+                                    t,
+                                    f == null
+                                        ? tov.copyWith(clearFontFamily: true)
+                                        : tov.copyWith(fontFamily: f),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                ),
               ],
             ),
             const SizedBox(height: 4),
@@ -5747,6 +5774,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           selected: ctrl.dashboardBgColor,
           onSelect: ctrl.setDashboardBgColor,
         ),
+        _ColorSwatchRow(
+          label: 'BG2',
+          selected: ctrl.dashboardBgGradient,
+          onSelect: ctrl.setDashboardBgGradient,
+        ),
+        _CanvasBgFitRow(ctrl: ctrl),
+        _SliderRow(
+          label: 'BG Op',
+          valueText: '${(ctrl.dashboardBgOpacity * 100).round()}%',
+          value: ctrl.dashboardBgOpacity,
+          min: 0.2,
+          max: 1.0,
+          onChanged: ctrl.setDashboardBgOpacity,
+        ),
         Row(
           children: [
             _HeaderBtn(
@@ -5959,6 +6000,67 @@ class _ActionChip extends StatelessWidget {
   }
 }
 
+/// Owner b78: core colours offered in EVERY picker, independent of the
+/// active theme. The old picker only listed the active token set, so a
+/// colour like the dashboard green could never be selected after another
+/// theme was applied ("green aaj tak select nahi hua").
+const kStudioCoreSwatches = <int>[
+  0xFFFFFFFF,
+  0xFF000000,
+  0xFF22C55E,
+  0xFF10B981,
+  0xFFC6FF32,
+  0xFF8B5CF6,
+  0xFFA855F7,
+  0xFFEF4444,
+  0xFFE61D35,
+  0xFF3B82F6,
+  0xFF38BDF8,
+  0xFF14B8A6,
+  0xFFF59E0B,
+  0xFFFFD84D,
+  0xFFEC4899,
+  0xFF64748B,
+  0xFFE2E8F0,
+  0xFF0F172A,
+];
+
+/// Fit chips for the dashboard background image (Cover / Contain /
+/// Stretch), shared by the background inspector and Global → Canvas.
+class _CanvasBgFitRow extends StatelessWidget {
+  const _CanvasBgFitRow({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    const labels = ['Cover', 'Contain', 'Stretch'];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 46,
+            child: Text(
+              'BG Fit',
+              style: TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+          ),
+          for (var i = 0; i < labels.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: _TabChip(
+                label: labels[i],
+                active: ctrl.dashboardBgFit == i,
+                onTap: () => ctrl.setDashboardBgFit(i),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ColorSwatchRow extends StatelessWidget {
   const _ColorSwatchRow({
     required this.label,
@@ -5970,13 +6072,27 @@ class _ColorSwatchRow extends StatelessWidget {
   final int? selected;
   final ValueChanged<int?> onSelect;
 
+  Future<void> _pickCustom(BuildContext context) async {
+    final picked = await showDialog<int>(
+      context: context,
+      builder: (_) => _StudioColorPickerDialog(initial: selected ?? 0xFFFFFFFF),
+    );
+    if (picked != null) onSelect(picked);
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Named token sets (b57): the picker offers the active set's palette.
-    final palette = LayoutDebugController.instance.activePalette;
-    final swatches = palette.isEmpty
-        ? const [0xFF0F172A, 0xFFFFFFFF, 0xFF10B981, 0xFF3B82F6]
-        : palette;
+    // Every theme's colours stay available: core set + all token sets +
+    // the active palette (deduped, order preserved).
+    final ctrl = LayoutDebugController.instance;
+    final merged = <int>[];
+    for (final val in <int>[
+      ...kStudioCoreSwatches,
+      for (final set in ctrl.tokenSets) ...set.colors,
+      ...ctrl.activePalette,
+    ]) {
+      if (!merged.contains(val)) merged.add(val);
+    }
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -6006,7 +6122,7 @@ class _ColorSwatchRow extends StatelessWidget {
               child: const Icon(Icons.close, size: 11, color: Colors.white70),
             ),
           ),
-          for (final val in swatches)
+          for (final val in merged)
             InkWell(
               onTap: () => onSelect(val),
               child: Container(
@@ -6025,8 +6141,146 @@ class _ColorSwatchRow extends StatelessWidget {
                 ),
               ),
             ),
+          InkWell(
+            onTap: () => _pickCustom(context),
+            child: Container(
+              width: 18,
+              height: 18,
+              margin: const EdgeInsets.only(right: 4),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white54),
+              ),
+              child: const Icon(Icons.add, size: 12, color: Colors.white70),
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Full HSV picker (the + chip) so any colour is reachable, not just the
+/// curated swatches.
+class _StudioColorPickerDialog extends StatefulWidget {
+  const _StudioColorPickerDialog({required this.initial});
+
+  final int initial;
+
+  @override
+  State<_StudioColorPickerDialog> createState() =>
+      _StudioColorPickerDialogState();
+}
+
+class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
+  late HSVColor _hsv;
+
+  @override
+  void initState() {
+    super.initState();
+    _hsv = HSVColor.fromColor(Color(widget.initial));
+  }
+
+  Widget _slider(
+    String label,
+    double value,
+    double min,
+    double max,
+    ValueChanged<double> onChanged,
+  ) {
+    return SizedBox(
+      height: 30,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 30,
+            child: Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 9),
+            ),
+          ),
+          Expanded(
+            child: Slider(
+              value: value,
+              min: min,
+              max: max,
+              onChanged: onChanged,
+            ),
+          ),
+          SizedBox(
+            width: 38,
+            child: Text(
+              label == 'Hue'
+                  ? value.toStringAsFixed(0)
+                  : value.toStringAsFixed(2),
+              style: const TextStyle(color: Colors.white38, fontSize: 9),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _hsv.toColor();
+    final hex = color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2);
+    return AlertDialog(
+      backgroundColor: const Color(0xFF111827),
+      title: const Text(
+        'Custom colour',
+        style: TextStyle(color: Colors.white, fontSize: 13),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              height: 40,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white24),
+              ),
+            ),
+            _slider(
+              'Hue',
+              _hsv.hue,
+              0,
+              360,
+              (v) => setState(() => _hsv = _hsv.withHue(v)),
+            ),
+            _slider(
+              'Sat',
+              _hsv.saturation,
+              0,
+              1,
+              (v) => setState(() => _hsv = _hsv.withSaturation(v)),
+            ),
+            _slider(
+              'Val',
+              _hsv.value,
+              0,
+              1,
+              (v) => setState(() => _hsv = _hsv.withValue(v)),
+            ),
+            Text(
+              '#${hex.toUpperCase()}',
+              style: const TextStyle(color: Colors.white54, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(color.toARGB32()),
+          child: const Text('Use'),
+        ),
+      ],
     );
   }
 }

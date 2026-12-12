@@ -1753,3 +1753,25 @@ xpakdo to right side badhe).
 - Top edge resize mein content top-anchor compensation (b68) isi
   liye kaam karta hai — upar wala kinara finger ke saath chalta hai,
   andar ka material clip/reflow hota hai, squash nahi.
+
+### b78 — colour, background, fonts, ratio (2026-12-12, versionCode 75)
+
+Owner report: "green colour aaj tak select nahi hua", background component
+ki saari properties samne aani chahiye, circle chhota nahi hota, ratio
+kharab ho raha hai, aur multiple font libraries chahiye.
+
+- **Har colour ab selectable**: swatch row = core colours (white, black,
+  green, lime, purple, red, blue, teal, gold, orange, pink, greys) + SAARE
+  token sets + active palette, deduped. Plus ek `+` chip jo poora HSV
+  picker kholta hai (Hue/Sat/Val + hex) — koi bhi colour, kisi bhi theme
+  mein.
+- **Background inspector complete**: BG, BG2 (gradient), image ke saath ab
+  BG Fit (Cover / Contain / Stretch) aur BG Opacity slider (20–100%) bhi.
+  Global → Canvas section mein bhi same controls (BG2 wahan pehle missing
+  tha). Dono persisted.
+- **Aspect ratio lock ON by default**: corner/slider resize ab default
+  ratio-preserving hai (owner: "ratio kharab ho raha hai"); toggle se off
+  bhi kar sakte hain.
+- **8 font families bundled**: Jakarta, Source Sans, Noto Serif, Mono
+  (Droid), Hand (Coming Soon), Script (Dancing), Display (Chamberi) +
+  Default. Font chips ab horizontally scroll hote hain (overflow nahi).

@@ -81,6 +81,12 @@ class LayoutDebugController extends ChangeNotifier {
   int? _dashboardBgGradient;
   String? _dashboardBgImage;
 
+  /// Owner b78: how the background image fills the screen
+  /// (0 = cover, 1 = contain, 2 = stretch) and how strong the whole
+  /// owner background layer paints over the Neon Iron ramp.
+  int _dashboardBgFit = 0;
+  double _dashboardBgOpacity = 1.0;
+
   final Map<String, ElementOverride> _overrides = {};
   final Map<String, Size> _measuredSizes = {};
   final Map<String, Rect> _measuredRects = {};
@@ -495,7 +501,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// ON, resizing scales uniformly so the photo/component ratio never
   /// distorts (the "ratio bigad raha hai" report). Session-only
   /// studio preference, like grid/zoom toggles.
-  bool _aspectLock = false;
+  bool _aspectLock = true;
   bool get aspectLock => _aspectLock;
   void setAspectLock(bool on) {
     if (_aspectLock == on) return;
@@ -796,6 +802,8 @@ class LayoutDebugController extends ChangeNotifier {
   /// colour/gradient/image properties open like any component.
   static const String canvasBgId = 'DashboardBg';
   String? get dashboardBgImage => _dashboardBgImage;
+  int get dashboardBgFit => _dashboardBgFit;
+  double get dashboardBgOpacity => _dashboardBgOpacity;
 
   Future<void> loadBundledAssets() async {
     try {
@@ -905,6 +913,15 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardBgImage = decoded['dashboardBgImage'] as String?;
+    _dashboardBgFit = ((decoded['dashboardBgFit'] as num?)?.toInt() ?? 0).clamp(
+      0,
+      2,
+    );
+    _dashboardBgOpacity =
+        ((decoded['dashboardBgOpacity'] as num?)?.toDouble() ?? 1.0).clamp(
+          0.2,
+          1.0,
+        );
     _overrides.clear();
     final elements = decoded['elements'] as Map<String, dynamic>?;
     if (elements != null) {
@@ -2376,6 +2393,24 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Owner b78: background image fit cycle (cover → contain → stretch).
+  void setDashboardBgFit(int fit) {
+    if (_dashboardBgFit == fit) return;
+    _recordUndo();
+    _dashboardBgFit = fit.clamp(0, 2);
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Owner b78: opacity of the owner background layer (0.2 – 1.0).
+  void setDashboardBgOpacity(double value) {
+    final v = value.clamp(0.2, 1.0);
+    if ((_dashboardBgOpacity - v).abs() < 0.001) return;
+    _dashboardBgOpacity = v;
+    savePersisted();
+    notifyListeners();
+  }
+
   /// Owner b72: zips the whole uploads tree (minus trash) to
   /// Downloads for safekeeping/versioning (e.g. a PulseVault folder
   /// on GitHub). Returns the saved path.
@@ -2447,6 +2482,8 @@ class LayoutDebugController extends ChangeNotifier {
         'dashboardBgColor',
         'dashboardBgGradient',
         'dashboardBgImage',
+        'dashboardBgFit',
+        'dashboardBgOpacity',
       ]) {
         if (map.containsKey(key)) md.writeln('- $key: ${map[key]}');
       }
@@ -2754,6 +2791,11 @@ class LayoutDebugController extends ChangeNotifier {
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,
       if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
+      if (_dashboardBgFit != 0) 'dashboardBgFit': _dashboardBgFit,
+      if (_dashboardBgOpacity < 0.999)
+        'dashboardBgOpacity': double.parse(
+          _dashboardBgOpacity.toStringAsFixed(2),
+        ),
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],

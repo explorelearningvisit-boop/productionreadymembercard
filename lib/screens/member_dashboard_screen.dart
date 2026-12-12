@@ -225,6 +225,16 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final bgGradient = bgGrad == null ? null : Color(bgGrad);
         final bgImg = dbgCtrl.dashboardBgImage;
         final hasImg = bgImg != null && bgImg.isNotEmpty;
+        // Owner b78: image fit + owner-layer opacity from the background
+        // inspector (Global → Canvas mirrors the same controls).
+        final bgFit = [
+          BoxFit.cover,
+          BoxFit.contain,
+          BoxFit.fill,
+        ][dbgCtrl.dashboardBgFit.clamp(0, 2)];
+        final bgOpacity = dbgCtrl.dashboardBgOpacity;
+        Color faded(Color c) =>
+            bgOpacity >= 0.999 ? c : c.withValues(alpha: c.a * bgOpacity);
         return MemberPlanTheme(
           palette: palette,
           child: Theme(
@@ -243,7 +253,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 body: Stack(
                   children: [
                     if (hasImg)
-                      Positioned.fill(child: _DashboardBgImage(src: bgImg)),
+                      Positioned.fill(
+                        child: Opacity(
+                          opacity: bgOpacity,
+                          child: _DashboardBgImage(src: bgImg, fit: bgFit),
+                        ),
+                      ),
                     DecoratedBox(
                       decoration: BoxDecoration(
                         gradient: bgGradient != null && !hasImg
@@ -251,8 +266,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Owner b67: canvas gradient pair
                                 // (BG top → BG2 bottom).
                                 colors: [
-                                  bgColor ?? const Color(0xFF02120B),
-                                  bgGradient,
+                                  faded(bgColor ?? const Color(0xFF02120B)),
+                                  faded(bgGradient),
                                 ],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
@@ -289,8 +304,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             .withValues(alpha: 0.70),
                                       ]
                                     : [
-                                        bgColor.withValues(alpha: 0.72),
-                                        bgColor.withValues(alpha: 0.66),
+                                        faded(bgColor.withValues(alpha: 0.72)),
+                                        faded(bgColor.withValues(alpha: 0.66)),
                                       ],
                                 stops: bgColor == null
                                     ? const [0.0, 0.22, 0.62, 1.0]
@@ -300,7 +315,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               )
                             : null,
                         color: bgColor != null && !hasImg && bgGradient == null
-                            ? bgColor
+                            ? faded(bgColor)
                             : null,
                       ),
                       child: Stack(
@@ -2220,9 +2235,10 @@ class _ScanBarcodePainter extends CustomPainter {
 /// Full-bleed owner-selected background image for the dashboard canvas
 /// (Global → Set BG Img). Falls back to nothing when the file is gone.
 class _DashboardBgImage extends StatelessWidget {
-  const _DashboardBgImage({required this.src});
+  const _DashboardBgImage({required this.src, this.fit = BoxFit.cover});
 
   final String src;
+  final BoxFit fit;
 
   @override
   Widget build(BuildContext context) {
@@ -2230,14 +2246,14 @@ class _DashboardBgImage extends StatelessWidget {
     if (path.startsWith('/')) {
       return Image.file(
         File(path),
-        fit: BoxFit.cover,
+        fit: fit,
         filterQuality: FilterQuality.high,
         errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
       );
     }
     return Image.asset(
       src,
-      fit: BoxFit.cover,
+      fit: fit,
       errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
     );
   }
