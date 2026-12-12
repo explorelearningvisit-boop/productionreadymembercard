@@ -1775,3 +1775,15 @@ kharab ho raha hai, aur multiple font libraries chahiye.
 - **8 font families bundled**: Jakarta, Source Sans, Noto Serif, Mono
   (Droid), Hand (Coming Soon), Script (Dancing), Display (Chamberi) +
   Default. Font chips ab horizontally scroll hote hain (overflow nahi).
+
+### b79 — resize range (2026-12-12, versionCode 76)
+
+Owner: "circle chhota ho hi nahi raha ... har ek component mein aa sakta hai".
+Wajah mili: har resize path (corner handles, canvas edge-drag, pinch,
+Width/Height sliders) 0.6x–2.5x (sliders 0.4x–2.2x) par clamped tha, isliye
+chhota karne ki had jaldi aa jaati thi.
+
+- Handles/canvas/pinch: 0.1x – 4.0x.
+- Width ×/Height ×/Scale sliders: 0.1x – 4.0x (Lock Ratio wali inner
+  clamp bhi).
+- Height × ab bhi CLIP karta hai (squash nahi), sirf range badi hai.

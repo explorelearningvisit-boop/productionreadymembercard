@@ -1604,14 +1604,14 @@ class LayoutDebugController extends ChangeNotifier {
       // the visible edge (identical to the old formula at Height × = 1).
       final newW =
           (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
-              .clamp(0.6, 2.5);
+              .clamp(0.1, 4.0);
       final newH =
           (cur.heightScale +
                   delta.dy *
                       _resizeCornerY *
                       cur.heightScale /
                       _resizeBase.height)
-              .clamp(0.6, 2.5);
+              .clamp(0.1, 4.0);
       if (_aspectLock) {
         // Uniform scale from the dominant axis — ratio can never break.
         final fW = delta.dx * _resizeCornerX / _resizeBase.width;
@@ -1619,7 +1619,7 @@ class LayoutDebugController extends ChangeNotifier {
         final f = fW.abs() >= fH.abs() ? fW : fH;
         updateElement(
           id,
-          cur.copyWith(scale: (cur.scale * (1 + f)).clamp(0.6, 2.5)),
+          cur.copyWith(scale: (cur.scale * (1 + f)).clamp(0.1, 4.0)),
         );
         return;
       }
@@ -1693,7 +1693,7 @@ class LayoutDebugController extends ChangeNotifier {
     _applyGestureDelta(
       id,
       focalDelta,
-      pinchScale: pinching ? (_pinchStartScale * scale).clamp(0.6, 2.5) : null,
+      pinchScale: pinching ? (_pinchStartScale * scale).clamp(0.1, 4.0) : null,
     );
   }
 

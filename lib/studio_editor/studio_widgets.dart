@@ -701,14 +701,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // (at Height × = 1 this is the exact old formula).
           final newW =
               (current.widthScale + delta.dx * horizontalSign / size.width)
-                  .clamp(0.6, 2.5);
+                  .clamp(0.1, 4.0);
           final newH =
               (current.heightScale +
                       delta.dy *
                           verticalSign *
                           current.heightScale /
                           size.height)
-                  .clamp(0.6, 2.5);
+                  .clamp(0.1, 4.0);
           if (ctrl.aspectLock) {
             final fW = delta.dx * horizontalSign / size.width;
             final fH = delta.dy * verticalSign / size.height;
@@ -716,7 +716,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ctrl.updateElement(
               widget.label,
               current.copyWith(
-                scale: (current.scale * (1 + f)).clamp(0.6, 2.5),
+                scale: (current.scale * (1 + f)).clamp(0.1, 4.0),
               ),
             );
             return;
@@ -5546,8 +5546,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Scale',
               valueText: '${ov.scale.toStringAsFixed(2)}x',
               value: ov.scale,
-              min: 0.4,
-              max: 2.2,
+              min: 0.1,
+              max: 4.0,
               onChanged: (v) {
                 for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
@@ -5558,8 +5558,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Width ×',
               valueText: '${ov.widthScale.toStringAsFixed(2)}x',
               value: ov.widthScale,
-              min: 0.4,
-              max: 2.2,
+              min: 0.1,
+              max: 4.0,
               onChanged: (v) {
                 for (final t in targets) {
                   final tov = ctrl.overrideFor(t);
@@ -5571,8 +5571,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       widthScale: v,
                       heightScale: ctrl.aspectLock && tov.widthScale > 0
                           ? (v * tov.heightScale / tov.widthScale).clamp(
-                              0.4,
-                              2.2,
+                              0.1,
+                              4.0,
                             )
                           : tov.heightScale,
                     ),
@@ -5584,8 +5584,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Height ×',
               valueText: '${ov.heightScale.toStringAsFixed(2)}x',
               value: ov.heightScale,
-              min: 0.4,
-              max: 2.2,
+              min: 0.1,
+              max: 4.0,
               onChanged: (v) {
                 for (final t in targets) {
                   final tov = ctrl.overrideFor(t);
@@ -5595,8 +5595,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       heightScale: v,
                       widthScale: ctrl.aspectLock && tov.heightScale > 0
                           ? (v * tov.widthScale / tov.heightScale).clamp(
-                              0.4,
-                              2.2,
+                              0.1,
+                              4.0,
                             )
                           : tov.widthScale,
                     ),
