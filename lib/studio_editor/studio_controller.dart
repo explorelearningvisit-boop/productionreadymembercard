@@ -368,6 +368,7 @@ class LayoutDebugController extends ChangeNotifier {
       for (final entry in _measuredRects.entries)
         if (entry.key != 'Workspace' &&
             entry.key != 'Rail' &&
+            entry.key != 'KPIStats' &&
             // Owner b72 repair: backdrop layers (full-tile rects like
             // `:Wave`) must not participate — their rect equals the
             // tile's, which mutual-containment-dropped BOTH from the
