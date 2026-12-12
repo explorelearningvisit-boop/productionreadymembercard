@@ -234,16 +234,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                     ? Clip.antiAlias
                     : Clip.none,
                 children: [
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: ctrl.buildResolvedImage(
-                        widget.label,
-                        '',
-                        fit: BoxFit.cover,
-                        backgroundSlot: true,
-                      ),
-                    ),
-                  ),
+                  ctrl.buildBgLayer(widget.label, radius: r),
                   out,
                 ],
               )
@@ -3322,7 +3313,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _urlController = TextEditingController();
   String _query = '';
-  bool _applyAsBg = false;
+  // Owner b86: tapping an asset should land in the BACKGROUND by
+  // default — that is what the owner kept asking for. Switch to
+  // `As Img` for a foreground art layer.
+  bool _applyAsBg = true;
   bool _urlBusy = false;
 
   @override
@@ -3903,7 +3897,9 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                     right: 16,
                                     bottom: 150,
                                   ),
-                                  content: Text('Image $selected par lagi'),
+                                  content: Text(
+                                    'Image $selected ke ${_applyAsBg ? 'background' : 'front'} par lagi',
+                                  ),
                                   duration: const Duration(seconds: 4),
                                   action: SnackBarAction(
                                     label: 'Undo',
@@ -5107,6 +5103,81 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ctrl.updateElement(
                       t,
                       ctrl.overrideFor(t).copyWith(bgOpacity: v),
+                    );
+                  }
+                },
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _TabChip(
+                    label: 'BG Inside',
+                    active: ov.bgInside,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(bgInside: true),
+                        );
+                      }
+                    },
+                  ),
+                  _TabChip(
+                    label: 'BG Overflow',
+                    active: !ov.bgInside,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(bgInside: false),
+                        );
+                      }
+                    },
+                  ),
+                ],
+              ),
+              _SliderRow(
+                label: 'BG Scale',
+                valueText: '${ov.bgScale.toStringAsFixed(2)}x',
+                value: ov.bgScale,
+                min: 0.3,
+                max: 4.0,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(bgScale: v),
+                    );
+                  }
+                },
+              ),
+              _SliderRow(
+                label: 'BG X',
+                valueText: '${ov.bgDx.toStringAsFixed(0)}dp',
+                value: ov.bgDx,
+                min: -240,
+                max: 240,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(bgDx: v),
+                    );
+                  }
+                },
+              ),
+              _SliderRow(
+                label: 'BG Y',
+                valueText: '${ov.bgDy.toStringAsFixed(0)}dp',
+                value: ov.bgDy,
+                min: -240,
+                max: 240,
+                onChanged: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(bgDy: v),
                     );
                   }
                 },

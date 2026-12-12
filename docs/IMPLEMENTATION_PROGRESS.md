@@ -1904,3 +1904,21 @@ overlap hone laga; background colour samajh nahi aa raha.
   gradient ek tap mein poore canvas par apply hota hai, taaki
   "background colour" ka matlab clear ho (component BG alag, canvas BG
   alag — ab dono ko sync bhi kar sakte ho).
+
+### b86 — asset tap goes to the BACKGROUND, stays inside, zoomable (2026-12-12, versionCode 88)
+
+Owner screenshot: PassFrame select karke assets se `portrait_gold_p1`
+tap kiya, toast "Image PassFrame par lagi" aaya par background mein
+kuch nahi hua — kyunki tray default `As Img` tha (foreground) aur
+PassFrame foreground image render hi nahi karta.
+
+- **Tray default `As BG`**: ab kisi bhi selected component par asset
+  tap uske BACKGROUND slot (`bgImageSource`) mein lagta hai. `As Img`
+  chip se pehle wala foreground behaviour bhi available hai. Toast ab
+  batata hai ki image "background" ya "front" par lagi.
+- **Shared `buildBgLayer`**: PassFrame aur har component ab ek hi
+  background layer use karte hain — opacity, fit, **BG Scale (0.3–4x)**,
+  **BG X / BG Y** aur `BG Inside` / `BG Overflow` ke saath.
+- **Inside by default**: background image component ke rounded box mein
+  clip hoti hai; chahe kitni badi/chhoti karo, bahar nahi jati.
+  `BG Overflow` explicitly choose karne par hi bahar flow karti hai.

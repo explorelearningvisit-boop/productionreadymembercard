@@ -1110,6 +1110,40 @@ class LayoutDebugController extends ChangeNotifier {
     );
   }
 
+  /// Owner b86: one shared background-image layer for EVERY component —
+  /// zoom/nudge the picture while it stays INSIDE the frame by default.
+  /// `bgInside: false` is the explicit opt-in for overflow ("bahar flow").
+  /// Must be used as a Positioned child of a Stack.
+  Widget buildBgLayer(String id, {double radius = 0.0}) {
+    final ov = overrideFor(id);
+    if (effectiveBgImage(id) == null) return const SizedBox.shrink();
+    Widget img = buildResolvedImage(
+      id,
+      '',
+      fit: resolvedBgFit(id),
+      backgroundSlot: true,
+    );
+    if (ov.bgOpacity != 1.0) {
+      img = Opacity(opacity: ov.bgOpacity.clamp(0.0, 1.0), child: img);
+    }
+    if (ov.bgScale != 1.0 || ov.bgDx != 0.0 || ov.bgDy != 0.0) {
+      img = Transform.translate(
+        offset: Offset(ov.bgDx, ov.bgDy),
+        child: Transform.scale(scale: ov.bgScale, child: img),
+      );
+    }
+    final child = IgnorePointer(child: img);
+    if (ov.bgInside && radius > 0) {
+      return Positioned.fill(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: child,
+        ),
+      );
+    }
+    return Positioned.fill(child: child);
+  }
+
   void toggleEnabled() {
     _enabled = !_enabled;
     if (!_enabled) {

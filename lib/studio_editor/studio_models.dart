@@ -110,6 +110,10 @@ class ElementOverride {
     this.bgImageSource,
     this.bgImageFit = 0,
     this.bgOpacity = 1.0,
+    this.bgScale = 1.0,
+    this.bgDx = 0.0,
+    this.bgDy = 0.0,
+    this.bgInside = true,
     this.iconName,
     this.animType = DebugAnimType.none,
     this.animSpeed = 1.0,
@@ -197,6 +201,13 @@ class ElementOverride {
 
   /// Owner b84: opacity of the component's own background image.
   final double bgOpacity;
+
+  /// Owner b86: a background image can be zoomed and nudged without
+  /// ever leaving the component (unless [bgInside] is switched off).
+  final double bgScale;
+  final double bgDx;
+  final double bgDy;
+  final bool bgInside;
   final String? iconName; // key in kStudioIcons
   final DebugAnimType animType;
   final double animSpeed;
@@ -276,6 +287,10 @@ class ElementOverride {
       bgImageSource == null &&
       bgImageFit == 0 &&
       bgOpacity == 1.0 &&
+      bgScale == 1.0 &&
+      bgDx == 0.0 &&
+      bgDy == 0.0 &&
+      bgInside &&
       iconName == null &&
       animType == DebugAnimType.none &&
       animSpeed == 1.0 &&
@@ -403,6 +418,10 @@ class ElementOverride {
     bool clearBgImageSource = false,
     int? bgImageFit,
     double? bgOpacity,
+    double? bgScale,
+    double? bgDx,
+    double? bgDy,
+    bool? bgInside,
     String? iconName,
     bool clearIconName = false,
     DebugAnimType? animType,
@@ -477,6 +496,10 @@ class ElementOverride {
           : (bgImageSource ?? this.bgImageSource),
       bgImageFit: bgImageFit ?? this.bgImageFit,
       bgOpacity: bgOpacity ?? this.bgOpacity,
+      bgScale: bgScale ?? this.bgScale,
+      bgDx: bgDx ?? this.bgDx,
+      bgDy: bgDy ?? this.bgDy,
+      bgInside: bgInside ?? this.bgInside,
       iconName: clearIconName ? null : (iconName ?? this.iconName),
       animType: animType ?? this.animType,
       animSpeed: animSpeed ?? this.animSpeed,
@@ -546,6 +569,10 @@ class ElementOverride {
     if (bgImageFit != 0) 'bgImageFit': bgImageFit,
     if (bgOpacity != 1.0)
       'bgOpacity': double.parse(bgOpacity.toStringAsFixed(2)),
+    if (bgScale != 1.0) 'bgScale': double.parse(bgScale.toStringAsFixed(2)),
+    if (bgDx != 0) 'bgDx': double.parse(bgDx.toStringAsFixed(1)),
+    if (bgDy != 0) 'bgDy': double.parse(bgDy.toStringAsFixed(1)),
+    if (!bgInside) 'bgInside': false,
     if (iconName != null) 'iconName': iconName,
     if (animType != DebugAnimType.none) 'animType': animType.name,
     if (animSpeed != 1.0)
@@ -608,6 +635,10 @@ class ElementOverride {
       bgImageSource: json['bgImageSource'] as String?,
       bgImageFit: (json['bgImageFit'] as num?)?.toInt() ?? 0,
       bgOpacity: (json['bgOpacity'] as num?)?.toDouble() ?? 1.0,
+      bgScale: ((json['bgScale'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 4.0),
+      bgDx: ((json['bgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
+      bgDy: ((json['bgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
+      bgInside: (json['bgInside'] as bool?) ?? true,
       iconName: json['iconName'] as String?,
       animType: DebugAnimType.values.firstWhere(
         (e) => e.name == animName,

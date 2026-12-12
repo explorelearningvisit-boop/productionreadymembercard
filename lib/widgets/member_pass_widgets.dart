@@ -112,20 +112,7 @@ class GoldMemberPassFrame extends StatelessWidget {
                 ? Stack(
                     fit: StackFit.passthrough,
                     children: [
-                      Positioned.fill(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(frameRadius),
-                          child: Opacity(
-                            opacity: frameOv.bgOpacity.clamp(0.0, 1.0),
-                            child: dbg.buildResolvedImage(
-                              'PassFrame',
-                              '',
-                              fit: dbg.resolvedBgFit('PassFrame'),
-                              backgroundSlot: true,
-                            ),
-                          ),
-                        ),
-                      ),
+                      dbg.buildBgLayer('PassFrame', radius: frameRadius),
                       child,
                     ],
                   )
