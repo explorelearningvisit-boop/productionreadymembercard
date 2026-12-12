@@ -242,14 +242,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 // Owner Neon Iron override (2026-12-07): charcoal status bar.
-                statusBarColor: bgColor ?? const Color(0xFF02120B),
-                statusBarIconBrightness: Brightness.light,
-                systemNavigationBarColor: bgColor ?? const Color(0xFF04170F),
-                systemNavigationBarIconBrightness: Brightness.light,
-                systemNavigationBarDividerColor: const Color(0xFF0A3524),
+                statusBarColor: bgColor ?? const Color(0xFFECF0F3),
+                statusBarIconBrightness: Brightness.dark,
+                systemNavigationBarColor: bgColor ?? const Color(0xFFECF0F3),
+                systemNavigationBarIconBrightness: Brightness.dark,
+                systemNavigationBarDividerColor: const Color(0xFFE8ECF3),
               ),
               child: Scaffold(
-                backgroundColor: bgColor ?? const Color(0xFF02120B),
+                backgroundColor: bgColor ?? const Color(0xFFECF0F3),
                 body: Stack(
                   children: [
                     if (hasImg)
@@ -266,7 +266,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Owner b67: canvas gradient pair
                                 // (BG top → BG2 bottom).
                                 colors: [
-                                  faded(bgColor ?? const Color(0xFF02120B)),
+                                  faded(bgColor ?? const Color(0xFFECF0F3)),
                                   faded(bgGradient),
                                 ],
                                 begin: Alignment.topCenter,
@@ -278,10 +278,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // the lime accents and 3D cut-outs read with
                                 // real contrast.
                                 colors: [
-                                  Color(0xFF02120B),
-                                  Color(0xFF06231A),
-                                  Color(0xFF0A3524),
-                                  Color(0xFF04170F),
+                                  Color(0xFFECF0F3),
+                                  Color(0xFFF4F6FA),
+                                  Color(0xFFE8ECF3),
+                                  Color(0xFFECF0F3),
                                 ],
                                 stops: [0.0, 0.22, 0.62, 1.0],
                                 begin: Alignment.topCenter,
@@ -294,13 +294,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Neon Iron contrast ramp.
                                 colors: bgColor == null
                                     ? [
-                                        const Color(0xFF02120B)
+                                        const Color(0xFFECF0F3)
                                             .withValues(alpha: 0.58),
-                                        const Color(0xFF06231A)
+                                        const Color(0xFFF4F6FA)
                                             .withValues(alpha: 0.62),
-                                        const Color(0xFF0A3524)
+                                        const Color(0xFFE8ECF3)
                                             .withValues(alpha: 0.66),
-                                        const Color(0xFF04170F)
+                                        const Color(0xFFECF0F3)
                                             .withValues(alpha: 0.70),
                                       ]
                                     : [
