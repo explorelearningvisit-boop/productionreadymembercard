@@ -1327,7 +1327,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
             IgnorePointer(
               child: Image.asset(
                 'assets/material_pack/inbox/PulseVault/gym_intelligence_top_activity_shell_blank.png',
-                key: const ValueKey('gym-intelligence-top-shell'),
+                key: ValueKey('gym-intelligence-top-shell'),
                 fit: BoxFit.cover,
                 filterQuality: FilterQuality.high,
               ),
