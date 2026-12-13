@@ -169,7 +169,7 @@ class DashboardMetricTile extends StatelessWidget {
         const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)];
     // Owner b91: ek hi lime accent sab tiles par (refs ka mono-green
     // system) — per-metric blue/purple glow khatam.
-    const activeGlowColor = Color(0xFF8FD400);
+    const activeGlowColor = Color(0xFF7B81BE);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -642,7 +642,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     child: Stack(
                                       children: [
                                         Container(
-                                          color: const Color(0xFFDCE7D4),
+                                          color: const Color(0xFFE8EEF9),
                                         ),
                                         Positioned(
                                           right: -34,
@@ -651,7 +651,7 @@ class DashboardMetricTile extends StatelessWidget {
                                             width: 132,
                                             height: 132,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFAEC9A2),
+                                              color: Color(0xFFC6CFF0),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -663,7 +663,7 @@ class DashboardMetricTile extends StatelessWidget {
                                             width: 92,
                                             height: 92,
                                             decoration: const BoxDecoration(
-                                              color: Color(0xFFC8DABB),
+                                              color: Color(0xFFF9D8E8),
                                               shape: BoxShape.circle,
                                             ),
                                           ),

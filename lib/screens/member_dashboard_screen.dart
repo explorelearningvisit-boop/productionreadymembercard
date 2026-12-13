@@ -242,14 +242,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 // Owner Neon Iron override (2026-12-07): charcoal status bar.
-                statusBarColor: bgColor ?? const Color(0xFFE4EBDD),
+                statusBarColor: bgColor ?? const Color(0xFFE6EBF7),
                 statusBarIconBrightness: Brightness.dark,
-                systemNavigationBarColor: bgColor ?? const Color(0xFFE4EBDD),
+                systemNavigationBarColor: bgColor ?? const Color(0xFFE6EBF7),
                 systemNavigationBarIconBrightness: Brightness.dark,
-                systemNavigationBarDividerColor: const Color(0xFFDCE7D4),
+                systemNavigationBarDividerColor: const Color(0xFFE1EAF8),
               ),
               child: Scaffold(
-                backgroundColor: bgColor ?? const Color(0xFFE4EBDD),
+                backgroundColor: bgColor ?? const Color(0xFFE6EBF7),
                 body: Stack(
                   children: [
                     if (hasImg)
@@ -266,7 +266,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Owner b67: canvas gradient pair
                                 // (BG top → BG2 bottom).
                                 colors: [
-                                  faded(bgColor ?? const Color(0xFFE4EBDD)),
+                                  faded(bgColor ?? const Color(0xFFE6EBF7)),
                                   faded(bgGradient),
                                 ],
                                 begin: Alignment.topCenter,
@@ -278,10 +278,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // the lime accents and 3D cut-outs read with
                                 // real contrast.
                                 colors: [
-                                  Color(0xFFE4EBDD),
+                                  Color(0xFFE6EBF7),
                                   Color(0xFFFFF9EF),
-                                  Color(0xFFDCE7D4),
-                                  Color(0xFFE4EBDD),
+                                  Color(0xFFE1EAF8),
+                                  Color(0xFFE6EBF7),
                                 ],
                                 stops: [0.0, 0.22, 0.62, 1.0],
                                 begin: Alignment.topCenter,
@@ -294,13 +294,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Neon Iron contrast ramp.
                                 colors: bgColor == null
                                     ? [
-                                        const Color(0xFFE4EBDD)
+                                        const Color(0xFFE6EBF7)
                                             .withValues(alpha: 0.58),
                                         const Color(0xFFFFF9EF)
                                             .withValues(alpha: 0.62),
-                                        const Color(0xFFDCE7D4)
+                                        const Color(0xFFE1EAF8)
                                             .withValues(alpha: 0.66),
-                                        const Color(0xFFE4EBDD)
+                                        const Color(0xFFE6EBF7)
                                             .withValues(alpha: 0.70),
                                       ]
                                     : [
@@ -329,7 +329,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 height: 240,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFFBFE33A)
+                                  color: const Color(0xFFFFC93C)
                                       .withOpacity(0.16),
                                 ),
                               ),
@@ -627,7 +627,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           height: 44,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFBFE33A), Color(0xFF9BD414)],
+                              colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
@@ -638,7 +638,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             ),
                             boxShadow: const [
                               BoxShadow(
-                                color: Color(0x338FD400),
+                                color: Color(0x337B81BE),
                                 blurRadius: 12,
                                 offset: Offset(0, 4),
                               ),
@@ -646,7 +646,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           ),
                           child: const Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: Color(0xFF14261A),
+                            color: Color(0xFFFFFFFF),
                             size: 24,
                           ),
                         ),
@@ -682,21 +682,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Attendance',
                   displayLabel: 'Attendance',
                   headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFF3F6D12),
+                  headerIconColor: const Color(0xFF12A150),
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
                   trendContext: 'this month',
-                  trendColor: const Color(0xFF3F6D12),
-                  trendPillColor: const Color(0xFFDCEBD2),
+                  trendColor: const Color(0xFF12A150),
+                  trendPillColor: const Color(0xFFDFF5E9),
                   valueColor: MemberTheme.ink,
-                  labelColor: const Color(0xFF0E1510),
+                  labelColor: const Color(0xFF1E2433),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Protein',
                   color: MemberTheme.mint,
                   asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: const Color(0xFFBFE33A),
+                  selectionColor: const Color(0xFFFFC93C),
                   selected: _activeModule == DashboardModule.attendance,
                   onTap: () => _selectModule(DashboardModule.attendance),
                 ),
@@ -708,21 +708,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Workout',
                   displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFF558A16),
+                  headerIconColor: const Color(0xFF7B81BE),
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
                   trendContext: 'vs last week',
-                  trendColor: const Color(0xFF558A16),
-                  trendPillColor: const Color(0xFFE1F0C8),
+                  trendColor: const Color(0xFF7B81BE),
+                  trendPillColor: const Color(0xFFE9E4FA),
                   valueColor: MemberTheme.ink,
-                  labelColor: const Color(0xFF0E1510),
+                  labelColor: const Color(0xFF1E2433),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png',
                   campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: const Color(0xFF8FD400),
+                  selectionColor: const Color(0xFF7B81BE),
                   selected: _activeModule == DashboardModule.workout,
                   onTap: () => _selectModule(DashboardModule.workout),
                 ),
@@ -734,7 +734,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Payment',
                   displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF1E3325),
+                  headerIconColor: const Color(0xFF2F5FB3),
                   compact: compact,
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
                   valueSuffix: paymentIsDue ? 'Due' : null,
@@ -744,8 +744,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ? '${_member.daysRemaining} Days Left'
                       : 'Cleared',
                   trendColor: paymentIsDue
-                      ? const Color(0xFF1E3325)
-                      : const Color(0xFF3F6D12),
+                      ? const Color(0xFF2F5FB3)
+                      : const Color(0xFF12A150),
                   trendPillColor: paymentIsDue
                       ? const Color(0xFFFFF3CF)
                       : const Color(0xFFE8F6EA),
@@ -753,19 +753,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   // Due hone par halka green neumorphic money card.
                   gradientColors: paymentIsDue
                       ? const [
-                          Color(0xFFE1EDD8),
+                          Color(0xFFE1EEFB),
                           Color(0xFFFFFFFF),
                           Color(0xFFFFFFFF),
                         ]
                       : null,
                   // Owner b56: money value uses the same emerald as 81%.
                   valueColor: MemberTheme.ink,
-                  labelColor: const Color(0xFF0E1510),
+                  labelColor: const Color(0xFF1E2433),
                   shellTint: const Color(0x40FFFFFF),
                   color: MemberTheme.sky,
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_camel_tall.png',
                   campaign: DashboardCampaigns.hydration7up,
-                  selectionColor: const Color(0xFF558A16),
+                  selectionColor: const Color(0xFF7B81BE),
                   selected: _activeModule == DashboardModule.payment,
                   onTap: () => _selectModule(DashboardModule.payment),
                 ),
@@ -777,21 +777,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Body',
                   displayLabel: 'Body',
                   headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF7A9A12),
+                  headerIconColor: const Color(0xFFF0526B),
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
                   trendContext: 'vs last month',
-                  trendColor: const Color(0xFF7A9A12),
-                  trendPillColor: const Color(0xFFE7F2C8),
+                  trendColor: const Color(0xFFF0526B),
+                  trendPillColor: const Color(0xFFFDE7F0),
                   valueColor: MemberTheme.ink,
-                  labelColor: const Color(0xFF0E1510),
+                  labelColor: const Color(0xFF1E2433),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png',
                   campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: const Color(0xFFBFE33A),
+                  selectionColor: const Color(0xFFFFC93C),
                   selected: _activeModule == DashboardModule.body,
                   onTap: () => _selectModule(DashboardModule.body),
                 ),
@@ -1045,8 +1045,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               gradient: _selectedSubmenu == i
                                   ? const LinearGradient(
                                       colors: [
-                                        Color(0xFFBFE33A),
-                                        Color(0xFFA8D81F),
+                                        Color(0xFFFFC93C),
+                                        Color(0xFF6B92E5),
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -1058,7 +1058,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: _selectedSubmenu == i
                                   ? Border.all(
-                                      color: const Color(0xFF7FB800),
+                                      color: const Color(0xFF5A67A8),
                                       width: 1.3,
                                     )
                                   : null,
@@ -1094,8 +1094,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             items[i].icon,
                                           ),
                                           color: _selectedSubmenu == i
-                                              ? const Color(0xFF0E1510)
-                                              : const Color(0xFF6E6E6E),
+                                              ? const Color(0xFF1E2433)
+                                              : const Color(0xFF7A8299),
                                           size: iconSize,
                                         ),
                                         const SizedBox(height: 1.5),
@@ -1106,8 +1106,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             color: ov.textColorValue != null
                                                 ? Color(ov.textColorValue!)
                                                 : _selectedSubmenu == i
-                                                ? const Color(0xFF0E1510)
-                                                : const Color(0xFF6E6E6E),
+                                                ? const Color(0xFF1E2433)
+                                                : const Color(0xFF7A8299),
                                             fontSize:
                                                 (labelSize + ov.fontSizeDelta)
                                                     .clamp(6.0, 22.0),
@@ -1152,7 +1152,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             borderRadius: BorderRadius.circular(railRadius),
             border: Border.all(
-              color: const Color(0xFFC9D8BE),
+              color: const Color(0xFFD5DCEC),
               width: railBorderW,
             ),
             boxShadow: MemberTheme.neuSoftShadows,
@@ -1344,7 +1344,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: palette.accent,
-                    foregroundColor: const Color(0xFF0E1510),
+                    foregroundColor: const Color(0xFF1E2433),
                     minimumSize: const Size.fromHeight(42),
                   ),
                   onPressed: () => Navigator.of(sheetContext).pop(),
@@ -1482,7 +1482,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.accent,
-                      foregroundColor: const Color(0xFF0E1510),
+                      foregroundColor: const Color(0xFF1E2433),
                       minimumSize: const Size.fromHeight(42),
                     ),
                     onPressed: () => Navigator.of(sheetContext).pop(),
@@ -1728,7 +1728,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: palette.accent,
-                            foregroundColor: const Color(0xFF0E1510),
+                            foregroundColor: const Color(0xFF1E2433),
                             minimumSize: const Size.fromHeight(42),
                           ),
                           onPressed: () => Navigator.of(sheetContext).pop(),
@@ -1910,14 +1910,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           border: Border.all(
                             color: isInGym
                                 ? const Color(0xFF2F7D43)
-                                : const Color(0xFFC9D8BE),
+                                : const Color(0xFFD5DCEC),
                           ),
                         ),
                         child: Text(
                           isInGym ? 'IN GYM' : 'READY',
                           style: TextStyle(
                             color: isInGym
-                                ? const Color(0xFF3F6D12)
+                                ? const Color(0xFF12A150)
                                 : const Color(0xFF9A9A9A),
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
@@ -1942,7 +1942,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFF161F17),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFC9D8BE)),
+                      border: Border.all(color: const Color(0xFFD5DCEC)),
                     ),
                     child: CustomPaint(
                       painter: _ScannerReticlePainter(color: palette.accent),
@@ -2022,7 +2022,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: palette.accent,
-                            foregroundColor: const Color(0xFF0E1510),
+                            foregroundColor: const Color(0xFF1E2433),
                             minimumSize: const Size.fromHeight(42),
                           ),
                           onPressed: () => Navigator.of(sheetContext).pop(),

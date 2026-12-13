@@ -71,10 +71,9 @@ class GoldMemberPassFrame extends StatelessWidget {
               compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
-              // Owner b92 (cabbage hero): deep-forest board with a lime
-              // rim — product art aur white cards ispar pop hote hain
-              // jaise reference mein black card par product. Owner ka
-              // apna colour/gradient (Box/BG) phir bhi jeetta hai.
+              // Owner b96 (Pastel Glass): halka glassy board — mockup
+              // header jaisa. Owner ka apna colour/gradient (Box/BG)
+              // phir bhi jeetta hai.
               gradient: customBg
                   ? LinearGradient(
                       colors: [
@@ -85,13 +84,13 @@ class GoldMemberPassFrame extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFF22392A), Color(0xFF0E1510)],
+                      colors: [Color(0xFFFFFFFF), Color(0xFFEEF2FB)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFF8FD400),
+                color: const Color(0xFFD5DCEC),
                 width: frameBorderW,
               ),
               boxShadow: MemberTheme.neuRaisedShadows,
@@ -101,39 +100,6 @@ class GoldMemberPassFrame extends StatelessWidget {
               children: [
                 if (hasBgImg)
                   dbg.buildBgLayer('PassFrame', radius: frameRadius),
-                // Owner b92: cabbage-reference lime shape — frame ke
-                // top-left se ghumta hua lime circle + sage ring
-                // bottom-right mein (ZERO tonal arcs ki language).
-                if (!customBg) ...[
-                  Positioned(
-                    left: -70,
-                    top: -90,
-                    child: Container(
-                      width: 230,
-                      height: 230,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF8FD400).withOpacity(0.85),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    right: -50,
-                    bottom: -70,
-                    child: Container(
-                      width: 170,
-                      height: 170,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB7CCAA).withOpacity(0.16),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFB7CCAA).withOpacity(0.35),
-                          width: 1.2,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
                 child,
               ],
             ),
@@ -1667,7 +1633,7 @@ class MemberIdentityCard extends StatelessWidget {
                     child: DebugBoundsTag(
                       label: 'TopActionRow',
                       radius: 16,
-                      color: const Color(0xFF8FD400),
+                      color: const Color(0xFF7B81BE),
                       child: SplitTopActionRowStrip(
                         compact: compact,
                         activityTitle: activityTitle!,
@@ -1867,8 +1833,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                                             )
                                                                             .textColorValue!,
                                                                       )
-                                                                    : Colors
-                                                                          .white,
+                                                                    : MemberTheme
+                                                                          .ink,
                                                                 fontSize:
                                                                     nameFontSize,
                                                                 height: 1.04,
@@ -1915,9 +1881,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFFC9D8BE,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 3,
@@ -1942,7 +1908,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : Colors.white,
+                                                                          : MemberTheme.ink,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(
                                                                             6.0,
@@ -1990,9 +1956,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFFC9D8BE,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -2013,7 +1979,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           ? Color(
                                                                               dbg.overrideFor('Info:Age').textColorValue!,
                                                                             )
-                                                                          : Colors.white,
+                                                                          : MemberTheme.ink,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2051,9 +2017,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color: const Color(
-                                                                    0xFFC9D8BE,
-                                                                  ),
+                                                                  color:
+                                                                      MemberTheme
+                                                                          .muted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -2078,7 +2044,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : Colors.white,
+                                                                          : MemberTheme.ink,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2874,12 +2840,12 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                 gradient: LinearGradient(
                                   colors: paymentIsDue
                                       ? const [
-                                          Color(0xFFEAF3E2),
-                                          Color(0xFFCFE0BC),
+                                          Color(0xFFFDE7F0),
+                                          Color(0xFFFBD3E4),
                                         ]
                                       : const [
                                           Color(0xFFFFFFFF),
-                                          Color(0xFFF2F6EC),
+                                          Color(0xFFF4F7FC),
                                         ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -2910,7 +2876,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                     child: Icon(
                                       Icons.account_balance_wallet_rounded,
                                       color: paymentIsDue
-                                          ? const Color(0xFF2F6B1E)
+                                          ? const Color(0xFFD6336C)
                                           : MemberTheme.emerald,
                                       size: compact ? 18 : 22,
                                     ),
@@ -2950,8 +2916,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                               .textColorValue!,
                                                         )
                                                       : paymentIsDue
-                                                      ? const Color(0xFF1E3325)
-                                                      : const Color(0xFF3F6D12),
+                                                      ? const Color(0xFFD6336C)
+                                                      : const Color(0xFF12A150),
                                                   fontFamily: 'PlusJakartaSans',
                                                   fontSize:
                                                       (compact ? 8.2 : 9.2) +
@@ -3095,7 +3061,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                     ),
                                     child: Icon(
                                       Icons.chevron_right_rounded,
-                                      color: const Color(0xFF1E3325),
+                                      color: const Color(0xFFD6336C),
                                       size: compact ? 13 : 16,
                                     ),
                                   ),
@@ -3130,7 +3096,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                 gradient: LinearGradient(
                                   colors: [
                                     Color(0xFFFFFFFF),
-                                    Color(0xFFDCE7D4),
+                                    Color(0xFFE9E4FA),
                                   ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
@@ -3206,8 +3172,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFD8F26E),
-                                                  Color(0xFFBFE33A),
+                                                  Color(0xFFFFEA47),
+                                                  Color(0xFFFFC814),
                                                 ],
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -3322,8 +3288,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFFB7CCAA),
-                                                  Color(0xFF9DB894),
+                                                  Color(0xFF7B81BE),
+                                                  Color(0xFF6B92E5),
                                                 ],
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -3368,7 +3334,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                                   )
                                                                   .textColorValue!,
                                                             )
-                                                          : MemberTheme.ink,
+                                                          : Colors.white,
                                                       fontSize:
                                                           ((compact
                                                                       ? 7.8
@@ -3503,12 +3469,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF2F6EC)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF4F7FC)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFFC9D8BE), width: borderW),
+          border: Border.all(color: const Color(0xFFD5DCEC), width: borderW),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(
@@ -3641,7 +3607,7 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFFC9D8BE),
+                  color: const Color(0xFFD5DCEC),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 DebugBoundsTag(
@@ -3695,10 +3661,10 @@ class MembershipProgressCard extends StatelessWidget {
                         height: trackH,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDCE7D4),
+                            color: const Color(0xFFEDF0F7),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0xFFC9D8BE),
+                              color: const Color(0xFFD5DCEC),
                               width: 0.8,
                             ),
                           ),
@@ -3742,9 +3708,9 @@ class MembershipProgressCard extends StatelessWidget {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFF558A16),
-                                    Color(0xFFBFE33A),
-                                    Color(0xFF8FD400),
+                                    Color(0xFF14B8A6),
+                                    Color(0xFF22C55E),
+                                    Color(0xFF0EA85C),
                                   ],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
@@ -3773,7 +3739,7 @@ class MembershipProgressCard extends StatelessWidget {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF558A16),
+                              color: const Color(0xFF14B8A6),
                               width: 2.2,
                             ),
                             boxShadow: const [

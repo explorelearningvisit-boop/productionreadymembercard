@@ -206,10 +206,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCE7D4),
+                  color: const Color(0xFFEDF1FA),
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: const Color(0xFFC9D8BE),
+                    color: const Color(0xFFD5DCEC),
                     width: 1.1,
                   ),
                   boxShadow: MemberTheme.neuSoftShadows,
@@ -453,7 +453,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   color: const Color(0xFFDFF5E9),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFFC9D8BE),
+                    color: const Color(0xFFD5DCEC),
                     width: 1.0,
                   ),
                 ),
@@ -484,7 +484,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     TextButton(
                       key: const ValueKey('gym-store-preview-offers'),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF558A16),
+                        foregroundColor: const Color(0xFF6B92E5),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -685,7 +685,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 category.icon,
                                 size: 14,
                                 color: selected
-                                    ? const Color(0xFF3F6D12)
+                                    ? const Color(0xFF12A150)
                                     : MemberTheme.muted,
                               ),
                               const SizedBox(width: 6),
@@ -693,7 +693,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 category.label,
                                 style: TextStyle(
                                   color: selected
-                                      ? const Color(0xFF3F6D12)
+                                      ? const Color(0xFF12A150)
                                       : MemberTheme.ink,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -750,7 +750,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFF1E3325), Color(0xFF3F6D12)],
+                            colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
@@ -791,7 +791,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         ? 14
                         : 16,
                     color: selected
-                        ? const Color(0xFF3F6D12)
+                        ? const Color(0xFF12A150)
                         : MemberTheme.muted,
                   ),
                 ),
@@ -938,7 +938,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             else
               Icon(
                 campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                color: const Color(0xFF558A16),
+                color: const Color(0xFF6B92E5),
                 size: tight ? 28 : 34,
               ),
             const SizedBox(width: 4),
@@ -1230,11 +1230,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: added ? const Color(0xFFDCE7D4) : null,
+          color: added ? const Color(0xFFEDF1FA) : null,
           gradient: added
               ? null
               : const LinearGradient(
-                  colors: [Color(0xFFB7CCAA), Color(0xFF9DB894)],
+                  colors: [Color(0xFF22C55E), Color(0xFF12A150)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -1243,7 +1243,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         child: Text(
           added ? 'Added' : 'Add',
           style: TextStyle(
-            color: added ? MemberTheme.muted : const Color(0xFF0E1510),
+            color: added ? MemberTheme.muted : Colors.white,
             fontSize: 8.8,
             height: 1,
             fontWeight: FontWeight.w900,

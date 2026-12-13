@@ -42,7 +42,7 @@ class CampaignFooterLabel extends StatelessWidget {
       style: TextStyle(
         color: ov.textColorValue != null
             ? Color(ov.textColorValue!)
-            : const Color(0xFFD8F26E),
+            : Colors.white,
         fontFamily: ov.fontFamily,
         fontSize: ((compact ? 7.8 : 8.8) + ov.fontSizeDelta).clamp(6.0, 26.0),
         height: 1.0,
@@ -67,19 +67,16 @@ class CampaignFooterLabel extends StatelessWidget {
               compact ? 2.5 : 3.0,
               1.5,
             ),
-      // Owner b91: offer pill = cabbage price block inverted — forest
-      // pill, lime text, lime rim (campaign colours muted out).
+      // Owner b96: offer pill = periwinkle-blue gradient, white text
+      // (Style Guide palette), white arrow circle.
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF22392A), Color(0xFF14261A), Color(0xFF0E1510)],
+          colors: [Color(0xFF8B93C9), Color(0xFF7B81BE), Color(0xFF6B92E5)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFF8FD400).withOpacity(0.45),
-          width: 0.85,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.5), width: 0.85),
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
