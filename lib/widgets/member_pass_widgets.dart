@@ -483,9 +483,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                     )
                                   : const LinearGradient(
                                       colors: [
-                                        Color(0xFFEFE9FB),
-                                        Color(0xFFC9BFF2),
-                                        Color(0xFF9D8DF5),
+                                        Color(0xFFB9A7F0),
+                                        Color(0xFF9D7BE8),
+                                        Color(0xFF7C5CD6),
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -894,9 +894,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                     )
                                   : const LinearGradient(
                                       colors: [
-                                        Color(0xFFEFE9FB),
-                                        Color(0xFFC9BFF2),
-                                        Color(0xFF9D8DF5),
+                                        Color(0xFFB9A7F0),
+                                        Color(0xFF9D7BE8),
+                                        Color(0xFF7C5CD6),
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
