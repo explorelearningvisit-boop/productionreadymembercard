@@ -2057,10 +2057,43 @@ class DebugInspectorOverlay extends StatelessWidget {
                             ),
                             const SizedBox(width: 3),
                           ],
-                          _MiniPill(
-                            label: ctrl.enabled ? 'DBG:ON' : 'DBG',
-                            active: ctrl.enabled,
-                            onTap: ctrl.toggleEnabled,
+                          // Owner b94: "DBG" text pill HATA diya — ab
+                          // ek chhota tune-icon button hai (dashboard
+                          // par test-label nahi dikhta, studio entry
+                          // wahi hai). ON state mein lime ring.
+                          Semantics(
+                            label: 'Studio toggle',
+                            button: true,
+                            child: InkWell(
+                              key: const ValueKey('studio-toggle-button'),
+                              onTap: ctrl.toggleEnabled,
+                              borderRadius: BorderRadius.circular(999),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: ctrl.enabled
+                                      ? const Color(0xFF0F172A)
+                                            .withValues(alpha: 0.92)
+                                      : const Color(0xFF0F172A)
+                                            .withValues(alpha: 0.55),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: ctrl.enabled
+                                        ? const Color(0xFF22C55E)
+                                        : Colors.white54,
+                                    width: 0.9,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.tune_rounded,
+                                  size: 17,
+                                  color: ctrl.enabled
+                                      ? const Color(0xFFBFE33A)
+                                      : Colors.white70,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),

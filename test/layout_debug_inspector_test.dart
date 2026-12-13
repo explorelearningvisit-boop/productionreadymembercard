@@ -36,14 +36,20 @@ void main() {
         findsOneWidget,
       );
 
-      expect(find.text('DBG'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('studio-toggle-button')),
+        findsOneWidget,
+      );
       expect(find.text('Grid:ON'), findsNothing);
 
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
 
-      expect(find.text('DBG:ON'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('studio-toggle-button')),
+        findsOneWidget,
+      );
       expect(find.text('Grid'), findsOneWidget);
       expect(find.text('Box'), findsOneWidget);
       expect(find.text('Layers'), findsOneWidget);
@@ -168,9 +174,12 @@ void main() {
       await tester.pump();
 
       // Toggle off restores normal clean UI (with no debug chrome).
-      await tester.tap(find.text('DBG:ON'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
-      expect(find.text('DBG'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('studio-toggle-button')),
+        findsOneWidget,
+      );
       expect(find.text('Live Layout Tuner'), findsNothing);
       expect(find.text('Upload PNG/ZIP'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -189,7 +198,7 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
-    await tester.tap(find.text('DBG'));
+    await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
     await tester.pump();
     await tester.pump();
 
@@ -476,14 +485,14 @@ void main() {
     await settle();
     final ctrl = LayoutDebugController.instance;
     if (ctrl.enabled) {
-      await tester.tap(find.text('DBG:ON'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await settle();
     }
     final shell = find.byKey(const ValueKey('checkin-art-shell'));
     expect(shell, findsOneWidget);
     final before = tester.getSize(shell);
 
-    await tester.tap(find.text('DBG'));
+    await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
     await settle();
     expect(ctrl.enabled, isTrue);
     final after = tester.getSize(shell);
@@ -526,7 +535,7 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
     }
@@ -609,7 +618,7 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
     }
@@ -677,7 +686,7 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
     }
@@ -766,7 +775,7 @@ void main() {
     final ctrl = LayoutDebugController.instance;
     ctrl.resetPanelGeometry();
     if (!ctrl.enabled) {
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
     }
@@ -832,7 +841,7 @@ void main() {
       ctrl.resetAll();
       await tester.pump();
       if (!ctrl.enabled) {
-        await tester.tap(find.text('DBG'));
+        await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
         await tester.pump();
         await tester.pump();
       }
@@ -893,7 +902,7 @@ void main() {
         'Attend',
         ctrl.overrideFor('Attend').copyWith(hidden: true),
       );
-      await tester.tap(find.text('DBG:ON'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
       expect(find.text('81%'), findsNothing);
@@ -958,7 +967,7 @@ void main() {
     ctrl.resetAll();
     await tester.pump();
     if (!ctrl.enabled) {
-      await tester.tap(find.text('DBG'));
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
     }
