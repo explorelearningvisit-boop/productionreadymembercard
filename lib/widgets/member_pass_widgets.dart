@@ -1352,7 +1352,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                     const Text(
                       'BAD GYM',
                       style: TextStyle(
-                        color: const Color(0xFF1C1C1C),
+                        color: Color(0xFF1C1C1C),
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                         height: 1,
