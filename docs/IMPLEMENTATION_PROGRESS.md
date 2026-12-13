@@ -1,3 +1,26 @@
+## b96 — Pastel Glass unified theme (owner 7 refs)
+
+- Owner supplied seven references (PlantFusion page, Happy Bananas
+  pack, neumorphism Style Guide with exact hexes #ECF0F3/#7B81BE/
+  #6B92E5/#F88AB0, pastel MyStore dashboard, BAD GYM Member
+  Intelligence mockup, Pinterest-style Dashneest, soft-UI sliders)
+  and asked for one cloned theme: text/background/graphics colors
+  analysed and implemented 100%.
+- Common language applied (tokens/surfaces only — ALL product
+  graphics, geometry, texts, keys untouched per b95 lesson):
+  pastel canvas `#E6EBF7`, glass gradient header board (dark hero
+  from b92 reverted), neumorphic dual shadows (Style Guide spec:
+  #A6B4C8 bottom + white top), per-metric pastel KPI tints
+  (green/purple/blue/pink), periwinkle→blue rail selected + toggle
+  + offer pills + CTA, teal→green progress gradient, pink due
+  surface, green store ADD, yellow offer chips, navy ink #1E2433.
+- Token contract migrated at same exactness (canvas/glass/edge/ink/
+  muted/neon/gold). Builds: v112 green (`49113468026`).
+- Installed direct via adb (USB dialog tap) after signature-clean
+  fresh install; collapsed + expanded screenshots verified on
+  device. Latest APK:
+  `/sdcard/Download/bad-gym-b96-v1.0.5.apk` (versionCode 112).
+
 ## b92–b94 — Dark hero integration, studio art/pack fixes, DBG button
 
 - b92 (owner verify feedback: "sab jagah white hai, language integrate
