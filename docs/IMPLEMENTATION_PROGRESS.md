@@ -1,3 +1,36 @@
+## b98–b99 — Studio asset/select fixes + Dessert Pop theme
+
+- b98 (owner studio screenshot): asset apply to parent/main
+  components integrated via background routing
+  (`isContainerTarget`: TopActionRow/KPIStats/PassFrame/Pay+Promo
+  etc. — foreground on a pure container tag rendered nothing);
+  tray toast now reports the effective slot. Tap-select: when the
+  selection came from Layers (not a canvas tap), the next canvas
+  tap jumps straight to the innermost hit (container selections
+  only — KPI drill contract preserved, b60 green). Inspector got a
+  labelled Spacing section (step + nudge arrows). Device assets
+  saved into the bundle + tray database
+  (`payment_red_gloss_banner.png` from A09, `top_pass_glass_asset`,
+  `bad_gym_card_01_fresh`) and registered in pubspec + Studio tray.
+  Red gloss banner integrated as Pay+Promo background (studio BG
+  override still wins, PromoGfx pop-* key kept invisible);
+  top strip became one purple pill front (live icon/texts, dumbbell
+  cutout, urgent red states unchanged, art-shell keys kept).
+  Transparent-color+gradient quirk fixed by dropping the color param.
+- b99 (owner 4 dessert posters): Dessert Pop unified theme —
+  cream-peach canvas #FFF3E4, hot-pink PassFrame border + offer
+  pills + progress (pink→purple), blueberry purple rail/toggle,
+  teal Attendance, purple Workout, pink Payment, green Body,
+  DancingScript member-name display, warm neumorphic shadows.
+  Graphics/geometry/texts/keys untouched.
+- Builds: v116 fail (PromoGfx key + drill) → v117 green → v118
+  green (gradient deepen; repaint bug found on device) → v119
+  green (`49143017730`, dessert theme on same versionCode — the
+  earlier +119 pill-fix build was never installed). Installed
+  direct via adb on device; collapsed + expanded screenshots
+  verified. Latest APK:
+  `/sdcard/Download/bad-gym-b99-v1.0.5.apk` (versionCode 119).
+
 ## b97 — Vitals gauge rings (owner chose gauges-only over full cyberpunk)
 
 - Owner forwarded a "dark cyberpunk" concept (6 stat cards, 3 gauges,
