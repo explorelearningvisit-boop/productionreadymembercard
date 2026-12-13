@@ -1,3 +1,23 @@
+## b97 — Vitals gauge rings (owner chose gauges-only over full cyberpunk)
+
+- Owner forwarded a "dark cyberpunk" concept (6 stat cards, 3 gauges,
+  neon glow, ads/footer removed) and chose: sirf gauges add karo —
+  Pastel Glass theme, structure, graphics and geometry unchanged.
+- Added `VitalsGaugeStrip` (member_charts.dart): Heart Rate 72 BPM
+  (red), Calories Burned 450/600 cal (orange), Water Intake 6/8
+  glasses (blue) circular rings @75%, plus Nutrition 2400 cal and
+  Recovery Rest Day chips. Shown at top of Body Overview (section 0)
+  and Body Insights (section 1). Compact strip sizing calibrated
+  against the panel's fixed-height page (35px overflow → 2.9px →
+  clean).
+- Locked contracts intact (texts/keys/geometry); new keys
+  `vitals-gauge-heart/calories/water` + a widget test.
+- Builds: v113 fail (overflow + test nav) → v114 fail (2.9px
+  overflow) → v115 green (`49125309364`). Installed direct via adb
+  (USB dialog) on device; Body Overview screenshot verified.
+  Latest APK: `/sdcard/Download/bad-gym-b97-v1.0.5.apk`
+  (versionCode 115).
+
 ## b96 — Pastel Glass unified theme (owner 7 refs)
 
 - Owner supplied seven references (PlantFusion page, Happy Bananas
