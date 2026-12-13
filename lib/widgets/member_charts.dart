@@ -549,7 +549,7 @@ class VitalsGaugeStrip extends StatelessWidget {
   }) {
     return Container(
       key: ValueKey(gaugeKey),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -560,22 +560,22 @@ class VitalsGaugeStrip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 46,
-            height: 46,
+            width: 28,
+            height: 28,
             child: Stack(
               alignment: Alignment.center,
               children: [
                 CircularProgressIndicator(
                   value: value,
-                  strokeWidth: 5,
+                  strokeWidth: 4.5,
                   backgroundColor: color.withOpacity(0.15),
                   valueColor: AlwaysStoppedAnimation<Color>(color),
                 ),
-                Icon(icon, size: 17, color: color),
+                Icon(icon, size: 12, color: color),
               ],
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -583,13 +583,13 @@ class VitalsGaugeStrip extends StatelessWidget {
               maxLines: 1,
               style: const TextStyle(
                 color: MemberTheme.muted,
-                fontSize: 9.5,
+                fontSize: 9,
                 fontWeight: FontWeight.w700,
                 height: 1,
               ),
             ),
           ),
-          const SizedBox(height: 1.5),
+          const SizedBox(height: 1),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -597,7 +597,7 @@ class VitalsGaugeStrip extends StatelessWidget {
               maxLines: 1,
               style: TextStyle(
                 color: color,
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w900,
                 height: 1,
               ),
@@ -610,7 +610,7 @@ class VitalsGaugeStrip extends StatelessWidget {
 
   Widget _chip(String text, Color bg, Color fg) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
@@ -622,7 +622,7 @@ class VitalsGaugeStrip extends StatelessWidget {
           maxLines: 1,
           style: TextStyle(
             color: fg,
-            fontSize: 10,
+            fontSize: 9.5,
             fontWeight: FontWeight.w800,
             height: 1,
           ),
@@ -672,7 +672,7 @@ class VitalsGaugeStrip extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(
           children: [
             Expanded(

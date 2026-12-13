@@ -439,6 +439,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('metric-body')));
     await tester.pumpAndSettle();
+    // Body tap section 4 (store) kholta hai — Insights (section 1)
+    // par jao jahan gauges hain.
+    await tester.tap(
+      find.byKey(ValueKey(DashboardNavigation.keyFor(DashboardModule.body, 1))),
+    );
+    await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('vitals-gauge-heart')), findsOneWidget);
     expect(find.byKey(const ValueKey('vitals-gauge-calories')), findsOneWidget);
     expect(find.byKey(const ValueKey('vitals-gauge-water')), findsOneWidget);
