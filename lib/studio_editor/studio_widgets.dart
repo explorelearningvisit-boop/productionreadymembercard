@@ -2069,8 +2069,8 @@ class DebugInspectorOverlay extends StatelessWidget {
                               onTap: ctrl.toggleEnabled,
                               borderRadius: BorderRadius.circular(999),
                               child: Container(
-                                width: 34,
-                                height: 34,
+                                width: 26,
+                                height: 26,
                                 decoration: BoxDecoration(
                                   color: ctrl.enabled
                                       ? const Color(0xFF0F172A)
@@ -2087,7 +2087,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                                 ),
                                 child: Icon(
                                   Icons.tune_rounded,
-                                  size: 17,
+                                  size: 14,
                                   color: ctrl.enabled
                                       ? const Color(0xFFBFE33A)
                                       : Colors.white70,
