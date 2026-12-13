@@ -263,26 +263,11 @@ class UpdatesBellBadge extends StatelessWidget {
                           : 7.0,
                     ),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF1A241C), Color(0xFF121B14)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: Colors.white,
                 shape: showLabel ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: showLabel ? BorderRadius.circular(20) : null,
                 border: Border.all(color: MemberTheme.glassEdge, width: 1.2),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x240C3820),
-                    blurRadius: 6,
-                    offset: Offset(1.5, 2),
-                  ),
-                  BoxShadow(
-                    color: Color(0x33C6FF32),
-                    blurRadius: 4,
-                    offset: Offset(-1.5, -1.5),
-                  ),
-                ],
+                boxShadow: MemberTheme.neuSoftShadows,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -931,14 +916,12 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                                     gradient: LinearGradient(
                                       colors: isUrgentAlert
                                           ? const [
-                                              Color(0xFF2B0D11),
-                                              Color(0xFF210A0E),
-                                              Color(0xFF17080B),
+                                              Color(0xFFFDECEA),
+                                              Color(0xFFFFF5F3),
                                             ]
                                           : const [
-                                              Color(0xFF1A241C),
-                                              Color(0xFF121B14),
-                                              Color(0xFF101811),
+                                              Color(0xFFFFFFFF),
+                                              Color(0xFFFFFCF5),
                                             ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -1369,7 +1352,7 @@ class _CompositeActivityFreezeShell extends StatelessWidget {
                     const Text(
                       'BAD GYM',
                       style: TextStyle(
-                        color: Color(0xFF38106C),
+                        color: const Color(0xFF1C1C1C),
                         fontSize: 14,
                         fontWeight: FontWeight.w900,
                         height: 1,
@@ -2316,7 +2299,7 @@ class _DynamicPill extends StatelessWidget {
         : textColor;
     final resolvedColors = ov.bgColorValue != null
         ? [
-            Color.lerp(Color(ov.bgColorValue!), const Color(0xFF141D15), 0.22)!,
+            Color.lerp(Color(ov.bgColorValue!), const Color(0xFF1C1C1C), 0.22)!,
             Color(ov.bgColorValue!),
           ]
         : gradient;
@@ -3310,8 +3293,8 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                             decoration: BoxDecoration(
                                               gradient: const LinearGradient(
                                                 colors: [
-                                                  Color(0xFF2B3348),
-                                                  Color(0xFF20283A),
+                                                  Color(0xFF0C831F),
+                                                  Color(0xFF0A6E1A),
                                                 ],
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
@@ -3687,7 +3670,7 @@ class MembershipProgressCard extends StatelessWidget {
                   child: Container(
                     decoration: const BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
+                        colors: [Color(0xFF0C831F), Color(0xFF37B24D)],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),

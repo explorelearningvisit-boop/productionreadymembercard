@@ -336,7 +336,7 @@ class AttendancePanel extends StatelessWidget {
                 color: const Color(0xFFDFF5E9),
                 textColor: const Color(0xFF14804A),
                 selected: true,
-                selectedColor: const Color(0xFF7B81BE),
+                selectedColor: const Color(0xFF0C831F),
                 height: cellHeight,
                 compact: compact,
               ),
@@ -588,7 +588,7 @@ class AttendancePanel extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF1B2A16), Color(0xFF111A0E)],
+                        colors: [Color(0xFFE8F6EA), Color(0xFFF7FBF7)],
                       ),
                       borderRadius: BorderRadius.circular(11),
                       border: Border.all(

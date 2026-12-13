@@ -206,10 +206,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8ECF3),
-                  borderRadius: BorderRadius.circular(11),
+                  color: const Color(0xFFFFFFFF),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
-                    color: const Color(0xFFDCE2EC),
+                    color: const Color(0xFFEAE3D6),
                     width: 1.1,
                   ),
                   boxShadow: MemberTheme.neuSoftShadows,
@@ -453,7 +453,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   color: const Color(0xFFDFF5E9),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFF2A3A2D),
+                    color: const Color(0xFFEAE3D6),
                     width: 1.0,
                   ),
                 ),
@@ -685,7 +685,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 category.icon,
                                 size: 14,
                                 color: selected
-                                    ? const Color(0xFF0B1207)
+                                    ? const Color(0xFF0C831F)
                                     : MemberTheme.muted,
                               ),
                               const SizedBox(width: 6),
@@ -693,7 +693,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                 category.label,
                                 style: TextStyle(
                                   color: selected
-                                      ? const Color(0xFF0B1207)
+                                      ? const Color(0xFF0C831F)
                                       : MemberTheme.ink,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
@@ -750,17 +750,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   decoration: BoxDecoration(
                     gradient: selected
                         ? const LinearGradient(
-                            colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
+                            colors: [Color(0xFF0C831F), Color(0xFF12A02A)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           )
                         : null,
-                    color: selected ? null : const Color(0xFFE8ECF3),
+                    color: selected ? null : const Color(0xFFF3ECDE),
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: selected
                           ? const Color(0xFFFFFFFF)
-                          : const Color(0xFF20283A),
+                          : const Color(0xFF1C1C1C),
                     ),
                     boxShadow: selected
                         ? const [
@@ -791,7 +791,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         ? 14
                         : 16,
                     color: selected
-                        ? const Color(0xFF0B1207)
+                        ? const Color(0xFF0C831F)
                         : MemberTheme.muted,
                   ),
                 ),
@@ -1230,13 +1230,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: added ? const Color(0xFF2A3A2D) : MemberTheme.neon,
+          color: added ? const Color(0xFFEAE3D6) : MemberTheme.neon,
           borderRadius: BorderRadius.circular(7),
         ),
         child: Text(
           added ? 'Added' : 'Add',
           style: TextStyle(
-            color: added ? MemberTheme.muted : const Color(0xFF0B1207),
+            color: added ? MemberTheme.muted : const Color(0xFF0C831F),
             fontSize: 8.8,
             height: 1,
             fontWeight: FontWeight.w900,

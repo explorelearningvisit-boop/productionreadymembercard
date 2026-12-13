@@ -247,7 +247,7 @@ abstract final class CampaignPreviewSheet {
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 20),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+              colors: [Color(0xFFFFFFFF), Color(0xFFFFFCF5)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),

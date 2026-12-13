@@ -1,3 +1,29 @@
+# OWNER OVERRIDE — QUICK-COMMERCE VISUAL LANGUAGE (2026-12-13) — CURRENT CANVAS AUTHORITY
+
+Owner supplied ten reference screenshots and asked for their visual language
+to be applied strictly to the existing dashboard. Structure, data, copy,
+component order and geometry stay locked; only the visual system changes.
+This supersedes the 2026-12-12 light-neumorphism pass.
+
+- Canvas: warm ivory `#FBF6EC` with a `#FFF9EF` / `#F7F1E5` wash; never a dark
+  or cool-grey canvas.
+- Cards: pure white `#FFFFFF` with a warm hairline `#EAE3D6`, 12–18dp radius,
+  one soft ambient shadow (`0x14` black, 10dp). No bevel pairs, no neon glow.
+- Type: near-black `#1C1C1C` display headings (w800/w900, tight tracking),
+  `#6E6E6E` muted meta, `#9A9A9A` muted-soft.
+- Accents: action green `#0C831F` (buttons, progress, selected states),
+  offer yellow `#FFC93C` (price/offer chips, selected rail tint `#FFF3CF`),
+  link blue `#0A6BD6`, price-drop red `#D9342B`, district purple `#7A3FF2`.
+- Surfaces/tints: mint `#E8F6EA`, pastel lavender `#EFEAFB`, ice `#EAF2FF`,
+  rose tint `#FDECEA` for tag and KPI tiles.
+- Shape language: white pill search (radius 999), rounded product/art zones,
+  outlined green "ADD"-style actions, floating white pill toggles.
+- Dark surfaces are forbidden outside artwork: every chrome, panel, chart and
+  calendar surface must read as ivory/white with hairline borders.
+- Tokens live in `lib/theme/member_theme.dart`; the token contract in
+  `test/neon_iron_store_test.dart` migrated to these exact values. Geometry,
+  copy and key contracts are unchanged.
+
 # OWNER OVERRIDE — PREMIUM LIGHT NEUMORPHISM (2026-12-12) — CURRENT CANVAS AUTHORITY
 
 Owner supplied a master prompt + light lavender/white reference: keep the

@@ -242,14 +242,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
                 // Owner Neon Iron override (2026-12-07): charcoal status bar.
-                statusBarColor: bgColor ?? const Color(0xFFECF0F3),
+                statusBarColor: bgColor ?? const Color(0xFFFBF6EC),
                 statusBarIconBrightness: Brightness.dark,
-                systemNavigationBarColor: bgColor ?? const Color(0xFFECF0F3),
+                systemNavigationBarColor: bgColor ?? const Color(0xFFFBF6EC),
                 systemNavigationBarIconBrightness: Brightness.dark,
-                systemNavigationBarDividerColor: const Color(0xFFE8ECF3),
+                systemNavigationBarDividerColor: const Color(0xFFF7F1E5),
               ),
               child: Scaffold(
-                backgroundColor: bgColor ?? const Color(0xFFECF0F3),
+                backgroundColor: bgColor ?? const Color(0xFFFBF6EC),
                 body: Stack(
                   children: [
                     if (hasImg)
@@ -266,7 +266,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Owner b67: canvas gradient pair
                                 // (BG top → BG2 bottom).
                                 colors: [
-                                  faded(bgColor ?? const Color(0xFFECF0F3)),
+                                  faded(bgColor ?? const Color(0xFFFBF6EC)),
                                   faded(bgGradient),
                                 ],
                                 begin: Alignment.topCenter,
@@ -278,10 +278,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // the lime accents and 3D cut-outs read with
                                 // real contrast.
                                 colors: [
-                                  Color(0xFFECF0F3),
-                                  Color(0xFFF4F6FA),
-                                  Color(0xFFE8ECF3),
-                                  Color(0xFFECF0F3),
+                                  Color(0xFFFBF6EC),
+                                  Color(0xFFFFF9EF),
+                                  Color(0xFFF7F1E5),
+                                  Color(0xFFFBF6EC),
                                 ],
                                 stops: [0.0, 0.22, 0.62, 1.0],
                                 begin: Alignment.topCenter,
@@ -294,13 +294,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // Neon Iron contrast ramp.
                                 colors: bgColor == null
                                     ? [
-                                        const Color(0xFFECF0F3)
+                                        const Color(0xFFFBF6EC)
                                             .withValues(alpha: 0.58),
-                                        const Color(0xFFF4F6FA)
+                                        const Color(0xFFFFF9EF)
                                             .withValues(alpha: 0.62),
-                                        const Color(0xFFE8ECF3)
+                                        const Color(0xFFF7F1E5)
                                             .withValues(alpha: 0.66),
-                                        const Color(0xFFECF0F3)
+                                        const Color(0xFFFBF6EC)
                                             .withValues(alpha: 0.70),
                                       ]
                                     : [
@@ -329,15 +329,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 height: 240,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFF7B81BE)
-                                      .withOpacity(0.07),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: const Color(0xFF7B81BE)
-                                          .withOpacity(0.10),
-                                      blurRadius: 70,
-                                    ),
-                                  ],
+                                  color: const Color(0xFFFFC93C)
+                                      .withOpacity(0.16),
                                 ),
                               ),
                             ),
@@ -633,33 +626,27 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           height: 44,
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFF7B81BE), Color(0xFF6B92E5)],
+                              colors: [Color(0xFF0C831F), Color(0xFF12A02A)],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF20283A).withOpacity(0.6),
+                              color: const Color(0xFF0A6E1A),
                               width: 1.2,
                             ),
-                            boxShadow: [
-                              const BoxShadow(
-                                color: Color(0x66C6FF32),
-                                blurRadius: 10,
-                                offset: Offset(2.5, 4),
-                              ),
+                            boxShadow: const [
                               BoxShadow(
-                                color: const Color(0xFF20283A)
-                                    .withOpacity(0.35),
-                                blurRadius: 4,
-                                offset: const Offset(-1.5, -1.5),
+                                color: Color(0x330C831F),
+                                blurRadius: 12,
+                                offset: Offset(0, 4),
                               ),
                             ],
                           ),
                           child: const Icon(
                             Icons.keyboard_arrow_down_rounded,
-                            color: Color(0xFF20283A),
-                            size: 22,
+                            color: Colors.white,
+                            size: 24,
                           ),
                         ),
                       ),
@@ -1042,8 +1029,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               gradient: _selectedSubmenu == i
                                   ? const LinearGradient(
                                       colors: [
-                                        Color(0xFF7B81BE),
-                                        Color(0xFF6B92E5),
+                                        Color(0xFF0C831F),
+                                        Color(0xFF12A02A),
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -1055,7 +1042,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: _selectedSubmenu == i
                                   ? Border.all(
-                                      color: const Color(0xFF6B92E5),
+                                      color: const Color(0xFF37B24D),
                                       width: 1.3,
                                     )
                                   : null,
@@ -1150,7 +1137,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             borderRadius: BorderRadius.circular(railRadius),
             border: Border.all(
-              color: const Color(0xFFE1E5ED),
+              color: const Color(0xFFEAE3D6),
               width: railBorderW,
             ),
             boxShadow: [
@@ -1919,15 +1906,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           border: Border.all(
                             color: isInGym
                                 ? const Color(0xFF2F7D43)
-                                : const Color(0xFFE1E5ED),
+                                : const Color(0xFFEAE3D6),
                           ),
                         ),
                         child: Text(
                           isInGym ? 'IN GYM' : 'READY',
                           style: TextStyle(
                             color: isInGym
-                                ? const Color(0xFF7B81BE)
-                                : const Color(0xFFA9BBAE),
+                                ? const Color(0xFF0C831F)
+                                : const Color(0xFF9A9A9A),
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                           ),
@@ -1951,7 +1938,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     decoration: BoxDecoration(
                       color: const Color(0xFF161F17),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFE1E5ED)),
+                      border: Border.all(color: const Color(0xFFEAE3D6)),
                     ),
                     child: CustomPaint(
                       painter: _ScannerReticlePainter(color: palette.accent),

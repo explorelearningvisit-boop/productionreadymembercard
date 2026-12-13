@@ -923,8 +923,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                 ? palette.accent.withOpacity(0.35)
                 : MemberTheme.glassEdge,
           ),
-          backgroundColor: const Color(0xFF141D15),
-          selectedColor: const Color(0xFF1F2C14),
+          backgroundColor: const Color(0xFFFFFFFF),
+          selectedColor: const Color(0xFFE8F6EA),
           labelStyle: TextStyle(
             color: _range == _PreviewRange.values[i]
                 ? palette.accent
