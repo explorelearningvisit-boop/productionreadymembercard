@@ -162,13 +162,11 @@ class DashboardMetricTile extends StatelessWidget {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final radius = BorderRadius.circular(radiusVal);
+    // Owner b89: Blinkit-style product card — a white surface with a warm
+    // hairline. The per-metric tint survives only inside the art well.
     final colors =
         gradientColors ??
-        [
-          Color.lerp(color, Colors.white, 0.72)!,
-          const Color(0xFFFFFFFF),
-          color,
-        ];
+        const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)];
     final activeGlowColor = label == 'Payment'
         ? const Color(0xFF1967D2)
         : label == 'Workout'
@@ -218,7 +216,8 @@ class DashboardMetricTile extends StatelessWidget {
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
                   height: 1,
-                  fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w700,
+                  letterSpacing: -0.1,
+                  fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
                 ),
               ),
             ],
@@ -565,23 +564,12 @@ class DashboardMetricTile extends StatelessWidget {
                           end: Alignment.bottomCenter,
                         ),
                         borderRadius: radius,
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0x24053B24),
-                            blurRadius: 10,
-                            offset: const Offset(2.5, 3.5),
-                          ),
-                          BoxShadow(
-                            color: MemberTheme.neon.withOpacity(0.30),
-                            blurRadius: 4,
-                            offset: const Offset(-1.5, -1.5),
-                          ),
-                        ],
+                        boxShadow: MemberTheme.neuSoftShadows,
                         border: Border.all(
                           color: selected
-                              ? activeGlowColor.withOpacity(0.88)
-                              : campaign.surface.withOpacity(0.42),
-                          width: ((selected ? 2.0 : 1.2) + dbg.borderWidthDelta)
+                              ? MemberTheme.gold
+                              : MemberTheme.glassEdge,
+                          width: ((selected ? 1.8 : 1.0) + dbg.borderWidthDelta)
                               .clamp(0.4, 5.0),
                         ),
                       ),
@@ -625,13 +613,7 @@ class DashboardMetricTile extends StatelessWidget {
                                 child: DebugBoundsTag(
                                   label: '$tagId:Wave',
                                   radius: 14,
-                                  child: IgnorePointer(
-                                    child: CustomPaint(
-                                      painter: _KpiCrystalWavePainter(
-                                        accentColor: campaign.surface,
-                                      ),
-                                    ),
-                                  ),
+                                  child: const SizedBox.shrink(),
                                 ),
                               ),
                               if (selected)
@@ -647,6 +629,22 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                              // Owner b89: soft cream photo well, like the
+                              // reference product-card image area.
+                              Positioned(
+                                left: 5,
+                                right: 5,
+                                top: artTopBase - 2,
+                                bottom: 4,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFF7F1E5),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               // Reference layout (owner b56): the product
                               // photography is cropped to the product and
                               // scaled to fill the lower half at full height
