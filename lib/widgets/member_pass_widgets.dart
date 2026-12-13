@@ -400,8 +400,8 @@ class UpdatesBellBadge extends StatelessWidget {
 
 /// Top split Check-out / Freeze strip rendered over the clean glossy shell
 /// with dynamic native ECG line, icons, pills, and editable labels.
-class SplitActivityFreezeStrip extends StatelessWidget {
-  const SplitActivityFreezeStrip({
+class SplitTopActionRowStrip extends StatelessWidget {
+  const SplitTopActionRowStrip({
     required this.activityTitle,
     required this.activityTime,
     required this.streakText,
@@ -441,7 +441,7 @@ class SplitActivityFreezeStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (useCompositeActivityShell && !isUrgentAlert) {
-      return _CompositeActivityFreezeShell(
+      return _CompositeTopActionRowShell(
         activityTitle: activityTitle,
         activityTime: activityTime,
         freezeTitle: freezeTitle,
@@ -1292,8 +1292,8 @@ class SplitActivityFreezeStrip extends StatelessWidget {
   }
 }
 
-class _CompositeActivityFreezeShell extends StatelessWidget {
-  const _CompositeActivityFreezeShell({
+class _CompositeTopActionRowShell extends StatelessWidget {
+  const _CompositeTopActionRowShell({
     required this.activityTitle,
     required this.activityTime,
     required this.freezeTitle,
@@ -1617,7 +1617,7 @@ class MemberIdentityCard extends StatelessWidget {
     final crownColor = palette.planName == 'Spark'
         ? const Color(0xFFFFE152)
         : palette.planBadgeText;
-    final hasActivityFreeze = activityTitle != null && freezeTitle != null;
+    final hasTopActionRow = activityTitle != null && freezeTitle != null;
 
     return LayoutBuilder(
       builder: (context, cardBox) {
@@ -1625,8 +1625,8 @@ class MemberIdentityCard extends StatelessWidget {
         final h = cardBox.maxHeight.isFinite
             ? cardBox.maxHeight
             : (compact
-                  ? (hasActivityFreeze ? 120.0 : 72.0)
-                  : (hasActivityFreeze ? 150.0 : 92.0));
+                  ? (hasTopActionRow ? 120.0 : 72.0)
+                  : (hasTopActionRow ? 150.0 : 92.0));
         // Reserve explicit minimums for the identity controls and both action
         // cards. The slightly shorter identity share gives the supplied
         // Check-in/Freeze shells more of the integrated card height.
@@ -1638,7 +1638,7 @@ class MemberIdentityCard extends StatelessWidget {
         final stripMin = compact ? 52.0 : 64.0;
         var identityHeight = h;
         var stripHeight = 0.0;
-        if (hasActivityFreeze) {
+        if (hasTopActionRow) {
           final maxIdentity = h - stripGap - stripMin;
           // Give Check-in & Freeze more vertical breathing room in the top white space.
           identityHeight = (h * 0.46) - (dbg.topStripHeightDelta * 0.45);
@@ -1657,18 +1657,18 @@ class MemberIdentityCard extends StatelessWidget {
               children: [
                 // Check-in/Freeze sits first inside the same bordered member card,
                 // matching the owner reference hierarchy while keeping one card.
-                if (hasActivityFreeze) ...[
+                if (hasTopActionRow) ...[
                   SizedBox(
                     height: stripHeight,
                     // Owner b92: CheckIn + Freeze ek horizontal main
-                    // component ('ActivityFreeze') ke do sub-components
+                    // component ('TopActionRow') ke do sub-components
                     // hain — parent select karo to dono saath move hote
                     // hain, tile tap karo to individual edit.
                     child: DebugBoundsTag(
-                      label: 'ActivityFreeze',
+                      label: 'TopActionRow',
                       radius: 16,
                       color: const Color(0xFF8FD400),
-                      child: SplitActivityFreezeStrip(
+                      child: SplitTopActionRowStrip(
                         compact: compact,
                         activityTitle: activityTitle!,
                         activityTime: activityTime!,

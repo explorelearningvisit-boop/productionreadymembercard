@@ -273,7 +273,7 @@ void main() {
     expect(ctrl.componentParentOf('TempParent'), isNull);
     // Built-in hierarchy bhi dikhta hai.
     expect(ctrl.componentParentOf('PayKPI'), 'KPIStats');
-    expect(ctrl.componentParentOf('CheckIn'), 'ActivityFreeze');
+    expect(ctrl.componentParentOf('CheckIn'), 'TopActionRow');
     expect(ctrl.componentParentOf('PayKPI:Art'), 'PayKPI');
     // Unpack: child alag, parent link khatam.
     ctrl.unpackFromParent('TempChild');

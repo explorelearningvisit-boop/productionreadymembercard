@@ -101,8 +101,8 @@ class LayoutDebugController extends ChangeNotifier {
     'Workout': 'KPIStats',
     'PayKPI': 'KPIStats',
     'Body': 'KPIStats',
-    'CheckIn': 'ActivityFreeze',
-    'Freeze': 'ActivityFreeze',
+    'CheckIn': 'TopActionRow',
+    'Freeze': 'TopActionRow',
   };
 
   /// Parent component of [id]: user pack > built-in > `:Sub` prefix.
@@ -118,11 +118,26 @@ class LayoutDebugController extends ChangeNotifier {
     return null;
   }
 
-  /// Direct children of [parentId] among registered layers.
-  List<String> componentChildrenOf(String parentId) => [
-    for (final e in _registeredIds)
-      if (e != parentId && componentParentOf(e) == parentId) e,
-  ];
+  /// Direct children of [parentId]: registered layers + user-packed
+  /// ids (pack kabhi kabhi layer register hone se pehle bhi ho sakta hai).
+  List<String> componentChildrenOf(String parentId) {
+    final out = <String>[];
+    void consider(String e) {
+      if (e != parentId &&
+          !out.contains(e) &&
+          componentParentOf(e) == parentId) {
+        out.add(e);
+      }
+    }
+
+    for (final e in _registeredIds) {
+      consider(e);
+    }
+    for (final e in _userParents.keys) {
+      consider(e);
+    }
+    return out;
+  }
 
   /// Hierarchy depth (0 = top level), cycle-safe.
   int componentDepth(String id) {
