@@ -71,9 +71,8 @@ class GoldMemberPassFrame extends StatelessWidget {
               compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
-              // Owner b96 (Pastel Glass): halka glassy board — mockup
-              // header jaisa. Owner ka apna colour/gradient (Box/BG)
-              // phir bhi jeetta hai.
+              // Owner b100 (Neon Intelligence): gehra neon-glass board.
+              // Owner ka apna colour/gradient (Box/BG) phir bhi jeetta hai.
               gradient: customBg
                   ? LinearGradient(
                       colors: [
@@ -84,13 +83,13 @@ class GoldMemberPassFrame extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFFFF6EC)],
+                      colors: [Color(0xFF0B1F16), Color(0xFF050807)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFFEC008C),
+                color: const Color(0xFF00E676),
                 width: frameBorderW,
               ),
               boxShadow: MemberTheme.neuRaisedShadows,
@@ -435,379 +434,290 @@ class SplitTopActionRowStrip extends StatelessWidget {
         // surfaces and their native icons/ECG so urgency stays unambiguous.
         final useArtShell = !isUrgentAlert;
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        return Stack(
           children: [
-            // Keep both supplied shell compositions on the same visual grid.
-            // Their artwork has different native ratios, so equal columns give
-            // the fingerprint and ice treatments the same breathing room.
-            Expanded(
-              flex: 1,
-              child: DebugBoundsTag(
-                label: 'CheckIn',
-                radius: baseRadius,
-                fontSize: compact ? 11.5 : 13.5,
-                isGraphic: true,
-                color: const Color(0xFF059669),
-                child: SpringTapCard(
-                  onTap: onTapActivity,
-                  borderRadius: radius,
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: radius,
-                    child: InkWell(
-                      key: const ValueKey('intelligence-event-card'),
-                      borderRadius: radius,
+            if (!isUrgentAlert)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: const Color(0xFF00E676),
+                        width: 1.4,
+                      ),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: Image.asset(
+                        'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+                        fit: BoxFit.fill,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Keep both supplied shell compositions on the same visual grid.
+                // Their artwork has different native ratios, so equal columns give
+                // the fingerprint and ice treatments the same breathing room.
+                Expanded(
+                  flex: 1,
+                  child: DebugBoundsTag(
+                    label: 'CheckIn',
+                    radius: baseRadius,
+                    fontSize: compact ? 11.5 : 13.5,
+                    isGraphic: true,
+                    color: const Color(0xFF059669),
+                    child: SpringTapCard(
                       onTap: onTapActivity,
-                      child: LayoutBuilder(
-                        builder: (context, cardBox) {
-                          // Owner b98: top strip ab ek hi purple pill
-                          // front hai (dono tiles same lavender gradient,
-                          // beech mein gap) — dummy shells hata diye,
-                          // live texts/icons pill par render hote hain.
-                          return Container(
-                            key: const ValueKey('checkin-art-shell'),
-                            clipBehavior: Clip.antiAlias,
-                            padding: EdgeInsets.zero,
-                            decoration: BoxDecoration(
-                              gradient: isUrgentAlert
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xFFEF4444),
-                                        Color(0xFFB91C1C),
-                                        Color(0xFF7F1D1D),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    )
-                                  : const LinearGradient(
-                                      colors: [
-                                        Color(0xFFB9A7F0),
-                                        Color(0xFF9D7BE8),
-                                        Color(0xFF7C5CD6),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                              borderRadius: radius,
-                              border: Border.all(
-                                color: isUrgentAlert
-                                    ? const Color(0xFFFFB4B4)
-                                    : const Color(0xFF8B7CF0),
-                                width: 1.3,
-                              ),
-                              boxShadow: MemberTheme.neuSoftShadows,
-                            ),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                ...[
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    height: h * 0.15,
-                                    child: IgnorePointer(
-                                      child: SizedBox(
-                                        key: const ValueKey(
-                                          'checkin-ecg-trace',
-                                        ),
-                                        width: double.infinity,
-                                        child: CustomPaint(
-                                          painter: _EcgGlowPainter(
-                                            glowColor: isUrgentAlert
-                                                ? const Color(0xFFFFA8A8)
-                                                : Colors.white,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
+                      borderRadius: radius,
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: radius,
+                        child: InkWell(
+                          key: const ValueKey('intelligence-event-card'),
+                          borderRadius: radius,
+                          onTap: onTapActivity,
+                          child: LayoutBuilder(
+                            builder: (context, cardBox) {
+                              // Owner b98: top strip ab ek hi purple pill
+                              // front hai (dono tiles same lavender gradient,
+                              // beech mein gap) — dummy shells hata diye,
+                              // live texts/icons pill par render hote hain.
+                              return Container(
+                                key: const ValueKey('checkin-art-shell'),
+                                clipBehavior: Clip.antiAlias,
+                                padding: EdgeInsets.zero,
+                                decoration: BoxDecoration(
+                                  color: isUrgentAlert
+                                      ? null
+                                      : Colors.transparent,
+                                  gradient: isUrgentAlert
+                                      ? const LinearGradient(
+                                          colors: [
+                                            Color(0xFFEF4444),
+                                            Color(0xFFB91C1C),
+                                            Color(0xFF7F1D1D),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        )
+                                      : null,
+                                  borderRadius: radius,
+                                  border: Border.all(
+                                    color: isUrgentAlert
+                                        ? const Color(0xFFFFB4B4)
+                                        : Colors.transparent,
+                                    width: 1.3,
                                   ),
-                                  if (isUrgentAlert)
-                                    Positioned(
-                                      right: -2,
-                                      bottom: 0,
-                                      top: 2,
-                                      width: h * 0.85,
-                                      child: IgnorePointer(
-                                        child: Image.asset(
-                                          'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                          fit: BoxFit.contain,
-                                          alignment: Alignment.bottomRight,
-                                          filterQuality: FilterQuality.high,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    compact ? 6 : 8,
-                                    compact ? 3 : 3.5,
-                                    isUrgentAlert
-                                        ? (h * 0.72).clamp(24.0, 38.0)
-                                        : 8,
-                                    compact ? 3 : 3.5,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      ...[
-                                        Container(
-                                          width: circleSize,
-                                          height: circleSize,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: const Color(0x33FFFFFF),
-                                            border: Border.all(
-                                              color: isUrgentAlert
-                                                  ? const Color(0xFFFF8888)
-                                                  : Colors.white,
-                                              width: 1.6,
+                                  boxShadow: MemberTheme.neuSoftShadows,
+                                ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    ...[
+                                      Positioned(
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                        height: h * 0.15,
+                                        child: IgnorePointer(
+                                          child: SizedBox(
+                                            key: const ValueKey(
+                                              'checkin-ecg-trace',
                                             ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color:
-                                                    (isUrgentAlert
-                                                            ? const Color(
-                                                                0xFFFF4D4D,
-                                                              )
-                                                            : Colors.white)
-                                                        .withOpacity(0.55),
-                                                blurRadius: 7,
+                                            width: double.infinity,
+                                            child: CustomPaint(
+                                              painter: _EcgGlowPainter(
+                                                glowColor: isUrgentAlert
+                                                    ? const Color(0xFFFFA8A8)
+                                                    : Colors.white,
                                               ),
-                                            ],
-                                          ),
-                                          child: Icon(
-                                            isUrgentAlert
-                                                ? Icons
-                                                      .health_and_safety_rounded
-                                                : isCheckOut
-                                                ? Icons.logout_rounded
-                                                : Icons.fingerprint_rounded,
-                                            color: Colors.white,
-                                            size: circleSize * 0.60,
+                                            ),
                                           ),
                                         ),
-                                        SizedBox(width: compact ? 4.5 : 6),
-                                      ],
-                                      Expanded(
-                                        child: LayoutBuilder(
-                                          builder: (context, box) {
-                                            final ov = dbg.overrideFor(
-                                              'CheckIn:Title',
-                                            );
-                                            final baseSize =
-                                                ((compact ? 15.0 : 18.5) +
-                                                        ov.fontSizeDelta)
-                                                    .clamp(8.0, 40.0);
-                                            // Owner b76: counteract the FittedBox(scaleDown) below —
-                                            // measure the title at baseSize and pre-divide by the
-                                            // shrink factor so glyphs render at the true size.
-                                            final painter = TextPainter(
-                                              text: TextSpan(
-                                                text: dbg
-                                                    .effectiveText(
-                                                      'CheckIn:Title',
-                                                      activityTitle,
-                                                    )
-                                                    .toUpperCase(),
-                                                style: TextStyle(
-                                                  fontSize: baseSize,
-                                                  fontWeight:
-                                                      ov.resolvedFontWeight ??
-                                                      FontWeight.w900,
-                                                  fontFamily: ov.fontFamily,
+                                      ),
+                                      if (isUrgentAlert)
+                                        Positioned(
+                                          right: -2,
+                                          bottom: 0,
+                                          top: 2,
+                                          width: h * 0.85,
+                                          child: IgnorePointer(
+                                            child: Image.asset(
+                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                              fit: BoxFit.contain,
+                                              alignment: Alignment.bottomRight,
+                                              filterQuality: FilterQuality.high,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        compact ? 6 : 8,
+                                        compact ? 3 : 3.5,
+                                        isUrgentAlert
+                                            ? (h * 0.72).clamp(24.0, 38.0)
+                                            : 8,
+                                        compact ? 3 : 3.5,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          ...[
+                                            Container(
+                                              width: circleSize,
+                                              height: circleSize,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: const Color(0x33FFFFFF),
+                                                border: Border.all(
+                                                  color: isUrgentAlert
+                                                      ? const Color(0xFFFF8888)
+                                                      : Colors.white,
+                                                  width: 1.6,
                                                 ),
-                                              ),
-                                              textDirection: TextDirection.ltr,
-                                              maxLines: 1,
-                                            )..layout();
-                                            final natW = painter.width;
-                                            final avail = box.maxWidth.isFinite
-                                                ? box.maxWidth
-                                                : natW;
-                                            final scaleF =
-                                                (avail > 0 && natW > avail)
-                                                ? avail / natW
-                                                : 1.0;
-                                            final titleFontSize =
-                                                (baseSize / scaleF).clamp(
-                                                  8.0,
-                                                  64.0,
-                                                );
-                                            return FittedBox(
-                                              fit: BoxFit.scaleDown,
-                                              alignment: Alignment.centerLeft,
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  color: const Color(
-                                                    0x33001408,
-                                                  ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 4,
-                                                      vertical: 2,
-                                                    ),
-                                                child: Column(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    DebugBoundsTag(
-                                                      label: 'CheckIn:Title',
-                                                      child: Text(
-                                                        dbg
-                                                            .effectiveText(
-                                                              'CheckIn:Title',
-                                                              activityTitle,
-                                                            )
-                                                            .toUpperCase(),
-                                                        maxLines: 1,
-                                                        style: TextStyle(
-                                                          color:
-                                                              dbg
-                                                                      .overrideFor(
-                                                                        'CheckIn:Title',
-                                                                      )
-                                                                      .textColorValue !=
-                                                                  null
-                                                              ? Color(
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'CheckIn:Title',
-                                                                      )
-                                                                      .textColorValue!,
-                                                                )
-                                                              : Colors.white,
-                                                          // Owner: the top text must be enlargeable.
-                                                          fontSize:
-                                                              titleFontSize,
-                                                          height: 1.0,
-                                                          fontWeight:
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'CheckIn:Title',
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color:
+                                                        (isUrgentAlert
+                                                                ? const Color(
+                                                                    0xFFFF4D4D,
                                                                   )
-                                                                  .resolvedFontWeight ??
-                                                              FontWeight.w900,
-                                                          shadows: useArtShell
-                                                              ? const [
-                                                                  Shadow(
-                                                                    color: Color(
-                                                                      0x9900220C,
-                                                                    ),
-                                                                    blurRadius:
-                                                                        2,
-                                                                    offset:
-                                                                        Offset(
-                                                                          0,
-                                                                          1,
-                                                                        ),
-                                                                  ),
-                                                                ]
-                                                              : null,
-                                                        ),
-                                                      ),
+                                                                : Colors.white)
+                                                            .withOpacity(0.55),
+                                                    blurRadius: 7,
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Icon(
+                                                isUrgentAlert
+                                                    ? Icons
+                                                          .health_and_safety_rounded
+                                                    : isCheckOut
+                                                    ? Icons.logout_rounded
+                                                    : Icons.fingerprint_rounded,
+                                                color: Colors.white,
+                                                size: circleSize * 0.60,
+                                              ),
+                                            ),
+                                            SizedBox(width: compact ? 4.5 : 6),
+                                          ],
+                                          Expanded(
+                                            child: LayoutBuilder(
+                                              builder: (context, box) {
+                                                final ov = dbg.overrideFor(
+                                                  'CheckIn:Title',
+                                                );
+                                                final baseSize =
+                                                    ((compact ? 15.0 : 18.5) +
+                                                            ov.fontSizeDelta)
+                                                        .clamp(8.0, 40.0);
+                                                // Owner b76: counteract the FittedBox(scaleDown) below —
+                                                // measure the title at baseSize and pre-divide by the
+                                                // shrink factor so glyphs render at the true size.
+                                                final painter = TextPainter(
+                                                  text: TextSpan(
+                                                    text: dbg
+                                                        .effectiveText(
+                                                          'CheckIn:Title',
+                                                          activityTitle,
+                                                        )
+                                                        .toUpperCase(),
+                                                    style: TextStyle(
+                                                      fontSize: baseSize,
+                                                      fontWeight:
+                                                          ov.resolvedFontWeight ??
+                                                          FontWeight.w900,
+                                                      fontFamily: ov.fontFamily,
                                                     ),
-                                                    const SizedBox(height: 2),
-                                                    Row(
+                                                  ),
+                                                  textDirection:
+                                                      TextDirection.ltr,
+                                                  maxLines: 1,
+                                                )..layout();
+                                                final natW = painter.width;
+                                                final avail =
+                                                    box.maxWidth.isFinite
+                                                    ? box.maxWidth
+                                                    : natW;
+                                                final scaleF =
+                                                    (avail > 0 && natW > avail)
+                                                    ? avail / natW
+                                                    : 1.0;
+                                                final titleFontSize =
+                                                    (baseSize / scaleF).clamp(
+                                                      8.0,
+                                                      64.0,
+                                                    );
+                                                return FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: Container(
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0x33001408,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    ),
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 4,
+                                                          vertical: 2,
+                                                        ),
+                                                    child: Column(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment
+                                                              .center,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
                                                       mainAxisSize:
                                                           MainAxisSize.min,
                                                       children: [
-                                                        Container(
-                                                          width: compact
-                                                              ? 10
-                                                              : 13,
-                                                          height: compact
-                                                              ? 10
-                                                              : 13,
-                                                          decoration: BoxDecoration(
-                                                            color: isUrgentAlert
-                                                                ? const Color(
-                                                                    0xFFEF4444,
-                                                                  )
-                                                                : const Color(
-                                                                    0xFF22E054,
-                                                                  ),
-                                                            shape:
-                                                                BoxShape.circle,
-                                                            border: Border.all(
-                                                              color:
-                                                                  Colors.white,
-                                                              width: 0.9,
-                                                            ),
-                                                          ),
-                                                          child: Icon(
-                                                            isUrgentAlert
-                                                                ? Icons
-                                                                      .priority_high_rounded
-                                                                : isCheckOut
-                                                                ? Icons
-                                                                      .north_east_rounded
-                                                                : Icons
-                                                                      .check_rounded,
-                                                            color: Colors.white,
-                                                            size: compact
-                                                                ? 7
-                                                                : 8.5,
-                                                          ),
-                                                        ),
-                                                        const SizedBox(
-                                                          width: 3,
-                                                        ),
                                                         DebugBoundsTag(
-                                                          label: 'CheckIn:Time',
+                                                          label:
+                                                              'CheckIn:Title',
                                                           child: Text(
-                                                            dbg.effectiveText(
-                                                              'CheckIn:Time',
-                                                              activityTime,
-                                                            ),
-                                                            key: const ValueKey(
-                                                              'checkin-activity-time',
-                                                            ),
+                                                            dbg
+                                                                .effectiveText(
+                                                                  'CheckIn:Title',
+                                                                  activityTitle,
+                                                                )
+                                                                .toUpperCase(),
                                                             maxLines: 1,
                                                             style: TextStyle(
                                                               color:
                                                                   dbg
                                                                           .overrideFor(
-                                                                            'CheckIn:Time',
+                                                                            'CheckIn:Title',
                                                                           )
                                                                           .textColorValue !=
                                                                       null
                                                                   ? Color(
                                                                       dbg
                                                                           .overrideFor(
-                                                                            'CheckIn:Time',
+                                                                            'CheckIn:Title',
                                                                           )
                                                                           .textColorValue!,
                                                                     )
-                                                                  : Colors.white
-                                                                        .withOpacity(
-                                                                          0.95,
-                                                                        ),
+                                                                  : Colors
+                                                                        .white,
+                                                              // Owner: the top text must be enlargeable.
                                                               fontSize:
-                                                                  ((compact
-                                                                              ? 10.8
-                                                                              : 13.0) +
-                                                                          dbg
-                                                                              .overrideFor(
-                                                                                'CheckIn:Time',
-                                                                              )
-                                                                              .fontSizeDelta)
-                                                                      .clamp(
-                                                                        6.0,
-                                                                        30.0,
-                                                                      ),
-                                                              height: 1.05,
+                                                                  titleFontSize,
+                                                              height: 1.0,
                                                               fontWeight:
                                                                   dbg
                                                                       .overrideFor(
-                                                                        'CheckIn:Time',
+                                                                        'CheckIn:Title',
                                                                       )
                                                                       .resolvedFontWeight ??
                                                                   FontWeight
@@ -832,415 +742,546 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             ),
                                                           ),
                                                         ),
-                                                      ],
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SizedBox(width: compact ? 4 : 6),
-            // Right Freeze Ice-Pearl Card
-            Expanded(
-              flex: 1,
-              child: DebugBoundsTag(
-                label: 'Freeze',
-                radius: compact ? 14 : 17,
-                fontSize: compact ? 11.5 : 13.5,
-                isGraphic: true,
-                color: const Color(0xFF2563EB),
-                child: SpringTapCard(
-                  onTap: onTapFreeze,
-                  borderRadius: radius,
-                  child: Material(
-                    color: Colors.transparent,
-                    borderRadius: radius,
-                    child: InkWell(
-                      key: const ValueKey('intelligence-context-card'),
-                      borderRadius: radius,
-                      onTap: onTapFreeze,
-                      child: LayoutBuilder(
-                        builder: (context, freezeBox) {
-                          return Container(
-                            key: const ValueKey('freeze-art-shell'),
-                            clipBehavior: Clip.antiAlias,
-                            padding: EdgeInsets.zero,
-                            decoration: BoxDecoration(
-                              gradient: isUrgentAlert
-                                  ? const LinearGradient(
-                                      colors: [
-                                        Color(0xFFFFF5F3),
-                                        Color(0xFFFDECEA),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    )
-                                  : const LinearGradient(
-                                      colors: [
-                                        Color(0xFFB9A7F0),
-                                        Color(0xFF9D7BE8),
-                                        Color(0xFF7C5CD6),
-                                      ],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                              borderRadius: radius,
-                              border: Border.all(
-                                color: isUrgentAlert
-                                    ? const Color(0xFFFCA5A5)
-                                    : const Color(0xFF8B7CF0),
-                                width: 1.3,
-                              ),
-                              boxShadow: MemberTheme.neuSoftShadows,
-                            ),
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                if (isUrgentAlert)
-                                  Positioned(
-                                    right: 2,
-                                    top: 2,
-                                    bottom: 2,
-                                    width: h * 0.72,
-                                    child: IgnorePointer(
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.bottomRight,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
-                                if (!isUrgentAlert)
-                                  Positioned(
-                                    right: 4,
-                                    top: 0,
-                                    bottom: 0,
-                                    width: h * 0.95,
-                                    child: IgnorePointer(
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.centerRight,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
-                                Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    compact ? 6 : 8,
-                                    compact ? 3 : 4,
-                                    isUrgentAlert
-                                        ? (h * 0.62).clamp(20.0, 34.0)
-                                        : 54,
-                                    compact ? 3 : 4,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      ...[
-                                        Icon(
-                                          isUrgentAlert
-                                              ? Icons.warning_amber_rounded
-                                              : Icons.ac_unit_rounded,
-                                          color: isUrgentAlert
-                                              ? const Color(0xFFDC2626)
-                                              : Colors.white,
-                                          size: compact ? 20 : 25,
-                                        ),
-                                        SizedBox(width: compact ? 4 : 5.5),
-                                      ],
-                                      Expanded(
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              DebugBoundsTag(
-                                                label: 'Freeze:Title',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'Freeze:Title',
-                                                    freezeTitle,
-                                                  ),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Title',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Title',
-                                                                )
-                                                                .textColorValue!,
-                                                          )
-                                                        : useArtShell
-                                                        ? Colors.white
-                                                        : isUrgentAlert
-                                                        ? const Color(
-                                                            0xFFFF6B6B,
-                                                          )
-                                                        : MemberTheme.ink,
-                                                    fontSize:
-                                                        ((compact
-                                                                    ? 13.5
-                                                                    : 15.5) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Title',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(8.0, 34.0),
-                                                    height: 1.0,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Freeze:Title',
-                                                            )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w900,
-                                                    shadows: useArtShell
-                                                        ? const [
-                                                            Shadow(
-                                                              color: Color(
-                                                                0x66021A44,
-                                                              ),
-                                                              blurRadius: 2,
-                                                              offset: Offset(
-                                                                0,
-                                                                1,
-                                                              ),
-                                                            ),
-                                                          ]
-                                                        : null,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 1),
-                                              DebugBoundsTag(
-                                                label: 'Freeze:Sub',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'Freeze:Sub',
-                                                    freezeSubtitle,
-                                                  ),
-                                                  maxLines: 1,
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Sub',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Freeze:Sub',
-                                                                )
-                                                                .textColorValue!,
-                                                          )
-                                                        : useArtShell
-                                                        ? const Color(
-                                                            0xF2FFFFFF,
-                                                          )
-                                                        : MemberTheme.muted,
-                                                    fontSize:
-                                                        ((compact ? 8.4 : 9.6) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Freeze:Sub',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(6.0, 26.0),
-                                                    height: 1.1,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Freeze:Sub',
-                                                            )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w800,
-                                                    shadows: useArtShell
-                                                        ? const [
-                                                            Shadow(
-                                                              color: Color(
-                                                                0x66021A44,
-                                                              ),
-                                                              blurRadius: 2,
-                                                              offset: Offset(
-                                                                0,
-                                                                1,
-                                                              ),
-                                                            ),
-                                                          ]
-                                                        : null,
-                                                  ),
-                                                ),
-                                              ),
-                                              ...[
-                                                const SizedBox(height: 1.5),
-                                                DebugBoundsTag(
-                                                  label: 'Freeze:Date',
-                                                  child: Text(
-                                                    dbg.effectiveText(
-                                                      'Freeze:Date',
-                                                      freezeDateRange,
-                                                    ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color:
-                                                          dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Date',
-                                                                  )
-                                                                  .textColorValue !=
-                                                              null
-                                                          ? Color(
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Date',
-                                                                  )
-                                                                  .textColorValue!,
-                                                            )
-                                                          : Colors.white
-                                                                .withOpacity(
-                                                                  0.92,
-                                                                ),
-                                                      fontSize:
-                                                          ((compact
-                                                                      ? 8.0
-                                                                      : 9.2) +
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Date',
+                                                        const SizedBox(
+                                                          height: 2,
+                                                        ),
+                                                        Row(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            Container(
+                                                              width: compact
+                                                                  ? 10
+                                                                  : 13,
+                                                              height: compact
+                                                                  ? 10
+                                                                  : 13,
+                                                              decoration: BoxDecoration(
+                                                                color:
+                                                                    isUrgentAlert
+                                                                    ? const Color(
+                                                                        0xFFEF4444,
                                                                       )
-                                                                      .fontSizeDelta)
-                                                              .clamp(6.0, 24.0),
-                                                      height: 1,
-                                                      fontWeight:
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Freeze:Date',
-                                                              )
-                                                              .resolvedFontWeight ??
-                                                          FontWeight.w800,
-                                                      shadows: const [
-                                                        Shadow(
-                                                          color: Color(
-                                                            0x99021A44,
-                                                          ),
-                                                          blurRadius: 2,
-                                                          offset: Offset(0, 1),
+                                                                    : const Color(
+                                                                        0xFF22E054,
+                                                                      ),
+                                                                shape: BoxShape
+                                                                    .circle,
+                                                                border: Border.all(
+                                                                  color: Colors
+                                                                      .white,
+                                                                  width: 0.9,
+                                                                ),
+                                                              ),
+                                                              child: Icon(
+                                                                isUrgentAlert
+                                                                    ? Icons
+                                                                          .priority_high_rounded
+                                                                    : isCheckOut
+                                                                    ? Icons
+                                                                          .north_east_rounded
+                                                                    : Icons
+                                                                          .check_rounded,
+                                                                color: Colors
+                                                                    .white,
+                                                                size: compact
+                                                                    ? 7
+                                                                    : 8.5,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                              width: 3,
+                                                            ),
+                                                            DebugBoundsTag(
+                                                              label: 'CheckIn:Time',
+                                                              child: Text(
+                                                                dbg.effectiveText(
+                                                                  'CheckIn:Time',
+                                                                  activityTime,
+                                                                ),
+                                                                key:
+                                                                    const ValueKey(
+                                                                      'checkin-activity-time',
+                                                                    ),
+                                                                maxLines: 1,
+                                                                style: TextStyle(
+                                                                  color:
+                                                                      dbg
+                                                                              .overrideFor(
+                                                                                'CheckIn:Time',
+                                                                              )
+                                                                              .textColorValue !=
+                                                                          null
+                                                                      ? Color(
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'CheckIn:Time',
+                                                                              )
+                                                                              .textColorValue!,
+                                                                        )
+                                                                      : Colors
+                                                                            .white
+                                                                            .withOpacity(
+                                                                              0.95,
+                                                                            ),
+                                                                  fontSize:
+                                                                      ((compact
+                                                                                  ? 10.8
+                                                                                  : 13.0) +
+                                                                              dbg
+                                                                                  .overrideFor(
+                                                                                    'CheckIn:Time',
+                                                                                  )
+                                                                                  .fontSizeDelta)
+                                                                          .clamp(
+                                                                            6.0,
+                                                                            30.0,
+                                                                          ),
+                                                                  height: 1.05,
+                                                                  fontWeight:
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'CheckIn:Time',
+                                                                          )
+                                                                          .resolvedFontWeight ??
+                                                                      FontWeight
+                                                                          .w900,
+                                                                  shadows:
+                                                                      useArtShell
+                                                                      ? const [
+                                                                          Shadow(
+                                                                            color: Color(
+                                                                              0x9900220C,
+                                                                            ),
+                                                                            blurRadius:
+                                                                                2,
+                                                                            offset: Offset(
+                                                                              0,
+                                                                              1,
+                                                                            ),
+                                                                          ),
+                                                                        ]
+                                                                      : null,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
                                                         ),
                                                       ],
                                                     ),
                                                   ),
-                                                ),
-                                              ],
-                                              const SizedBox(height: 2.5),
-                                              Container(
-                                                padding: EdgeInsets.symmetric(
-                                                  horizontal: compact ? 5 : 7,
-                                                  vertical: compact ? 1.5 : 2.0,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  gradient:
-                                                      const LinearGradient(
-                                                        colors: [
-                                                          Color(0xFFEF233C),
-                                                          Color(0xFFC20A22),
-                                                        ],
-                                                      ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                ),
-                                                child: DebugBoundsTag(
-                                                  label: 'Freeze:Days',
-                                                  child: Text(
-                                                    dbg.effectiveText(
-                                                      'Freeze:Days',
-                                                      freezeDaysLeft,
-                                                    ),
-                                                    maxLines: 1,
-                                                    style: TextStyle(
-                                                      color:
-                                                          dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Days',
-                                                                  )
-                                                                  .textColorValue !=
-                                                              null
-                                                          ? Color(
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Freeze:Days',
-                                                                  )
-                                                                  .textColorValue!,
-                                                            )
-                                                          : Colors.white,
-                                                      fontSize:
-                                                          ((compact
-                                                                      ? 8.0
-                                                                      : 9.2) +
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Freeze:Days',
-                                                                      )
-                                                                      .fontSizeDelta)
-                                                              .clamp(6.0, 24.0),
-                                                      height: 1,
-                                                      fontWeight:
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Freeze:Days',
-                                                              )
-                                                              .resolvedFontWeight ??
-                                                          FontWeight.w900,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                                );
+                                              },
+                                            ),
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          );
-                        },
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
+                SizedBox(width: compact ? 4 : 6),
+                // Right Freeze Ice-Pearl Card
+                Expanded(
+                  flex: 1,
+                  child: DebugBoundsTag(
+                    label: 'Freeze',
+                    radius: compact ? 14 : 17,
+                    fontSize: compact ? 11.5 : 13.5,
+                    isGraphic: true,
+                    color: const Color(0xFF2563EB),
+                    child: SpringTapCard(
+                      onTap: onTapFreeze,
+                      borderRadius: radius,
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: radius,
+                        child: InkWell(
+                          key: const ValueKey('intelligence-context-card'),
+                          borderRadius: radius,
+                          onTap: onTapFreeze,
+                          child: LayoutBuilder(
+                            builder: (context, freezeBox) {
+                              return Container(
+                                key: const ValueKey('freeze-art-shell'),
+                                clipBehavior: Clip.antiAlias,
+                                padding: EdgeInsets.zero,
+                                decoration: BoxDecoration(
+                                  color: isUrgentAlert
+                                      ? null
+                                      : Colors.transparent,
+                                  gradient: isUrgentAlert
+                                      ? const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFFF5F3),
+                                            Color(0xFFFDECEA),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        )
+                                      : null,
+                                  borderRadius: radius,
+                                  border: Border.all(
+                                    color: isUrgentAlert
+                                        ? const Color(0xFFFCA5A5)
+                                        : Colors.transparent,
+                                    width: 1.3,
+                                  ),
+                                  boxShadow: MemberTheme.neuSoftShadows,
+                                ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    if (isUrgentAlert)
+                                      Positioned(
+                                        right: 2,
+                                        top: 2,
+                                        bottom: 2,
+                                        width: h * 0.72,
+                                        child: IgnorePointer(
+                                          child: Image.asset(
+                                            'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                            fit: BoxFit.contain,
+                                            alignment: Alignment.bottomRight,
+                                            filterQuality: FilterQuality.high,
+                                          ),
+                                        ),
+                                      ),
+                                    Padding(
+                                      padding: EdgeInsets.fromLTRB(
+                                        compact ? 6 : 8,
+                                        compact ? 3 : 4,
+                                        isUrgentAlert
+                                            ? (h * 0.62).clamp(20.0, 34.0)
+                                            : 54,
+                                        compact ? 3 : 4,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          ...[
+                                            Icon(
+                                              isUrgentAlert
+                                                  ? Icons.warning_amber_rounded
+                                                  : Icons.ac_unit_rounded,
+                                              color: isUrgentAlert
+                                                  ? const Color(0xFFDC2626)
+                                                  : Colors.white,
+                                              size: compact ? 20 : 25,
+                                            ),
+                                            SizedBox(width: compact ? 4 : 5.5),
+                                          ],
+                                          Expanded(
+                                            child: FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              alignment: Alignment.centerLeft,
+                                              child: Column(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  DebugBoundsTag(
+                                                    label: 'Freeze:Title',
+                                                    child: Text(
+                                                      dbg.effectiveText(
+                                                        'Freeze:Title',
+                                                        freezeTitle,
+                                                      ),
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color:
+                                                            dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Title',
+                                                                    )
+                                                                    .textColorValue !=
+                                                                null
+                                                            ? Color(
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Title',
+                                                                    )
+                                                                    .textColorValue!,
+                                                              )
+                                                            : useArtShell
+                                                            ? Colors.white
+                                                            : isUrgentAlert
+                                                            ? const Color(
+                                                                0xFFFF6B6B,
+                                                              )
+                                                            : MemberTheme.ink,
+                                                        fontSize:
+                                                            ((compact
+                                                                        ? 13.5
+                                                                        : 15.5) +
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Freeze:Title',
+                                                                        )
+                                                                        .fontSizeDelta)
+                                                                .clamp(
+                                                                  8.0,
+                                                                  34.0,
+                                                                ),
+                                                        height: 1.0,
+                                                        fontWeight:
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Title',
+                                                                )
+                                                                .resolvedFontWeight ??
+                                                            FontWeight.w900,
+                                                        shadows: useArtShell
+                                                            ? const [
+                                                                Shadow(
+                                                                  color: Color(
+                                                                    0x66021A44,
+                                                                  ),
+                                                                  blurRadius: 2,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1,
+                                                                      ),
+                                                                ),
+                                                              ]
+                                                            : null,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 1),
+                                                  DebugBoundsTag(
+                                                    label: 'Freeze:Sub',
+                                                    child: Text(
+                                                      dbg.effectiveText(
+                                                        'Freeze:Sub',
+                                                        freezeSubtitle,
+                                                      ),
+                                                      maxLines: 1,
+                                                      style: TextStyle(
+                                                        color:
+                                                            dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Sub',
+                                                                    )
+                                                                    .textColorValue !=
+                                                                null
+                                                            ? Color(
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Freeze:Sub',
+                                                                    )
+                                                                    .textColorValue!,
+                                                              )
+                                                            : useArtShell
+                                                            ? const Color(
+                                                                0xF2FFFFFF,
+                                                              )
+                                                            : MemberTheme.muted,
+                                                        fontSize:
+                                                            ((compact
+                                                                        ? 8.4
+                                                                        : 9.6) +
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Freeze:Sub',
+                                                                        )
+                                                                        .fontSizeDelta)
+                                                                .clamp(
+                                                                  6.0,
+                                                                  26.0,
+                                                                ),
+                                                        height: 1.1,
+                                                        fontWeight:
+                                                            dbg
+                                                                .overrideFor(
+                                                                  'Freeze:Sub',
+                                                                )
+                                                                .resolvedFontWeight ??
+                                                            FontWeight.w800,
+                                                        shadows: useArtShell
+                                                            ? const [
+                                                                Shadow(
+                                                                  color: Color(
+                                                                    0x66021A44,
+                                                                  ),
+                                                                  blurRadius: 2,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1,
+                                                                      ),
+                                                                ),
+                                                              ]
+                                                            : null,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  ...[
+                                                    const SizedBox(height: 1.5),
+                                                    DebugBoundsTag(
+                                                      label: 'Freeze:Date',
+                                                      child: Text(
+                                                        dbg.effectiveText(
+                                                          'Freeze:Date',
+                                                          freezeDateRange,
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: TextStyle(
+                                                          color:
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Date',
+                                                                      )
+                                                                      .textColorValue !=
+                                                                  null
+                                                              ? Color(
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Date',
+                                                                      )
+                                                                      .textColorValue!,
+                                                                )
+                                                              : Colors.white
+                                                                    .withOpacity(
+                                                                      0.92,
+                                                                    ),
+                                                          fontSize:
+                                                              ((compact
+                                                                          ? 8.0
+                                                                          : 9.2) +
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'Freeze:Date',
+                                                                          )
+                                                                          .fontSizeDelta)
+                                                                  .clamp(
+                                                                    6.0,
+                                                                    24.0,
+                                                                  ),
+                                                          height: 1,
+                                                          fontWeight:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Date',
+                                                                  )
+                                                                  .resolvedFontWeight ??
+                                                              FontWeight.w800,
+                                                          shadows: const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x99021A44,
+                                                              ),
+                                                              blurRadius: 2,
+                                                              offset: Offset(
+                                                                0,
+                                                                1,
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                  const SizedBox(height: 2.5),
+                                                  Container(
+                                                    padding:
+                                                        EdgeInsets.symmetric(
+                                                          horizontal: compact
+                                                              ? 5
+                                                              : 7,
+                                                          vertical: compact
+                                                              ? 1.5
+                                                              : 2.0,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      gradient:
+                                                          const LinearGradient(
+                                                            colors: [
+                                                              Color(0xFFEF233C),
+                                                              Color(0xFFC20A22),
+                                                            ],
+                                                          ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            10,
+                                                          ),
+                                                    ),
+                                                    child: DebugBoundsTag(
+                                                      label: 'Freeze:Days',
+                                                      child: Text(
+                                                        dbg.effectiveText(
+                                                          'Freeze:Days',
+                                                          freezeDaysLeft,
+                                                        ),
+                                                        maxLines: 1,
+                                                        style: TextStyle(
+                                                          color:
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Days',
+                                                                      )
+                                                                      .textColorValue !=
+                                                                  null
+                                                              ? Color(
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Freeze:Days',
+                                                                      )
+                                                                      .textColorValue!,
+                                                                )
+                                                              : Colors.white,
+                                                          fontSize:
+                                                              ((compact
+                                                                          ? 8.0
+                                                                          : 9.2) +
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'Freeze:Days',
+                                                                          )
+                                                                          .fontSizeDelta)
+                                                                  .clamp(
+                                                                    6.0,
+                                                                    24.0,
+                                                                  ),
+                                                          height: 1,
+                                                          fontWeight:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Freeze:Days',
+                                                                  )
+                                                                  .resolvedFontWeight ??
+                                                              FontWeight.w900,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         );
@@ -2792,7 +2833,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         final useBannerBg = studioBannerBg == null;
         final bannerBgSrc =
             studioBannerBg ??
-            'assets/material_pack/inbox/PulseVault/payment_red_gloss_banner.png';
+            'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png';
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -3530,12 +3571,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFFFF9F0)],
+            colors: [Color(0xFF16202E), Color(0xFF0D1420)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFFF3D3C8), width: borderW),
+          border: Border.all(color: const Color(0xFF2A3F55), width: borderW),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(
@@ -3668,7 +3709,7 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFFF3D3C8),
+                  color: const Color(0xFF2A3F55),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 DebugBoundsTag(
@@ -3722,10 +3763,10 @@ class MembershipProgressCard extends StatelessWidget {
                         height: trackH,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFDEBD3),
+                            color: const Color(0xFF1E2A38),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0xFFF3D3C8),
+                              color: const Color(0xFF2A3F55),
                               width: 0.8,
                             ),
                           ),
@@ -3769,9 +3810,9 @@ class MembershipProgressCard extends StatelessWidget {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFFFF2E88),
-                                    Color(0xFFEC008C),
-                                    Color(0xFF9D4EDD),
+                                    Color(0xFF00E676),
+                                    Color(0xFF00C853),
+                                    Color(0xFF009624),
                                   ],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
@@ -3800,7 +3841,7 @@ class MembershipProgressCard extends StatelessWidget {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFFEC008C),
+                              color: const Color(0xFF00C853),
                               width: 2.2,
                             ),
                             boxShadow: const [

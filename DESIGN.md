@@ -1,5 +1,30 @@
 # BAD GYM — Design Authority
 
+## OWNER OVERRIDE — 2026-12-13 b100: Neon Intelligence (old concept) + Ownerpack assets
+
+Owner asked to integrate ALL uploaded assets into an asset pack on
+local mobile storage AND on GitHub, and implement the old neon
+design/graphics/theme/concept in the dashboard. Done:
+- Local pack: `/sdcard/Download/BADGYM_ASSET_PACK_B100/` (banners,
+  products, characters, frames — 19 files: ownerpack banners pushed,
+  from_chat character pack + Download BAD_GYM files copied on-device).
+- GitHub/repo pack: `assets/material_pack/inbox/PulseVault/ownerpack/`
+  (red-green payment banner, purple pill dumbbell, glass banner,
+  red gloss banner, checkin pill popout, fitness athlete female,
+  blueberry hydration glass) registered in pubspec + Studio tray
+  database. (Latest-message product photos did not persist as files;
+  equivalents already in PulseVault from earlier packs.)
+- Theme: deep-space canvas, neon-green glass PassFrame with green
+  rim, saturated per-metric gradient KPI tiles (amber/purple/blue/
+  green) with dark text on pale tops, neon rail selected + toggle,
+  purple-pill top strip (ownerpack image, live fronts), red-green
+  ownerpack payment banner, green glowing progress. Graphics,
+  geometry, texts and keys untouched.
+
+---
+
+# BAD GYM — Design Authority
+
 ## OWNER OVERRIDE — 2026-12-13 b91: Organic × ZERO visual language
 
 Owner supplied two product-poster references and asked for their visible

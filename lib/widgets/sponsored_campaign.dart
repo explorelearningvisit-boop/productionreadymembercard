@@ -42,7 +42,7 @@ class CampaignFooterLabel extends StatelessWidget {
       style: TextStyle(
         color: ov.textColorValue != null
             ? Color(ov.textColorValue!)
-            : Colors.white,
+            : const Color(0xFF1E2433),
         fontFamily: ov.fontFamily,
         fontSize: ((compact ? 7.8 : 8.8) + ov.fontSizeDelta).clamp(6.0, 26.0),
         height: 1.0,
@@ -71,12 +71,12 @@ class CampaignFooterLabel extends StatelessWidget {
       // (Style Guide palette), white arrow circle.
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF5CA8), Color(0xFFEC008C), Color(0xFFE91E63)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFF2F5FA)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withOpacity(0.5), width: 0.85),
+        border: Border.all(color: const Color(0x33000000), width: 0.85),
         boxShadow: const [
           BoxShadow(
             color: Color(0x33000000),
@@ -101,7 +101,7 @@ class CampaignFooterLabel extends StatelessWidget {
             width: circleSize,
             height: circleSize,
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: Color(0xFFEC008C),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
@@ -113,7 +113,7 @@ class CampaignFooterLabel extends StatelessWidget {
             ),
             child: Icon(
               Icons.chevron_right_rounded,
-              color: const Color(0xFF14261A),
+              color: Colors.white,
               size: circleSize * 0.84,
             ),
           ),

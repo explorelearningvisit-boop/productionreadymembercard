@@ -77,6 +77,14 @@ const kBundledStudioAssets = <String>[
   'assets/material_pack/inbox/PulseVault/payment_red_gloss_banner.png',
   'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
   'assets/material_pack/inbox/PulseVault/bad_gym_card_01_fresh.png',
+  // Owner b100 pack (device + repo): banners + product cutouts.
+  'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
+  'assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png',
 ];
 
 /// Per-element live visual overrides (position, scale, text, border, icon, bg, image, anim).

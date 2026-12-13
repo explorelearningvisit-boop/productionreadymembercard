@@ -169,7 +169,7 @@ class DashboardMetricTile extends StatelessWidget {
         const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)];
     // Owner b91: ek hi lime accent sab tiles par (refs ka mono-green
     // system) — per-metric blue/purple glow khatam.
-    const activeGlowColor = Color(0xFF7B2CBF);
+    const activeGlowColor = Color(0xFF00E676);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -642,7 +642,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     child: Stack(
                                       children: [
                                         Container(
-                                          color: const Color(0xFFFFF1E0),
+                                          color: Colors.white.withOpacity(0.14),
                                         ),
                                         Positioned(
                                           right: -34,
@@ -650,8 +650,10 @@ class DashboardMetricTile extends StatelessWidget {
                                           child: Container(
                                             width: 132,
                                             height: 132,
-                                            decoration: const BoxDecoration(
-                                              color: Color(0xFFFBD3E4),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withOpacity(
+                                                0.20,
+                                              ),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -662,8 +664,10 @@ class DashboardMetricTile extends StatelessWidget {
                                           child: Container(
                                             width: 92,
                                             height: 92,
-                                            decoration: const BoxDecoration(
-                                              color: Color(0xFFD9F2F0),
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withOpacity(
+                                                0.12,
+                                              ),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
