@@ -1,3 +1,45 @@
+## b92–b94 — Dark hero integration, studio art/pack fixes, DBG button
+
+- b92 (owner verify feedback: "sab jagah white hai, language integrate
+  nahi hai"): PassFrame cabbage-style deep-forest board (`#22392A →
+  #0E1510`) with lime rim + lime shape/sage ring overlay (studio BG
+  still wins); identity texts white/sage on dark. KPI cards stay white
+  ZERO product cards on sage canvas — refs' own dark-hero + white-card
+  pattern. Studio bugs from owner's screenshot fixed at root cause:
+  tray default was As BG (camel foreground ke peeche icecream bg =
+  double image) → default As Img; `:Art` par hamesha foreground
+  REPLACE; apply foreground clears bg; Remove clears BOTH slots;
+  remove sentinel (`imageSource=''`) already stops bundled fallback
+  (camel wapas nahi aata). Packing: `ActivityFreeze`→ renamed
+  `TopActionRow` parent tag (CheckIn/Freeze sub-components),
+  `KPIStats` parent of all 4 tiles (already), controller parent map
+  (built-in + user packs, persisted, cycle-guarded), Layers rows
+  indented by hierarchy with long-press drag-to-pack (drop =
+  child banao, siblings+parent saath move), inspector
+  `_ComponentHierarchyCard` (Parent/Children chips + Unpack).
+- b93: CheckIn/Freeze dummy baked shell images
+  (`checkin_emerald_biometric_clean.png`,
+  `freeze_ice_mountain_clean.png`) REMOVED. Both tiles now render the
+  LIVE native front in one style: icon circle/snowflake + titles +
+  time/date chips + ECG/hero (checkin, forest gradient, lime rim) and
+  shaker (freeze, deep-ice gradient, ice rim). Locked
+  `checkin-art-shell`/`freeze-art-shell` keys kept on the gradient
+  surfaces. Owner's attached front image did not persist to disk;
+  applied the live-front interpretation — resend image if a specific
+  artwork file was meant.
+- b94: floating "DBG" text pill removed. Studio toggle is now a slim
+  20dp tune-icon circular button (`studio-toggle-button` key, lime
+  ring when ON). Tests migrated from `find.text('DBG'/'DBG:ON')` to the
+  key. 20dp keeps rail last-item tap clearance (hit-test regression
+  caught by CI: 34dp/26dp covered the rail item centre).
+- Builds: v105 fail (tag-name text clash + fake-id children) → v106
+  green → v107 green (b93) → v108 fail (rail tap covered) → v109 fail
+  (same) → v110 green (`49105703266`). v110 installed fresh on device
+  (update path blocked by Play Protect verification verdict 9; fresh
+  Files install passes) and verified: dark board, live fronts,
+  tune-icon studio toggle opens/closes studio. Latest APK:
+  `/sdcard/Download/bad-gym-b94-v1.0.5.apk` (versionCode 110).
+
 ## b91 — Organic × ZERO visual language (owner refs 2026-12-13)
 
 - Owner supplied two references and asked for their visible language
