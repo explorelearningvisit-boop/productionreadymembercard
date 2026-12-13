@@ -1,3 +1,24 @@
+## b88 — Quick-commerce visual language (owner refs 2026-12-13)
+
+- Owner supplied ten quick-commerce reference screenshots and asked for that
+  visual language strictly on the existing dashboard. Structure, data,
+  copy, order and geometry untouched.
+- Tokens: ivory canvas `#FBF6EC` (+`#FFF9EF`/`#F7F1E5` wash), white surfaces
+  `#FFFFFF`, warm hairline `#EAE3D6`, ink `#1C1C1C`, muted `#6E6E6E`,
+  action green `#0C831F`, offer yellow `#FFC93C`, link blue `#0A6BD6`,
+  price-drop red `#D9342B`, district purple `#7A3FF2`, pastel tints
+  (mint `#E8F6EA`, lavender `#EFEAFB`, ice `#EAF2FF`, rose `#FDECEA`).
+- Shadows collapsed to one soft ambient shadow (`0x14` black, 10dp) — no
+  bevel pairs, no neon glow. PassFrame is a white card with a 1dp warm
+  hairline; rail is a white pill with a yellow active tile
+  (`#FFC93C → #F5B318`, near-black icon/label) like the reference nav.
+- Collapse toggle is now the green action circle; progress fills green;
+  store search is a white pill; ADD actions are green outlines on white.
+- Token contract migrated in `test/neon_iron_store_test.dart` (same
+  exactness); text/key/geometry contracts unchanged.
+- Builds: v93…v98, green runs; v98 installed and verified on device
+  (collapsed + expanded screenshots).
+
 # BAD GYM — Member Intelligence implementation progress
 
 Updated: 2026-12-08  
