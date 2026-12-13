@@ -73,6 +73,10 @@ const kBundledStudioAssets = <String>[
   'assets/material_pack/inbox/PulseVault/pink_skincare_model_cutout.jpg',
   'assets/material_pack/inbox/PulseVault/grain_jar_farmer_cutout.jpg',
   'assets/material_pack/inbox/PulseVault/ad_banner_pack_collage.jpg',
+  // Owner b98: device se save kiye gaye assets (database/tray mein).
+  'assets/material_pack/inbox/PulseVault/payment_red_gloss_banner.png',
+  'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+  'assets/material_pack/inbox/PulseVault/bad_gym_card_01_fresh.png',
 ];
 
 /// Per-element live visual overrides (position, scale, text, border, icon, bg, image, anim).

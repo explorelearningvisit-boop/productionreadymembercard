@@ -4098,14 +4098,19 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           borderRadius: BorderRadius.circular(10),
                           onTap: () {
                             if (selected != null) {
+                              // Owner b98: parent/container target par
+                              // image background ban kar integrate hota
+                              // hai (controller routing ke hisaab se).
+                              final asBgEff =
+                                  ctrl.isContainerTarget(selected) ||
+                                  (_applyAsBg && !selected.endsWith(':Art'));
                               if (selected ==
                                   LayoutDebugController.canvasBgId) {
                                 // Owner b73: background itself selected —
                                 // asset tap sets the dashboard bg image
                                 // (invisible override otherwise).
                                 ctrl.setDashboardBgImagePath(src);
-                              } else if (_applyAsBg &&
-                                  !selected.endsWith(':Art')) {
+                              } else if (asBgEff) {
                                 ctrl.applyBgImageToElement(selected, src);
                               } else {
                                 ctrl.applyImageToElement(selected, src);
@@ -4122,7 +4127,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                     bottom: 150,
                                   ),
                                   content: Text(
-                                    'Image $selected ke ${(_applyAsBg && !selected.endsWith(':Art')) ? 'background' : 'front'} par lagi',
+                                    'Image $selected ke ${asBgEff ? 'background' : 'front'} par lagi',
                                   ),
                                   duration: const Duration(seconds: 4),
                                   action: SnackBarAction(
@@ -6306,6 +6311,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       );
                     }
                   },
+                ),
+                const Text(
+                  'Spacing: step chuno → phir ↑↓←→ dabao (font bada karne ke baad niche/side wala gap yahin se set karo)',
+                  style: TextStyle(color: Colors.white54, fontSize: 9.5),
                 ),
                 _ActionChip(
                   label: 'Centre H',

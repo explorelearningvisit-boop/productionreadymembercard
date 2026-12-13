@@ -1581,6 +1581,11 @@ class LayoutDebugController extends ChangeNotifier {
     }
 
     final Offset tap = position;
+    // Owner b98: selection Layers/panel se aayi ho (canvas tap se
+    // nahi) to pehla canvas tap seedha sabse andar wale element par
+    // jump karega — pehle aise tap par kuch hota hi nahi tha.
+    final selectionFromCanvas =
+        _selectedId != null && _lastTapTarget == _selectedId;
     final Offset? lastTap = _lastTapPosition;
     final sameSpot =
         _lastTapTarget == target &&
@@ -1593,6 +1598,8 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapTarget = target;
     if (!alreadyInChain) {
       selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
+    } else if (!selectionFromCanvas && _selectedId != innermost) {
+      selectElement(innermost, openPanel: shouldOpenPanelFor(tap, innermost));
     }
     // Owner b66: holding the press ~450ms (no drag) adds the pressed
     // element to the multi-selection. Controller-side timer because
@@ -2565,7 +2572,43 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  /// Owner b98: parent/container tags (TopActionRow, KPIStats,
+  /// PassFrame, Pay+Promo...) khud picture render nahi karte — unpar
+  /// foreground image lagane se kuch dikhta hi nahi tha ("image
+  /// integrate nahi ho raha"). Aise targets par hamesha BACKGROUND
+  /// lagega, jo DebugBoundsTag child ke peeche paint karta hai.
+  static const _artRootIds = <String>{
+    'CheckIn',
+    'Freeze',
+    'Attend',
+    'Workout',
+    'PayKPI',
+    'Body',
+    'Portrait',
+  };
+
+  bool isContainerTarget(String id) {
+    if (id.endsWith(':Art') || _artRootIds.contains(id)) return false;
+    if (const <String>{
+      'TopActionRow',
+      'KPIStats',
+      'PassFrame',
+      'Pay+Promo',
+      'Progress',
+      'Info',
+      'Workspace',
+      'Rail',
+    }.contains(id)) {
+      return true;
+    }
+    return componentChildrenOf(id).isNotEmpty;
+  }
+
   void applyImageToElement(String id, String sourcePath) {
+    if (isContainerTarget(id)) {
+      applyBgImageToElement(id, sourcePath);
+      return;
+    }
     final cur = overrideFor(id);
     // Owner b92: REPLACE matlab replace — purana background bhi saaf,
     // taaki do images double-layer mein dikhein hi nahi (camel bug).
