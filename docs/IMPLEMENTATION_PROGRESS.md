@@ -1,3 +1,39 @@
+## b91 — Organic × ZERO visual language (owner refs 2026-12-13)
+
+- Owner supplied two references and asked for their visible language
+  applied smartly everywhere on the existing dashboard:
+  - Cabbage hero: near-black green card on lime field, oversized product
+    breaking the frame, huge serif display, outlined pill CTA, lime
+    price block, diagonal gloss overlay.
+  - ZERO WAVE: sage outer field, white card with one large soft shadow,
+    huge tight black geometric type, layered sage tonal circles behind
+    an oversized deep-green product, sage pill nav + gradient CTA,
+    letterspaced microcopy.
+- Applied (b91, on top of b90 fixed-geometry/smart-group pass; structure,
+  data, texts, keys, geometry unchanged):
+  - Tokens: canvas sage `#E4EBDD`, surface white, ink forest-black
+    `#0E1510`, muted sage-grey `#5F7163`, action deep lime-green
+    `#3F6D12`, fills lime `#BFE33A`/`#8FD400`, hairline `#C9D8BE`;
+    ZERO-card shadow (forest-tinted, blur 16).
+  - KPI art wells: layered sage circles (ZERO arcs) behind untouched
+    product art; labels letterspaced, values tight-tracked (locked
+    w800 kept); sage trend chips; Payment tile gains "8 Days Left"
+    chip + sage due gradient.
+  - Offer pills forest with lime text/rim + white arrow circle
+    (inverted cabbage price block); rail active tile lime with centred
+    forest icon/label; collapse toggle lime with forest chevron;
+    progress bar lime gradient + knob; payment-due side sage
+    neumorphic (was pink), promo CTA sage pill (ZERO ADD TO CART);
+    store search sage pill, ADD sage gradient; member name w900
+    tight display.
+  - Token contract migrated at same exactness; DESIGN.md override
+    updated (b88 kept below as history).
+- Builds: v103 fail (KPI weight vs locked w800) → v104 green
+  (`49094861720`). Installed on device (v104, Play Protect scan passed,
+  MIUI security tests passed) and verified collapsed + expanded
+  screenshots. Latest APK:
+  `/sdcard/Download/bad-gym-b91-v1.0.5.apk` (versionCode 104).
+
 ## b89 — KPI product cards (owner “kuch naya nahi dikh raha”)
 
 - Owner feedback: token flips were not visible enough. This pass changes the
