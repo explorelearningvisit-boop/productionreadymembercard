@@ -2069,8 +2069,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                               onTap: ctrl.toggleEnabled,
                               borderRadius: BorderRadius.circular(999),
                               child: Container(
-                                width: 26,
-                                height: 26,
+                                // 20dp: purane pill jitna slim taaki
+                                // bottom bar rail ke last item ki tap
+                                // clearance na khaye (widget-test hit).
+                                width: 20,
+                                height: 20,
                                 decoration: BoxDecoration(
                                   color: ctrl.enabled
                                       ? const Color(0xFF0F172A)
@@ -2087,7 +2090,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                                 ),
                                 child: Icon(
                                   Icons.tune_rounded,
-                                  size: 14,
+                                  size: 12,
                                   color: ctrl.enabled
                                       ? const Color(0xFFBFE33A)
                                       : Colors.white70,
