@@ -291,8 +291,9 @@ void main() {
         ),
       );
 
-      // Owner b58: collapsing stretches the summary (taller profile,
-      // payment and KPI rows) instead of preserving expanded geometry.
+      // Owner b90: collapse ab summary ko stretch nahi karta. Har card ki
+      // width/height/ratio dono states mein bilkul same rehti hai — sirf
+      // workspace panel hide hota hai.
       final topRectExpanded = tester.getRect(
         find.byKey(const ValueKey('dashboard-top')),
       );
@@ -302,10 +303,10 @@ void main() {
       final topRectCollapsed = tester.getRect(
         find.byKey(const ValueKey('dashboard-top')),
       );
-      expect(topRectCollapsed.height, greaterThan(topRectExpanded.height + 30));
+      expect(topRectCollapsed.height, closeTo(topRectExpanded.height, 0.5));
       expect(
         tester.getRect(find.byKey(const ValueKey('metric-attendance'))).height,
-        greaterThan(kpiRect.height + 12),
+        closeTo(kpiRect.height, 0.5),
       );
       await tester.tap(find.byKey(const ValueKey('details-workspace-toggle')));
       await tester.pumpAndSettle();

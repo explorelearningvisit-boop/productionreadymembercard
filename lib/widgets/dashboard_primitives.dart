@@ -235,8 +235,8 @@ class DashboardMetricTile extends StatelessWidget {
         color: const Color(0xFF0891B2),
         child: Container(
           padding: EdgeInsets.symmetric(
-            horizontal: compact ? 4.8 : 6.0,
-            vertical: compact ? 1.5 : 2.0,
+            horizontal: compact ? 5.6 : 7.0,
+            vertical: compact ? 1.9 : 2.4,
           ),
           decoration: BoxDecoration(
             color:
@@ -261,7 +261,7 @@ class DashboardMetricTile extends StatelessWidget {
                     : trendColor ?? MemberTheme.green,
                 fontFamily: trendOv.fontFamily,
                 fontSize:
-                    (compact ? 8.4 : (isInline ? 9.8 : 9.0)) +
+                    (compact ? 9.2 : (isInline ? 10.4 : 9.8)) +
                     trendOv.fontSizeDelta,
                 height: 1,
                 fontWeight: trendOv.resolvedFontWeight ?? FontWeight.w700,
@@ -645,6 +645,28 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                              // Owner b90: art ke niche soft ground shadow,
+                              // taaki photo tile ke bottom edge par cut na
+                              // lage (camel/7UP wali complaint).
+                              Positioned(
+                                left: 12,
+                                right: 12,
+                                bottom: 2,
+                                height: 15,
+                                child: IgnorePointer(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(999),
+                                      gradient: const RadialGradient(
+                                        colors: [
+                                          Color(0x24000000),
+                                          Color(0x00000000),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               // Reference layout (owner b56): the product
                               // photography is cropped to the product and
                               // scaled to fill the lower half at full height
@@ -653,7 +675,7 @@ class DashboardMetricTile extends StatelessWidget {
                                 left: 0,
                                 right: 0,
                                 top: artTopBase,
-                                bottom: 0,
+                                bottom: 3,
                                 child: AnimatedScale(
                                   scale: selected ? 1.16 : 1.1,
                                   alignment: Alignment.bottomCenter,
@@ -674,6 +696,31 @@ class DashboardMetricTile extends StatelessWidget {
                                               child: artImg,
                                             )
                                           : artImg,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              // Owner b90: value/header ke phiche halffa
+                              // white scrim — "58 min" jaisa text art se
+                              // blend nahi hota.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                height: tileH * 0.5,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        stops: const [0.0, 0.72, 1.0],
+                                        colors: [
+                                          Colors.white,
+                                          Colors.white.withOpacity(0.86),
+                                          Colors.white.withOpacity(0.0),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),

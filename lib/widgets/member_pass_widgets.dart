@@ -3615,44 +3615,123 @@ class MembershipProgressCard extends StatelessWidget {
               ],
             ),
             SizedBox(height: compact ? 2 : 3),
-            Container(
-              height: compact ? 7.5 : 8.5,
+            // Owner b90: progress bar redesign — warm inset track, green
+            // gradient fill, highlight, quarter ticks aur end knob.
+            SizedBox(
+              height: compact ? 13 : 15,
               width: double.infinity,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8ECF3),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFDCE2EC), width: 0.7),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(
-                    begin: 0,
-                    end: member.membershipProgress,
-                  ),
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 360),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, progress, child) => FractionallySizedBox(
-                    alignment: Alignment.centerLeft,
-                    widthFactor: progress.clamp(0.0, 1.0).toDouble(),
-                    child: child,
-                  ),
-                  child: Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF0C831F), Color(0xFF37B24D)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
+              child: LayoutBuilder(
+                builder: (context, barBox) {
+                  final barW = barBox.maxWidth;
+                  final knob = compact ? 11.0 : 13.0;
+                  final trackH = compact ? 7.0 : 8.0;
+                  final trackTop = (compact ? 13.0 : 15.0) - trackH;
+                  final fillLeft = (barW * member.membershipProgress - knob / 2)
+                      .clamp(0.0, (barW - knob).clamp(0.0, barW));
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: trackTop / 2,
+                        height: trackH,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0EDE3),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: const Color(0xFFE4DECD),
+                              width: 0.8,
+                            ),
+                          ),
+                        ),
                       ),
-                      borderRadius: BorderRadius.horizontal(
-                        left: Radius.circular(20),
-                        right: Radius.circular(20),
+                      for (final f in const [0.25, 0.5, 0.75])
+                        Positioned(
+                          left: barW * f,
+                          top: trackTop / 2 + 2,
+                          height: trackH - 4,
+                          child: Container(
+                            width: 1,
+                            color: const Color(0x241C1C1C),
+                          ),
+                        ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        top: trackTop / 2,
+                        height: trackH,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween<double>(
+                              begin: 0,
+                              end: member.membershipProgress,
+                            ),
+                            duration: reduceMotion
+                                ? Duration.zero
+                                : const Duration(milliseconds: 360),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, progress, child) =>
+                                FractionallySizedBox(
+                                  alignment: Alignment.centerLeft,
+                                  widthFactor: progress
+                                      .clamp(0.0, 1.0)
+                                      .toDouble(),
+                                  child: child,
+                                ),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Color(0xFF0A7A1C),
+                                    Color(0xFF2FB94D),
+                                    Color(0xFF0C831F),
+                                  ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                              ),
+                              child: Align(
+                                alignment: Alignment.topCenter,
+                                child: FractionallySizedBox(
+                                  heightFactor: 0.45,
+                                  child: Container(
+                                    color: Colors.white.withOpacity(0.16),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ),
+                      Positioned(
+                        left: fillLeft,
+                        top: 0,
+                        child: Container(
+                          width: knob,
+                          height: knob,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0xFF0C831F),
+                              width: 2.2,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 3,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ],

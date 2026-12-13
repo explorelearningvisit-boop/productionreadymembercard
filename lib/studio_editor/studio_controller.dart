@@ -1662,13 +1662,20 @@ class LayoutDebugController extends ChangeNotifier {
         final fW = delta.dx * _resizeCornerX / _resizeBase.width;
         final fH = delta.dy * _resizeCornerY / _resizeBase.height;
         final f = fW.abs() >= fH.abs() ? fW : fH;
+        final nextScale = (cur.scale * (1 + f)).clamp(0.1, 4.0);
         updateElement(
           id,
           cur.copyWith(
-            scale: (cur.scale * (1 + f)).clamp(0.1, 4.0),
+            scale: nextScale,
             widthAnchor: _resizeCornerX > 0 ? -1 : 1,
             heightAnchorBottom: _resizeCornerY < 0,
           ),
+        );
+        _syncGroupDelta(
+          id,
+          dScale: nextScale - cur.scale,
+          widthAnchor: _resizeCornerX > 0 ? -1 : 1,
+          heightAnchorBottom: _resizeCornerY < 0,
         );
         return;
       }
@@ -1697,6 +1704,13 @@ class LayoutDebugController extends ChangeNotifier {
           dx: cur.dx,
           dy: cur.dy,
         ),
+      );
+      _syncGroupDelta(
+        id,
+        dWidth: newW - cur.widthScale,
+        dHeight: newH - cur.heightScale,
+        widthAnchor: pinnedX,
+        heightAnchorBottom: pinnedBottom,
       );
       return;
     }
@@ -1729,6 +1743,11 @@ class LayoutDebugController extends ChangeNotifier {
         scale: pinchScale ?? cur.scale,
       ),
     );
+    // Owner b90: smart group — KPI row / check-in+freeze move as one
+    // component even outside Multi mode.
+    if (!_multiMode) {
+      _syncGroupDelta(id, dDx: newDx - cur.dx, dDy: newDy - cur.dy);
+    }
     // Owner b83: in Multi mode every ringed element moves together, so
     // the four KPI tiles (or any group) can be dragged as one unit.
     if (_multiMode &&
@@ -1832,6 +1851,58 @@ class LayoutDebugController extends ChangeNotifier {
     return id;
   }
 
+  /// Owner b90: smart component groups. Siblings that visually form one
+  /// component move/resize together: the four KPI tiles, and the
+  /// check-in/freeze pair that sits side by side inside the member card.
+  static const _componentGroups = <List<String>>[
+    ['Attend', 'Workout', 'PayKPI', 'Body'],
+    ['CheckIn', 'Freeze'],
+  ];
+
+  /// Peer ids that belong to [id]'s smart group (empty when standalone).
+  List<String> componentGroupPeers(String id) {
+    for (final group in _componentGroups) {
+      if (group.contains(id)) {
+        return group.where((peer) => peer != id).toList(growable: false);
+      }
+    }
+    return const <String>[];
+  }
+
+  /// Mirrors a move/resize delta onto every peer of [id]'s group so the
+  /// component can never drift apart (owner: "ek jagah move karo, sab
+  /// ek taraf se move ho jaaye").
+  void _syncGroupDelta(
+    String id, {
+    double dWidth = 0.0,
+    double dHeight = 0.0,
+    double dScale = 0.0,
+    double dDx = 0.0,
+    double dDy = 0.0,
+    int? widthAnchor,
+    bool? heightAnchorBottom,
+  }) {
+    if (dWidth == 0 && dHeight == 0 && dScale == 0 && dDx == 0 && dDy == 0) {
+      return;
+    }
+    for (final peer in componentGroupPeers(id)) {
+      final ov = overrideFor(peer);
+      if (ov.locked) continue;
+      updateElement(
+        peer,
+        ov.copyWith(
+          widthScale: (ov.widthScale + dWidth).clamp(0.1, 4.0),
+          heightScale: (ov.heightScale + dHeight).clamp(0.1, 4.0),
+          scale: (ov.scale + dScale).clamp(0.1, 4.0),
+          dx: (ov.dx + dDx).clamp(-600.0, 600.0),
+          dy: (ov.dy + dDy).clamp(-900.0, 900.0),
+          widthAnchor: widthAnchor ?? ov.widthAnchor,
+          heightAnchorBottom: heightAnchorBottom ?? ov.heightAnchorBottom,
+        ),
+      );
+    }
+  }
+
   void updateElement(String id, ElementOverride next) {
     if (overrideFor(id).toJson().toString() == next.toJson().toString()) return;
     _recordUndo();
@@ -1854,6 +1925,7 @@ class LayoutDebugController extends ChangeNotifier {
         dy: (cur.dy + deltaY).clamp(-900.0, 900.0),
       ),
     );
+    _syncGroupDelta(id, dDx: deltaX, dDy: deltaY);
   }
 
   void copyStyle(String id) {

@@ -239,6 +239,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('b90 smart groups: KPI row and check-in/freeze move as one', () {
+    final ctrl = LayoutDebugController.instance;
+    expect(
+      ctrl.componentGroupPeers('Attend'),
+      containsAll(<String>['Workout', 'PayKPI', 'Body']),
+    );
+    expect(ctrl.componentGroupPeers('CheckIn'), <String>['Freeze']);
+    expect(ctrl.componentGroupPeers('StatusPill'), isEmpty);
+
+    ctrl.nudgeElement('Attend', 6, -4);
+    for (final id in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
+      expect(ctrl.overrideFor(id).dx, 6, reason: '$id moved with the group');
+      expect(ctrl.overrideFor(id).dy, -4);
+    }
+    expect(ctrl.overrideFor('CheckIn').dx, 0);
+
+    ctrl.nudgeElement('Freeze', 0, 5);
+    expect(ctrl.overrideFor('CheckIn').dy, 5);
+    expect(ctrl.overrideFor('Attend').dy, -4);
+    ctrl.resetAll();
+  });
+
   test('shape duplicate/z-order and effect fields round-trip (b38)', () {
     final ctrl = LayoutDebugController.instance;
     final shape = ctrl.addShape(StudioShapeKind.ellipse);

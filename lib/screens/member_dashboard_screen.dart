@@ -471,7 +471,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final tightHome = compact || availH < 690;
             final baseProfileH = (123.0 + 23.0 * t).clamp(123.0, 146.0);
             const useCompositeActivityShell = false;
-            final collapsedBoost = _detailsExpanded ? 0.0 : 1.0;
+            // Owner b90: collapse ab summary ko stretch nahi karta — card
+            // width/height/ratio dono states mein bilkul same rehte hain.
+            const collapsedBoost = 0.0;
             final profileH =
                 (baseProfileH +
                         (tightHome ? 0.0 : 3.0 * t) +
@@ -488,9 +490,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             // Collapsed stretch keeps every KPI card within the
             // balanced height:width contract (<=2.15) at any viewport.
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            final kpiMaxH = _detailsExpanded
-                ? 165.0
-                : (tileW * 2.15).clamp(120.0, 275.0);
+            // One fixed KPI height for both states (same ratio always).
+            final kpiMaxH = (tileW * 2.15).clamp(120.0, 165.0);
             final kpiH =
                 ((116.0 + 40.0 * t).clamp(104.0, 180.0) +
                         dbg.kpiHeightDelta +
@@ -737,8 +738,26 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   compact: compact,
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
                   valueSuffix: paymentIsDue ? 'Due' : null,
-                  inlineTrend: true,
+                  // Owner b90: baaki tiles ki tarah payment ke niche bhi
+                  // payment-related info (grace window) dikhe.
+                  trend: paymentIsDue
+                      ? '${_member.daysRemaining} Days Left'
+                      : 'Cleared',
+                  trendColor: paymentIsDue
+                      ? const Color(0xFF8A5A00)
+                      : const Color(0xFF0C831F),
+                  trendPillColor: paymentIsDue
+                      ? const Color(0xFFFFF3CF)
+                      : const Color(0xFFE8F6EA),
                   note: '7UP',
+                  // Due hone par halka green neumorphic money card.
+                  gradientColors: paymentIsDue
+                      ? const [
+                          Color(0xFFF1FAF2),
+                          Color(0xFFFFFFFF),
+                          Color(0xFFFFFFFF),
+                        ]
+                      : null,
                   // Owner b56: money value uses the same emerald as 81%.
                   valueColor: MemberTheme.ink,
                   labelColor: const Color(0xFF1C1C1C),
@@ -1011,7 +1030,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => _selectSubmenu(i),
                         child: Transform.translate(
-                          offset: Offset(_selectedSubmenu == i ? 3.5 : 0.0, 0),
+                          // Owner b90: selected tile ka icon right side par
+                          // shift ho kar clip ho raha tha — ab bilkul
+                          // centre mein rehta hai.
+                          offset: Offset.zero,
                           child: AnimatedContainer(
                             duration: reduceMotion
                                 ? Duration.zero
