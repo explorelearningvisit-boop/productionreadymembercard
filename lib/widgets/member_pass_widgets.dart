@@ -465,46 +465,33 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           final cw = cardBox.maxWidth;
                           final ch = cardBox.maxHeight;
                           return Container(
-                            clipBehavior: useArtShell
-                                ? Clip.none
-                                : Clip.antiAlias,
-                            decoration: useArtShell
-                                ? null
-                                : BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: isUrgentAlert
-                                          ? const [
-                                              Color(0xFFEF4444),
-                                              Color(0xFFB91C1C),
-                                              Color(0xFF7F1D1D),
-                                            ]
-                                          : const [
-                                              Color(0xFF28E06A),
-                                              Color(0xFF0A8F3D),
-                                              Color(0xFF034E20),
-                                            ],
+                            clipBehavior: Clip.antiAlias,
+                            // Owner b89: the supplied artwork sits inside a
+                            // white product-card frame (Blinkit promo tile),
+                            // not as a full-bleed neon panel.
+                            padding: EdgeInsets.all(useArtShell ? 3 : 0),
+                            decoration: BoxDecoration(
+                              color: useArtShell ? Colors.white : null,
+                              gradient: useArtShell
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFEF4444),
+                                        Color(0xFFB91C1C),
+                                        Color(0xFF7F1D1D),
+                                      ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                     ),
-                                    borderRadius: radius,
-                                    border: Border.all(
-                                      color: isUrgentAlert
-                                          ? const Color(0xFFFFB4B4)
-                                          : const Color(0xFFA7F7C3),
-                                      width: 1.3,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color:
-                                            (isUrgentAlert
-                                                    ? const Color(0xFFDC2626)
-                                                    : const Color(0xFF0A8A3C))
-                                                .withOpacity(0.28),
-                                        blurRadius: 7,
-                                        offset: const Offset(0, 2.5),
-                                      ),
-                                    ],
-                                  ),
+                              borderRadius: radius,
+                              border: Border.all(
+                                color: useArtShell
+                                    ? MemberTheme.glassEdge
+                                    : const Color(0xFFFFB4B4),
+                                width: 1.1,
+                              ),
+                              boxShadow: MemberTheme.neuSoftShadows,
+                            ),
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
@@ -907,44 +894,29 @@ class SplitActivityFreezeStrip extends StatelessWidget {
                           final fw = freezeBox.maxWidth;
                           final fh = freezeBox.maxHeight;
                           return Container(
-                            clipBehavior: useArtShell
-                                ? Clip.none
-                                : Clip.antiAlias,
-                            decoration: useArtShell
-                                ? null
-                                : BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: isUrgentAlert
-                                          ? const [
-                                              Color(0xFFFDECEA),
-                                              Color(0xFFFFF5F3),
-                                            ]
-                                          : const [
-                                              Color(0xFFFFFFFF),
-                                              Color(0xFFFFFCF5),
-                                            ],
+                            clipBehavior: Clip.antiAlias,
+                            padding: EdgeInsets.all(useArtShell ? 3 : 0),
+                            decoration: BoxDecoration(
+                              color: useArtShell ? Colors.white : null,
+                              gradient: useArtShell
+                                  ? null
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFFFFF5F3),
+                                        Color(0xFFFDECEA),
+                                      ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
                                     ),
-                                    borderRadius: radius,
-                                    border: Border.all(
-                                      color: isUrgentAlert
-                                          ? const Color(0xFFFCA5A5)
-                                          : MemberTheme.glassEdge,
-                                      width: 1.3,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color:
-                                            (isUrgentAlert
-                                                    ? const Color(0xFFDC2626)
-                                                    : const Color(0xFF0E68E6))
-                                                .withOpacity(0.18),
-                                        blurRadius: 7,
-                                        offset: const Offset(0, 2.5),
-                                      ),
-                                    ],
-                                  ),
+                              borderRadius: radius,
+                              border: Border.all(
+                                color: isUrgentAlert
+                                    ? const Color(0xFFFCA5A5)
+                                    : MemberTheme.glassEdge,
+                                width: 1.1,
+                              ),
+                              boxShadow: MemberTheme.neuSoftShadows,
+                            ),
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
