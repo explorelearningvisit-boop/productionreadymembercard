@@ -78,20 +78,20 @@ class GoldMemberPassFrame extends StatelessWidget {
                   ? LinearGradient(
                       colors: [
                         Color(bgColor ?? 0xFFFFFFFF),
-                        Color(bgGradient ?? bgColor ?? 0xFFF4F6FA),
+                        Color(bgGradient ?? bgColor ?? 0xFFFFFCF5),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFF4F6FA)],
+                      colors: [Color(0xFFFFFFFF), Color(0xFFFFFCF5)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFFE3E7F0),
-                width: frameBorderW + 1.2,
+                color: const Color(0xFFEAE3D6),
+                width: frameBorderW,
               ),
               boxShadow: MemberTheme.neuRaisedShadows,
             ),

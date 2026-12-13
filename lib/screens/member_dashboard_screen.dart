@@ -689,7 +689,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   trendColor: const Color(0xFF14804A),
                   trendPillColor: const Color(0xFFDFF5E9),
                   valueColor: const Color(0xFF14804A),
-                  labelColor: const Color(0xFF20283A),
+                  labelColor: const Color(0xFF1C1C1C),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Protein',
                   color: MemberTheme.mint,
@@ -716,7 +716,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   trendColor: const Color(0xFF6065AD),
                   trendPillColor: const Color(0xFFE4E2F7),
                   valueColor: const Color(0xFF6065AD),
-                  labelColor: const Color(0xFF20283A),
+                  labelColor: const Color(0xFF1C1C1C),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
@@ -745,7 +745,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   valueColor: paymentIsDue
                       ? const Color(0xFF2F6BD8)
                       : const Color(0xFF14804A),
-                  labelColor: const Color(0xFF20283A),
+                  labelColor: const Color(0xFF1C1C1C),
                   shellTint: const Color(0x40FFFFFF),
                   color: MemberTheme.sky,
                   gradientColors: const [Color(0xFFE5EDFF), Color(0xFFFFFFFF)],
@@ -771,7 +771,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   trendColor: const Color(0xFFC22A4A),
                   trendPillColor: const Color(0xFFFBD9E7),
                   valueColor: const Color(0xFFC22A4A),
-                  labelColor: const Color(0xFF20283A),
+                  labelColor: const Color(0xFF1C1C1C),
                   shellTint: const Color(0x40FFFFFF),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
@@ -1049,7 +1049,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               boxShadow: _selectedSubmenu == i
                                   ? const [
                                       BoxShadow(
-                                        color: Color(0x40C6FF32),
+                                        color: Color(0x40FFC93C),
                                         blurRadius: 4,
                                         offset: Offset(0, 1.5),
                                       ),
@@ -1078,8 +1078,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             items[i].icon,
                                           ),
                                           color: _selectedSubmenu == i
-                                              ? const Color(0xFF20283A)
-                                              : const Color(0xFF788195),
+                                              ? const Color(0xFF1C1C1C)
+                                              : const Color(0xFF6E6E6E),
                                           size: iconSize,
                                         ),
                                         const SizedBox(height: 1.5),
@@ -1090,8 +1090,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             color: ov.textColorValue != null
                                                 ? Color(ov.textColorValue!)
                                                 : _selectedSubmenu == i
-                                                ? const Color(0xFF20283A)
-                                                : const Color(0xFF788195),
+                                                ? const Color(0xFF1C1C1C)
+                                                : const Color(0xFF6E6E6E),
                                             fontSize:
                                                 (labelSize + ov.fontSizeDelta)
                                                     .clamp(6.0, 22.0),
@@ -1122,7 +1122,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final dbg = LayoutDebugController.instance;
         final railRadius = (17.0 + dbg.radiusDelta).clamp(4.0, 32.0);
         final railBorderW = (1.5 + dbg.borderWidthDelta).clamp(0.4, 5.0);
-        final railAccent = _workspaceAccent;
         return AnimatedContainer(
           duration: reduceMotion
               ? Duration.zero
@@ -1140,18 +1139,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               color: const Color(0xFFEAE3D6),
               width: railBorderW,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: railAccent.withOpacity(0.32),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-              const BoxShadow(
-                color: Color(0xCCFFFFFF),
-                blurRadius: 3,
-                offset: Offset(-1, -1),
-              ),
-            ],
+            boxShadow: MemberTheme.neuSoftShadows,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
@@ -1340,7 +1328,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: palette.accent,
-                    foregroundColor: const Color(0xFF20283A),
+                    foregroundColor: const Color(0xFF1C1C1C),
                     minimumSize: const Size.fromHeight(42),
                   ),
                   onPressed: () => Navigator.of(sheetContext).pop(),
@@ -1478,7 +1466,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   child: FilledButton(
                     style: FilledButton.styleFrom(
                       backgroundColor: palette.accent,
-                      foregroundColor: const Color(0xFF20283A),
+                      foregroundColor: const Color(0xFF1C1C1C),
                       minimumSize: const Size.fromHeight(42),
                     ),
                     onPressed: () => Navigator.of(sheetContext).pop(),
@@ -1724,7 +1712,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: palette.accent,
-                            foregroundColor: const Color(0xFF20283A),
+                            foregroundColor: const Color(0xFF1C1C1C),
                             minimumSize: const Size.fromHeight(42),
                           ),
                           onPressed: () => Navigator.of(sheetContext).pop(),
@@ -2018,7 +2006,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         child: FilledButton(
                           style: FilledButton.styleFrom(
                             backgroundColor: palette.accent,
-                            foregroundColor: const Color(0xFF20283A),
+                            foregroundColor: const Color(0xFF1C1C1C),
                             minimumSize: const Size.fromHeight(42),
                           ),
                           onPressed: () => Navigator.of(sheetContext).pop(),
