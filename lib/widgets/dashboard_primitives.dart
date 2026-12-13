@@ -292,7 +292,7 @@ class DashboardMetricTile extends StatelessWidget {
               fontFamily: valOv.fontFamily,
               fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
               height: 1,
-              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w900,
+              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
               letterSpacing: -0.6,
             ),
           ),
