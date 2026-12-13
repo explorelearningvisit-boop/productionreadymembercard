@@ -464,9 +464,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final radius = BorderRadius.circular(
           (baseRadius + dbg.radiusDelta).clamp(4.0, 30.0),
         );
-        // The owner-supplied biometric and ice shells replace the native
-        // gradient only in the routine state. Alerts keep the semantic red
-        // surfaces and their native icons/ECG so urgency stays unambiguous.
+        // Owner b93: dummy baked shell images removed — routine state
+        // ab live native front (icon + texts) hai. useArtShell naam ab
+        // sirf "routine (non-urgent)" flag hai (text shadows ke liye).
+        // Alerts keep the semantic red surfaces.
         final useArtShell = !isUrgentAlert;
 
         return Row(
@@ -495,19 +496,18 @@ class SplitTopActionRowStrip extends StatelessWidget {
                       onTap: onTapActivity,
                       child: LayoutBuilder(
                         builder: (context, cardBox) {
-                          final cw = cardBox.maxWidth;
-                          final ch = cardBox.maxHeight;
+                          // Owner b93: dummy baked shell image HATA
+                          // diya — ab tile ka LIVE front (icon + texts +
+                          // hero) render hota hai, dono tiles ek hi
+                          // native style mein. Key locked contract ke
+                          // liye gradient surface par rakha hai.
                           return Container(
+                            key: const ValueKey('checkin-art-shell'),
                             clipBehavior: Clip.antiAlias,
-                            // Owner b89: the supplied artwork sits inside a
-                            // white product-card frame (Blinkit promo tile),
-                            // not as a full-bleed neon panel.
-                            padding: EdgeInsets.all(useArtShell ? 3 : 0),
+                            padding: EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color: useArtShell ? Colors.white : null,
-                              gradient: useArtShell
-                                  ? null
-                                  : const LinearGradient(
+                              gradient: isUrgentAlert
+                                  ? const LinearGradient(
                                       colors: [
                                         Color(0xFFEF4444),
                                         Color(0xFFB91C1C),
@@ -515,36 +515,28 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
+                                    )
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFF22392A),
+                                        Color(0xFF0E1510),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
                                     ),
                               borderRadius: radius,
                               border: Border.all(
-                                color: useArtShell
-                                    ? MemberTheme.glassEdge
-                                    : const Color(0xFFFFB4B4),
-                                width: 1.1,
+                                color: isUrgentAlert
+                                    ? const Color(0xFFFFB4B4)
+                                    : const Color(0xFF8FD400),
+                                width: 1.3,
                               ),
                               boxShadow: MemberTheme.neuSoftShadows,
                             ),
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                if (useArtShell)
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ClipRRect(
-                                        borderRadius: radius,
-                                        child: dbg.buildResolvedImage(
-                                          'CheckIn',
-                                          'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
-                                          key: const ValueKey(
-                                            'checkin-art-shell',
-                                          ),
-                                          fit: BoxFit.fill,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                if (!useArtShell) ...[
+                                ...[
                                   Positioned(
                                     left: 0,
                                     right: 0,
@@ -583,30 +575,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 ],
                                 Padding(
                                   padding: EdgeInsets.fromLTRB(
-                                    useArtShell ? cw * 0.25 : (compact ? 6 : 8),
-                                    useArtShell
-                                        ? ch * 0.13
-                                        : (compact ? 3 : 3.5),
-                                    useArtShell
-                                        ? cw * 0.26
-                                        : (h * 0.72).clamp(24.0, 38.0),
-                                    useArtShell
-                                        ? ch * 0.30
-                                        : (compact ? 3 : 3.5),
+                                    compact ? 6 : 8,
+                                    compact ? 3 : 3.5,
+                                    (h * 0.72).clamp(24.0, 38.0),
+                                    compact ? 3 : 3.5,
                                   ),
                                   child: Row(
                                     children: [
-                                      if (!useArtShell) ...[
+                                      ...[
                                         Container(
                                           width: circleSize,
                                           height: circleSize,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: const Color(0x2800FF66),
+                                            color: const Color(0x26BFE33A),
                                             border: Border.all(
                                               color: isUrgentAlert
                                                   ? const Color(0xFFFF8888)
-                                                  : const Color(0xFF72FF9C),
+                                                  : const Color(0xFFBFE33A),
                                               width: 1.6,
                                             ),
                                             boxShadow: [
@@ -924,19 +910,27 @@ class SplitTopActionRowStrip extends StatelessWidget {
                       onTap: onTapFreeze,
                       child: LayoutBuilder(
                         builder: (context, freezeBox) {
-                          final fw = freezeBox.maxWidth;
-                          final fh = freezeBox.maxHeight;
+                          // Owner b93: freeze dummy shell bhi hata —
+                          // live native front (snowflake + texts +
+                          // shaker), checkin jaisi hi style.
                           return Container(
+                            key: const ValueKey('freeze-art-shell'),
                             clipBehavior: Clip.antiAlias,
-                            padding: EdgeInsets.all(useArtShell ? 3 : 0),
+                            padding: EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color: useArtShell ? Colors.white : null,
-                              gradient: useArtShell
-                                  ? null
-                                  : const LinearGradient(
+                              gradient: isUrgentAlert
+                                  ? const LinearGradient(
                                       colors: [
                                         Color(0xFFFFF5F3),
                                         Color(0xFFFDECEA),
+                                      ],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    )
+                                  : const LinearGradient(
+                                      colors: [
+                                        Color(0xFF14344F),
+                                        Color(0xFF081826),
                                       ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -945,64 +939,45 @@ class SplitTopActionRowStrip extends StatelessWidget {
                               border: Border.all(
                                 color: isUrgentAlert
                                     ? const Color(0xFFFCA5A5)
-                                    : MemberTheme.glassEdge,
-                                width: 1.1,
+                                    : const Color(0xFF7FB3D9),
+                                width: 1.3,
                               ),
                               boxShadow: MemberTheme.neuSoftShadows,
                             ),
                             child: Stack(
                               clipBehavior: Clip.none,
                               children: [
-                                if (useArtShell)
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: ClipRRect(
-                                        borderRadius: radius,
-                                        child: dbg.buildResolvedImage(
-                                          'Freeze',
-                                          'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
-                                          key: const ValueKey(
-                                            'freeze-art-shell',
-                                          ),
-                                          fit: BoxFit.fill,
-                                        ),
-                                      ),
+                                Positioned(
+                                  right: 2,
+                                  top: 2,
+                                  bottom: 2,
+                                  width: h * 0.72,
+                                  child: IgnorePointer(
+                                    child: Image.asset(
+                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                      filterQuality: FilterQuality.high,
                                     ),
                                   ),
-                                if (!useArtShell)
-                                  Positioned(
-                                    right: 2,
-                                    top: 2,
-                                    bottom: 2,
-                                    width: h * 0.72,
-                                    child: IgnorePointer(
-                                      child: Image.asset(
-                                        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                        fit: BoxFit.contain,
-                                        alignment: Alignment.bottomRight,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
+                                ),
                                 Padding(
                                   padding: EdgeInsets.fromLTRB(
-                                    useArtShell ? fw * 0.25 : (compact ? 6 : 8),
-                                    useArtShell ? fh * 0.12 : (compact ? 3 : 4),
-                                    useArtShell
-                                        ? fw * 0.24
-                                        : (h * 0.62).clamp(20.0, 34.0),
-                                    useArtShell ? fh * 0.12 : (compact ? 3 : 4),
+                                    compact ? 6 : 8,
+                                    compact ? 3 : 4,
+                                    (h * 0.62).clamp(20.0, 34.0),
+                                    compact ? 3 : 4,
                                   ),
                                   child: Row(
                                     children: [
-                                      if (!useArtShell) ...[
+                                      ...[
                                         Icon(
                                           isUrgentAlert
                                               ? Icons.warning_amber_rounded
                                               : Icons.ac_unit_rounded,
                                           color: isUrgentAlert
                                               ? const Color(0xFFDC2626)
-                                              : const Color(0xFF0A66EA),
+                                              : const Color(0xFF9FD8FF),
                                           size: compact ? 20 : 25,
                                         ),
                                         SizedBox(width: compact ? 4 : 5.5),
@@ -1041,13 +1016,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 )
                                                                 .textColorValue!,
                                                           )
-                                                        : useArtShell
-                                                        ? Colors.white
                                                         : isUrgentAlert
                                                         ? const Color(
-                                                            0xFFFF6B6B,
+                                                            0xFFB91C1C,
                                                           )
-                                                        : MemberTheme.ink,
+                                                        : Colors.white,
                                                     fontSize:
                                                         ((compact
                                                                     ? 13.5
@@ -1107,11 +1080,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 )
                                                                 .textColorValue!,
                                                           )
-                                                        : useArtShell
+                                                        : isUrgentAlert
                                                         ? const Color(
-                                                            0xF2FFFFFF,
+                                                            0xFFB3261E,
                                                           )
-                                                        : MemberTheme.muted,
+                                                        : const Color(
+                                                            0xF2FFFFFF,
+                                                          ),
                                                     fontSize:
                                                         ((compact ? 8.4 : 9.6) +
                                                                 dbg
@@ -1145,7 +1120,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                   ),
                                                 ),
                                               ),
-                                              if (useArtShell) ...[
+                                              ...[
                                                 const SizedBox(height: 1.5),
                                                 DebugBoundsTag(
                                                   label: 'Freeze:Date',
