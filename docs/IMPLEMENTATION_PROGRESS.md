@@ -1,3 +1,20 @@
+## b89 — KPI product cards (owner “kuch naya nahi dikh raha”)
+
+- Owner feedback: token flips were not visible enough. This pass changes the
+  actual card language, not just colours.
+- KPI tiles are now quick-commerce product cards: pure white surface, single
+  warm hairline (`#EAE3D6`), one soft ambient shadow, cream photo well
+  (`#F7F1E5`) behind the untouched product art, near-black values/labels and
+  pastel offer pills. Removed the crystal wave painter and per-metric neon
+  gradient borders.
+- Check-in / Freeze artwork now sits inside a white hairline product frame
+  (3dp matte) instead of a full-bleed neon panel; urgent red state kept.
+- Verified on device: v100 then v101 installed; Play Protect verification
+  had to be disabled (it rejected the sideload), MIUI blocks USB installs, so
+  installs go through Files → Package installer.
+- Builds: v99 (analyze fail: unused painter) → v100 green → v101 green.
+  Latest APK: `/sdcard/Download/bad-gym-b89-v1.0.5.apk` (versionCode 101).
+
 ## b88 — Quick-commerce visual language (owner refs 2026-12-13)
 
 - Owner supplied ten quick-commerce reference screenshots and asked for that
