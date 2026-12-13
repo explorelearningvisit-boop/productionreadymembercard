@@ -336,7 +336,7 @@ class AttendancePanel extends StatelessWidget {
                 color: const Color(0xFFDFF5E9),
                 textColor: const Color(0xFF14804A),
                 selected: true,
-                selectedColor: const Color(0xFF12A150),
+                selectedColor: const Color(0xFF0FA3A3),
                 height: cellHeight,
                 compact: compact,
               ),

@@ -71,7 +71,7 @@ class CampaignFooterLabel extends StatelessWidget {
       // (Style Guide palette), white arrow circle.
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF8B93C9), Color(0xFF7B81BE), Color(0xFF6B92E5)],
+          colors: [Color(0xFFFF5CA8), Color(0xFFEC008C), Color(0xFFE91E63)],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),

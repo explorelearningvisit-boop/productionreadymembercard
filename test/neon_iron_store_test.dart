@@ -22,21 +22,21 @@ void addViewportReset(WidgetTester tester) {
 /// contracts in this file are unchanged.)
 void main() {
   test('Organic x ZERO tokens back the owner direction', () {
-    expect(MemberTheme.canvas, const Color(0xFFE6EBF7));
+    expect(MemberTheme.canvas, const Color(0xFFFFF3E4));
     expect(MemberTheme.surface, const Color(0xFFFFFFFF));
-    expect(MemberTheme.glass, const Color(0xFFF4F7FC));
+    expect(MemberTheme.glass, const Color(0xFFFFF9F0));
     expect(MemberTheme.raised, const Color(0xFFFFFFFF));
-    expect(MemberTheme.glassEdge, const Color(0xFFD5DCEC));
-    expect(MemberTheme.ink, const Color(0xFF1E2433));
-    expect(MemberTheme.muted, const Color(0xFF7A8299));
-    expect(MemberTheme.neon, const Color(0xFF12A150));
-    expect(MemberTheme.emerald, const Color(0xFF12A150));
+    expect(MemberTheme.glassEdge, const Color(0xFFF3D3C8));
+    expect(MemberTheme.ink, const Color(0xFF3A2230));
+    expect(MemberTheme.muted, const Color(0xFF9A7B84));
+    expect(MemberTheme.neon, const Color(0xFF0FA3A3));
+    expect(MemberTheme.emerald, const Color(0xFF0FA3A3));
     expect(MemberTheme.gold, const Color(0xFFFFC93C));
     expect(MemberTheme.rose, const Color(0xFFD9342B));
     expect(MemberTheme.light.brightness, Brightness.light);
-    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFE6EBF7));
+    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFFFF3E4));
     expect(MemberTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
-    expect(MemberTheme.light.colorScheme.primary, const Color(0xFF12A150));
+    expect(MemberTheme.light.colorScheme.primary, const Color(0xFF0FA3A3));
   });
 
   testWidgets(

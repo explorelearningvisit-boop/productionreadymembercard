@@ -84,13 +84,13 @@ class GoldMemberPassFrame extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFEEF2FB)],
+                      colors: [Color(0xFFFFFFFF), Color(0xFFFFF6EC)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFFD5DCEC),
+                color: const Color(0xFFEC008C),
                 width: frameBorderW,
               ),
               boxShadow: MemberTheme.neuRaisedShadows,
@@ -1835,11 +1835,15 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 // display.
                                                                 letterSpacing:
                                                                     -0.5,
-                                                                fontFamily: dbg
-                                                                    .overrideFor(
-                                                                      'Info',
-                                                                    )
-                                                                    .fontFamily,
+                                                                // Owner b99: dessert-poster script display
+                                                                // (DancingScript) jab studio font set na ho.
+                                                                fontFamily:
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Info',
+                                                                        )
+                                                                        .fontFamily ??
+                                                                    'DancingScript',
                                                                 fontWeight:
                                                                     dbg
                                                                         .overrideFor(
@@ -3526,12 +3530,12 @@ class MembershipProgressCard extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF4F7FC)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFFFF9F0)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFFD5DCEC), width: borderW),
+          border: Border.all(color: const Color(0xFFF3D3C8), width: borderW),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(
@@ -3664,7 +3668,7 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFFD5DCEC),
+                  color: const Color(0xFFF3D3C8),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 DebugBoundsTag(
@@ -3718,10 +3722,10 @@ class MembershipProgressCard extends StatelessWidget {
                         height: trackH,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEDF0F7),
+                            color: const Color(0xFFFDEBD3),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
-                              color: const Color(0xFFD5DCEC),
+                              color: const Color(0xFFF3D3C8),
                               width: 0.8,
                             ),
                           ),
@@ -3765,9 +3769,9 @@ class MembershipProgressCard extends StatelessWidget {
                               decoration: const BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    Color(0xFF14B8A6),
-                                    Color(0xFF22C55E),
-                                    Color(0xFF0EA85C),
+                                    Color(0xFFFF2E88),
+                                    Color(0xFFEC008C),
+                                    Color(0xFF9D4EDD),
                                   ],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
@@ -3796,7 +3800,7 @@ class MembershipProgressCard extends StatelessWidget {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF14B8A6),
+                              color: const Color(0xFFEC008C),
                               width: 2.2,
                             ),
                             boxShadow: const [
