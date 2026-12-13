@@ -167,11 +167,9 @@ class DashboardMetricTile extends StatelessWidget {
     final colors =
         gradientColors ??
         const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)];
-    final activeGlowColor = label == 'Payment'
-        ? const Color(0xFF1967D2)
-        : label == 'Workout'
-        ? const Color(0xFF6B21D6)
-        : valueColor;
+    // Owner b91: ek hi lime accent sab tiles par (refs ka mono-green
+    // system) — per-metric blue/purple glow khatam.
+    const activeGlowColor = Color(0xFF8FD400);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -216,7 +214,7 @@ class DashboardMetricTile extends StatelessWidget {
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
                   height: 1,
-                  letterSpacing: -0.1,
+                  letterSpacing: 0.3,
                   fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
                 ),
               ),
@@ -294,8 +292,8 @@ class DashboardMetricTile extends StatelessWidget {
               fontFamily: valOv.fontFamily,
               fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
               height: 1,
-              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
-              letterSpacing: -0.2,
+              fontWeight: valOv.resolvedFontWeight ?? FontWeight.w900,
+              letterSpacing: -0.6,
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
@@ -629,18 +627,62 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                              // Owner b89: soft cream photo well, like the
-                              // reference product-card image area.
+                              // Owner b91: ZERO-style sage photo well —
+                              // layered tonal circles behind the product
+                              // (product art unchanged, bas peeche ka
+                              // visual language badla).
                               Positioned(
                                 left: 5,
                                 right: 5,
                                 top: artTopBase - 2,
                                 bottom: 4,
                                 child: IgnorePointer(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF7F1E5),
-                                      borderRadius: BorderRadius.circular(10),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Stack(
+                                      children: [
+                                        Container(
+                                          color: const Color(0xFFDCE7D4),
+                                        ),
+                                        Positioned(
+                                          right: -34,
+                                          bottom: -42,
+                                          child: Container(
+                                            width: 132,
+                                            height: 132,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFFAEC9A2),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          right: 4,
+                                          top: -52,
+                                          child: Container(
+                                            width: 92,
+                                            height: 92,
+                                            decoration: const BoxDecoration(
+                                              color: Color(0xFFC8DABB),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ),
+                                        Positioned(
+                                          left: -38,
+                                          bottom: -26,
+                                          child: Container(
+                                            width: 96,
+                                            height: 96,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withOpacity(
+                                                0.4,
+                                              ),
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),

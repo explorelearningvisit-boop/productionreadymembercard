@@ -1,3 +1,39 @@
+# BAD GYM — Design Authority
+
+## OWNER OVERRIDE — 2026-12-13 b91: Organic × ZERO visual language
+
+Owner supplied two product-poster references and asked for their visible
+language everywhere on the dashboard, smartly applied:
+
+- **Cabbage (organic hero):** near-black green card on a lime field,
+  oversized product breaking the frame, huge white serif display,
+  outlined pill CTA, lime price block, glossy diagonal overlay.
+- **ZERO WAVE (sage product page):** lime/sage outer field, big soft
+  shadow under a white card, huge tight black geometric type, layered
+  sage tonal circles behind an oversized deep-green product, sage
+  gradient pill nav + CTA, letterspaced microcopy.
+
+**Dashboard translation (b91, structure/data/geometry/copy unchanged):**
+
+- Canvas: sage `#E4EBDD`; surfaces white; hairline `#C9D8BE`; type
+  forest-ink `#0E1510`, muted sage-grey `#5F7163`.
+- Action: deep lime-green `#3F6D12`; bright lime `#BFE33A`/`#8FD400`
+  only as fills (price/offer chips, active rail tile, toggle circle,
+  progress fill) with forest ink on top.
+- KPI art wells: layered sage circles (ZERO arcs) behind the untouched
+  product photography; values w900 tight-tracked; trend chips in sage
+  tints; offer pills forest with lime text + lime rim.
+- Payment-due surface: sage neumorphic gradient (not pink); promo CTA
+  sage-gradient pill with ink text (ZERO ADD TO CART); store ADD same.
+- Shadows: one large soft forest-tinted ZERO-card shadow.
+- Member "Gold Plan" badge keeps its semantic gold gradient.
+
+Supersedes the b88 quick-commerce (ivory/yellow) override below, which
+is kept for history. Locked widget-test contracts (texts, keys,
+geometry) unchanged; token contract migrated at same exactness.
+
+---
+
 # OWNER OVERRIDE — QUICK-COMMERCE VISUAL LANGUAGE (2026-12-13) — CURRENT CANVAS AUTHORITY
 
 Owner supplied ten reference screenshots and asked for their visual language

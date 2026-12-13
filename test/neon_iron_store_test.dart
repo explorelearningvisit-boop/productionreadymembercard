@@ -14,29 +14,29 @@ void addViewportReset(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-/// Owner override 2026-12-13 (Quick-commerce visual language): warm ivory
-/// canvas, white hairline cards, near-black type, green action accent.
+/// Owner override 2026-12-13 b91 (Organic x ZERO visual language): sage
+/// canvas, white cards, forest-ink type, deep lime-green action.
 /// These tokens are the source of truth for the direction, so a regression
 /// back to a dark canvas or the lavender pass fails here. (Migrated from
 /// the 2026-12-12 neumorphism contract by owner request; geometry/text
 /// contracts in this file are unchanged.)
 void main() {
-  test('Quick-commerce tokens back the owner direction', () {
-    expect(MemberTheme.canvas, const Color(0xFFFBF6EC));
+  test('Organic x ZERO tokens back the owner direction', () {
+    expect(MemberTheme.canvas, const Color(0xFFE4EBDD));
     expect(MemberTheme.surface, const Color(0xFFFFFFFF));
-    expect(MemberTheme.glass, const Color(0xFFFFFCF6));
+    expect(MemberTheme.glass, const Color(0xFFF7FAF2));
     expect(MemberTheme.raised, const Color(0xFFFFFFFF));
-    expect(MemberTheme.glassEdge, const Color(0xFFEAE3D6));
-    expect(MemberTheme.ink, const Color(0xFF1C1C1C));
-    expect(MemberTheme.muted, const Color(0xFF6E6E6E));
-    expect(MemberTheme.neon, const Color(0xFF0C831F));
-    expect(MemberTheme.emerald, const Color(0xFF0C831F));
-    expect(MemberTheme.gold, const Color(0xFFFFC93C));
+    expect(MemberTheme.glassEdge, const Color(0xFFC9D8BE));
+    expect(MemberTheme.ink, const Color(0xFF0E1510));
+    expect(MemberTheme.muted, const Color(0xFF5F7163));
+    expect(MemberTheme.neon, const Color(0xFF3F6D12));
+    expect(MemberTheme.emerald, const Color(0xFF3F6D12));
+    expect(MemberTheme.gold, const Color(0xFFBFE33A));
     expect(MemberTheme.rose, const Color(0xFFD9342B));
     expect(MemberTheme.light.brightness, Brightness.light);
-    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFFBF6EC));
+    expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFE4EBDD));
     expect(MemberTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
-    expect(MemberTheme.light.colorScheme.primary, const Color(0xFF0C831F));
+    expect(MemberTheme.light.colorScheme.primary, const Color(0xFF3F6D12));
   });
 
   testWidgets(

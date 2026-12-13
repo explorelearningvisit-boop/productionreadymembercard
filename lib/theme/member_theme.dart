@@ -2,50 +2,58 @@ import 'package:flutter/material.dart';
 
 /// Semantic tokens for BAD GYM's Member Intelligence dashboard.
 ///
-/// OWNER OVERRIDE — 2026-12-13 (Quick-commerce visual language): the owner
-/// supplied ten BAD GYM reference screenshots and asked for their visual
-/// language to be applied strictly — warm ivory canvas, white hairline
-/// cards, near-black display type, green primary action, yellow offer
-/// chips, blue links, red price-drop accents and pastel tag tints. It
-/// supersedes the 2026-12-12 light-neumorphism token pass; structure,
-/// data, geometry and copy remain untouched.
+/// OWNER OVERRIDE — 2026-12-13 b91 (Organic x ZERO visual language): the
+/// owner supplied two references — a lime-on-near-black organic hero
+/// (oversized product breaking the frame, serif display type, outlined
+/// pill CTA, lime price block) and a white/sage product page (huge black
+/// geometric type, layered sage tonal circles behind the product, sage
+/// pill nav + gradient CTA). Applied smartly: sage canvas, white cards,
+/// layered sage art wells, forest-ink display type, lime price/action
+/// moments, deep-green offer pills. Supersedes the b88 quick-commerce
+/// pass; structure, data, geometry and copy remain untouched.
 
 abstract final class MemberTheme {
-  /// Warm ivory page background — the quick-commerce reference canvas.
-  static const canvas = Color(0xFFFBF6EC);
-  static const neuMist = Color(0xFFF7F1E5);
-  static const neuPearl = Color(0xFFFFFCF5);
-  static const neuRecess = Color(0xFFF3ECDE);
-  static const neuLavender = Color(0xFF0C831F);
-  static const neuBlue = Color(0xFF0A6BD6);
+  /// Sage page background — the ZERO reference outer field, lightened
+  /// for a phone canvas so white cards pop like the reference card.
+  static const canvas = Color(0xFFE4EBDD);
+  static const neuMist = Color(0xFFDCE7D4);
+  static const neuPearl = Color(0xFFF7FAF2);
+  static const neuRecess = Color(0xFFD3E0CB);
+  static const neuLavender = Color(0xFF3F6D12);
+  static const neuBlue = Color(0xFF3E7C5B);
   static const neuPink = Color(0xFFD9342B);
-  static const neuLavenderTint = Color(0xFFE8F6EA);
-  static const neuBlueTint = Color(0xFFEAF2FF);
+  static const neuLavenderTint = Color(0xFFDCEBD2);
+  static const neuBlueTint = Color(0xFFE3EDE0);
   static const neuPinkTint = Color(0xFFFDECEA);
-  static const neuSuccess = Color(0xFF0C831F);
+  static const neuSuccess = Color(0xFF3F6D12);
   static const neuWarning = Color(0xFFE8A100);
   static const neuCritical = Color(0xFFD9342B);
 
-  /// Flat quick-commerce lift: the references rely on hairline borders and
-  /// one soft ambient shadow, never a bevel pair. These names stay for
-  /// compatibility with the studio surfaces that reference them.
+  /// ZERO-card lift: one large soft forest-tinted shadow under white
+  /// cards (never a bevel pair, never neon glow).
   static const neuRaisedShadows = <BoxShadow>[
-    BoxShadow(color: Color(0x14000000), offset: Offset(0, 4), blurRadius: 10),
+    BoxShadow(color: Color(0x1F1E3325), offset: Offset(0, 6), blurRadius: 16),
   ];
   static const neuSoftShadows = <BoxShadow>[
-    BoxShadow(color: Color(0x0D000000), offset: Offset(0, 2), blurRadius: 7),
+    BoxShadow(color: Color(0x140E1510), offset: Offset(0, 3), blurRadius: 9),
   ];
   // Kept as compatibility names for older preview surfaces.
   static const burgundy = emeraldDeep;
   static const burgundyMid = Color(0xFF9BE51F);
   static const burgundyBright = emerald;
-  // Semantic success green in the light system (was neon lime).
-  static const emerald = Color(0xFF0C831F);
-  static const emeraldDeep = Color(0xFF0F9D26);
-  static const forest = Color(0xFF12301C);
-  static const forestInk = Color(0xFF0B120D);
+  // Deep lime-green action (readable on white); the bright lime below is
+  // reserved for fills/price blocks where ink sits on top of it.
+  static const emerald = Color(0xFF3F6D12);
+  static const emeraldDeep = Color(0xFF558A16);
+  static const forest = Color(0xFF1E3325);
+  static const forestInk = Color(0xFF0E1510);
+  static const lime = Color(0xFFBFE33A);
+  static const limeDeep = Color(0xFF8FD400);
+  static const sage = Color(0xFFB7CCAA);
+  static const sageSoft = Color(0xFFDCE7D4);
 
-  static const gold = Color(0xFFFFC93C);
+  // Kept name for compatibility; value is now the cabbage price-block lime.
+  static const gold = Color(0xFFBFE33A);
   static const goldSoft = Color(0xFF6B5000);
 
   static const green = emerald;
@@ -54,30 +62,31 @@ abstract final class MemberTheme {
   static const holiday = Color(0xFF7A3FF2);
   static const off = Color(0xFF7E9184);
 
-  /// Primary type colour on the warm canvas: near-black, never navy.
-  static const ink = Color(0xFF1C1C1C);
-  static const muted = Color(0xFF6E6E6E);
-  static const mutedSoft = Color(0xFF9A9A9A);
+  /// Primary type colour: cabbage-card near-black with a green soul.
+  static const ink = Color(0xFF0E1510);
+  static const muted = Color(0xFF5F7163);
+  static const mutedSoft = Color(0xFF9DB09A);
 
   static const surface = Color(0xFFFFFFFF);
-  static const glass = Color(0xFFFFFCF6);
+  static const glass = Color(0xFFF7FAF2);
   static const raised = Color(0xFFFFFFFF);
-  static const glassEdge = Color(0xFFEAE3D6);
+  static const glassEdge = Color(0xFFC9D8BE);
 
-  /// Primary interaction accent: the reference green action colour.
-  static const neon = Color(0xFF0C831F);
-  static const neonDim = Color(0xFF0A6E1A);
+  /// Primary interaction accent: deep lime-green (ZERO deep case family).
+  static const neon = Color(0xFF3F6D12);
+  static const neonDim = Color(0xFF2F550C);
 
-  static const sky = Color(0xFFEAF2FF);
-  static const skyInk = Color(0xFF0A6BD6);
-  static const mint = Color(0xFFE8F6EA);
-  static const lavender = Color(0xFFEFEAFB);
-  static const ice = Color(0xFFEAF2FF);
-  static const iceInk = Color(0xFF0A6BD6);
+  // Whole tint family stays inside the green mono-palette of the refs.
+  static const sky = Color(0xFFE1EDD8);
+  static const skyInk = Color(0xFF2F6B1E);
+  static const mint = Color(0xFFDCEBD2);
+  static const lavender = Color(0xFFE6EFDD);
+  static const ice = Color(0xFFE1EDD8);
+  static const iceInk = Color(0xFF2F6B1E);
 
-  static const purple = Color(0xFF7A3FF2);
-  static const deepPurple = Color(0xFF16092E);
-  static const framePurple = Color(0xFF3B2A6E);
+  static const purple = Color(0xFF1E3325);
+  static const deepPurple = Color(0xFF0E1510);
+  static const framePurple = Color(0xFF1E3325);
 
   static ThemeData get light {
     final scheme =
@@ -123,7 +132,7 @@ abstract final class MemberTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1C1C1C),
+        backgroundColor: const Color(0xFF0E1510),
         contentTextStyle: const TextStyle(
           fontFamily: 'PlusJakartaSans',
           color: Colors.white,
@@ -134,7 +143,7 @@ abstract final class MemberTheme {
       ),
       sliderTheme: SliderThemeData(
         activeTrackColor: emerald,
-        inactiveTrackColor: const Color(0xFFEAE3D6),
+        inactiveTrackColor: const Color(0xFFC9D8BE),
         thumbColor: emeraldDeep,
         overlayColor: emerald.withOpacity(0.14),
         trackHeight: 5,
@@ -148,7 +157,7 @@ abstract final class MemberTheme {
         trackColor: WidgetStateProperty.resolveWith((states) {
           return states.contains(WidgetState.selected)
               ? emerald
-              : const Color(0xFFEAE3D6);
+              : const Color(0xFFC9D8BE);
         }),
       ),
       textTheme: Typography.material2021().black.apply(
@@ -228,20 +237,20 @@ class MemberPlanPalette {
           : isDiamond
           ? 'Diamond'
           : 'Gold',
-      frameGradient: const [Color(0xFFFFFFFF), Color(0xFFFFFCF5)],
+      frameGradient: const [Color(0xFFFFFFFF), Color(0xFFF7FAF2)],
       canvasGradient: const [
-        Color(0xFFFBF6EC),
-        Color(0xFFFFF9EF),
-        Color(0xFFF7F1E5),
+        Color(0xFFE4EBDD),
+        Color(0xFFEEF3E6),
+        Color(0xFFDCE7D4),
       ],
-      railGradient: const [Color(0xFFFFFFFF), Color(0xFFFFFCF5)],
-      checkInGradient: const [Color(0xFF0C831F), Color(0xFF12A02A)],
-      progressGradient: const [Color(0xFF0C831F), Color(0xFF37B24D)],
-      frameRim: const Color(0xFFEAE3D6),
-      panelEdge: const Color(0xFFEDE7DC),
-      accent: const Color(0xFF0C831F),
-      accentSoft: const Color(0xFFE8F6EA),
-      railSelected: const Color(0xFFFFF3CF),
+      railGradient: const [Color(0xFFFFFFFF), Color(0xFFF7FAF2)],
+      checkInGradient: const [Color(0xFF1E3325), Color(0xFF3F6D12)],
+      progressGradient: const [Color(0xFF8FD400), Color(0xFFBFE33A)],
+      frameRim: const Color(0xFFC9D8BE),
+      panelEdge: const Color(0xFFD5E2CC),
+      accent: const Color(0xFF3F6D12),
+      accentSoft: const Color(0xFFDCEBD2),
+      railSelected: const Color(0xFFE3F2C2),
       planBadgeGradient: badge,
       planBadgeText: badgeText,
       surface: MemberTheme.surface,
