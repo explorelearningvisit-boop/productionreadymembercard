@@ -63,6 +63,7 @@ class GoldMemberPassFrame extends StatelessWidget {
         children: [
           Container(
             key: const ValueKey('gold-member-pass-frame'),
+            clipBehavior: Clip.antiAlias,
             padding: EdgeInsets.fromLTRB(
               compact ? 4.5 : 5.5,
               compact ? 4.0 : 5.0,
@@ -70,10 +71,10 @@ class GoldMemberPassFrame extends StatelessWidget {
               compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
-              // Owner b87 (master prompt): pearl-white raised surface
-              // with a soft edge and the dual-light neumorphic shadow.
-              // The owner's own colour/gradient still replaces it when
-              // picked in Box/BG.
+              // Owner b92 (cabbage hero): deep-forest board with a lime
+              // rim — product art aur white cards ispar pop hote hain
+              // jaise reference mein black card par product. Owner ka
+              // apna colour/gradient (Box/BG) phir bhi jeetta hai.
               gradient: customBg
                   ? LinearGradient(
                       colors: [
@@ -84,26 +85,58 @@ class GoldMemberPassFrame extends StatelessWidget {
                       end: Alignment.bottomRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFFFFFFFF), Color(0xFFF7FAF2)],
+                      colors: [Color(0xFF22392A), Color(0xFF0E1510)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: const Color(0xFFC9D8BE),
+                color: const Color(0xFF8FD400),
                 width: frameBorderW,
               ),
               boxShadow: MemberTheme.neuRaisedShadows,
             ),
-            child: hasBgImg
-                ? Stack(
-                    fit: StackFit.passthrough,
-                    children: [
-                      dbg.buildBgLayer('PassFrame', radius: frameRadius),
-                      child,
-                    ],
-                  )
-                : child,
+            child: Stack(
+              fit: StackFit.passthrough,
+              children: [
+                if (hasBgImg)
+                  dbg.buildBgLayer('PassFrame', radius: frameRadius),
+                // Owner b92: cabbage-reference lime shape — frame ke
+                // top-left se ghumta hua lime circle + sage ring
+                // bottom-right mein (ZERO tonal arcs ki language).
+                if (!customBg) ...[
+                  Positioned(
+                    left: -70,
+                    top: -90,
+                    child: Container(
+                      width: 230,
+                      height: 230,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF8FD400).withOpacity(0.85),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: -50,
+                    bottom: -70,
+                    child: Container(
+                      width: 170,
+                      height: 170,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFB7CCAA).withOpacity(0.16),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(0xFFB7CCAA).withOpacity(0.35),
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                child,
+              ],
+            ),
           ),
           if (showTopUpdatesPill && onTapUpdates != null)
             Positioned(
@@ -1627,23 +1660,32 @@ class MemberIdentityCard extends StatelessWidget {
                 if (hasActivityFreeze) ...[
                   SizedBox(
                     height: stripHeight,
-                    child: SplitActivityFreezeStrip(
-                      compact: compact,
-                      activityTitle: activityTitle!,
-                      activityTime: activityTime!,
-                      streakText: streakText!,
-                      freezeTitle: freezeTitle!,
-                      freezeSubtitle: freezeSubtitle!,
-                      freezeDateRange: freezeDateRange!,
-                      freezeDaysLeft: freezeDaysLeft!,
-                      isCheckOut: isCheckOut,
-                      isUrgentAlert: isUrgentAlert,
-                      useCompositeActivityShell: useCompositeActivityShell,
-                      updatesCount: member.updatesCount,
-                      updatesLabel: member.updatesLabel,
-                      onTapUpdates: onTapUpdates,
-                      onTapActivity: onTapActivity ?? () {},
-                      onTapFreeze: onTapFreeze ?? () {},
+                    // Owner b92: CheckIn + Freeze ek horizontal main
+                    // component ('ActivityFreeze') ke do sub-components
+                    // hain — parent select karo to dono saath move hote
+                    // hain, tile tap karo to individual edit.
+                    child: DebugBoundsTag(
+                      label: 'ActivityFreeze',
+                      radius: 16,
+                      color: const Color(0xFF8FD400),
+                      child: SplitActivityFreezeStrip(
+                        compact: compact,
+                        activityTitle: activityTitle!,
+                        activityTime: activityTime!,
+                        streakText: streakText!,
+                        freezeTitle: freezeTitle!,
+                        freezeSubtitle: freezeSubtitle!,
+                        freezeDateRange: freezeDateRange!,
+                        freezeDaysLeft: freezeDaysLeft!,
+                        isCheckOut: isCheckOut,
+                        isUrgentAlert: isUrgentAlert,
+                        useCompositeActivityShell: useCompositeActivityShell,
+                        updatesCount: member.updatesCount,
+                        updatesLabel: member.updatesLabel,
+                        onTapUpdates: onTapUpdates,
+                        onTapActivity: onTapActivity ?? () {},
+                        onTapFreeze: onTapFreeze ?? () {},
+                      ),
                     ),
                   ),
                   SizedBox(height: stripGap),
@@ -1825,8 +1867,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                                             )
                                                                             .textColorValue!,
                                                                       )
-                                                                    : MemberTheme
-                                                                          .ink,
+                                                                    : Colors
+                                                                          .white,
                                                                 fontSize:
                                                                     nameFontSize,
                                                                 height: 1.04,
@@ -1873,9 +1915,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                  color: const Color(
+                                                                    0xFFC9D8BE,
+                                                                  ),
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 3,
@@ -1900,7 +1942,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : Colors.white,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(
                                                                             6.0,
@@ -1948,9 +1990,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                  color: const Color(
+                                                                    0xFFC9D8BE,
+                                                                  ),
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -1971,7 +2013,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           ? Color(
                                                                               dbg.overrideFor('Info:Age').textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : Colors.white,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2009,9 +2051,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   size: compact
                                                                       ? 9.5
                                                                       : 11,
-                                                                  color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                  color: const Color(
+                                                                    0xFFC9D8BE,
+                                                                  ),
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -2036,7 +2078,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : Colors.white,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(
                                                                             6.0,

@@ -237,7 +237,7 @@ class MemberPlanPalette {
           : isDiamond
           ? 'Diamond'
           : 'Gold',
-      frameGradient: const [Color(0xFFFFFFFF), Color(0xFFF7FAF2)],
+      frameGradient: const [Color(0xFF22392A), Color(0xFF0E1510)],
       canvasGradient: const [
         Color(0xFFE4EBDD),
         Color(0xFFEEF3E6),

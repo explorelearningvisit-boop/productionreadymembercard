@@ -2998,6 +2998,113 @@ class _MiniPill extends StatelessWidget {
   }
 }
 
+/// Owner b92: selected component ki hierarchy card — Parent tap karke
+/// upar wale main component ko select karo (saare children saath move
+/// honge), children tap karke individual edit karo, Unpack se alag karo.
+class _ComponentHierarchyCard extends StatelessWidget {
+  const _ComponentHierarchyCard({required this.ctrl, required this.id});
+
+  final LayoutDebugController ctrl;
+  final String id;
+
+  @override
+  Widget build(BuildContext context) {
+    if (id == LayoutDebugController.canvasBgId) {
+      return const SizedBox.shrink();
+    }
+    final parent = ctrl.componentParentOf(id);
+    final children = ctrl.componentChildrenOf(id);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E3325).withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFF8FD400).withValues(alpha: 0.4),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.account_tree_outlined,
+                size: 14,
+                color: Color(0xFFBFE33A),
+              ),
+              SizedBox(width: 6),
+              Text(
+                'Component Hierarchy',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (parent != null)
+            Row(
+              children: [
+                const Text(
+                  'Parent: ',
+                  style: TextStyle(color: Colors.white54, fontSize: 10),
+                ),
+                _TabChip(
+                  label: parent,
+                  active: true,
+                  onTap: () => ctrl.selectElement(parent),
+                ),
+                const SizedBox(width: 6),
+                TextButton(
+                  onPressed: () => ctrl.unpackFromParent(id),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    'Unpack',
+                    style: TextStyle(color: Color(0xFFF87171), fontSize: 10),
+                  ),
+                ),
+              ],
+            )
+          else
+            const Text(
+              'Parent nahi hai — Layers mein is row ko kisi main component row par drag karke pack karo (child banegi).',
+              style: TextStyle(color: Colors.white54, fontSize: 9.5),
+            ),
+          if (children.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            const Text(
+              'Iske children — select karke properties badlo; is main component ko drag karo to sab saath move honge:',
+              style: TextStyle(color: Colors.white54, fontSize: 9.5),
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final c in children)
+                  _TabChip(
+                    label: c,
+                    active: false,
+                    onTap: () => ctrl.selectElement(c),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _LayersDrawerPanel extends StatelessWidget {
   const _LayersDrawerPanel({required this.ctrl});
 
@@ -3025,7 +3132,7 @@ class _LayersDrawerPanel extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'All Layers (${ids.length}) · Tap to Select',
+                    'All Layers (${ids.length}) · Tap = Select · Row drag = Pack (child banao)',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11.5,
@@ -3059,14 +3166,15 @@ class _LayersDrawerPanel extends StatelessWidget {
                   final ov = ctrl.overrideFor(id);
                   final sz = ctrl.sizeFor(id);
                   final selected = ctrl.selectedId == id;
-                  return InkWell(
+                  final depth = ctrl.componentDepth(id);
+                  final kids = ctrl.componentChildrenOf(id);
+                  final row = InkWell(
                     onTap: () => ctrl.selectElement(id),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
+                      // Owner b92: hierarchy indent — child rows
+                      // parent ke andar dab kar dikhte hain.
+                      padding: EdgeInsets.fromLTRB(8.0 + depth * 14.0, 4, 8, 4),
                       decoration: BoxDecoration(
                         color: selected
                             ? const Color(0xFF06B6D4).withValues(alpha: 0.22)
@@ -3080,6 +3188,20 @@ class _LayersDrawerPanel extends StatelessWidget {
                       ),
                       child: Row(
                         children: [
+                          const Icon(
+                            Icons.drag_indicator,
+                            size: 14,
+                            color: Colors.white38,
+                          ),
+                          const SizedBox(width: 2),
+                          if (kids.isNotEmpty) ...[
+                            const Icon(
+                              Icons.account_tree_outlined,
+                              size: 13,
+                              color: Color(0xFFBFE33A),
+                            ),
+                            const SizedBox(width: 2),
+                          ],
                           Expanded(
                             child: Text(
                               sz == null
@@ -3147,6 +3269,62 @@ class _LayersDrawerPanel extends StatelessWidget {
                               ),
                             ),
                         ],
+                      ),
+                    ),
+                  );
+                  // Owner b92: row ko long-press drag karke dusri row
+                  // par chhodo = uske andar pack (child banao). Pack
+                  // ke baad component ek saath move/resize hota hai.
+                  return LongPressDraggable<String>(
+                    data: id,
+                    feedback: Material(
+                      color: Colors.transparent,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E3325),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFF8FD400)),
+                        ),
+                        child: Text(
+                          id,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    childWhenDragging: Opacity(opacity: 0.35, child: row),
+                    child: DragTarget<String>(
+                      onWillAcceptWithDetails: (d) => d.data != id,
+                      onAcceptWithDetails: (d) {
+                        ctrl.packInto(d.data, id);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            content: Text(
+                              '${d.data} → $id ke andar pack ho gaya (child ban gaya). Ab saath move hoga.',
+                            ),
+                            duration: const Duration(seconds: 3),
+                          ),
+                        );
+                      },
+                      builder: (context, candidates, _) => Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: candidates.isNotEmpty
+                                ? const Color(0xFFBFE33A)
+                                : Colors.transparent,
+                            width: 1.6,
+                          ),
+                        ),
+                        child: row,
                       ),
                     ),
                   );
@@ -3316,7 +3494,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
   // Owner b86: tapping an asset should land in the BACKGROUND by
   // default — that is what the owner kept asking for. Switch to
   // `As Img` for a foreground art layer.
-  bool _applyAsBg = true;
+  // Owner b92: default FRONT (replace). Pehle default As BG tha, isse
+  // asset tap karne par purani art ke peeche nayi image lag jati thi
+  // (camel + icecream double-layer bug).
+  bool _applyAsBg = false;
   bool _urlBusy = false;
 
   @override
@@ -3617,12 +3798,18 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ),
                             const SizedBox(width: 4),
                             TextButton(
-                              onPressed: () =>
-                                  selected == LayoutDebugController.canvasBgId
-                                  ? ctrl.clearDashboardBgImage()
-                                  : _applyAsBg
-                                  ? ctrl.removeBgImageFromElement(selected)
-                                  : ctrl.removeImageFromElement(selected),
+                              // Owner b92: Remove ab dono slots saaf
+                              // karta hai (front + background) — mode
+                              // jo bhi ho, purani image wapas nahi aati.
+                              onPressed: () {
+                                if (selected ==
+                                    LayoutDebugController.canvasBgId) {
+                                  ctrl.clearDashboardBgImage();
+                                } else {
+                                  ctrl.removeImageFromElement(selected);
+                                  ctrl.removeBgImageFromElement(selected);
+                                }
+                              },
                               style: TextButton.styleFrom(
                                 foregroundColor: const Color(0xFFF87171),
                                 padding: const EdgeInsets.symmetric(
@@ -3881,7 +4068,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 // asset tap sets the dashboard bg image
                                 // (invisible override otherwise).
                                 ctrl.setDashboardBgImagePath(src);
-                              } else if (_applyAsBg) {
+                              } else if (_applyAsBg &&
+                                  !selected.endsWith(':Art')) {
                                 ctrl.applyBgImageToElement(selected, src);
                               } else {
                                 ctrl.applyImageToElement(selected, src);
@@ -3898,7 +4086,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                     bottom: 150,
                                   ),
                                   content: Text(
-                                    'Image $selected ke ${_applyAsBg ? 'background' : 'front'} par lagi',
+                                    'Image $selected ke ${(_applyAsBg && !selected.endsWith(':Art')) ? 'background' : 'front'} par lagi',
                                   ),
                                   duration: const Duration(seconds: 4),
                                   action: SnackBarAction(
@@ -4267,7 +4455,15 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               child: SingleChildScrollView(
                 child: selectedId == null
                     ? _buildGlobalSliders(ctrl)
-                    : _buildElementInspector(ctrl, selectedId, ov),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
+                          const SizedBox(height: 6),
+                          _buildElementInspector(ctrl, selectedId, ov),
+                        ],
+                      ),
               ),
             ),
           ],

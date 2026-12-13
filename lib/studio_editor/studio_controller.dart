@@ -88,6 +88,83 @@ class LayoutDebugController extends ChangeNotifier {
   double _dashboardBgOpacity = 1.0;
 
   final Map<String, ElementOverride> _overrides = {};
+
+  /// Owner b92: user-packed parent map (Layers mein drag karke row ko
+  /// dusre component ke andar pack karne se banta hai). Value '' =
+  /// explicit unpack (built-in parent bhi hata deta hai).
+  final Map<String, String> _userParents = {};
+  Map<String, String> get userParents => Map.unmodifiable(_userParents);
+
+  /// Built-in component hierarchy (widget parents).
+  static const _builtinParents = <String, String>{
+    'Attend': 'KPIStats',
+    'Workout': 'KPIStats',
+    'PayKPI': 'KPIStats',
+    'Body': 'KPIStats',
+    'CheckIn': 'ActivityFreeze',
+    'Freeze': 'ActivityFreeze',
+  };
+
+  /// Parent component of [id]: user pack > built-in > `:Sub` prefix.
+  String? componentParentOf(String id) {
+    if (_userParents.containsKey(id)) {
+      final v = _userParents[id]!;
+      return v.isEmpty ? null : v;
+    }
+    final builtin = _builtinParents[id];
+    if (builtin != null) return builtin;
+    final cut = id.indexOf(':');
+    if (cut > 0) return id.substring(0, cut);
+    return null;
+  }
+
+  /// Direct children of [parentId] among registered layers.
+  List<String> componentChildrenOf(String parentId) => [
+    for (final e in _registeredIds)
+      if (e != parentId && componentParentOf(e) == parentId) e,
+  ];
+
+  /// Hierarchy depth (0 = top level), cycle-safe.
+  int componentDepth(String id) {
+    var depth = 0;
+    var cur = id;
+    final seen = <String>{id};
+    while (true) {
+      final parent = componentParentOf(cur);
+      if (parent == null || seen.contains(parent) || depth >= 5) break;
+      seen.add(parent);
+      cur = parent;
+      depth++;
+    }
+    return depth;
+  }
+
+  /// Owner b92: [childId] ko [parentId] ke andar pack karo (child banao).
+  /// Pack ke baad dono ek component ki tarah saath move/resize hote hain.
+  void packInto(String childId, String parentId) {
+    if (childId == parentId || childId.isEmpty || parentId.isEmpty) return;
+    // Cycle guard: parent ki chain mein child kahin ho to reject.
+    String? cur = parentId;
+    var guard = 0;
+    while (cur != null && guard++ < 8) {
+      if (cur == childId) return;
+      cur = componentParentOf(cur);
+    }
+    _userParents[childId] = parentId;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Owner b92: child ko parent se alag karo (component unpack).
+  void unpackFromParent(String childId) {
+    final parent = componentParentOf(childId);
+    if (parent != null && parent.isNotEmpty) {
+      _userParents[childId] = '';
+      savePersisted();
+      notifyListeners();
+    }
+  }
+
   final Map<String, Size> _measuredSizes = {};
   final Map<String, Rect> _measuredRects = {};
   final Map<String, int> _buildOrder = {};
@@ -931,6 +1008,15 @@ class LayoutDebugController extends ChangeNotifier {
           _overrides[entry.key] = ElementOverride.fromJson(
             entry.value as Map<String, dynamic>,
           );
+        }
+      }
+    }
+    _userParents.clear();
+    final rawParents = decoded['parents'] as Map<String, dynamic>?;
+    if (rawParents != null) {
+      for (final entry in rawParents.entries) {
+        if (entry.value is String) {
+          _userParents[entry.key] = entry.value as String;
         }
       }
     }
@@ -1861,12 +1947,22 @@ class LayoutDebugController extends ChangeNotifier {
 
   /// Peer ids that belong to [id]'s smart group (empty when standalone).
   List<String> componentGroupPeers(String id) {
+    final peers = <String>{};
     for (final group in _componentGroups) {
       if (group.contains(id)) {
-        return group.where((peer) => peer != id).toList(growable: false);
+        peers.addAll(group.where((peer) => peer != id));
       }
     }
-    return const <String>[];
+    // Owner b92: user-packed siblings (same parent) bhi saath move hote
+    // hain — pack karne ke baad component kabhi alag nahi hota.
+    final parent = _userParents[id];
+    if (parent != null && parent.isNotEmpty) {
+      for (final e in _registeredIds) {
+        if (e != id && _userParents[e] == parent) peers.add(e);
+      }
+      if (_registeredIds.contains(parent)) peers.add(parent);
+    }
+    return peers.toList(growable: false);
   }
 
   /// Mirrors a move/resize delta onto every peer of [id]'s group so the
@@ -2437,7 +2533,13 @@ class LayoutDebugController extends ChangeNotifier {
     if (imageSource != null) {
       updateElement(
         artId,
-        artOv.copyWith(imageSource: imageSource, hidden: false),
+        artOv.copyWith(
+          imageSource: imageSource,
+          // Owner b92: foreground replace par purana bg bhi saaf —
+          // warna nayi image ke peeche purana background jhankta tha.
+          clearBgImageSource: imageSource.isNotEmpty,
+          hidden: false,
+        ),
       );
     }
     if (bgSource != null) {
@@ -2450,11 +2552,27 @@ class LayoutDebugController extends ChangeNotifier {
 
   void applyImageToElement(String id, String sourcePath) {
     final cur = overrideFor(id);
-    updateElement(id, cur.copyWith(imageSource: sourcePath, hidden: false));
+    // Owner b92: REPLACE matlab replace — purana background bhi saaf,
+    // taaki do images double-layer mein dikhein hi nahi (camel bug).
+    updateElement(
+      id,
+      cur.copyWith(
+        imageSource: sourcePath,
+        clearBgImageSource: true,
+        hidden: false,
+      ),
+    );
     _syncArtImage(id, sourcePath, null);
   }
 
   void applyBgImageToElement(String id, String sourcePath) {
+    // Owner b92: `:Art` layers khud picture hain — unpar "As BG" tap
+    // karne se purani art ke peeche nayi image lag jati thi aur dono
+    // dikhte the. Art par hamesha foreground REPLACE hoga.
+    if (id.endsWith(':Art')) {
+      applyImageToElement(id, sourcePath);
+      return;
+    }
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(bgImageSource: sourcePath, hidden: false));
     _syncArtImage(id, null, sourcePath);
@@ -2462,8 +2580,11 @@ class LayoutDebugController extends ChangeNotifier {
 
   void removeImageFromElement(String id) {
     final cur = overrideFor(id);
-    updateElement(id, cur.copyWith(imageSource: '', hidden: false));
-    _syncArtImage(id, '', null);
+    updateElement(
+      id,
+      cur.copyWith(imageSource: '', clearBgImageSource: true, hidden: false),
+    );
+    _syncArtImage(id, '', '');
   }
 
   void removeBgImageFromElement(String id) {
@@ -2723,6 +2844,7 @@ class LayoutDebugController extends ChangeNotifier {
         _dashboardBgGradient != null ||
         _dashboardBgImage != null ||
         _overrides.isNotEmpty ||
+        _userParents.isNotEmpty ||
         _shapes.isNotEmpty;
     if (hasChanges) _recordUndo();
     _fontScale = 1.0;
@@ -2740,6 +2862,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgGradient = null;
     _dashboardBgImage = null;
     _overrides.clear();
+    _userParents.clear();
     _shapes.clear();
     _customTokenSets.clear();
     _panelOffset = Offset.zero;
@@ -2935,6 +3058,8 @@ class LayoutDebugController extends ChangeNotifier {
           _dashboardBgOpacity.toStringAsFixed(2),
         ),
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
+      if (_userParents.isNotEmpty)
+        'parents': Map<String, dynamic>.from(_userParents),
       if (_shapes.isNotEmpty)
         'shapes': [for (final shape in _shapes) shape.toJson()],
       if (_pages.isNotEmpty) 'pages': Map<String, dynamic>.from(_pages),

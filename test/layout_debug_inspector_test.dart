@@ -261,6 +261,42 @@ void main() {
     ctrl.resetAll();
   });
 
+  test('b92 pack/unpack + art replace/remove (camel double-layer bug)', () {
+    final ctrl = LayoutDebugController.instance;
+    // Pack: child parent ke andar, hierarchy visible.
+    ctrl.packInto('TempChild', 'TempParent');
+    expect(ctrl.componentParentOf('TempChild'), 'TempParent');
+    expect(ctrl.componentChildrenOf('TempParent'), contains('TempChild'));
+    expect(ctrl.componentDepth('TempChild'), 1);
+    // Cycle reject: parent ko apne child ke andar pack nahi kar sakte.
+    ctrl.packInto('TempParent', 'TempChild');
+    expect(ctrl.componentParentOf('TempParent'), isNull);
+    // Built-in hierarchy bhi dikhta hai.
+    expect(ctrl.componentParentOf('PayKPI'), 'KPIStats');
+    expect(ctrl.componentParentOf('CheckIn'), 'ActivityFreeze');
+    expect(ctrl.componentParentOf('PayKPI:Art'), 'PayKPI');
+    // Unpack: child alag, parent link khatam.
+    ctrl.unpackFromParent('TempChild');
+    expect(ctrl.componentParentOf('TempChild'), isNull);
+
+    // Art replace: As BG tap bhi :Art par foreground REPLACE karega,
+    // purani image peeche nahi bachegi.
+    ctrl.applyImageToElement('PayKPI:Art', 'assets/a.png');
+    expect(ctrl.overrideFor('PayKPI:Art').imageSource, 'assets/a.png');
+    ctrl.applyBgImageToElement('PayKPI:Art', 'assets/b.png');
+    final afterBgTap = ctrl.overrideFor('PayKPI:Art');
+    expect(afterBgTap.imageSource, 'assets/b.png');
+    expect(afterBgTap.bgImageSource ?? '', isEmpty);
+    // Remove: dono slots saaf, bundled camel fallback WAPAS nahi aata.
+    ctrl.removeImageFromElement('PayKPI:Art');
+    final afterRemove = ctrl.overrideFor('PayKPI:Art');
+    expect(afterRemove.imageSource, '');
+    expect(afterRemove.bgImageSource ?? '', isEmpty);
+    expect(ctrl.effectiveImage('PayKPI:Art', 'assets/camel.png'), isNull);
+    ctrl.resetAll();
+    expect(ctrl.componentParentOf('TempChild'), isNull);
+  });
+
   test('shape duplicate/z-order and effect fields round-trip (b38)', () {
     final ctrl = LayoutDebugController.instance;
     final shape = ctrl.addShape(StudioShapeKind.ellipse);
