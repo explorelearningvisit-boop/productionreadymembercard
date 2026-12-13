@@ -1029,8 +1029,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               gradient: _selectedSubmenu == i
                                   ? const LinearGradient(
                                       colors: [
-                                        Color(0xFF0C831F),
-                                        Color(0xFF12A02A),
+                                        Color(0xFFFFC93C),
+                                        Color(0xFFF5B318),
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -1042,7 +1042,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: _selectedSubmenu == i
                                   ? Border.all(
-                                      color: const Color(0xFF37B24D),
+                                      color: const Color(0xFFE8A100),
                                       width: 1.3,
                                     )
                                   : null,
