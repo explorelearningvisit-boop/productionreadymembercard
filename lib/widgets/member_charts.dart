@@ -532,3 +532,167 @@ class GlassDonutChart extends StatelessWidget {
     );
   }
 }
+
+/// Owner b97: vitals circular gauges (Heart Rate / Calories / Water)
+/// + Nutrition/Recovery info chips. Pastel Glass theme tokens only —
+/// dashboard structure, graphics and geometry remain untouched.
+class VitalsGaugeStrip extends StatelessWidget {
+  const VitalsGaugeStrip({super.key});
+
+  Widget _gauge({
+    required String gaugeKey,
+    required double value,
+    required Color color,
+    required IconData icon,
+    required String label,
+    required String detail,
+  }) {
+    return Container(
+      key: ValueKey(gaugeKey),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: MemberTheme.glassEdge),
+        boxShadow: MemberTheme.neuSoftShadows,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 46,
+            height: 46,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CircularProgressIndicator(
+                  value: value,
+                  strokeWidth: 5,
+                  backgroundColor: color.withOpacity(0.15),
+                  valueColor: AlwaysStoppedAnimation<Color>(color),
+                ),
+                Icon(icon, size: 17, color: color),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              style: const TextStyle(
+                color: MemberTheme.muted,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                height: 1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 1.5),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              detail,
+              maxLines: 1,
+              style: TextStyle(
+                color: color,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                height: 1,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String text, Color bg, Color fg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          maxLines: 1,
+          style: TextStyle(
+            color: fg,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            height: 1,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _gauge(
+                gaugeKey: 'vitals-gauge-heart',
+                value: 0.75,
+                color: const Color(0xFFF04452),
+                icon: Icons.favorite_rounded,
+                label: 'Heart Rate',
+                detail: '72 BPM',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _gauge(
+                gaugeKey: 'vitals-gauge-calories',
+                value: 0.75,
+                color: const Color(0xFFF97316),
+                icon: Icons.local_fire_department_rounded,
+                label: 'Calories Burned',
+                detail: '450/600 cal',
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _gauge(
+                gaugeKey: 'vitals-gauge-water',
+                value: 0.75,
+                color: const Color(0xFF3B82F6),
+                icon: Icons.water_drop_rounded,
+                label: 'Water Intake',
+                detail: '6/8 glasses',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _chip(
+                'Nutrition · 2400 cal',
+                const Color(0xFFFFF1DE),
+                const Color(0xFFB45309),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _chip(
+                'Recovery · Rest Day',
+                const Color(0xFFEFE9FB),
+                const Color(0xFF6A5ACD),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

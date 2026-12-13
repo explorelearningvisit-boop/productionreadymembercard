@@ -431,6 +431,24 @@ void main() {
     },
   );
 
+  testWidgets('Body panel shows vitals gauges (b97)', (tester) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    GymActivityStore.instance.resetDemoState();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('metric-body')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('vitals-gauge-heart')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vitals-gauge-calories')), findsOneWidget);
+    expect(find.byKey(const ValueKey('vitals-gauge-water')), findsOneWidget);
+    expect(find.text('Heart Rate'), findsOneWidget);
+    expect(find.text('72 BPM'), findsOneWidget);
+    expect(find.textContaining('2400 cal'), findsOneWidget);
+    expect(find.textContaining('Rest Day'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Dashboard fits all mobile viewports without overflow', (
     tester,
   ) async {

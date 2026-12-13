@@ -707,6 +707,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
 
   Widget _body() => switch (widget.sectionIndex) {
     0 => _page([
+      const VitalsGaugeStrip(),
       _pairStats(
         'Current weight',
         member.bodyWeight,
@@ -740,6 +741,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
       ),
     ]),
     1 => _page([
+      const VitalsGaugeStrip(),
       _pairStats(
         'Current weight',
         member.bodyWeight,
