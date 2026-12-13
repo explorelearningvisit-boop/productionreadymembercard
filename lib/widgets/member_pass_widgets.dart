@@ -470,7 +470,6 @@ class SplitTopActionRowStrip extends StatelessWidget {
                             clipBehavior: Clip.antiAlias,
                             padding: EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color: isUrgentAlert ? null : Colors.transparent,
                               gradient: isUrgentAlert
                                   ? const LinearGradient(
                                       colors: [
@@ -882,7 +881,6 @@ class SplitTopActionRowStrip extends StatelessWidget {
                             clipBehavior: Clip.antiAlias,
                             padding: EdgeInsets.zero,
                             decoration: BoxDecoration(
-                              color: isUrgentAlert ? null : Colors.transparent,
                               gradient: isUrgentAlert
                                   ? const LinearGradient(
                                       colors: [
