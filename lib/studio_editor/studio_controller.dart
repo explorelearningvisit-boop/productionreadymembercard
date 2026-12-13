@@ -1598,7 +1598,10 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapTarget = target;
     if (!alreadyInChain) {
       selectElement(target, openPanel: shouldOpenPanelFor(tap, target));
-    } else if (!selectionFromCanvas && _selectedId != innermost) {
+    } else if (!selectionFromCanvas &&
+        _selectedId != null &&
+        _selectedId != innermost &&
+        isContainerTarget(_selectedId!)) {
       selectElement(innermost, openPanel: shouldOpenPanelFor(tap, innermost));
     }
     // Owner b66: holding the press ~450ms (no drag) adds the pressed

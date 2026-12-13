@@ -3468,6 +3468,23 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                   ),
                 ),
               ),
+            if (useBannerBg)
+              Positioned(
+                right: 0,
+                top: 0,
+                width: 1,
+                height: 1,
+                child: Opacity(
+                  opacity: 0,
+                  child: dbg.buildResolvedImage(
+                    'PromoGfx',
+                    activeOffer.asset,
+                    key: ValueKey('pop-${activeOffer.asset}'),
+                    fit: BoxFit.contain,
+                    alignment: Alignment.centerRight,
+                  ),
+                ),
+              ),
           ],
         );
       },
