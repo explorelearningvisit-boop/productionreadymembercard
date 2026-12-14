@@ -673,7 +673,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       ),
                     ),
                   if ((isSelected || ov.locked) &&
-                      isEdit &&
+                      ctrl.editMode &&
                       widget.label != LayoutDebugController.canvasBgId)
                     Positioned(
                       // Bottom-right clear of resize grip & top bell badge;
@@ -681,43 +681,46 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       // lock without deselecting.
                       bottom: 2,
                       right: 16,
-                      child: Container(
-                        key: _lockPillKey,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ov.locked
-                              ? const Color(0xFFF59E0B)
-                              : const Color(0xE6111827),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: ov.locked
-                                ? Colors.white
-                                : const Color(0xFF60A5FA),
-                            width: 0.8,
+                      child: KeyedSubtree(
+                        key: ValueKey('canvas-lock-${widget.label}'),
+                        child: Container(
+                          key: _lockPillKey,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 3,
                           ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              ov.locked ? Icons.lock : Icons.lock_open,
-                              size: 9,
-                              color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: ov.locked
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xE6111827),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: ov.locked
+                                  ? Colors.white
+                                  : const Color(0xFF60A5FA),
+                              width: 0.8,
                             ),
-                            const SizedBox(width: 2),
-                            Text(
-                              ov.locked ? 'UNLOCK' : 'LOCK',
-                              style: const TextStyle(
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                ov.locked ? Icons.lock : Icons.lock_open,
+                                size: 9,
                                 color: Colors.white,
-                                fontSize: 7,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.3,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 2),
+                              Text(
+                                ov.locked ? 'UNLOCK' : 'LOCK',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 7,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -3289,31 +3292,34 @@ class _ComponentHierarchyCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           if (parent != null)
-            Row(
-              children: [
-                const Text(
-                  'Parent: ',
-                  style: TextStyle(color: Colors.white54, fontSize: 10),
-                ),
-                _TabChip(
-                  label: parent,
-                  active: true,
-                  onTap: () => ctrl.selectElement(parent),
-                ),
-                const SizedBox(width: 6),
-                TextButton(
-                  onPressed: () => ctrl.unpackFromParent(id),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Parent: ',
+                    style: TextStyle(color: Colors.white54, fontSize: 10),
                   ),
-                  child: const Text(
-                    'Unpack',
-                    style: TextStyle(color: Color(0xFFF87171), fontSize: 10),
+                  _TabChip(
+                    label: parent,
+                    active: true,
+                    onTap: () => ctrl.selectElement(parent),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  TextButton(
+                    onPressed: () => ctrl.unpackFromParent(id),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'Unpack',
+                      style: TextStyle(color: Color(0xFFF87171), fontSize: 10),
+                    ),
+                  ),
+                ],
+              ),
             )
           else
             const Text(
@@ -6476,33 +6482,36 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                const Text(
-                  'Link ',
-                  style: TextStyle(color: Colors.white70, fontSize: 10),
-                ),
-                for (final module in const [
-                  null,
-                  'attendance',
-                  'workout',
-                  'payment',
-                  'body',
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: _TabChip(
-                      label: module ?? 'None',
-                      active: ov.tapModule == module,
-                      onTap: () => ctrl.updateElement(
-                        id,
-                        module == null
-                            ? ov.copyWith(clearTapModule: true)
-                            : ov.copyWith(tapModule: module),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Link ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final module in const [
+                    null,
+                    'attendance',
+                    'workout',
+                    'payment',
+                    'body',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: module ?? 'None',
+                        active: ov.tapModule == module,
+                        onTap: () => ctrl.updateElement(
+                          id,
+                          module == null
+                              ? ov.copyWith(clearTapModule: true)
+                              : ov.copyWith(tapModule: module),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(

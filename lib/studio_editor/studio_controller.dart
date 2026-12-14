@@ -3515,6 +3515,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
+    _editMode = true;
     _lastTapPosition = null;
     _lastTapTarget = null;
     _lastTapLayers.clear();

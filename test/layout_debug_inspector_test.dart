@@ -1223,8 +1223,11 @@ void main() {
       expect(ctrl.targetKindFor('CheckIn:Icon'), 'icon');
       expect(ctrl.targetKindFor('PlanPill'), 'box');
 
-      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
-      await tester.pump();
+      if (!ctrl.enabled) {
+        await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+        await tester.pump();
+      }
+      if (!ctrl.editMode) ctrl.toggleEditMode();
       await tester.pump();
 
       // 1. Selecting an Image auto-opens Img/Anim with size/ratio + inline quick pack.
@@ -1255,17 +1258,25 @@ void main() {
       expect(ctrl.effectiveBgImage('CheckIn'), contains('checkin_emerald'));
       expect(ctrl.effectiveBgImage('TopActionRow'), isNull);
 
-      // 5. Lock chip on canvas toggles lock without losing selection.
+      // 5. Lock chip on canvas toggles lock <-> unlock without losing selection.
       ctrl.selectElement('PayKPI');
       await tester.pump();
       await tester.pump();
       expect(ctrl.overrideFor('PayKPI').locked, isFalse);
-      final lockFinder = find.text('LOCK').first;
-      final lockCenter = tester.getCenter(lockFinder);
-      ctrl.selectOnPointerDown(lockCenter);
+      final lockFinder = find.byKey(const ValueKey('canvas-lock-PayKPI'));
+      expect(lockFinder, findsOneWidget);
+      ctrl.selectOnPointerDown(tester.getCenter(lockFinder));
+      await tester.pump();
       await tester.pump();
       expect(ctrl.selectedId, 'PayKPI');
       expect(ctrl.overrideFor('PayKPI').locked, isTrue);
+      expect(
+        find.descendant(of: lockFinder, matching: find.text('UNLOCK')),
+        findsOneWidget,
+      );
+      ctrl.selectOnPointerDown(tester.getCenter(lockFinder));
+      await tester.pump();
+      expect(ctrl.overrideFor('PayKPI').locked, isFalse);
 
       // 6. Assets drawer has single Backup ZIP button (duplicate removed).
       await tester.tap(find.text('Assets'));
