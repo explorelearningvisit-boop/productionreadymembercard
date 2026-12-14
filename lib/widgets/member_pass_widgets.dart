@@ -514,12 +514,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
         // gradient only in the routine state. Alerts keep the semantic red
         // surfaces and their native icons/ECG so urgency stays unambiguous.
         final useArtShell = !isUrgentAlert;
-        // Owner b129: studio BG image lagi ho to tint halka — warna
-        // applied art frosted/blur lagta tha.
-        final stripHasStudioBg =
-            dbg.effectiveBgImage('TopActionRow') != null ||
-            dbg.effectiveImage('CheckIn', null) != null ||
-            dbg.effectiveImage('Freeze', null) != null;
+        // Owner b135: TopActionRow background image stays scoped to TopActionRow;
+        // CheckIn and Freeze images render cleanly inside their own cards.
+        final topBg = dbg.effectiveBgImage('TopActionRow');
+        final topFg = dbg.effectiveImage('TopActionRow', null);
+        final stripHasStudioBg = topBg != null || topFg != null;
         final activeTheme = dbg.effectiveDesignTheme;
         final isClassicPearl =
             activeTheme.styleKind == PosterStyleKind.emeraldPearl;
@@ -563,18 +562,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(999),
-                          // Owner b101: studio image (CheckIn/Freeze/
-                          // TopActionRow) jeetta hai; warna purple pill.
-                          // fill ki jagah cover — stretch ratio kharab
-                          // karta tha.
                           child: dbg.buildResolvedImage(
                             'TopActionRow',
-                            dbg.effectiveBgImage('TopActionRow') ??
-                                dbg.effectiveImage('CheckIn', null) ??
-                                dbg.effectiveImage('Freeze', null) ??
-                                'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
-                            fit: BoxFit.cover,
+                            topBg ?? topFg ?? 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+                            fit: topBg != null
+                                ? dbg.resolvedBgFit('TopActionRow')
+                                : BoxFit.cover,
                             alignment: Alignment.center,
+                            backgroundSlot: topBg != null,
                           ),
                         ),
                         // Owner b105: pill art bahut halka lavender hai,
@@ -638,10 +633,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           onTap: onTapActivity,
                           child: LayoutBuilder(
                             builder: (context, cardBox) {
-                              // Owner b98: top strip ab ek hi purple pill
-                              // front hai (dono tiles same lavender gradient,
-                              // beech mein gap) — dummy shells hata diye,
-                              // live texts/icons pill par render hote hain.
+                              final checkInOv = dbg.overrideFor('CheckIn');
+                              final checkInBg = dbg.effectiveBgImage('CheckIn');
+                              final checkInFg = dbg.effectiveImage(
+                                'CheckIn',
+                                null,
+                              );
+                              final checkInCustomImg = checkInBg ?? checkInFg;
                               return Container(
                                 key: const ValueKey('checkin-art-shell'),
                                 clipBehavior: Clip.antiAlias,
@@ -660,62 +658,88 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
-                                      : !showSharedShell
+                                      : (!showSharedShell ||
+                                            checkInOv.bgColorValue != null)
                                       ? LinearGradient(
-                                          colors: [
-                                            for (final c
-                                                in activeTheme
-                                                    .topLeftPillColors)
-                                              Color(c),
-                                          ],
+                                          colors: checkInOv.bgColorValue != null
+                                              ? [
+                                                  Color(
+                                                    checkInOv.bgColorValue!,
+                                                  ),
+                                                  Color(
+                                                    checkInOv.bgGradientValue ??
+                                                        checkInOv.bgColorValue!,
+                                                  ),
+                                                ]
+                                              : [
+                                                  for (final c
+                                                      in activeTheme
+                                                          .topLeftPillColors)
+                                                    Color(c),
+                                                ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
                                       : null,
                                   borderRadius: radius,
                                   border: Border.all(
-                                    color: isUrgentAlert
+                                    color: checkInOv.borderColorValue != null
+                                        ? Color(checkInOv.borderColorValue!)
+                                        : isUrgentAlert
                                         ? const Color(0xFFFFB4B4)
                                         : !showSharedShell
                                         ? Color(activeTheme.cardBorder)
                                               .withValues(alpha: 0.7)
                                         : Colors.transparent,
-                                    width: 1.2,
+                                    width: checkInOv.borderWidth ?? 1.2,
                                   ),
                                   boxShadow: MemberTheme.neuSoftShadows,
                                 ),
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
-                                    ...[
-                                      if (isUrgentAlert || !showSharedShell)
-                                        Positioned(
-                                          right: -2,
-                                          bottom: 0,
-                                          top: 2,
-                                          width: h * 0.85,
-                                          child: IgnorePointer(
-                                            child: DebugBoundsTag(
-                                              label: 'CheckIn:Art',
-                                              isGraphic: true,
-                                              color: const Color(0xFF8B5CF6),
-                                              child: SizedBox.expand(
-                                                child: dbg.buildResolvedImage(
-                                                  'CheckIn:Art',
-                                                  dbg.effectiveImage(
-                                                        'CheckIn',
-                                                        'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                                      ) ??
-                                                      '',
-                                                  fit: BoxFit.contain,
-                                                  alignment:
-                                                      Alignment.bottomRight,
-                                                ),
+                                    if (checkInCustomImg != null)
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: dbg.buildResolvedImage(
+                                              'CheckIn',
+                                              checkInCustomImg,
+                                              fit: checkInBg != null
+                                                  ? dbg.resolvedBgFit('CheckIn')
+                                                  : BoxFit.cover,
+                                              alignment: Alignment.center,
+                                              backgroundSlot: checkInBg != null,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (isUrgentAlert || !showSharedShell)
+                                      Positioned(
+                                        right: -2,
+                                        bottom: 0,
+                                        top: 2,
+                                        width: h * 0.85,
+                                        child: IgnorePointer(
+                                          child: DebugBoundsTag(
+                                            label: 'CheckIn:Art',
+                                            isGraphic: true,
+                                            color: const Color(0xFF8B5CF6),
+                                            child: SizedBox.expand(
+                                              child: dbg.buildResolvedImage(
+                                                'CheckIn:Art',
+                                                checkInCustomImg == null
+                                                    ? 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png'
+                                                    : '',
+                                                fit: BoxFit.contain,
+                                                alignment:
+                                                    Alignment.bottomRight,
                                               ),
                                             ),
                                           ),
                                         ),
-                                    ],
+                                      ),
                                     Padding(
                                       padding: EdgeInsets.fromLTRB(
                                         compact ? 6 : 8,
@@ -1084,6 +1108,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           onTap: onTapFreeze,
                           child: LayoutBuilder(
                             builder: (context, freezeBox) {
+                              final freezeOv = dbg.overrideFor('Freeze');
+                              final freezeBg = dbg.effectiveBgImage('Freeze');
+                              final freezeFg = dbg.effectiveImage(
+                                'Freeze',
+                                null,
+                              );
+                              final freezeCustomImg = freezeBg ?? freezeFg;
                               return Container(
                                 key: const ValueKey('freeze-art-shell'),
                                 clipBehavior: Clip.antiAlias,
@@ -1101,33 +1132,61 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
-                                      : !showSharedShell
+                                      : (!showSharedShell ||
+                                            freezeOv.bgColorValue != null)
                                       ? LinearGradient(
-                                          colors: [
-                                            for (final c
-                                                in activeTheme
-                                                    .topRightPillColors)
-                                              Color(c),
-                                          ],
+                                          colors: freezeOv.bgColorValue != null
+                                              ? [
+                                                  Color(freezeOv.bgColorValue!),
+                                                  Color(
+                                                    freezeOv.bgGradientValue ??
+                                                        freezeOv.bgColorValue!,
+                                                  ),
+                                                ]
+                                              : [
+                                                  for (final c
+                                                      in activeTheme
+                                                          .topRightPillColors)
+                                                    Color(c),
+                                                ],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
                                       : null,
                                   borderRadius: radius,
                                   border: Border.all(
-                                    color: isUrgentAlert
+                                    color: freezeOv.borderColorValue != null
+                                        ? Color(freezeOv.borderColorValue!)
+                                        : isUrgentAlert
                                         ? const Color(0xFFFCA5A5)
                                         : !showSharedShell
                                         ? Color(activeTheme.cardBorder)
                                               .withValues(alpha: 0.72)
                                         : Colors.transparent,
-                                    width: 1.2,
+                                    width: freezeOv.borderWidth ?? 1.2,
                                   ),
                                   boxShadow: MemberTheme.neuSoftShadows,
                                 ),
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
+                                    if (freezeCustomImg != null)
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: dbg.buildResolvedImage(
+                                              'Freeze',
+                                              freezeCustomImg,
+                                              fit: freezeBg != null
+                                                  ? dbg.resolvedBgFit('Freeze')
+                                                  : BoxFit.cover,
+                                              alignment: Alignment.center,
+                                              backgroundSlot: freezeBg != null,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(
                                         right: 2,
@@ -1142,11 +1201,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                             child: SizedBox.expand(
                                               child: dbg.buildResolvedImage(
                                                 'Freeze:Art',
-                                                dbg.effectiveImage(
-                                                      'Freeze',
-                                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                                    ) ??
-                                                    '',
+                                                freezeCustomImg == null
+                                                    ? 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp'
+                                                    : '',
                                                 fit: BoxFit.contain,
                                                 alignment:
                                                     Alignment.bottomRight,

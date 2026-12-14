@@ -1199,4 +1199,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b135 auto context tabs, no double BG render, canvas lock toggle & single Backup ZIP',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+
+      expect(ctrl.rendersOwnBgImage('TopActionRow'), isTrue);
+      expect(ctrl.rendersOwnBgImage('CheckIn'), isTrue);
+      expect(ctrl.rendersOwnBgImage('Pay+Promo'), isTrue);
+      expect(ctrl.targetKindFor('CheckIn:Art'), 'image');
+      expect(ctrl.targetKindFor('Info:Name'), 'text');
+      expect(ctrl.targetKindFor('CheckIn:Icon'), 'icon');
+      expect(ctrl.targetKindFor('PlanPill'), 'box');
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+      await tester.pump();
+
+      // 1. Selecting an Image auto-opens Img/Anim with size/ratio + inline quick pack.
+      ctrl.selectElement('Freeze:Art');
+      await tester.pump();
+      expect(find.text('Img Fit '), findsOneWidget);
+      expect(find.text('Browse All'), findsOneWidget);
+      expect(find.textContaining('Ratio '), findsOneWidget);
+
+      // 2. Selecting Text auto-opens Text editor directly.
+      ctrl.selectElement('Info:Name');
+      await tester.pump();
+      expect(find.text('Rename / Edit label text...'), findsOneWidget);
+
+      // 3. Selecting Box/Button auto-opens Box/BG with Surface + Radius presets.
+      ctrl.selectElement('PlanPill');
+      await tester.pump();
+      expect(find.text('Surface '), findsOneWidget);
+      expect(find.text('Corner '), findsOneWidget);
+      expect(find.text('Sharp 0'), findsOneWidget);
+
+      // 4. Applying an image to CheckIn stays scoped to CheckIn cleanly.
+      ctrl.applyBgImageToElement(
+        'CheckIn',
+        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+      );
+      await tester.pump();
+      expect(ctrl.effectiveBgImage('CheckIn'), contains('checkin_emerald'));
+      expect(ctrl.effectiveBgImage('TopActionRow'), isNull);
+
+      // 5. Lock chip on canvas toggles lock without losing selection.
+      ctrl.selectElement('PayKPI');
+      await tester.pump();
+      await tester.pump();
+      expect(ctrl.overrideFor('PayKPI').locked, isFalse);
+      final lockFinder = find.text('LOCK').first;
+      final lockCenter = tester.getCenter(lockFinder);
+      ctrl.selectOnPointerDown(lockCenter);
+      await tester.pump();
+      expect(ctrl.selectedId, 'PayKPI');
+      expect(ctrl.overrideFor('PayKPI').locked, isTrue);
+
+      // 6. Assets drawer has single Backup ZIP button (duplicate removed).
+      await tester.tap(find.text('Assets'));
+      await tester.pump();
+      expect(find.text('Backup ZIP'), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

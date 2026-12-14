@@ -186,6 +186,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   final Map<String, Size> _measuredSizes = {};
   final Map<String, Rect> _measuredRects = {};
+  final Map<String, Rect> _lockChipRects = {};
   final Map<String, int> _buildOrder = {};
   int _orderSeq = 0;
   final List<String> _registeredIds = [];
@@ -1454,6 +1455,15 @@ class LayoutDebugController extends ChangeNotifier {
     _rectOwners.remove(id);
     _measuredRects.remove(id);
     _measuredSizes.remove(id);
+    _lockChipRects.remove(id);
+  }
+
+  void reportLockChipRect(String id, Rect? rect) {
+    if (rect == null) {
+      _lockChipRects.remove(id);
+    } else {
+      _lockChipRects[id] = rect;
+    }
   }
 
   void reportSize(String id, Size size) {
@@ -1595,10 +1605,74 @@ class LayoutDebugController extends ChangeNotifier {
     'PromoGfx',
     'Spark',
     'PassFrame',
+    'TopActionRow',
+    'CheckIn',
+    'Freeze',
+    'Pay+Promo',
+  };
+
+  static const _selfRenderingBgIds = <String>{
+    'PassFrame',
+    'TopActionRow',
+    'Attend',
+    'Workout',
+    'PayKPI',
+    'Body',
+    'Pay+Promo',
+    'CheckIn',
+    'Freeze',
   };
 
   bool rendersOwnImage(String id) =>
       id.endsWith(':Art') || _selfRenderingImageIds.contains(id);
+
+  bool rendersOwnBgImage(String id) =>
+      id.endsWith(':Art') || _selfRenderingBgIds.contains(id);
+
+  /// Classifies an element into `'image'`, `'text'`, `'icon'`, or `'box'`
+  /// so tapping it automatically opens the matching editor controls.
+  String targetKindFor(String id) {
+    final ov = overrideFor(id);
+    if (id.endsWith(':Art') || id == 'Portrait' || id == 'PromoGfx') {
+      return 'image';
+    }
+    const textSuffixes = <String>{
+      ':Title',
+      ':Time',
+      ':Sub',
+      ':Date',
+      ':Days',
+      ':Name',
+      ':Badge',
+      ':Age',
+      ':Gender',
+      ':Label',
+      ':Val',
+      ':Due',
+      ':Amt',
+      ':Offer',
+      ':OfferLead',
+      ':OfferVal',
+      ':OfferSub',
+      ':Pct',
+      ':Left',
+      ':Text',
+    };
+    for (final s in textSuffixes) {
+      if (id.endsWith(s)) return 'text';
+    }
+    if (id.endsWith(':Icon') ||
+        id == 'Pay+Promo:Wallet' ||
+        id == 'Progress:Crown' ||
+        id == 'BellBadge' ||
+        id == 'UpdatesBell') {
+      return 'icon';
+    }
+    if (ov.imageSource != null && ov.imageSource!.isNotEmpty) {
+      return 'image';
+    }
+    return 'box';
+  }
 
   /// Generic FRONT image layer. Container/shell ke andar (child ke
   /// peeche) paint hota hai, isliye text readable rehta hai; fit/zoom/
@@ -1977,6 +2051,20 @@ class LayoutDebugController extends ChangeNotifier {
   /// component). Sets [_drillArmed] when a clean tap-up at this spot
   /// should drill one layer deeper.
   void selectOnPointerDown(Offset position) {
+    // Owner b135: tapping an element's on-canvas LOCK/UNLOCK chip toggles lock
+    // directly without letting the barrier deselect or switch layers beneath it.
+    if (_enabled && !_multiMode) {
+      for (final entry in _lockChipRects.entries) {
+        final id = entry.key;
+        if ((id == _selectedId || overrideFor(id).locked) &&
+            entry.value.inflate(8.0).contains(position)) {
+          _drillArmed = false;
+          _longPressTimer?.cancel();
+          toggleElementLock(id);
+          return;
+        }
+      }
+    }
     final resolved = _resolveChain(position);
     if (resolved.noHits) {
       _setLastTapLayers(const []);
@@ -3067,8 +3155,6 @@ class LayoutDebugController extends ChangeNotifier {
   /// integrate nahi ho raha"). Aise targets par hamesha BACKGROUND
   /// lagega, jo DebugBoundsTag child ke peeche paint karta hai.
   static const _artRootIds = <String>{
-    'CheckIn',
-    'Freeze',
     'Attend',
     'Workout',
     'PayKPI',

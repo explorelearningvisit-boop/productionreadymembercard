@@ -66,6 +66,7 @@ class DebugBoundsTag extends StatefulWidget {
 
 class _DebugBoundsTagState extends State<DebugBoundsTag> {
   final GlobalKey _key = GlobalKey();
+  final GlobalKey _lockPillKey = GlobalKey();
   Size? _size;
   bool _pressed = false;
 
@@ -125,6 +126,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         if (c.dy > maxY) maxY = c.dy;
       }
       ctrl.reportRect(widget.label, Rect.fromLTRB(minX, minY, maxX, maxY));
+      final lockBox =
+          _lockPillKey.currentContext?.findRenderObject() as RenderBox?;
+      if (lockBox != null && lockBox.hasSize) {
+        final tl = lockBox.localToGlobal(Offset.zero);
+        final br = lockBox.localToGlobal(lockBox.size.bottomRight(Offset.zero));
+        ctrl.reportLockChipRect(widget.label, Rect.fromPoints(tl, br));
+      } else {
+        ctrl.reportLockChipRect(widget.label, null);
+      }
     }
   }
 
@@ -170,7 +180,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // cards), so the generic wrapper must not paint a second copy behind
     // the opaque frame.
     final hasBgImg =
-        widget.label != 'PassFrame' &&
+        !ctrl.rendersOwnBgImage(widget.label) &&
         ov.bgImageSource != null &&
         ov.bgImageSource!.isNotEmpty;
     // Owner b101: front-slot image — agar component khud image render
@@ -662,61 +672,52 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         ),
                       ),
                     ),
-                  // Owner b101: lock/unlock DIRECTLY on screen — select
-                  // karo, chip tap karo, bas. Layers drawer kholne ki
-                  // zaroorat nahi.
-                  if (isSelected)
+                  if ((isSelected || ov.locked) &&
+                      isEdit &&
+                      widget.label != LayoutDebugController.canvasBgId)
                     Positioned(
-                      // Andar rakha hai taaki tap hit-test parent ke
-                      // bounds mein rahe (bahar wala chip tappable
-                      // nahi hota).
-                      top: 2,
-                      right: 2,
-                      // Listener.onPointerDown: studio ka tap-barrier
-                      // gesture arena jeet leta tha, isliye GestureDetector
-                      // ka onTap kabhi nahi chalta tha. Pointer-down
-                      // turant fire hota hai.
-                      child: Listener(
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (_) =>
-                            ctrl.toggleElementLock(widget.label),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 5,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
+                      // Bottom-right clear of resize grip & top bell badge;
+                      // barrier checks _lockChipRects first so tapping toggles
+                      // lock without deselecting.
+                      bottom: 2,
+                      right: 16,
+                      child: Container(
+                        key: _lockPillKey,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ov.locked
+                              ? const Color(0xFFF59E0B)
+                              : const Color(0xE6111827),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
                             color: ov.locked
-                                ? const Color(0xFFF59E0B)
-                                : const Color(0xE6111827),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: ov.locked
-                                  ? Colors.white
-                                  : const Color(0xFF60A5FA),
-                              width: 0.8,
+                                ? Colors.white
+                                : const Color(0xFF60A5FA),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              ov.locked ? Icons.lock : Icons.lock_open,
+                              size: 9,
+                              color: Colors.white,
                             ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                ov.locked ? Icons.lock : Icons.lock_open,
-                                size: 9,
+                            const SizedBox(width: 2),
+                            Text(
+                              ov.locked ? 'UNLOCK' : 'LOCK',
+                              style: const TextStyle(
                                 color: Colors.white,
+                                fontSize: 7,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.3,
                               ),
-                              const SizedBox(width: 2),
-                              Text(
-                                ov.locked ? 'UNLOCK' : 'LOCK',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 7,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.3,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -2948,7 +2949,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -3354,7 +3355,7 @@ class _LayersDrawerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ids = ctrl.registeredIds;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -3636,7 +3637,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
     final ctrl = widget.ctrl;
     final names = ctrl.pageNames;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -4015,7 +4016,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
             .toList();
 
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -4034,17 +4035,35 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
               children: [
                 Expanded(
                   flex: 2,
-                  child: Text(
-                    selected == null
-                        ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
-                        : 'Target: $selected',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
+                  child: Builder(
+                    builder: (_) {
+                      final sz = selected == null
+                          ? null
+                          : ctrl.sizeFor(selected);
+                      final ratio = sz != null && sz.height > 0
+                          ? (sz.width / sz.height).toStringAsFixed(2)
+                          : null;
+                      final mode = selected == null
+                          ? ''
+                          : (ctrl.isContainerTarget(selected) ||
+                                (_applyAsBg && !selected.endsWith(':Art')))
+                          ? ' · BG'
+                          : ' · Img';
+                      return Text(
+                        selected == null
+                            ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
+                            : sz == null
+                            ? 'Target: $selected$mode'
+                            : '$selected ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)} (${ratio}:1)$mode',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -4211,41 +4230,25 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     onTap: () async {
                       final path = await ctrl.exportAssetsBackup();
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          behavior: SnackBarBehavior.floating,
-                          margin: const EdgeInsets.only(
-                            left: 16,
-                            right: 16,
-                            bottom: 150,
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            margin: EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: (MediaQuery.sizeOf(context).height - 150)
+                                  .clamp(160.0, 520.0),
+                            ),
+                            content: Text(
+                              path == null
+                                  ? 'Backup fail ho gaya'
+                                  : 'Backup ready: $path',
+                            ),
+                            duration: const Duration(milliseconds: 1600),
                           ),
-                          content: Text(
-                            path == null
-                                ? 'Backup fail ho gaya'
-                                : 'Backup ready: $path',
-                          ),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 5),
-                  _TabChip(
-                    label: 'Backup ZIP',
-                    active: false,
-                    onTap: () async {
-                      final path = await ctrl.exportAssetsBackup();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            path == null
-                                ? 'Backup fail ho gaya'
-                                : 'Backup ready: $path',
-                          ),
-                          duration: const Duration(seconds: 3),
-                        ),
-                      );
+                        );
                     },
                   ),
                 ],
@@ -4402,15 +4405,20 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 ..showSnackBar(
                                   SnackBar(
                                     behavior: SnackBarBehavior.floating,
-                                    margin: const EdgeInsets.only(
+                                    margin: EdgeInsets.only(
                                       left: 16,
                                       right: 16,
-                                      bottom: 150,
+                                      bottom:
+                                          (MediaQuery.sizeOf(context).height -
+                                                  150)
+                                              .clamp(160.0, 520.0),
                                     ),
                                     content: Text(
                                       'Image $selected ke ${asBgEff ? 'background' : 'front'} par lagi',
                                     ),
-                                    duration: const Duration(seconds: 2),
+                                    duration: const Duration(
+                                      milliseconds: 1400,
+                                    ),
                                     action: SnackBarAction(
                                       label: 'Undo',
                                       onPressed: ctrl.undo,
@@ -4505,6 +4513,110 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   int _tabIndex = 0; // 0: Move, 1: Text, 2: Box/BG, 3: Icon, 4: Img/Anim
   final TextEditingController _textController = TextEditingController();
   String? _syncedId;
+  String? _autoRoutedId;
+
+  static int _tabForKind(String kind) => switch (kind) {
+    'text' => 1,
+    'box' => 2,
+    'icon' => 3,
+    'image' => 4,
+    _ => 0,
+  };
+
+  Widget _buildInlineAssetStrip(
+    LayoutDebugController ctrl,
+    String id,
+    List<String> targets, {
+    required bool asBackground,
+  }) {
+    final bundled = ctrl.bundledAssets.isNotEmpty
+        ? ctrl.bundledAssets
+        : kBundledStudioAssets;
+    final suggested = <String>{
+      for (final spec in ownerAssetsForTarget(id))
+        if (bundled.contains(spec.asset)) spec.asset,
+    };
+    final quickAssets = <String>[
+      ...ctrl.uploadedImages,
+      ...suggested,
+      ...bundled.where((p) => !suggested.contains(p)),
+    ].take(24).toList();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              asBackground ? 'Quick BG Assets' : 'Quick Asset Pack',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            _TabChip(
+              label: 'Browse All',
+              active: false,
+              onTap: ctrl.toggleAssetsTray,
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          height: 52,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: quickAssets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 5),
+            itemBuilder: (_, idx) {
+              final src = quickAssets[idx];
+              final isFile = src.startsWith('/');
+              return InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  if (id == LayoutDebugController.canvasBgId) {
+                    ctrl.setDashboardBgImagePath(src);
+                    return;
+                  }
+                  for (final t in targets) {
+                    if (asBackground && !t.endsWith(':Art')) {
+                      ctrl.applyBgImageToElement(t, src);
+                    } else {
+                      ctrl.applyImageToElement(t, src);
+                    }
+                  }
+                },
+                child: Container(
+                  width: 52,
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: Colors.white10,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: isFile
+                      ? Image.file(
+                          File(src),
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.broken_image, size: 16),
+                        )
+                      : Image.asset(
+                          src,
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.broken_image, size: 16),
+                        ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
@@ -4818,7 +4930,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
             ),
           ),
-          if (tapLayers.length > 1) ...[
+          if (tapLayers.length > 1 ||
+              (tapLayers.isNotEmpty && !tapLayers.contains(id))) ...[
             const SizedBox(height: 5),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -4884,6 +4997,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     final selectedId = ctrl.selectedId;
+    if (selectedId != null && selectedId != _autoRoutedId) {
+      _autoRoutedId = selectedId;
+      _tabIndex = _tabForKind(ctrl.targetKindFor(selectedId));
+    } else if (selectedId == null) {
+      _autoRoutedId = null;
+    }
     _syncTextController(
       selectedId == null ? null : ctrl.textTargetFor(selectedId),
     );
@@ -4897,7 +5016,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
 
     return Material(
       key: const ValueKey('studio-inspector-panel'),
-      color: const Color(0xFF0F172A).withValues(alpha: 0.70),
+      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(14),
       elevation: 10,
       child: Container(
@@ -5581,6 +5700,61 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildTokenSection(ctrl),
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Surface ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final preset in const [
+                    ('Glass', 0xFFFFFFFF, 0xFFEFF6FF, 0xFF93C5FD, 14.0, true),
+                    ('Clay', 0xFFECF0F3, 0xFFDDE5EE, 0xFFFFFFFF, 16.0, true),
+                    ('Neon', 0xFF1E293B, 0xFF0F172A, 0xFF8FD400, 14.0, false),
+                    ('Berry', 0xFF4A1862, 0xFF2A0C38, 0xFFD4A373, 16.0, false),
+                    ('Ruby', 0xFF9F1239, 0xFF7F1D1D, 0xFFFDA4AF, 16.0, false),
+                    ('Gold', 0xFFFFEA47, 0xFFF59E0B, 0xFFFFFBEB, 14.0, false),
+                    (
+                      'Emerald',
+                      0xFF0A8F4A,
+                      0xFF065F33,
+                      0xFF00E676,
+                      14.0,
+                      false,
+                    ),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: preset.$1,
+                        active: ov.bgColorValue == preset.$2,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(
+                                    bgColorValue: preset.$2,
+                                    bgGradientValue: preset.$3,
+                                    borderColorValue: preset.$4,
+                                    borderWidth: 1.4,
+                                    borderRadius: preset.$5,
+                                    bgStrength: 1.0,
+                                    neumorph: preset.$6,
+                                  ),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            _buildInlineAssetStrip(ctrl, id, targets, asBackground: true),
             const SizedBox(height: 4),
             _ColorSwatchRow(
               label: 'BG Tint',
@@ -5781,6 +5955,43 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                 }
               },
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Corner ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final rPreset in const [
+                    (0.0, 'Sharp 0'),
+                    (8.0, 'Soft 8'),
+                    (14.0, 'Card 14'),
+                    (22.0, 'Pill 22'),
+                    (99.0, 'Cap 99'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: rPreset.$2,
+                        active:
+                            (ov.borderRadius ?? 14.0).round() ==
+                            rPreset.$1.round(),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(borderRadius: rPreset.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: 4),
             _SliderRow(
@@ -6136,10 +6347,79 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           ],
         );
       case 4: // Image & Animation
+        final elSz = ctrl.sizeFor(id);
+        final elRatio = elSz != null && elSz.height > 0
+            ? (elSz.width / elSz.height).toStringAsFixed(2)
+            : '--';
+        final elParent = ctrl.componentParentOf(id) ?? 'Root';
+        final hasBg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Text(
+                elSz == null
+                    ? 'Layer: $elParent · Fit: Cover/Contain selectable below'
+                    : '${elSz.width.toStringAsFixed(0)}×${elSz.height.toStringAsFixed(0)} dp · Ratio $elRatio:1 · Layer: $elParent',
+                style: const TextStyle(
+                  color: Color(0xFF93C5FD),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
+            _buildInlineAssetStrip(
+              ctrl,
+              id,
+              targets,
+              asBackground:
+                  ctrl.isContainerTarget(id) || (hasBg && !id.endsWith(':Art')),
+            ),
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Img Fit ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final entry in const [
+                    (0, 'Auto'),
+                    (1, 'Cover'),
+                    (2, 'Contain'),
+                    (3, 'Stretch'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: entry.$2,
+                        active: ov.imgFitMode == entry.$1,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(imgFitMode: entry.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
             Wrap(
               spacing: 6,
               runSpacing: 4,
