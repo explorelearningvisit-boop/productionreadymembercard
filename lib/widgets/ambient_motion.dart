@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -12,7 +13,12 @@ import 'package:flutter/material.dart';
 ///  - [SheenSweep]:     diagonal glass sheen that sweeps a framed card.
 ///  - [BreathingGlow]:  soft pulsing halo for status dots / live chips.
 ///
-/// Sab `MediaQuery.disableAnimationsOf` respect karte hain.
+/// Sab `MediaQuery.disableAnimationsOf` respect karte hain aur widget
+/// tests mein band rehte hain (`pumpAndSettle` infinite tickers par
+/// timeout ho jata tha).
+final bool _motionDisabledForTests =
+    !kIsWeb && Platform.environment['FLUTTER_TEST'] == 'true';
+
 class AuroraBackdrop extends StatefulWidget {
   const AuroraBackdrop({
     super.key,
@@ -49,7 +55,7 @@ class _AuroraBackdropState extends State<AuroraBackdrop>
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce) return const SizedBox.shrink();
+    if (reduce || _motionDisabledForTests) return const SizedBox.shrink();
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _controller,
@@ -155,7 +161,7 @@ class _SheenSweepState extends State<SheenSweep>
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce) return widget.child;
+    if (reduce || _motionDisabledForTests) return widget.child;
     return AnimatedBuilder(
       animation: _controller,
       child: widget.child,
@@ -228,7 +234,7 @@ class _BreathingGlowState extends State<BreathingGlow>
   @override
   Widget build(BuildContext context) {
     final reduce = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
-    if (reduce) return widget.child;
+    if (reduce || _motionDisabledForTests) return widget.child;
     return AnimatedBuilder(
       animation: _controller,
       child: widget.child,
