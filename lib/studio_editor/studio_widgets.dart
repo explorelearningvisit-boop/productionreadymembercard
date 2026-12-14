@@ -4588,11 +4588,70 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         },
       );
     }
+    final hasPosSize =
+        ov.dx != 0.0 ||
+        ov.dy != 0.0 ||
+        ov.scale != 1.0 ||
+        ov.widthScale != 1.0 ||
+        ov.heightScale != 1.0 ||
+        ov.rotationDeg != 0.0;
+    if (hasPosSize) {
+      final parts = <String>[
+        if (ov.dx != 0.0) 'dx ${ov.dx.round()}',
+        if (ov.dy != 0.0) 'dy ${ov.dy.round()}',
+        if (ov.scale != 1.0) 'x${ov.scale.toStringAsFixed(2)}',
+        if (ov.widthScale != 1.0) 'W x${ov.widthScale.toStringAsFixed(2)}',
+        if (ov.heightScale != 1.0) 'H x${ov.heightScale.toStringAsFixed(2)}',
+        if (ov.rotationDeg != 0.0) '${ov.rotationDeg.round()}deg',
+      ];
+      rowOf('Pos / Size', parts.join(' '), 'Reset', () {
+        ctrl.updateElement(
+          id,
+          ov.copyWith(
+            dx: 0.0,
+            dy: 0.0,
+            scale: 1.0,
+            widthScale: 1.0,
+            heightScale: 1.0,
+            rotationDeg: 0.0,
+          ),
+        );
+      });
+    }
+    final hasTextStyle =
+        ov.fontSizeDelta != 0.0 ||
+        ov.textColorValue != null ||
+        ov.fontFamily != null ||
+        ov.fontWeightLevel != null;
+    if (hasTextStyle) {
+      final parts = <String>[
+        if (ov.fontSizeDelta != 0.0)
+          'size ${ov.fontSizeDelta > 0 ? '+' : ''}${ov.fontSizeDelta.toStringAsFixed(1)}',
+        if (ov.fontFamily != null) ov.fontFamily!,
+        if (ov.fontWeightLevel != null) 'wt ${ov.fontWeightLevel}',
+        if (ov.textColorValue != null) 'color',
+      ];
+      rowOf('Text style', parts.join(' '), 'Reset', () {
+        ctrl.updateElement(
+          id,
+          ov.copyWith(
+            fontSizeDelta: 0.0,
+            clearTextColor: true,
+            clearFontFamily: true,
+            clearFontWeight: true,
+          ),
+        );
+      });
+    }
     final hasBoxStyle =
         ov.bgColorValue != null ||
         ov.bgGradientValue != null ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
+        ov.borderTop != null ||
+        ov.borderRight != null ||
+        ov.borderBottom != null ||
+        ov.borderLeft != null ||
         ov.borderRadius != null;
     if (hasBoxStyle) {
       rowOf('Box/BG style', 'custom color/border', 'Reset', () {
@@ -4603,11 +4662,52 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             clearBgGradient: true,
             clearBorderColor: true,
             clearBorderWidth: true,
+            clearBorderSides: true,
             clearBorderRadius: true,
           ),
         );
       });
     }
+    if (ov.iconName != null) {
+      rowOf('Icon', ov.iconName!, 'Reset', () {
+        ctrl.updateElement(id, ov.copyWith(clearIconName: true));
+      });
+    }
+    final hasFx =
+        ov.hidden ||
+        ov.opacity != 1.0 ||
+        ov.blur > 0.0 ||
+        ov.shadowBlur > 0.0 ||
+        ov.neumorph ||
+        ov.zLayer != 0 ||
+        ov.clipContent != null;
+    if (hasFx) {
+      final parts = <String>[
+        if (ov.hidden) 'Hidden',
+        if (ov.opacity != 1.0) 'alpha ${ov.opacity.toStringAsFixed(2)}',
+        if (ov.blur > 0.0) 'blur ${ov.blur.toStringAsFixed(1)}',
+        if (ov.shadowBlur > 0.0) 'shadow ${ov.shadowBlur.toStringAsFixed(0)}',
+        if (ov.neumorph) '3D',
+        if (ov.zLayer != 0) 'z ${ov.zLayer}',
+        if (ov.clipContent != null) ov.clipContent! ? 'Clip' : 'Overflow',
+      ];
+      rowOf('Visibility/FX', parts.join(' '), 'Reset', () {
+        ctrl.updateElement(
+          id,
+          ov.copyWith(
+            hidden: false,
+            opacity: 1.0,
+            blur: 0.0,
+            shadowBlur: 0.0,
+            clearShadowColor: true,
+            neumorph: false,
+            zLayer: 0,
+            clearClipContent: true,
+          ),
+        );
+      });
+    }
+    final tapLayers = ctrl.lastTapLayers;
     final parent = ctrl.componentParentOf(id) ?? 'Root';
     return Container(
       width: double.infinity,
@@ -4708,6 +4808,44 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ],
           ),
+          if (tapLayers.length > 1) ...[
+            const SizedBox(height: 5),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Text(
+                    'At tap (${tapLayers.length}): ',
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  for (final layerId in tapLayers) ...[
+                    Builder(
+                      builder: (context) {
+                        final layerOv = ctrl.overrideFor(layerId);
+                        final suffix = layerOv.hidden
+                            ? ' (Hidden)'
+                            : layerOv.locked
+                            ? ' (Locked)'
+                            : '';
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _TabChip(
+                            label: '$layerId$suffix',
+                            active: layerId == id,
+                            onTap: () => ctrl.selectElement(layerId),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
           if (rows.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 3),
@@ -4715,8 +4853,18 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 'Baseline design - is component par koi custom change nahi hai.',
                 style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
               ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 74),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: rows,
+                ),
+              ),
             ),
-          ...rows,
         ],
       ),
     );

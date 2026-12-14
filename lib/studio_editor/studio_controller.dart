@@ -213,6 +213,9 @@ class LayoutDebugController extends ChangeNotifier {
   final Map<int, Offset> _pointerPositions = {};
   Offset? _lastTapPosition;
   String? _lastTapTarget;
+  final List<String> _lastTapLayers = [];
+
+  List<String> get lastTapLayers => List.unmodifiable(_lastTapLayers);
 
   bool get enabled => _enabled;
   bool get editMode => _enabled && _editMode;
@@ -1609,9 +1612,13 @@ class LayoutDebugController extends ChangeNotifier {
   /// Resolves the editable ancestor chain at [position], outermost first.
   /// [allHidden] distinguishes "everything under the finger is hidden"
   /// (keep current selection) from a genuine empty/shell-only tap.
-  ({List<String> editable, bool allHidden, bool noHits}) _resolveChain(
-    Offset position,
-  ) {
+  ({
+    List<String> editable,
+    List<String> allAtPoint,
+    bool allHidden,
+    bool noHits,
+  })
+  _resolveChain(Offset position) {
     final hits = <String>[
       for (final entry in _measuredRects.entries)
         // Owner b84: the KPI parent is a GROUP, not a tap target —
@@ -1633,8 +1640,20 @@ class LayoutDebugController extends ChangeNotifier {
             entry.key,
     ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
     if (hits.isEmpty) {
-      return (editable: const [], allHidden: false, noHits: true);
+      return (
+        editable: const [],
+        allAtPoint: const [],
+        allHidden: false,
+        noHits: true,
+      );
     }
+    final frontToBack = [
+      for (final id in hits.reversed)
+        if (id != 'Workspace') id,
+    ];
+    final allAtPoint = frontToBack.isEmpty
+        ? hits.reversed.toList()
+        : frontToBack;
     // The last hit is the layer painted on top (deepest / front-most). Collect
     // the chain of ancestors that fully contain it, outermost first.
     final chain = <String>[hits.last];
@@ -1656,7 +1675,12 @@ class LayoutDebugController extends ChangeNotifier {
           (id) => id != 'Workspace' && id != 'Rail' && !overrideFor(id).locked,
         )
         .toList();
-    return (editable: editable, allHidden: filtered.isEmpty, noHits: false);
+    return (
+      editable: editable,
+      allAtPoint: allAtPoint,
+      allHidden: filtered.isEmpty,
+      noHits: false,
+    );
   }
 
   /// Prototype link lookup for Tap (preview) mode: the first linked
@@ -1681,6 +1705,23 @@ class LayoutDebugController extends ChangeNotifier {
   bool _drillArmed = false;
   Timer? _longPressTimer;
 
+  bool _setLastTapLayers(List<String> next) {
+    if (_lastTapLayers.length == next.length) {
+      var same = true;
+      for (var i = 0; i < next.length; i++) {
+        if (_lastTapLayers[i] != next[i]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return false;
+    }
+    _lastTapLayers
+      ..clear()
+      ..addAll(next);
+    return true;
+  }
+
   /// Pointer-down half of a tap: select the outermost element under the
   /// finger (or keep the currently drilled-in selection when the finger
   /// lands on a spot whose chain already contains it, so dragging an
@@ -1690,6 +1731,7 @@ class LayoutDebugController extends ChangeNotifier {
   void selectOnPointerDown(Offset position) {
     final resolved = _resolveChain(position);
     if (resolved.noHits) {
+      _setLastTapLayers(const []);
       // Owner b74: in multi-select, tapping empty canvas EXITS multi
       // mode (the owner was trapped — every tap toggled rings and no
       // properties ever opened, "select hi nahi ho raha").
@@ -1715,8 +1757,12 @@ class LayoutDebugController extends ChangeNotifier {
       }
       return;
     }
+    final layersChanged = _setLastTapLayers(resolved.allAtPoint);
     final editable = resolved.editable;
-    if (resolved.allHidden) return;
+    if (resolved.allHidden) {
+      if (layersChanged) notifyListeners();
+      return;
+    }
     if (editable.isEmpty) {
       // Owner b72: hits that filter down to nothing selectable
       // (Workspace shell, locked-only) still mean "empty canvas" to
@@ -1792,6 +1838,8 @@ class LayoutDebugController extends ChangeNotifier {
         _selectedId != innermost &&
         isContainerTarget(_selectedId!)) {
       selectElement(innermost, openPanel: shouldOpenPanelFor(tap, innermost));
+    } else if (layersChanged) {
+      notifyListeners();
     }
     // Owner b66: holding the press ~450ms (no drag) adds the pressed
     // element to the multi-selection. Controller-side timer because
@@ -1841,6 +1889,7 @@ class LayoutDebugController extends ChangeNotifier {
     _drillArmed = false;
     _lastTapPosition = null;
     _lastTapTarget = null;
+    _lastTapLayers.clear();
     if (_selectedId != null || _panelExpanded) {
       _selectedId = null;
       _selectedSize = null;
@@ -3132,6 +3181,9 @@ class LayoutDebugController extends ChangeNotifier {
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
+    _lastTapPosition = null;
+    _lastTapTarget = null;
+    _lastTapLayers.clear();
     _quickThemeTrayOpen = false;
     savePersisted();
     notifyListeners();

@@ -140,30 +140,47 @@ class GoldMemberPassFrame extends StatelessWidget {
                   ),
                 if (hasBgImg)
                   dbg.buildBgLayer('PassFrame', radius: frameRadius),
-                child,
-                // Owner b128: glass gloss — top se halki safed shine
-                // poore board par (3D glass feel, koi layout change nahi).
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 120,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0.0, 1.0],
-                          colors: [
-                            Colors.white.withOpacity(0.38),
-                            Colors.white.withOpacity(0.0),
-                          ],
+                // Owner b133: gloss sirf classic pearl theme (ya explicit override)
+                // par child ke PEECHE aur selectable `PassFrame:Gloss` tag mein
+                // paint hoga — poster themes par blurry white rectangle band.
+                Builder(
+                  builder: (context) {
+                    final glossOv = dbg.overrideFor('PassFrame:Gloss');
+                    final showGloss =
+                        isClassicPearl || glossOv.bgColorValue != null;
+                    if (!showGloss) return const SizedBox.shrink();
+                    final glossColor = glossOv.bgColorValue != null
+                        ? Color(glossOv.bgColorValue!)
+                        : Colors.white.withValues(alpha: 0.14);
+                    return Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 120,
+                      child: IgnorePointer(
+                        child: DebugBoundsTag(
+                          label: 'PassFrame:Gloss',
+                          radius: frameRadius,
+                          color: const Color(0xFF38BDF8),
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                stops: const [0.0, 1.0],
+                                colors: [
+                                  glossColor,
+                                  glossColor.withValues(alpha: 0.0),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
+                child,
               ],
             ),
           ),
@@ -699,11 +716,23 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           top: 2,
                                           width: h * 0.85,
                                           child: IgnorePointer(
-                                            child: Image.asset(
-                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                              fit: BoxFit.contain,
-                                              alignment: Alignment.bottomRight,
-                                              filterQuality: FilterQuality.high,
+                                            child: DebugBoundsTag(
+                                              label: 'CheckIn:Art',
+                                              isGraphic: true,
+                                              color: const Color(0xFF8B5CF6),
+                                              child: SizedBox.expand(
+                                                child: dbg.buildResolvedImage(
+                                                  'CheckIn:Art',
+                                                  dbg.effectiveImage(
+                                                        'CheckIn',
+                                                        'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                      ) ??
+                                                      '',
+                                                  fit: BoxFit.contain,
+                                                  alignment:
+                                                      Alignment.bottomRight,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -720,42 +749,57 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       child: Row(
                                         children: [
                                           ...[
-                                            Container(
-                                              width: circleSize,
-                                              height: circleSize,
-                                              decoration: BoxDecoration(
-                                                shape: BoxShape.circle,
-                                                color: leftFg.withValues(
-                                                  alpha: 0.16,
-                                                ),
-                                                border: Border.all(
-                                                  color: isUrgentAlert
-                                                      ? const Color(0xFFFF8888)
-                                                      : leftFg,
-                                                  width: 1.6,
-                                                ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color:
-                                                        (isUrgentAlert
-                                                                ? const Color(
-                                                                    0xFFFF4D4D,
-                                                                  )
-                                                                : leftFg)
-                                                            .withOpacity(0.45),
-                                                    blurRadius: 7,
+                                            DebugBoundsTag(
+                                              label: 'CheckIn:Icon',
+                                              radius: circleSize / 2,
+                                              color: const Color(0xFF22D3EE),
+                                              child: Container(
+                                                width: circleSize,
+                                                height: circleSize,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: leftFg.withValues(
+                                                    alpha: 0.16,
                                                   ),
-                                                ],
-                                              ),
-                                              child: Icon(
-                                                isUrgentAlert
-                                                    ? Icons
-                                                          .health_and_safety_rounded
-                                                    : isCheckOut
-                                                    ? Icons.logout_rounded
-                                                    : Icons.fingerprint_rounded,
-                                                color: Colors.white,
-                                                size: circleSize * 0.60,
+                                                  border: Border.all(
+                                                    color: isUrgentAlert
+                                                        ? const Color(
+                                                            0xFFFF8888,
+                                                          )
+                                                        : leftFg,
+                                                    width: 1.6,
+                                                  ),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color:
+                                                          (isUrgentAlert
+                                                                  ? const Color(
+                                                                      0xFFFF4D4D,
+                                                                    )
+                                                                  : leftFg)
+                                                              .withOpacity(
+                                                                0.45,
+                                                              ),
+                                                      blurRadius: 7,
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: Icon(
+                                                  dbg
+                                                          .overrideFor(
+                                                            'CheckIn:Icon',
+                                                          )
+                                                          .resolvedIcon ??
+                                                      (isUrgentAlert
+                                                          ? Icons
+                                                                .health_and_safety_rounded
+                                                          : isCheckOut
+                                                          ? Icons.logout_rounded
+                                                          : Icons
+                                                                .fingerprint_rounded),
+                                                  color: Colors.white,
+                                                  size: circleSize * 0.60,
+                                                ),
                                               ),
                                             ),
                                             SizedBox(width: compact ? 4.5 : 6),
@@ -1112,11 +1156,23 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         bottom: 2,
                                         width: h * 0.72,
                                         child: IgnorePointer(
-                                          child: Image.asset(
-                                            'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-                                            fit: BoxFit.contain,
-                                            alignment: Alignment.bottomRight,
-                                            filterQuality: FilterQuality.high,
+                                          child: DebugBoundsTag(
+                                            label: 'Freeze:Art',
+                                            isGraphic: true,
+                                            color: const Color(0xFF7C3AED),
+                                            child: SizedBox.expand(
+                                              child: dbg.buildResolvedImage(
+                                                'Freeze:Art',
+                                                dbg.effectiveImage(
+                                                      'Freeze',
+                                                      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+                                                    ) ??
+                                                    '',
+                                                fit: BoxFit.contain,
+                                                alignment:
+                                                    Alignment.bottomRight,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1132,18 +1188,31 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       child: Row(
                                         children: [
                                           ...[
-                                            Icon(
-                                              isUrgentAlert
-                                                  ? Icons.warning_amber_rounded
-                                                  : Icons.ac_unit_rounded,
-                                              color: isUrgentAlert
-                                                  ? const Color(0xFFDC2626)
-                                                  : rightDarkText
-                                                  ? Color(
-                                                      activeTheme.accentPrimary,
-                                                    )
-                                                  : Colors.white,
-                                              size: compact ? 20 : 25,
+                                            DebugBoundsTag(
+                                              label: 'Freeze:Icon',
+                                              radius: 12,
+                                              color: const Color(0xFF38BDF8),
+                                              child: Icon(
+                                                dbg
+                                                        .overrideFor(
+                                                          'Freeze:Icon',
+                                                        )
+                                                        .resolvedIcon ??
+                                                    (isUrgentAlert
+                                                        ? Icons
+                                                              .warning_amber_rounded
+                                                        : Icons
+                                                              .ac_unit_rounded),
+                                                color: isUrgentAlert
+                                                    ? const Color(0xFFDC2626)
+                                                    : rightDarkText
+                                                    ? Color(
+                                                        activeTheme
+                                                            .accentPrimary,
+                                                      )
+                                                    : Colors.white,
+                                                size: compact ? 20 : 25,
+                                              ),
                                             ),
                                             SizedBox(width: compact ? 4 : 5.5),
                                           ],
@@ -3077,20 +3146,25 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                     if (!isClassicPearl && studioBannerBg == null)
                       Positioned.fill(
                         child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: [
-                                  const Color(0xFFB91C1C)
-                                      .withValues(alpha: 0.25),
-                                  Color(activeTheme.accentPrimary)
-                                      .withValues(alpha: 0.56),
-                                  Color(activeTheme.accentBadge)
-                                      .withValues(alpha: 0.42),
-                                ],
-                                stops: const [0.0, 0.52, 1.0],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
+                          child: DebugBoundsTag(
+                            label: 'Pay+Promo:Tint',
+                            radius: baseRadius,
+                            color: const Color(0xFF8B5CF6),
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    const Color(0xFFB91C1C)
+                                        .withValues(alpha: 0.25),
+                                    Color(activeTheme.accentPrimary)
+                                        .withValues(alpha: 0.56),
+                                    Color(activeTheme.accentBadge)
+                                        .withValues(alpha: 0.42),
+                                  ],
+                                  stops: const [0.0, 0.52, 1.0],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
                               ),
                             ),
                           ),
@@ -3128,28 +3202,39 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                   ),
                                   child: Row(
                                     children: [
-                                      Container(
-                                        width: compact ? 30 : 36,
-                                        height: compact ? 30 : 36,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            10,
-                                          ),
-                                          boxShadow: const [
-                                            BoxShadow(
-                                              color: Color(0x28000000),
-                                              blurRadius: 4,
-                                              offset: Offset(0, 1.5),
+                                      DebugBoundsTag(
+                                        label: 'Pay+Promo:Wallet',
+                                        radius: 10,
+                                        color: const Color(0xFFF43F5E),
+                                        child: Container(
+                                          width: compact ? 30 : 36,
+                                          height: compact ? 30 : 36,
+                                          decoration: BoxDecoration(
+                                            color: Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              10,
                                             ),
-                                          ],
-                                        ),
-                                        child: Icon(
-                                          Icons.account_balance_wallet_rounded,
-                                          color: paymentIsDue
-                                              ? const Color(0xFFD6336C)
-                                              : MemberTheme.emerald,
-                                          size: compact ? 18 : 22,
+                                            boxShadow: const [
+                                              BoxShadow(
+                                                color: Color(0x28000000),
+                                                blurRadius: 4,
+                                                offset: Offset(0, 1.5),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            dbg
+                                                    .overrideFor(
+                                                      'Pay+Promo:Wallet',
+                                                    )
+                                                    .resolvedIcon ??
+                                                Icons
+                                                    .account_balance_wallet_rounded,
+                                            color: paymentIsDue
+                                                ? const Color(0xFFD6336C)
+                                                : MemberTheme.emerald,
+                                            size: compact ? 18 : 22,
+                                          ),
                                         ),
                                       ),
                                       SizedBox(width: compact ? 5 : 7),
@@ -3840,29 +3925,41 @@ class MembershipProgressCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: compact ? 18 : 21,
-                  height: compact ? 18 : 21,
-                  decoration: BoxDecoration(
-                    color: isClassicPearl
-                        ? const Color(0xFFF3E8B8)
-                        : Color(activeTheme.accentSecondary)
-                              .withValues(alpha: 0.25),
-                    shape: BoxShape.circle,
-                    border: isClassicPearl
-                        ? null
-                        : Border.all(
-                            color: Color(activeTheme.accentSecondary)
-                                .withValues(alpha: 0.65),
-                            width: 0.9,
-                          ),
-                  ),
-                  alignment: Alignment.center,
-                  child: CustomPaint(
-                    size: Size(compact ? 10 : 12, compact ? 8 : 9.5),
-                    painter: const _VectorCrownPainter(
-                      color: Color(0xFFFFD84D),
+                DebugBoundsTag(
+                  label: 'Progress:Crown',
+                  radius: 12,
+                  color: const Color(0xFFF59E0B),
+                  child: Container(
+                    width: compact ? 18 : 21,
+                    height: compact ? 18 : 21,
+                    decoration: BoxDecoration(
+                      color: isClassicPearl
+                          ? const Color(0xFFF3E8B8)
+                          : Color(activeTheme.accentSecondary)
+                                .withValues(alpha: 0.25),
+                      shape: BoxShape.circle,
+                      border: isClassicPearl
+                          ? null
+                          : Border.all(
+                              color: Color(activeTheme.accentSecondary)
+                                  .withValues(alpha: 0.65),
+                              width: 0.9,
+                            ),
                     ),
+                    alignment: Alignment.center,
+                    child:
+                        dbg.overrideFor('Progress:Crown').resolvedIcon != null
+                        ? Icon(
+                            dbg.overrideFor('Progress:Crown').resolvedIcon,
+                            size: compact ? 11 : 13,
+                            color: const Color(0xFFFFD84D),
+                          )
+                        : CustomPaint(
+                            size: Size(compact ? 10 : 12, compact ? 8 : 9.5),
+                            painter: const _VectorCrownPainter(
+                              color: Color(0xFFFFD84D),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -4473,11 +4570,16 @@ class _WheyCarouselPromoBannerState extends State<WheyCarouselPromoBanner> {
                                           padding: const EdgeInsets.symmetric(
                                             vertical: 2,
                                           ),
-                                          child: Image.asset(
-                                            slide.campaign.asset,
-                                            fit: BoxFit.contain,
-                                            alignment: Alignment.bottomCenter,
-                                            filterQuality: FilterQuality.high,
+                                          child: DebugBoundsTag(
+                                            label: 'PerfAd:Art',
+                                            isGraphic: true,
+                                            color: const Color(0xFF10B981),
+                                            child: dbg.buildResolvedImage(
+                                              'PerfAd:Art',
+                                              slide.campaign.asset,
+                                              fit: BoxFit.contain,
+                                              alignment: Alignment.bottomCenter,
+                                            ),
                                           ),
                                         ),
                                       ),

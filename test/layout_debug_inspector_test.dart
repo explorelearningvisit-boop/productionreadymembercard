@@ -1064,4 +1064,81 @@ void main() {
     expect(ctrl.dashboardFontFamily, isNull);
     ctrl.resetAll();
   });
+
+  testWidgets(
+    'b133 CheckIn/Freeze/PassFrame:Gloss selectable + At tap layers + moved summary',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+      await tester.pump();
+
+      // Default theme exposes CheckIn:Art, Freeze:Art, CheckIn:Icon, Freeze:Icon.
+      expect(ctrl.rectFor('CheckIn:Art'), isNotNull);
+      expect(ctrl.rectFor('Freeze:Art'), isNotNull);
+      expect(ctrl.rectFor('CheckIn:Icon'), isNotNull);
+      expect(ctrl.rectFor('Freeze:Icon'), isNotNull);
+      // White top gloss is absent on non-pearl poster themes.
+      expect(ctrl.rectFor('PassFrame:Gloss'), isNull);
+
+      // Tapping Freeze:Art center records all overlapping layers at that tap.
+      final freezeArtPos = ctrl.rectFor('Freeze:Art')!.center;
+      ctrl.selectOnPointerDown(freezeArtPos);
+      ctrl.handleCleanTap(freezeArtPos);
+      await tester.pump();
+
+      expect(
+        ctrl.lastTapLayers,
+        containsAll(['Freeze:Art', 'Freeze', 'TopActionRow']),
+      );
+      expect(find.textContaining('At tap ('), findsOneWidget);
+
+      // Switching directly to Freeze:Art from the At tap chip removes/restores it.
+      await tester.tap(find.text('Freeze:Art').last);
+      await tester.pump();
+      expect(ctrl.selectedId, 'Freeze:Art');
+      ctrl.removeImageFromElement('Freeze:Art');
+      await tester.pump();
+      expect(ctrl.effectiveImage('Freeze:Art', 'fallback'), isNull);
+
+      // Moving a component updates _appliedSummary instead of claiming Baseline design.
+      ctrl.selectElement('TopActionRow');
+      ctrl.nudgeElement('TopActionRow', -22, -9);
+      await tester.pump();
+      expect(find.textContaining('Pos / Size'), findsOneWidget);
+      expect(find.textContaining('dx -22'), findsOneWidget);
+      expect(
+        find.text(
+          'Baseline design - is component par koi custom change nahi hai.',
+        ),
+        findsNothing,
+      );
+
+      // Classic Emerald Pearl registers PassFrame:Gloss as a selectable/hideable layer.
+      final emeraldTheme = kBuiltinDesignThemes.firstWhere(
+        (t) => t.styleKind == PosterStyleKind.emeraldPearl,
+      );
+      ctrl.applyDesignTheme(emeraldTheme);
+      await tester.pump();
+      expect(ctrl.rectFor('PassFrame:Gloss'), isNotNull);
+      ctrl.selectElement('PassFrame:Gloss');
+      await tester.pump();
+      expect(ctrl.selectedId, 'PassFrame:Gloss');
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
