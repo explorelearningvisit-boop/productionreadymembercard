@@ -175,13 +175,28 @@ class DashboardMetricTile extends StatelessWidget {
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final radius = BorderRadius.circular(radiusVal);
-    final colors = isClassicPearl
+    final tileOv = dbg.overrideFor(tagId);
+    final colors = tileOv.bgColorValue != null
+        ? [
+            Color(tileOv.bgColorValue!),
+            Color(tileOv.bgGradientValue ?? tileOv.bgColorValue!),
+          ]
+        : isClassicPearl
         ? (gradientColors ??
               const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)])
         : [tileTint, Color.lerp(tileTint, Colors.white, 0.32)!];
-    final activeGlowColor = isClassicPearl
+    final activeGlowColor = tileOv.borderColorValue != null
+        ? Color(tileOv.borderColorValue!)
+        : isClassicPearl
         ? const Color(0xFF00E676)
         : Color(activeTheme.accentPrimary);
+    final resolvedBorderColor = tileOv.borderColorValue != null
+        ? Color(tileOv.borderColorValue!)
+        : selected
+        ? activeGlowColor
+        : isClassicPearl
+        ? MemberTheme.glassEdge
+        : Color(activeTheme.cardBorder).withValues(alpha: 0.72);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -641,12 +656,7 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                               ],
                         border: Border.all(
-                          color: selected
-                              ? activeGlowColor
-                              : isClassicPearl
-                              ? MemberTheme.glassEdge
-                              : Color(activeTheme.cardBorder)
-                                    .withValues(alpha: 0.72),
+                          color: resolvedBorderColor,
                           width: ((selected ? 1.8 : 1.0) + dbg.borderWidthDelta)
                               .clamp(0.4, 5.0),
                         ),
@@ -670,16 +680,13 @@ class DashboardMetricTile extends StatelessWidget {
                                   fit: dbg.artFitFor(tagId),
                                   alignment: Alignment.center,
                                 );
-                          // Owner b67: the frame stays FIXED (Figma-like
-                          // crop): the photo moves/scales INSIDE it via
-                          // Crop X/Y/×, and "Clip Inside" on the Art
-                          // layer decides whether overflow hides behind
-                          // the frame or spills out.
-                          final artTopBase = label == 'Payment'
-                              ? tileH * 0.42
-                              : (trend != null && !inlineTrend
-                                    ? tileH * 0.46
-                                    : tileH * 0.40);
+                          // Owner b134: keep product artwork un-cropped below
+                          // the crisp headline & clearly above the offer pill
+                          // so bottle/tub caps never get sliced off at top.
+                          final artTopBase = (trend != null && !inlineTrend)
+                              ? tileH * 0.40
+                              : tileH * 0.31;
+                          final artBottomBase = compact ? 20.0 : 22.0;
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -696,6 +703,33 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                              // Subtle text-zone backdrop strictly BEHIND
+                              // artwork so bottle/jar lids stay sharp & un-veiled.
+                              Positioned(
+                                left: 0,
+                                right: 0,
+                                top: 0,
+                                height: tileH * 0.32,
+                                child: IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        colors: [
+                                          (tileOv.bgColorValue != null
+                                                  ? Color(tileOv.bgColorValue!)
+                                                  : isClassicPearl
+                                                  ? Colors.white
+                                                  : tileTint)
+                                              .withValues(alpha: 0.65),
+                                          tileTint.withValues(alpha: 0.0),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
                               Positioned.fill(
                                 // Owner b72: the crystal-wave backdrop is
                                 // its own selectable layer ($tagId:Wave)
@@ -806,13 +840,13 @@ class DashboardMetricTile extends StatelessWidget {
                               // scaled to fill the lower half at full height
                               // so it reads as large as the reference art.
                               Positioned(
-                                left: 0,
-                                right: 0,
+                                left: 2,
+                                right: 2,
                                 top: artTopBase,
-                                bottom: 3,
+                                bottom: artBottomBase,
                                 child: AnimatedScale(
-                                  scale: selected ? 1.16 : 1.1,
-                                  alignment: Alignment.bottomCenter,
+                                  scale: selected ? 1.05 : 1.0,
+                                  alignment: Alignment.center,
                                   duration: reduceMotion
                                       ? Duration.zero
                                       : const Duration(milliseconds: 220),
@@ -830,39 +864,6 @@ class DashboardMetricTile extends StatelessWidget {
                                               child: artImg,
                                             )
                                           : artImg,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Owner b126: LIGHT theme — white scrim
-                              // pastel tile par dark ink text ko saaf
-                              // padne deta hai (b103 ka navy scrim gaya).
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 0,
-                                height: tileH * 0.58,
-                                child: IgnorePointer(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        stops: const [0.0, 0.62, 1.0],
-                                        colors: [
-                                          isClassicPearl
-                                              ? Colors.white
-                                              : tileTint.withValues(
-                                                  alpha: 0.94,
-                                                ),
-                                          isClassicPearl
-                                              ? Colors.white.withOpacity(0.82)
-                                              : tileTint.withValues(
-                                                  alpha: 0.65,
-                                                ),
-                                          tileTint.withValues(alpha: 0.0),
-                                        ],
-                                      ),
                                     ),
                                   ),
                                 ),

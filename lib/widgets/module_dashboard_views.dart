@@ -85,6 +85,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Sample only',
         MemberTheme.green,
         palette.accent,
+        badgeA: '${member.attendanceTrend} · this month',
+        badgeColorA: const Color(0xFF159B52),
       ),
       _assetFeature(
         'Protinex',
@@ -426,6 +428,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Not synced',
         palette.accent,
         MemberTheme.green,
+        badgeA: '${member.workoutTrend} · vs last week',
+        badgeColorA: const Color(0xFF6D28D9),
       ),
       _assetFeature(
         'Creatine',
@@ -715,7 +719,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Not set',
         MemberTheme.green,
         palette.accent,
-        badgeA: '↓ -0.8 kg',
+        badgeA: '${member.bodyTrend} · vs last month',
         badgeColorA: const Color(0xFF159B52),
       ),
       _assetFeature(

@@ -479,13 +479,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             // Collapsed stretch keeps every KPI card within the
             // balanced height:width contract (<=2.15) at any viewport.
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            // One fixed KPI height for both states (same ratio always).
-            final kpiMaxH = (tileW * 2.15).clamp(120.0, 165.0);
+            // One fixed KPI height for both states (generous room for
+            // un-cropped 3D product cans while keeping workspace legible).
+            final kpiMaxH = (tileW * 2.25).clamp(132.0, 184.0);
             final kpiH =
-                ((116.0 + 40.0 * t).clamp(104.0, 180.0) +
+                ((132.0 + 44.0 * t).clamp(120.0, 184.0) +
                         dbg.kpiHeightDelta +
                         collapsedBoost * (64.0 + 56.0 * t))
-                    .clamp(86.0, kpiMaxH);
+                    .clamp(94.0, kpiMaxH);
 
             return Column(
               children: [
@@ -674,8 +675,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFFFFC93C),
                   compact: compact,
                   value: _member.attendance,
-                  trend: _member.attendanceTrend,
-                  trendContext: 'this month',
                   trendColor: const Color(0xFFFFC93C),
                   trendPillColor: const Color(0x33FFC93C),
                   valueColor: const Color(0xFF16233A),
@@ -705,8 +704,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFFC084FC),
                   compact: compact,
                   value: _member.workout,
-                  trend: _member.workoutTrend,
-                  trendContext: 'vs last week',
                   trendColor: const Color(0xFFC084FC),
                   trendPillColor: const Color(0x33C084FC),
                   valueColor: const Color(0xFF16233A),
@@ -736,12 +733,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFF60A5FA),
                   compact: compact,
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
-                  valueSuffix: paymentIsDue ? 'Due' : null,
-                  // Owner b90: baaki tiles ki tarah payment ke niche bhi
-                  // payment-related info (grace window) dikhe.
-                  trend: paymentIsDue
-                      ? '${_member.daysRemaining} Days Left'
-                      : 'Cleared',
                   trendColor: paymentIsDue
                       ? const Color(0xFF60A5FA)
                       : const Color(0xFF34D399),
@@ -783,8 +774,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   headerIconColor: const Color(0xFF34D399),
                   compact: compact,
                   value: _member.bodyWeight,
-                  trend: _member.bodyTrend,
-                  trendContext: 'vs last month',
                   trendColor: const Color(0xFF34D399),
                   trendPillColor: const Color(0x3334D399),
                   valueColor: const Color(0xFF16233A),
@@ -949,22 +938,53 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   radius: 17,
                   borderWidth: 1.5,
                   color: const Color(0xFF8B5CF6),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 3,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(theme.railTop), Color(theme.railBottom)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                      borderRadius: BorderRadius.circular(
-                        (wsRadius - 3).clamp(8.0, 26.0),
-                      ),
-                    ),
-                    child: _navigationRail(),
+                  child: Builder(
+                    builder: (context) {
+                      final railOv = dbg.overrideFor('Rail');
+                      final topClr = railOv.bgColorValue != null
+                          ? Color(railOv.bgColorValue!)
+                          : Color(theme.railTop);
+                      final botClr = railOv.bgGradientValue != null
+                          ? Color(railOv.bgGradientValue!)
+                          : railOv.bgColorValue != null
+                          ? Color.lerp(
+                              Color(railOv.bgColorValue!),
+                              Colors.black,
+                              0.20,
+                            )!
+                          : Color(theme.railBottom);
+                      final borderClr = railOv.borderColorValue != null
+                          ? Color(railOv.borderColorValue!)
+                          : Color(theme.cardBorder).withValues(alpha: 0.55);
+                      return AnimatedContainer(
+                        duration: MediaQuery.of(context).disableAnimations
+                            ? Duration.zero
+                            : const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [topClr, botClr],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
+                          borderRadius: BorderRadius.circular(
+                            railOv.borderRadius ??
+                                (wsRadius - 3).clamp(8.0, 26.0),
+                          ),
+                          border: Border.all(
+                            color: borderClr,
+                            width:
+                                railOv.borderWidth ??
+                                (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0),
+                          ),
+                        ),
+                        child: _navigationRail(railBgTop: topClr),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -1017,7 +1037,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     }
   }
 
-  Widget _navigationRail() {
+  Widget _navigationRail({Color? railBgTop}) {
     final items = DashboardNavigation.itemsFor(_activeModule);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -1040,6 +1060,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
 
           final dbg = LayoutDebugController.instance;
           final railTheme = dbg.effectiveDesignTheme;
+          final railOv = dbg.overrideFor('Rail');
+          final effectiveRailTop = railBgTop ?? Color(railTheme.railTop);
+          final isLightRail =
+              ThemeData.estimateBrightnessForColor(effectiveRailTop) ==
+              Brightness.light;
+          final inactiveColor = railOv.textColorValue != null
+              ? Color(railOv.textColorValue!)
+              : isLightRail
+              ? const Color(0xFF1E293B)
+              : Color(railTheme.railText).withValues(alpha: 0.92);
+          final activePillTop = Color(railTheme.railPillTop);
+          final isLightPill =
+              ThemeData.estimateBrightnessForColor(activePillTop) ==
+              Brightness.light;
+          final activeColor = isLightPill
+              ? const Color(0xFF1E1B4B)
+              : Colors.white;
           return Column(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -1064,9 +1101,6 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         borderRadius: BorderRadius.circular(12),
                         onTap: () => _selectSubmenu(i),
                         child: Transform.translate(
-                          // Owner b90: selected tile ka icon right side par
-                          // shift ho kar clip ho raha tha — ab bilkul
-                          // centre mein rehta hai.
                           offset: Offset.zero,
                           child: AnimatedContainer(
                             duration: reduceMotion
@@ -1079,7 +1113,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               gradient: _selectedSubmenu == i
                                   ? LinearGradient(
                                       colors: [
-                                        Color(railTheme.railPillTop),
+                                        activePillTop,
                                         Color(railTheme.railPillBottom),
                                       ],
                                       begin: Alignment.topCenter,
@@ -1092,15 +1126,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: _selectedSubmenu == i
                                   ? Border.all(
-                                      color: Color(railTheme.accentSecondary),
+                                      color: Color(railTheme.accentSecondary)
+                                          .withValues(alpha: 0.85),
                                       width: 1.2,
                                     )
                                   : null,
                               boxShadow: _selectedSubmenu == i
                                   ? [
                                       BoxShadow(
-                                        color: Color(railTheme.railPillTop)
-                                            .withValues(alpha: 0.32),
+                                        color: activePillTop.withValues(
+                                          alpha: 0.32,
+                                        ),
                                         blurRadius: 5,
                                         offset: const Offset(0, 1.5),
                                       ),
@@ -1119,8 +1155,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       items[i].label,
                                     );
                                     final itemColor = _selectedSubmenu == i
-                                        ? Color(railTheme.railActiveText)
-                                        : Color(railTheme.railText);
+                                        ? activeColor
+                                        : inactiveColor;
                                     return Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -1142,6 +1178,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             color: ov.textColorValue != null
                                                 ? Color(ov.textColorValue!)
                                                 : itemColor,
+                                            fontFamily:
+                                                ov.fontFamily ??
+                                                railOv.fontFamily,
                                             fontSize:
                                                 (labelSize + ov.fontSizeDelta)
                                                     .clamp(6.0, 22.0),
@@ -1169,65 +1208,31 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           );
         }
 
-        final dbg = LayoutDebugController.instance;
-        final railRadius = (17.0 + dbg.radiusDelta).clamp(4.0, 32.0);
-        final railBorderW = (1.5 + dbg.borderWidthDelta).clamp(0.4, 5.0);
-        return AnimatedContainer(
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-          clipBehavior: Clip.none,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: _railGradientForModule,
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: BorderRadius.circular(railRadius),
-            border: Border.all(
-              color: const Color(0xFF2A3F55),
-              width: railBorderW,
-            ),
-            boxShadow: MemberTheme.neuSoftShadows,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 3),
-            child: Column(
-              children: [
-                Expanded(
-                  child: totalH < minUnscaledH
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.topCenter,
-                          child: SizedBox(
-                            width: innerW,
-                            height: minUnscaledH - 8,
-                            child: buildRailColumn(minUnscaledH - 8),
-                          ),
-                        )
-                      : buildRailColumn(totalH - 8),
-                ),
-              ],
-            ),
+        // Single clean Rail container paints the theme/custom gradient in
+        // `_expandedWorkspace`; keep inner wrapper transparent so theme/custom
+        // Rail colors & contrast always show without white/navy double borders.
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 1),
+          child: Column(
+            children: [
+              Expanded(
+                child: totalH < minUnscaledH
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: innerW,
+                          height: minUnscaledH - 8,
+                          child: buildRailColumn(minUnscaledH - 8),
+                        ),
+                      )
+                    : buildRailColumn(totalH - 8),
+              ),
+            ],
           ),
         );
       },
     );
-  }
-
-  List<Color> get _railGradientForModule {
-    // Owner b87: light tinted rail surfaces per module.
-    switch (_activeModule) {
-      case DashboardModule.attendance:
-        return const [Color(0xFFE7F6EE), Color(0xFFFFFFFF)];
-      case DashboardModule.workout:
-        return const [Color(0xFFE9E7FA), Color(0xFFFFFFFF)];
-      case DashboardModule.payment:
-        return const [Color(0xFFE5EDFF), Color(0xFFFFFFFF)];
-      case DashboardModule.body:
-        return const [Color(0xFFFCE5EF), Color(0xFFFFFFFF)];
-    }
   }
 
   void _showNotificationsSheet(

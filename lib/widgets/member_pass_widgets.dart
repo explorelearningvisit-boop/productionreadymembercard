@@ -688,27 +688,6 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                   clipBehavior: Clip.none,
                                   children: [
                                     ...[
-                                      Positioned(
-                                        left: 0,
-                                        right: 0,
-                                        bottom: 0,
-                                        height: h * 0.15,
-                                        child: IgnorePointer(
-                                          child: SizedBox(
-                                            key: const ValueKey(
-                                              'checkin-ecg-trace',
-                                            ),
-                                            width: double.infinity,
-                                            child: CustomPaint(
-                                              painter: _EcgGlowPainter(
-                                                glowColor: isUrgentAlert
-                                                    ? const Color(0xFFFFA8A8)
-                                                    : Colors.white,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
                                       if (isUrgentAlert || !showSharedShell)
                                         Positioned(
                                           right: -2,
@@ -1761,49 +1740,6 @@ class _CompositeTopActionRowShell extends StatelessWidget {
       },
     );
   }
-}
-
-class _EcgGlowPainter extends CustomPainter {
-  const _EcgGlowPainter({required this.glowColor});
-
-  final Color glowColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final mid = h * 0.62;
-    final path = Path()
-      ..moveTo(0, mid)
-      ..lineTo(w * 0.25, mid)
-      ..lineTo(w * 0.34, h * 0.50)
-      ..lineTo(w * 0.42, h * 0.88)
-      ..lineTo(w * 0.54, h * 0.14)
-      ..lineTo(w * 0.65, h * 0.92)
-      ..lineTo(w * 0.75, h * 0.46)
-      ..lineTo(w * 0.84, mid)
-      ..lineTo(w, mid);
-
-    final glowPaint = Paint()
-      ..color = glowColor.withOpacity(0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, glowPaint);
-
-    final corePaint = Paint()
-      ..color = const Color(0xFFDBFFE5)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, corePaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _EcgGlowPainter oldDelegate) =>
-      oldDelegate.glowColor != glowColor;
 }
 
 /// Member portrait (with subtle 3D top pop-out), metadata, dynamic plan/status
@@ -3096,13 +3032,21 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         final activeTheme = dbg.effectiveDesignTheme;
         final isClassicPearl =
             activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+        final payOv = dbg.overrideFor('Pay+Promo');
+        final hasPayThemeColor =
+            payOv.bgColorValue != null || payOv.bgGradientValue != null;
         final studioBannerBg = dbg.effectiveBgImage('Pay+Promo');
         final studioBannerFront = dbg.effectiveImage('Pay+Promo', null);
-        final useBannerBg = studioBannerBg == null;
+        final useBannerBg =
+            studioBannerBg == null &&
+            (!hasPayThemeColor || studioBannerFront != null);
         final bannerBgSrc =
             studioBannerBg ??
             studioBannerFront ??
             'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png';
+        final tintOv = dbg.overrideFor('Pay+Promo:Tint');
+        final showTint =
+            tintOv.bgColorValue != null || tintOv.bgGradientValue != null;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -3116,9 +3060,27 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                 key: const ValueKey('payment-creatine-row'),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
+                  gradient: hasPayThemeColor
+                      ? LinearGradient(
+                          colors: [
+                            Color(
+                              payOv.bgColorValue ?? activeTheme.accentPrimary,
+                            ),
+                            Color(
+                              payOv.bgGradientValue ??
+                                  payOv.bgColorValue ??
+                                  activeTheme.accentBadge,
+                            ),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : null,
                   borderRadius: radius,
                   border: Border.all(
-                    color: isClassicPearl
+                    color: payOv.borderColorValue != null
+                        ? Color(payOv.borderColorValue!)
+                        : isClassicPearl
                         ? MemberTheme.glassEdge
                         : Color(activeTheme.cardBorder).withValues(alpha: 0.8),
                     width: borderW,
@@ -3133,17 +3095,20 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                 ),
                 child: Stack(
                   children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: dbg.buildResolvedImage(
-                          'Pay+Promo',
-                          bannerBgSrc,
-                          fit: BoxFit.cover,
-                          alignment: Alignment.center,
+                    if (studioBannerBg != null ||
+                        studioBannerFront != null ||
+                        !hasPayThemeColor)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: dbg.buildResolvedImage(
+                            'Pay+Promo',
+                            bannerBgSrc,
+                            fit: BoxFit.cover,
+                            alignment: Alignment.center,
+                          ),
                         ),
                       ),
-                    ),
-                    if (!isClassicPearl && studioBannerBg == null)
+                    if (showTint)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: DebugBoundsTag(
@@ -3154,14 +3119,16 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                               decoration: BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: [
-                                    const Color(0xFFB91C1C)
-                                        .withValues(alpha: 0.25),
-                                    Color(activeTheme.accentPrimary)
-                                        .withValues(alpha: 0.56),
-                                    Color(activeTheme.accentBadge)
-                                        .withValues(alpha: 0.42),
+                                    Color(
+                                      tintOv.bgColorValue ??
+                                          activeTheme.accentPrimary,
+                                    ).withValues(alpha: 0.42),
+                                    Color(
+                                      tintOv.bgGradientValue ??
+                                          tintOv.bgColorValue ??
+                                          activeTheme.accentBadge,
+                                    ).withValues(alpha: 0.28),
                                   ],
-                                  stops: const [0.0, 0.52, 1.0],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                 ),
@@ -3515,7 +3482,15 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                                 )
                                                                 .textColorValue!,
                                                           )
-                                                        : MemberTheme.ink,
+                                                        : Colors.white,
+                                                    shadows: const [
+                                                      Shadow(
+                                                        color: Color(
+                                                          0x88000000,
+                                                        ),
+                                                        blurRadius: 2,
+                                                      ),
+                                                    ],
                                                     fontSize:
                                                         ((compact
                                                                     ? 8.8
@@ -3638,13 +3613,18 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                                 )
                                                                 .textColorValue!,
                                                           )
-                                                        : MemberTheme.muted
+                                                        : Colors.white
                                                               .withValues(
-                                                                alpha: 0.95,
-                                                              )
-                                                              .withOpacity(
-                                                                0.95,
+                                                                alpha: 0.94,
                                                               ),
+                                                    shadows: const [
+                                                      Shadow(
+                                                        color: Color(
+                                                          0x88000000,
+                                                        ),
+                                                        blurRadius: 2,
+                                                      ),
+                                                    ],
                                                     fontSize:
                                                         ((compact ? 7.6 : 8.6) +
                                                                 dbg
@@ -3930,36 +3910,38 @@ class MembershipProgressCard extends StatelessWidget {
                   radius: 12,
                   color: const Color(0xFFF59E0B),
                   child: Container(
-                    width: compact ? 18 : 21,
-                    height: compact ? 18 : 21,
+                    width: compact ? 22 : 25,
+                    height: compact ? 22 : 25,
                     decoration: BoxDecoration(
-                      color: isClassicPearl
-                          ? const Color(0xFFF3E8B8)
-                          : Color(activeTheme.accentSecondary)
-                                .withValues(alpha: 0.25),
+                      gradient: const LinearGradient(
+                        colors: [
+                          Color(0xFFFFF6BF),
+                          Color(0xFFFBBF24),
+                          Color(0xFFD97706),
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                       shape: BoxShape.circle,
-                      border: isClassicPearl
-                          ? null
-                          : Border.all(
-                              color: Color(activeTheme.accentSecondary)
-                                  .withValues(alpha: 0.65),
-                              width: 0.9,
-                            ),
+                      border: Border.all(
+                        color: const Color(0xFFFFFBEB),
+                        width: 1.2,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x4DF59E0B),
+                          blurRadius: 6,
+                          offset: Offset(0, 1.5),
+                        ),
+                      ],
                     ),
                     alignment: Alignment.center,
-                    child:
-                        dbg.overrideFor('Progress:Crown').resolvedIcon != null
-                        ? Icon(
-                            dbg.overrideFor('Progress:Crown').resolvedIcon,
-                            size: compact ? 11 : 13,
-                            color: const Color(0xFFFFD84D),
-                          )
-                        : CustomPaint(
-                            size: Size(compact ? 10 : 12, compact ? 8 : 9.5),
-                            painter: const _VectorCrownPainter(
-                              color: Color(0xFFFFD84D),
-                            ),
-                          ),
+                    child: Icon(
+                      dbg.overrideFor('Progress:Crown').resolvedIcon ??
+                          Icons.workspace_premium_rounded,
+                      size: compact ? 13 : 15,
+                      color: const Color(0xFF451A03),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -4071,7 +4053,7 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: 1,
                   height: compact ? 11 : 13,
-                  color: const Color(0xFF2A3F55),
+                  color: progInk.withValues(alpha: 0.22),
                 ),
                 SizedBox(width: compact ? 5 : 7),
                 DebugBoundsTag(
@@ -4101,131 +4083,146 @@ class MembershipProgressCard extends StatelessWidget {
                 ),
               ],
             ),
-            SizedBox(height: compact ? 2 : 3),
-            // Owner b90: progress bar redesign — warm inset track, green
-            // gradient fill, highlight, quarter ticks aur end knob.
-            SizedBox(
-              height: compact ? 13 : 15,
-              width: double.infinity,
-              child: LayoutBuilder(
-                builder: (context, barBox) {
-                  final barW = barBox.maxWidth;
-                  final knob = compact ? 11.0 : 13.0;
-                  final trackH = compact ? 7.0 : 8.0;
-                  final trackTop = (compact ? 13.0 : 15.0) - trackH;
-                  final fillLeft = (barW * member.membershipProgress - knob / 2)
-                      .clamp(0.0, (barW - knob).clamp(0.0, barW));
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: trackTop / 2,
-                        height: trackH,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF1E2A38),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: const Color(0xFF2A3F55),
-                              width: 0.8,
-                            ),
-                          ),
-                        ),
-                      ),
-                      for (final f in const [0.25, 0.5, 0.75])
+            SizedBox(height: compact ? 3.5 : 4.5),
+            // Owner b134: sculpted theme-adaptive pill progress bar with
+            // soft inset track, glowing gradient fill, & crisp medallion knob.
+            DebugBoundsTag(
+              label: 'Progress:Bar',
+              radius: 99,
+              color: const Color(0xFF0EA5E9),
+              child: SizedBox(
+                height: compact ? 14 : 16,
+                width: double.infinity,
+                child: LayoutBuilder(
+                  builder: (context, barBox) {
+                    final barW = barBox.maxWidth;
+                    final knob = compact ? 13.0 : 15.0;
+                    final trackH = compact ? 8.5 : 10.0;
+                    final trackTop = (compact ? 14.0 : 16.0) - trackH;
+                    final fillLeft =
+                        (barW * member.membershipProgress - knob / 2).clamp(
+                          0.0,
+                          (barW - knob).clamp(0.0, barW),
+                        );
+                    final accentStart = isClassicPearl
+                        ? const Color(0xFF00E676)
+                        : Color(activeTheme.accentSecondary);
+                    final accentEnd = isClassicPearl
+                        ? const Color(0xFF009624)
+                        : Color(activeTheme.accentPrimary);
+                    return Stack(
+                      clipBehavior: Clip.none,
+                      children: [
                         Positioned(
-                          left: barW * f,
-                          top: trackTop / 2 + 2,
-                          height: trackH - 4,
+                          left: 0,
+                          right: 0,
+                          top: trackTop / 2,
+                          height: trackH,
                           child: Container(
-                            width: 1,
-                            color: const Color(0x241C1C1C),
+                            decoration: BoxDecoration(
+                              color: Color.lerp(progBotColor, accentEnd, 0.14),
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(
+                                color: Color(activeTheme.cardBorder)
+                                    .withValues(alpha: 0.45),
+                                width: 0.9,
+                              ),
+                            ),
                           ),
                         ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: trackTop / 2,
-                        height: trackH,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(
-                              begin: 0,
-                              end: member.membershipProgress,
-                            ),
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 360),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, progress, child) =>
-                                FractionallySizedBox(
-                                  alignment: Alignment.centerLeft,
-                                  widthFactor: progress
-                                      .clamp(0.0, 1.0)
-                                      .toDouble(),
-                                  child: child,
-                                ),
+                        for (final f in const [0.25, 0.5, 0.75])
+                          Positioned(
+                            left: barW * f,
+                            top: trackTop / 2 + 2.2,
+                            height: trackH - 4.4,
                             child: Container(
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: isClassicPearl
-                                      ? const [
-                                          Color(0xFF00E676),
-                                          Color(0xFF00C853),
-                                          Color(0xFF009624),
-                                        ]
-                                      : [
-                                          Color(activeTheme.accentSecondary),
-                                          Color(activeTheme.accentPrimary),
-                                        ],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
+                              width: 1,
+                              color: progInk.withValues(alpha: 0.14),
+                            ),
+                          ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: trackTop / 2,
+                          height: trackH,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween<double>(
+                                begin: 0,
+                                end: member.membershipProgress,
                               ),
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                child: FractionallySizedBox(
-                                  heightFactor: 0.45,
-                                  child: Container(
-                                    color: Colors.white.withOpacity(0.16),
+                              duration: reduceMotion
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 360),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, progress, child) =>
+                                  FractionallySizedBox(
+                                    alignment: Alignment.centerLeft,
+                                    widthFactor: progress
+                                        .clamp(0.0, 1.0)
+                                        .toDouble(),
+                                    child: child,
+                                  ),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: isClassicPearl
+                                        ? const [
+                                            Color(0xFF00E676),
+                                            Color(0xFF00C853),
+                                            Color(0xFF009624),
+                                          ]
+                                        : [accentStart, accentEnd],
+                                    begin: Alignment.centerLeft,
+                                    end: Alignment.centerRight,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accentEnd.withValues(alpha: 0.35),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  child: FractionallySizedBox(
+                                    heightFactor: 0.42,
+                                    child: Container(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.28,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        left: fillLeft,
-                        top: 0,
-                        child: Container(
-                          width: knob,
-                          height: knob,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isClassicPearl
-                                  ? const Color(0xFF00C853)
-                                  : Color(activeTheme.accentPrimary),
-                              width: 2.2,
+                        Positioned(
+                          left: fillLeft,
+                          top: 0.5,
+                          child: Container(
+                            width: knob,
+                            height: knob,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: accentEnd, width: 2.6),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accentEnd.withValues(alpha: 0.42),
+                                  blurRadius: 6,
+                                  offset: const Offset(0, 1.5),
+                                ),
+                              ],
                             ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x33000000),
-                                blurRadius: 3,
-                                offset: Offset(0, 1),
-                              ),
-                            ],
                           ),
                         ),
-                      ),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ],

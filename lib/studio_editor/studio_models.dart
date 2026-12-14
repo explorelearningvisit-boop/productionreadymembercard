@@ -1134,18 +1134,98 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFF3BB2B8, // soft teal
     ],
   ),
+  StudioTokenSet(
+    name: 'Frost Mint Glass',
+    builtin: true,
+    colors: [
+      0xFFE8FBF7, // arctic mint ice
+      0xFF0D9488, // deep emerald teal
+      0xFF38BDF8, // glacier cyan
+      0xFF06B6D4, // frosted pill cyan
+      0xFF10B981, // mint green
+      0xFFFFFFFF, // glass white
+      0xFF0F2F2E, // slate teal ink
+      0xFF99F6E4, // frost rim
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Cyber Lime Dark',
+    builtin: true,
+    colors: [
+      0xFF141821, // charcoal obsidian
+      0xFF8FD400, // neon lime
+      0xFF22D3EE, // cyber cyan
+      0xFF1E2430, // slate surface
+      0xFFFACC15, // amber voltage
+      0xFFFFFFFF, // crisp white ink
+      0xFF94A3B8, // slate grey
+      0xFFA3E635, // lime rim
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Sunset Peach Clay',
+    builtin: true,
+    colors: [
+      0xFFFFF1E6, // warm peach
+      0xFFEA580C, // sunset orange
+      0xFFF43F5E, // coral rose
+      0xFFF59E0B, // marigold gold
+      0xFFFFFFFF, // clay white
+      0xFF431407, // deep cocoa ink
+      0xFFFED7AA, // clay border
+      0xFFFB7185, // warm rose
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Cobalt Velvet',
+    builtin: true,
+    colors: [
+      0xFFEFF6FF, // cobalt mist
+      0xFF1D4ED8, // cobalt sapphire
+      0xFF0EA5E9, // electric sky
+      0xFF38BDF8, // glacier highlight
+      0xFF10B981, // active emerald
+      0xFFFFFFFF, // crisp white
+      0xFF0F172A, // midnight navy ink
+      0xFF93C5FD, // periwinkle border
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Rose Gold Luxe',
+    builtin: true,
+    colors: [
+      0xFFFFF5F7, // champagne rose
+      0xFFBE185D, // roseberry
+      0xFFE5A93B, // champagne gold
+      0xFFF472B6, // petal blush
+      0xFFFBCFE8, // satin pink
+      0xFFFFFFFF, // pearl white
+      0xFF4A0D28, // burgundy ink
+      0xFFF3C677, // rose gold rim
+    ],
+  ),
 ];
 
 /// Bundled font family choices shared between global & element text inspectors.
 const kStudioFontChoices = <(String?, String)>[
   (null, 'Default'),
   ('PlusJakartaSans', 'Jakarta'),
+  ('Poppins', 'Poppins'),
+  ('Montserrat', 'Montserrat'),
+  ('Outfit', 'Outfit'),
+  ('Sora', 'Sora'),
+  ('SpaceGrotesk', 'Space'),
+  ('DMSans', 'DM Sans'),
+  ('Rubik', 'Rubik'),
+  ('Oswald', 'Oswald'),
+  ('BebasNeue', 'Bebas'),
   ('SourceSans', 'SF/Sans'),
   ('NotoSerif', 'Serif'),
-  ('DroidMono', 'Mono'),
-  ('ComingSoon', 'Hand'),
-  ('DancingScript', 'Script'),
+  ('PlayfairDisplay', 'Playfair'),
   ('ChamberiDisplay', 'Display'),
+  ('DancingScript', 'Script'),
+  ('ComingSoon', 'Hand'),
+  ('DroidMono', 'Mono'),
 ];
 
 /// Signature layout geometry cloned from the owner's poster & dashboard refs.
@@ -1478,5 +1558,157 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     railActiveText: 0xFF16233A,
     workspaceSurface: 0xFFFFFFFF,
     workspaceBorder: 0xFFD7E1EC,
+  ),
+  StudioDesignTheme(
+    name: 'Frost Mint Glass',
+    subtitle: 'Arctic aqua × glassmorphic white × neon mint rim',
+    styleKind: PosterStyleKind.creamTeal,
+    tokenSetName: 'Frost Mint Glass',
+    canvasTop: 0xFFE6FFFA,
+    canvasBottom: 0xFFCFFAFE,
+    accentPrimary: 0xFF0D9488,
+    accentSecondary: 0xFF06B6D4,
+    accentBadge: 0xFF10B981,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFF0FDFA,
+    cardBorder: 0xFF5EEAD4,
+    topLeftPillColors: [0xFF0F766E, 0xFF115E59],
+    topRightPillColors: [0xFFE0F2FE, 0xFFCCFBF1],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFF0FDFA, 0xFFECFEFF, 0xFFEFF6FF, 0xFFECFDF5],
+    pedestalColor: 0xFF0F766E,
+    railTop: 0xFF0F766E,
+    railBottom: 0xFF134E4A,
+    railPillTop: 0xFF5EEAD4,
+    railPillBottom: 0xFF2DD4BF,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF0F2F2E,
+    workspaceSurface: 0xFFF8FFFE,
+    workspaceBorder: 0xFF99F6E4,
+    useNeumorph: true,
+    fontFamily: 'Outfit',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Cyber Lime Dark',
+    subtitle: 'Obsidian velvet × acid lime neon · Space Grotesk geometric',
+    styleKind: PosterStyleKind.royalPurple,
+    tokenSetName: 'Cyber Lime Dark',
+    canvasTop: 0xFF111827,
+    canvasBottom: 0xFF090D16,
+    accentPrimary: 0xFF8FD400,
+    accentSecondary: 0xFF22D3EE,
+    accentBadge: 0xFFFACC15,
+    cardSurfaceTop: 0xFF1E293B,
+    cardSurfaceBottom: 0xFF0F172A,
+    cardBorder: 0xFF8FD400,
+    topLeftPillColors: [0xFF1E293B, 0xFF0F172A],
+    topRightPillColors: [0xFF8FD400, 0xFF65A30D],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFFFFF, 0xFFF8FAFC, 0xFFEFF6FF, 0xFFF0FDF4],
+    pedestalColor: 0xFF1E293B,
+    railTop: 0xFF1E293B,
+    railBottom: 0xFF0F172A,
+    railPillTop: 0xFFA3E635,
+    railPillBottom: 0xFF84CC16,
+    railText: 0xFFE2E8F0,
+    railActiveText: 0xFF090D16,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFF8FD400,
+    isDarkPassCard: true,
+    frameColor: 0xFF8FD400,
+    fontFamily: 'SpaceGrotesk',
+    radiusDelta: 1.0,
+  ),
+  StudioDesignTheme(
+    name: 'Sunset Peach Clay',
+    subtitle: 'Warm tangerine cream · Soft clay 3D shadows · Poppins UI',
+    styleKind: PosterStyleKind.pastelClay,
+    tokenSetName: 'Sunset Peach Clay',
+    canvasTop: 0xFFFFF1E6,
+    canvasBottom: 0xFFFDE8D7,
+    accentPrimary: 0xFFEA580C,
+    accentSecondary: 0xFFF43F5E,
+    accentBadge: 0xFFF59E0B,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFFF7ED,
+    cardBorder: 0xFFFDBA74,
+    topLeftPillColors: [0xFFEA580C, 0xFFC2410C],
+    topRightPillColors: [0xFFFFEDD5, 0xFFFED7AA],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFF7ED, 0xFFFFF1F2, 0xFFFFFBEB, 0xFFECFDF5],
+    pedestalColor: 0xFFC2410C,
+    railTop: 0xFFC2410C,
+    railBottom: 0xFF9A3412,
+    railPillTop: 0xFFFFEDD5,
+    railPillBottom: 0xFFFDBA74,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF431407,
+    workspaceSurface: 0xFFFFFBF7,
+    workspaceBorder: 0xFFFED7AA,
+    useNeumorph: true,
+    fontFamily: 'Poppins',
+    radiusDelta: 3.0,
+  ),
+  StudioDesignTheme(
+    name: 'Cobalt Velvet',
+    subtitle: 'Sapphire slate · Electric sky pills · Clean Sora metric font',
+    styleKind: PosterStyleKind.berryWave,
+    tokenSetName: 'Cobalt Velvet',
+    canvasTop: 0xFFE0ECFF,
+    canvasBottom: 0xFFC7DCFE,
+    accentPrimary: 0xFF1D4ED8,
+    accentSecondary: 0xFF0EA5E9,
+    accentBadge: 0xFF10B981,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFEFF6FF,
+    cardBorder: 0xFF60A5FA,
+    topLeftPillColors: [0xFF1E40AF, 0xFF1E3A8A],
+    topRightPillColors: [0xFFDBEAFE, 0xFFBFDBFE],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFEFF6FF, 0xFFF5F3FF, 0xFFECFEFF, 0xFFECFDF5],
+    pedestalColor: 0xFF1E3A8A,
+    railTop: 0xFF1E40AF,
+    railBottom: 0xFF172554,
+    railPillTop: 0xFF38BDF8,
+    railPillBottom: 0xFF0284C7,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFF93C5FD,
+    usePosterArch: true,
+    useNeumorph: true,
+    fontFamily: 'Sora',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Rose Gold Luxe',
+    subtitle: 'Champagne rose mist · Satin gold borders · Playfair editorial',
+    styleKind: PosterStyleKind.rubyArch,
+    tokenSetName: 'Rose Gold Luxe',
+    canvasTop: 0xFFFFF0F5,
+    canvasBottom: 0xFFFCE7F3,
+    accentPrimary: 0xFFBE185D,
+    accentSecondary: 0xFFE5A93B,
+    accentBadge: 0xFFF43F5E,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFFF5F8,
+    cardBorder: 0xFFF3C677,
+    topLeftPillColors: [0xFF9D174D, 0xFF831843],
+    topRightPillColors: [0xFFFDF2F8, 0xFFFCE7F3],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFF1F2, 0xFFFDF4FF, 0xFFFFFBEB, 0xFFECFDF5],
+    pedestalColor: 0xFF831843,
+    railTop: 0xFF9D174D,
+    railBottom: 0xFF500724,
+    railPillTop: 0xFFFDE68A,
+    railPillBottom: 0xFFF59E0B,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF4A0D28,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFFBCFE8,
+    usePosterArch: true,
+    fontFamily: 'PlayfairDisplay',
+    radiusDelta: 2.0,
   ),
 ];

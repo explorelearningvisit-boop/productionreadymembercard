@@ -1141,4 +1141,62 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b134 ECG removed, KPI clean BoxFit.contain, per-component theme & fonts work',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+
+      // Check-in ECG zig-zag line removed.
+      expect(find.byKey(const ValueKey('checkin-ecg-trace')), findsNothing);
+      // KPI art uses BoxFit.contain by default (no top lid clipping).
+      expect(ctrl.artFitFor('Attend'), BoxFit.contain);
+      // Font catalog expanded with Google Font families (18 options incl. Default).
+      expect(kStudioFontChoices.length, greaterThanOrEqualTo(16));
+      expect(kBuiltinDesignThemes.length, greaterThanOrEqualTo(12));
+
+      // Open Theme tray and apply Strawberry Arch to KPIStats Border + Info BG.
+      await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+      await tester.pump();
+      expect(find.text('Poster & Design Themes'), findsOneWidget);
+
+      await tester.tap(find.text('Ashwani Card'));
+      await tester.pump();
+      expect(find.text('BG Only'), findsOneWidget);
+      await tester.tap(find.text('BG Only'));
+      await tester.pump();
+      final ruby = kBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Strawberry Arch',
+      );
+      final rubyFinder = find.byKey(ValueKey('quick-theme-${ruby.name}'));
+      await tester.ensureVisible(rubyFinder);
+      await tester.tap(rubyFinder);
+      await tester.pump();
+      expect(ctrl.overrideFor('Info').bgColorValue, ruby.cardSurfaceTop);
+      // Global theme stays Açaí Berry Split while Info took Strawberry Arch BG!
+      expect(ctrl.effectiveDesignTheme.name, kBuiltinDesignThemes.first.name);
+
+      // Apply font per-component cleanly and reset target styling cleanly.
+      ctrl.applyFontToTarget('KPIStats', 'Poppins');
+      expect(ctrl.overrideFor('Attend:Val').fontFamily, 'Poppins');
+      ctrl.applyThemeToTarget('KPIStats', ruby, mode: 'border');
+      expect(ctrl.overrideFor('Attend').borderColorValue, ruby.cardBorder);
+      ctrl.resetTargetStyling('KPIStats');
+      expect(ctrl.overrideFor('Attend').borderColorValue, isNull);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

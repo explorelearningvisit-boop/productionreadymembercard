@@ -981,6 +981,258 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _setOverrideDirect(String id, ElementOverride next) {
+    if (next.isDefault) {
+      _overrides.remove(id);
+    } else {
+      _overrides[id] = next;
+    }
+  }
+
+  List<String> _themeChildTextIds(String targetId) {
+    if (targetId == 'KPIStats') {
+      return [
+        for (final tile in const ['Attend', 'Workout', 'PayKPI', 'Body']) ...[
+          '$tile:Label',
+          '$tile:Val',
+          '$tile:Due',
+        ],
+      ];
+    }
+    if (targetId == 'TopActionRow') {
+      return const [
+        'CheckIn:Title',
+        'CheckIn:Time',
+        'Freeze:Title',
+        'Freeze:Sub',
+        'Freeze:Date',
+      ];
+    }
+    if (targetId == 'Info') {
+      return const ['Info:Name', 'Info:Badge', 'Info:Age', 'Info:Gender'];
+    }
+    return [
+      for (final reg in _registeredIds)
+        if (reg == targetId ||
+            (reg.startsWith('$targetId:') &&
+                !reg.endsWith(':Art') &&
+                !reg.endsWith(':Wave') &&
+                !reg.endsWith(':Gloss')))
+          reg,
+    ];
+  }
+
+  /// Applies a curated UI/UX [theme] to a single [targetId] (or component
+  /// group like `KPIStats`, `TopActionRow`, `Info`, `Rail`, `PassFrame`,
+  /// `Pay+Promo`, `Progress`, `Workspace`) using [mode]:
+  /// `'all'`, `'bg'`, `'border'`, `'text'`, `'fx'`.
+  void applyThemeToTarget(
+    String targetId,
+    StudioDesignTheme theme, {
+    String mode = 'all',
+  }) {
+    _recordUndo();
+    final applyAll = mode == 'all';
+    final applyBg = applyAll || mode == 'bg';
+    final applyBorder = applyAll || mode == 'border';
+    final applyText = applyAll || mode == 'text';
+    final applyFx = applyAll || mode == 'fx';
+
+    ElementOverride patchBox(
+      ElementOverride cur, {
+      required int bgTop,
+      int? bgBot,
+      required int borderColor,
+    }) {
+      var next = cur;
+      if (applyBg) {
+        next = next.copyWith(
+          bgColorValue: bgTop,
+          bgGradientValue: bgBot,
+          clearBgGradient: bgBot == null,
+          bgStrength: 1.0,
+        );
+      }
+      if (applyBorder) {
+        next = next.copyWith(
+          borderColorValue: borderColor,
+          borderWidth: 1.5,
+          borderRadius: (14.0 + theme.radiusDelta).clamp(6.0, 28.0),
+        );
+      }
+      if (applyFx) {
+        next = next.copyWith(
+          neumorph: theme.useNeumorph,
+          shadowBlur: theme.useNeumorph ? 10.0 : 8.0,
+          shadowColorValue: theme.accentSecondary,
+        );
+      }
+      return next;
+    }
+
+    if (targetId == 'KPIStats') {
+      const tiles = ['Attend', 'Workout', 'PayKPI', 'Body'];
+      for (var i = 0; i < tiles.length; i++) {
+        final tile = tiles[i];
+        _setOverrideDirect(
+          tile,
+          patchBox(
+            overrideFor(tile),
+            bgTop: theme.kpiColors[i % theme.kpiColors.length],
+            bgBot: theme.cardSurfaceBottom,
+            borderColor: theme.cardBorder,
+          ),
+        );
+      }
+    } else if (targetId == 'TopActionRow') {
+      _setOverrideDirect(
+        'CheckIn',
+        patchBox(
+          overrideFor('CheckIn'),
+          bgTop: theme.topLeftPillColors.first,
+          bgBot: theme.topLeftPillColors.last,
+          borderColor: theme.cardBorder,
+        ),
+      );
+      _setOverrideDirect(
+        'Freeze',
+        patchBox(
+          overrideFor('Freeze'),
+          bgTop: theme.topRightPillColors.first,
+          bgBot: theme.topRightPillColors.last,
+          borderColor: theme.cardBorder,
+        ),
+      );
+    } else if (targetId == 'Rail') {
+      _setOverrideDirect(
+        'Rail',
+        patchBox(
+          overrideFor('Rail'),
+          bgTop: theme.railTop,
+          bgBot: theme.railBottom,
+          borderColor: theme.cardBorder,
+        ),
+      );
+    } else if (targetId == 'Pay+Promo') {
+      _setOverrideDirect(
+        'Pay+Promo',
+        patchBox(
+          overrideFor('Pay+Promo'),
+          bgTop: theme.accentPrimary,
+          bgBot: theme.accentBadge,
+          borderColor: theme.cardBorder,
+        ),
+      );
+    } else {
+      _setOverrideDirect(
+        targetId,
+        patchBox(
+          overrideFor(targetId),
+          bgTop: theme.cardSurfaceTop,
+          bgBot: theme.cardSurfaceBottom,
+          borderColor: theme.frameColor ?? theme.cardBorder,
+        ),
+      );
+    }
+
+    if (applyText) {
+      final textInk = targetId == 'KPIStats'
+          ? theme.kpiInk
+          : targetId == 'Rail'
+          ? theme.railText
+          : theme.primaryInk;
+      if (targetId == 'TopActionRow') {
+        for (final id in const ['CheckIn:Title', 'CheckIn:Time']) {
+          _setOverrideDirect(
+            id,
+            overrideFor(id).copyWith(
+              textColorValue: 0xFFFFFFFF,
+              fontFamily: theme.fontFamily,
+              clearFontFamily: theme.fontFamily == null,
+            ),
+          );
+        }
+        final rightInk = theme.topRightPillDarkText ? 0xFF2B123F : 0xFFFFFFFF;
+        for (final id in const ['Freeze:Title', 'Freeze:Sub', 'Freeze:Date']) {
+          _setOverrideDirect(
+            id,
+            overrideFor(id).copyWith(
+              textColorValue: rightInk,
+              fontFamily: theme.fontFamily,
+              clearFontFamily: theme.fontFamily == null,
+            ),
+          );
+        }
+      } else {
+        for (final cid in _themeChildTextIds(targetId)) {
+          _setOverrideDirect(
+            cid,
+            overrideFor(cid).copyWith(
+              textColorValue: textInk,
+              fontFamily: theme.fontFamily,
+              clearFontFamily: theme.fontFamily == null,
+            ),
+          );
+        }
+        if (targetId == 'Rail') {
+          _setOverrideDirect(
+            'Rail',
+            overrideFor('Rail').copyWith(
+              textColorValue: theme.railText,
+              fontFamily: theme.fontFamily,
+              clearFontFamily: theme.fontFamily == null,
+            ),
+          );
+        }
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyFontToTarget(String? targetId, String? fontFamily) {
+    if (targetId == null) {
+      setDashboardFontFamily(fontFamily);
+      return;
+    }
+    _recordUndo();
+    for (final id in <String>{targetId, ..._themeChildTextIds(targetId)}) {
+      _setOverrideDirect(
+        id,
+        overrideFor(
+          id,
+        ).copyWith(fontFamily: fontFamily, clearFontFamily: fontFamily == null),
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void resetTargetStyling(String targetId) {
+    _recordUndo();
+    final ids = <String>{
+      targetId,
+      ..._themeChildTextIds(targetId),
+      if (targetId == 'KPIStats') ...const [
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+      ],
+      if (targetId == 'TopActionRow') ...const ['CheckIn', 'Freeze'],
+    };
+    for (final id in ids) {
+      _overrides.remove(id);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setZLayer(String id, int zLayer) {
+    final cur = overrideFor(id);
+    updateElement(id, cur.copyWith(zLayer: zLayer.clamp(-1, 1)));
+  }
+
   /// Pseudo-element id for the tappable dashboard canvas background
   /// (owner b67): tapping truly empty canvas selects it so its
   /// colour/gradient/image properties open like any component.
@@ -1221,20 +1473,16 @@ class LayoutDebugController extends ChangeNotifier {
     return _overrides[id]?.resolvedIcon ?? fallback;
   }
 
-  /// Owner b71: which BoxFit an art slot should use. Mode 0 (auto)
-  /// shows the WHOLE applied photo (contain — never cut) while
-  /// bundled art keeps the designed cover fill; modes 1/2/3 force
-  /// cover/contain/fill regardless of source.
+  /// Owner b71/b134: which BoxFit an art slot should use. Mode 0 (auto)
+  /// uses `BoxFit.contain` so product cutouts never get top-cropped/clipped;
+  /// modes 1/2/3 force cover/contain/fill explicitly.
   BoxFit artFitFor(String tagId) {
     final artMode = overrideFor('$tagId:Art').imgFitMode;
     final mode = artMode != 0 ? artMode : overrideFor(tagId).imgFitMode;
     if (mode == 1) return BoxFit.cover;
     if (mode == 2) return BoxFit.contain;
     if (mode == 3) return BoxFit.fill;
-    final applied =
-        (overrideFor('$tagId:Art').imageSource?.isNotEmpty ?? false) ||
-        (overrideFor(tagId).imageSource?.isNotEmpty ?? false);
-    return applied ? BoxFit.contain : BoxFit.cover;
+    return BoxFit.contain;
   }
 
   String? effectiveImage(String id, String? fallback) {

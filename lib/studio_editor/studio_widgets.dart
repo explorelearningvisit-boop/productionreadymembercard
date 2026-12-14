@@ -3496,6 +3496,38 @@ class _LayersDrawerPanel extends StatelessWidget {
                               ),
                             ),
                           ),
+                          InkWell(
+                            onTap: () =>
+                                ctrl.setZLayer(id, ov.zLayer == 1 ? 0 : 1),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: Icon(
+                                Icons.arrow_upward_rounded,
+                                size: 13,
+                                color: ov.zLayer == 1
+                                    ? const Color(0xFF4ADE80)
+                                    : Colors.white38,
+                              ),
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () =>
+                                ctrl.setZLayer(id, ov.zLayer == -1 ? 0 : -1),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                              ),
+                              child: Icon(
+                                Icons.arrow_downward_rounded,
+                                size: 13,
+                                color: ov.zLayer == -1
+                                    ? const Color(0xFF38BDF8)
+                                    : Colors.white38,
+                              ),
+                            ),
+                          ),
                           if (!ov.isDefault)
                             InkWell(
                               onTap: () => ctrl.resetElement(id),
@@ -4721,92 +4753,70 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Applied on $id\u00b7 andar: $parent',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5EEAD4),
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                  ),
+          Text(
+            'Applied on $id \u00b7 andar: $parent',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF5EEAD4),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _HeaderBtn(
+                  label: ov.locked ? 'UNLOCK' : 'LOCK',
+                  color: ov.locked
+                      ? const Color(0xFFFBBF24)
+                      : const Color(0xFF93C5FD),
+                  onTap: () => ctrl.toggleElementLock(id),
                 ),
-              ),
-              GestureDetector(
-                onTap: () => ctrl.toggleElementLock(id),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ov.locked
-                        ? const Color(0xFFB45309)
-                        : const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF60A5FA)),
-                  ),
-                  child: Text(
-                    ov.locked ? 'UNLOCK' : 'LOCK',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                _HeaderBtn(
+                  label: ov.hidden ? 'Show' : 'Hide',
+                  color: ov.hidden
+                      ? const Color(0xFF4ADE80)
+                      : const Color(0xFFCBD5E1),
+                  onTap: () =>
+                      ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden)),
                 ),
-              ),
-              const SizedBox(width: 5),
-              GestureDetector(
-                onTap: () {
-                  ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden));
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1E293B),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFF94A3B8)),
-                  ),
-                  child: Text(
-                    ov.hidden ? 'Show' : 'Hide',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                _HeaderBtn(
+                  label: ov.zLayer == 1 ? 'Front*' : 'Front',
+                  color: ov.zLayer == 1
+                      ? const Color(0xFF4ADE80)
+                      : const Color(0xFFA78BFA),
+                  onTap: () => ctrl.setZLayer(id, ov.zLayer == 1 ? 0 : 1),
                 ),
-              ),
-              const SizedBox(width: 5),
-              GestureDetector(
-                onTap: () => ctrl.resetElement(id),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7F1D1D),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    'Reset sab',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                _HeaderBtn(
+                  label: ov.zLayer == -1 ? 'Back*' : 'Back',
+                  color: ov.zLayer == -1
+                      ? const Color(0xFF38BDF8)
+                      : const Color(0xFFA78BFA),
+                  onTap: () => ctrl.setZLayer(id, ov.zLayer == -1 ? 0 : -1),
                 ),
-              ),
-            ],
+                _HeaderBtn(
+                  label: ov.hidden ? 'Restore' : 'Del',
+                  color: ov.hidden
+                      ? const Color(0xFF22C55E)
+                      : const Color(0xFFF87171),
+                  onTap: () {
+                    if (ov.hidden) {
+                      ctrl.updateElement(id, ov.copyWith(hidden: false));
+                    } else {
+                      ctrl.deleteElement(id);
+                    }
+                  },
+                ),
+                _HeaderBtn(
+                  label: 'Reset sab',
+                  color: const Color(0xFFFCA5A5),
+                  onTap: () => ctrl.resetElement(id),
+                ),
+              ],
+            ),
           ),
           if (tapLayers.length > 1) ...[
             const SizedBox(height: 5),
@@ -7677,21 +7687,72 @@ class _SliderRow extends StatelessWidget {
 
 /// Instant 1-tap visual language picker surfaced cleanly via the bottom-right
 /// `Theme` pill so every cloned poster concept & reference style can be
-/// previewed live without opening full Studio sliders.
-class _QuickThemeTray extends StatelessWidget {
+/// previewed live globally or applied per component/target (`Info`,
+/// `KPIStats`, `Rail`, `Pay+Promo`, etc.) across All / BG / Border / Text / FX.
+class _QuickThemeTray extends StatefulWidget {
   const _QuickThemeTray({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
+  State<_QuickThemeTray> createState() => _QuickThemeTrayState();
+}
+
+class _QuickThemeTrayState extends State<_QuickThemeTray> {
+  String? _targetId;
+  String _applyMode = 'all';
+
+  static const _targetPresets = <(String?, String)>[
+    (null, 'Whole App'),
+    ('Info', 'Ashwani Card'),
+    ('KPIStats', 'KPI Row'),
+    ('Rail', 'Vertical Rail'),
+    ('Pay+Promo', 'Pay+Promo'),
+    ('Progress', 'Progress'),
+    ('TopActionRow', 'Top Strip'),
+    ('PassFrame', 'PassFrame'),
+    ('Workspace', 'Workspace'),
+  ];
+
+  static const _modePresets = <(String, String)>[
+    ('all', 'All'),
+    ('bg', 'BG Only'),
+    ('border', 'Border'),
+    ('text', 'Text/FG'),
+    ('fx', '3D/Glow'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final sel = widget.ctrl.selectedId;
+    if (sel != null && sel != LayoutDebugController.canvasBgId) {
+      _targetId = sel;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
     final activeTheme = ctrl.effectiveDesignTheme;
+    final sel = ctrl.selectedId;
+    final targetChips = <(String?, String)>[
+      ..._targetPresets,
+      if (sel != null &&
+          sel != LayoutDebugController.canvasBgId &&
+          !_targetPresets.any((p) => p.$1 == sel))
+        (sel, 'Sel: $sel'),
+    ];
+    final currentFont = _targetId == null
+        ? ctrl.dashboardFontFamily
+        : ctrl.overrideFor(_targetId!).fontFamily;
+
     return Material(
-      color: const Color(0xF00F172A),
+      color: const Color(0xF20F172A),
       borderRadius: BorderRadius.circular(16),
       elevation: 12,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
@@ -7718,7 +7779,9 @@ class _QuickThemeTray extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${activeTheme.name} · ${activeTheme.subtitle}',
+                        _targetId == null
+                            ? '${activeTheme.name} · ${activeTheme.subtitle}'
+                            : 'Target: $_targetId ($_applyMode) · tap any palette/font',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -7729,11 +7792,13 @@ class _QuickThemeTray extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (ctrl.activeDesignThemeName != null)
+                if (ctrl.activeDesignThemeName != null || _targetId != null)
                   _HeaderBtn(
-                    label: 'Reset',
+                    label: _targetId == null ? 'Reset' : 'Clear $_targetId',
                     color: const Color(0xFFF87171),
-                    onTap: ctrl.resetDesignTheme,
+                    onTap: _targetId == null
+                        ? ctrl.resetDesignTheme
+                        : () => ctrl.resetTargetStyling(_targetId!),
                   ),
                 _HeaderBtn(
                   label: 'Done',
@@ -7742,20 +7807,75 @@ class _QuickThemeTray extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Target ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final item in targetChips)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: item.$2,
+                        active: _targetId == item.$1,
+                        onTap: () => setState(() => _targetId = item.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (_targetId != null) ...[
+              const SizedBox(height: 5),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Apply ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final m in _modePresets)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: m.$2,
+                          active: _applyMode == m.$1,
+                          onTap: () => setState(() => _applyMode = m.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 6),
             SizedBox(
-              height: 58,
+              height: 56,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: kBuiltinDesignThemes.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 7),
                 itemBuilder: (_, idx) {
                   final t = kBuiltinDesignThemes[idx];
-                  final selected = activeTheme.name == t.name;
+                  final selected =
+                      _targetId == null && activeTheme.name == t.name;
                   return InkWell(
-                    key: ValueKey('quick-theme-${t.styleKind.name}'),
+                    key: ValueKey('quick-theme-${t.name}'),
                     borderRadius: BorderRadius.circular(12),
-                    onTap: () => ctrl.applyDesignTheme(t),
+                    onTap: () {
+                      if (_targetId == null) {
+                        ctrl.applyDesignTheme(t);
+                      } else {
+                        ctrl.applyThemeToTarget(
+                          _targetId!,
+                          t,
+                          mode: _applyMode,
+                        );
+                      }
+                    },
                     child: Container(
                       width: 112,
                       padding: const EdgeInsets.all(6),
@@ -7851,8 +7971,9 @@ class _QuickThemeTray extends StatelessWidget {
                       padding: const EdgeInsets.only(right: 4),
                       child: _TabChip(
                         label: choice.$2,
-                        active: ctrl.dashboardFontFamily == choice.$1,
-                        onTap: () => ctrl.setDashboardFontFamily(choice.$1),
+                        active: currentFont == choice.$1,
+                        onTap: () =>
+                            ctrl.applyFontToTarget(_targetId, choice.$1),
                       ),
                     ),
                 ],

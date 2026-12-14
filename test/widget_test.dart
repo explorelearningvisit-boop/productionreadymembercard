@@ -173,10 +173,11 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('81%'), findsOneWidget);
-      // Owner b58: the delta chip sits under the label with its
-      // comparison window, not floating beside the value.
-      expect(find.textContaining('▲ +6%'), findsOneWidget);
-      expect(find.textContaining('this month'), findsOneWidget);
+      // Owner b134 progressive disclosure: KPI summary tiles show only the
+      // headline metric + offer pill so members tap into the module card
+      // for trend windows, comparison deltas, and 8 Days Left breakdown.
+      expect(find.textContaining('▲ +6%'), findsNothing);
+      expect(find.textContaining('this month'), findsNothing);
       expect(find.text('Protein 10% OFF'), findsWidgets);
 
       expect(
@@ -187,8 +188,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('58 min'), findsOneWidget);
-      expect(find.textContaining('▲ +12%'), findsOneWidget);
-      expect(find.textContaining('vs last week'), findsOneWidget);
+      expect(find.textContaining('▲ +12%'), findsNothing);
+      expect(find.textContaining('vs last week'), findsNothing);
       expect(find.text('Creatine 15% OFF'), findsWidgets);
 
       expect(
@@ -204,13 +205,15 @@ void main() {
           matching: find.text('₹500'),
         ),
       );
-      // Owner b48/b56: KPI type ramp unified (Payment uses the same
-      // 21.5dp/w800 as Attendance/Workout/Body values) with a small
-      // `Due` suffix so ₹500 no longer shrinks below 58 min.
       expect(paymentKpiAmount.style?.fontSize, 21.5);
       expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
-      // Owner b58: SBI card removed from the Payment tile; the camel
-      // drink campaign carries the offer pill now.
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('metric-payment')),
+          matching: find.text('8 Days Left'),
+        ),
+        findsNothing,
+      );
       expect(find.text('SBI • 5% OFF'), findsNothing);
       expect(find.text('Get 5% OFF'), findsNothing);
       expect(find.text('Up to 35% OFF'), findsWidgets);
@@ -223,8 +226,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('69.5 kg'), findsOneWidget);
-      expect(find.textContaining('▼ -0.8 kg'), findsOneWidget);
-      expect(find.textContaining('vs last month'), findsOneWidget);
+      expect(find.textContaining('▼ -0.8 kg'), findsNothing);
+      expect(find.textContaining('vs last month'), findsNothing);
       expect(find.text('Fat Loss 20% OFF'), findsWidgets);
 
       // All 4 KPI cards share equal widths and heights
@@ -409,10 +412,15 @@ void main() {
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
       expect(find.text('Nutrition & Wellness'), findsOneWidget);
 
-      // Switch through all 4 KPI modules and their 6 contextual vertical rail tabs
+      // Switch through all 4 KPI modules and verify detail trends appear inside
       for (final module in DashboardNavigation.modules) {
         await tester.tap(find.byKey(ValueKey('metric-${module.name}')));
         await tester.pumpAndSettle();
+        if (module == DashboardModule.attendance) {
+          expect(find.textContaining('this month'), findsOneWidget);
+        } else if (module == DashboardModule.workout) {
+          expect(find.textContaining('vs last week'), findsOneWidget);
+        }
         final items = DashboardNavigation.itemsFor(module);
         for (var i = 0; i < items.length; i++) {
           await tester.tap(
@@ -420,6 +428,9 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(find.text(items[i].title), findsOneWidget);
+          if (module == DashboardModule.body && i == 0) {
+            expect(find.textContaining('vs last month'), findsOneWidget);
+          }
         }
       }
 
