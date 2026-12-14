@@ -481,9 +481,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                   end: Alignment.centerRight,
                                   stops: const [0.0, 0.5, 1.0],
                                   colors: [
-                                    const Color(0xFF1B0738).withOpacity(0.52),
-                                    const Color(0xFF2A0A54).withOpacity(0.34),
-                                    const Color(0xFF2A0A54).withOpacity(0.12),
+                                    const Color(0xFF4C1D95).withOpacity(0.38),
+                                    const Color(0xFF6D28D9).withOpacity(0.22),
+                                    const Color(0xFF6D28D9).withOpacity(0.06),
                                   ],
                                 ),
                               ),

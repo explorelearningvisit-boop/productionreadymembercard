@@ -755,10 +755,9 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              // Owner b103: scrim pehle WHITE tha — dark
-                              // glass tile par white value/label invisible
-                              // ho rahe the. Ab deep-navy scrim, isliye
-                              // white text neon accent par saaf padhta hai.
+                              // Owner b126: LIGHT theme — white scrim
+                              // pastel tile par dark ink text ko saaf
+                              // padne deta hai (b103 ka navy scrim gaya).
                               Positioned(
                                 left: 0,
                                 right: 0,
@@ -772,11 +771,9 @@ class DashboardMetricTile extends StatelessWidget {
                                         end: Alignment.bottomCenter,
                                         stops: const [0.0, 0.62, 1.0],
                                         colors: [
-                                          const Color(0xFF0A1018),
-                                          const Color(0xFF0A1018)
-                                              .withOpacity(0.82),
-                                          const Color(0xFF0A1018)
-                                              .withOpacity(0.0),
+                                          Colors.white,
+                                          Colors.white.withOpacity(0.82),
+                                          Colors.white.withOpacity(0.0),
                                         ],
                                       ),
                                     ),
