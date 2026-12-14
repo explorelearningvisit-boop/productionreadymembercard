@@ -79,6 +79,9 @@ class LayoutDebugController extends ChangeNotifier {
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
   int? _dashboardBgColor;
   int? _dashboardBgGradient;
+  int? _dashboardFrameColor;
+  String? _dashboardFontFamily;
+  String? _activeDesignThemeName;
   String? _dashboardBgImage;
 
   /// Owner b78: how the background image fills the screen
@@ -889,6 +892,94 @@ class LayoutDebugController extends ChangeNotifier {
   double get railWidthDelta => _railWidthDelta;
   int? get dashboardBgColor => _dashboardBgColor;
   int? get dashboardBgGradient => _dashboardBgGradient;
+  int? get dashboardFrameColor => _dashboardFrameColor;
+  String? get dashboardFontFamily => _dashboardFontFamily;
+  String? get activeDesignThemeName => _activeDesignThemeName;
+
+  void setDashboardFrameColor(int? color) {
+    if (_dashboardFrameColor == color) return;
+    _recordUndo();
+    _dashboardFrameColor = color;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setDashboardFontFamily(String? fontFamily) {
+    if (_dashboardFontFamily == fontFamily) return;
+    _recordUndo();
+    _dashboardFontFamily = fontFamily;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Applies a full 1-tap reference visual language (canvas, frame, font,
+  /// radius/border deltas, palette, Neumorphism shadows & per-component tokens).
+  void applyDesignTheme(StudioDesignTheme theme) {
+    _recordUndo();
+    _activeDesignThemeName = theme.name;
+    if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
+      _activeTokenSetName = theme.tokenSetName;
+    }
+    _dashboardBgColor = theme.canvasTop;
+    _dashboardBgGradient = theme.canvasBottom;
+    _dashboardFrameColor = theme.frameColor;
+    _dashboardFontFamily = theme.fontFamily;
+    _radiusDelta = theme.radiusDelta;
+    _borderWidthDelta = theme.borderWidthDelta;
+
+    for (final entry in theme.elements.entries) {
+      final existing = _overrides[entry.key];
+      final preset = entry.value;
+      if (existing == null) {
+        _overrides[entry.key] = preset;
+      } else {
+        // Preserve user's custom text, images, position, and size while updating theme look.
+        _overrides[entry.key] = existing.copyWith(
+          bgColorValue: preset.bgColorValue,
+          clearBgColor: preset.bgColorValue == null,
+          bgGradientValue: preset.bgGradientValue,
+          clearBgGradient: preset.bgGradientValue == null,
+          bgStrength: preset.bgStrength,
+          textColorValue: preset.textColorValue,
+          clearTextColor: preset.textColorValue == null,
+          borderColorValue: preset.borderColorValue,
+          clearBorderColor: preset.borderColorValue == null,
+          borderWidth: preset.borderWidth,
+          borderRadius: preset.borderRadius,
+          neumorph: preset.neumorph,
+          shadowBlur: preset.shadowBlur,
+        );
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void resetDesignTheme() {
+    if (_activeDesignThemeName == null &&
+        _dashboardFrameColor == null &&
+        _dashboardFontFamily == null &&
+        _dashboardBgColor == null &&
+        _dashboardBgGradient == null) {
+      return;
+    }
+    _recordUndo();
+    _activeDesignThemeName = null;
+    _activeTokenSetName = kBuiltinTokenSets.first.name;
+    _dashboardBgColor = null;
+    _dashboardBgGradient = null;
+    _dashboardFrameColor = null;
+    _dashboardFontFamily = null;
+    _radiusDelta = 0.0;
+    _borderWidthDelta = 0.0;
+    for (final theme in kBuiltinDesignThemes) {
+      for (final id in theme.elements.keys) {
+        _overrides.remove(id);
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
 
   /// Pseudo-element id for the tappable dashboard canvas background
   /// (owner b67): tapping truly empty canvas selects it so its
@@ -1005,6 +1096,9 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
+    _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
+    _dashboardFontFamily = decoded['dashboardFontFamily'] as String?;
+    _activeDesignThemeName = decoded['activeDesignThemeName'] as String?;
     _dashboardBgImage = decoded['dashboardBgImage'] as String?;
     _dashboardBgFit = ((decoded['dashboardBgFit'] as num?)?.toInt() ?? 0).clamp(
       0,
@@ -3000,6 +3094,9 @@ class LayoutDebugController extends ChangeNotifier {
         _railWidthDelta != 0.0 ||
         _dashboardBgColor != null ||
         _dashboardBgGradient != null ||
+        _dashboardFrameColor != null ||
+        _dashboardFontFamily != null ||
+        _activeDesignThemeName != null ||
         _dashboardBgImage != null ||
         _overrides.isNotEmpty ||
         _userParents.isNotEmpty ||
@@ -3018,6 +3115,9 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = 0.0;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
+    _dashboardFrameColor = null;
+    _dashboardFontFamily = null;
+    _activeDesignThemeName = null;
     _dashboardBgImage = null;
     _overrides.clear();
     _userParents.clear();
@@ -3209,6 +3309,12 @@ class LayoutDebugController extends ChangeNotifier {
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,
+      if (_dashboardFrameColor != null)
+        'dashboardFrameColor': _dashboardFrameColor,
+      if (_dashboardFontFamily != null)
+        'dashboardFontFamily': _dashboardFontFamily,
+      if (_activeDesignThemeName != null)
+        'activeDesignThemeName': _activeDesignThemeName,
       if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
       if (_dashboardBgFit != 0) 'dashboardBgFit': _dashboardBgFit,
       if (_dashboardBgOpacity < 0.999)

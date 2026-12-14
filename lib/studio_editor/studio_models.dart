@@ -1050,4 +1050,460 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFFEC4899,
     ],
   ),
+  StudioTokenSet(
+    name: 'Royal Purple',
+    builtin: true,
+    colors: [
+      0xFF3A1078, // deep royal purple canvas top
+      0xFF1E0845, // deep purple canvas bottom
+      0xFFFACC15, // gold outer frame
+      0xFF5B21B6, // violet card
+      0xFF9333EA, // bright purple promo
+      0xFFDC2626, // payment red
+      0xFF22C55E, // emerald active
+      0xFFFFFFFF, // crisp white card
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Neumorph Guide',
+    builtin: true,
+    colors: [
+      0xFFECF0F3, // exact style guide canvas
+      0xFFE2E8F0, // soft mist gradient
+      0xFF7B81BE, // lavender
+      0xFF6B92E5, // periwinkle blue
+      0xFFF88AB0, // soft rose
+      0xFFA6B4C8, // bottom shadow
+      0xFFFFFFFF, // top highlight
+      0xFF20283A, // ink
+    ],
+  ),
+];
+
+/// Bundled font family choices shared between global & element text inspectors.
+const kStudioFontChoices = <(String?, String)>[
+  (null, 'Default'),
+  ('PlusJakartaSans', 'Jakarta'),
+  ('SourceSans', 'SF/Sans'),
+  ('NotoSerif', 'Serif'),
+  ('DroidMono', 'Mono'),
+  ('ComingSoon', 'Hand'),
+  ('DancingScript', 'Script'),
+  ('ChamberiDisplay', 'Display'),
+];
+
+/// Complete 1-tap visual language preset derived from the owner's reference
+/// dashboards and style guides (canvas, gradients, borders, shadows, fonts,
+/// Neumorphism depth, and per-component tokens).
+class StudioDesignTheme {
+  const StudioDesignTheme({
+    required this.name,
+    required this.subtitle,
+    required this.tokenSetName,
+    required this.canvasTop,
+    required this.canvasBottom,
+    this.frameColor,
+    this.fontFamily,
+    this.radiusDelta = 0.0,
+    this.borderWidthDelta = 0.0,
+    this.elements = const {},
+  });
+
+  final String name;
+  final String subtitle;
+  final String tokenSetName;
+  final int canvasTop;
+  final int canvasBottom;
+  final int? frameColor;
+  final String? fontFamily;
+  final double radiusDelta;
+  final double borderWidthDelta;
+  final Map<String, ElementOverride> elements;
+}
+
+const kBuiltinDesignThemes = <StudioDesignTheme>[
+  StudioDesignTheme(
+    name: '3D Pastel Clay',
+    subtitle: 'Lavender rail · Cream canvas · Pastel 3D KPIs',
+    tokenSetName: 'Lavender Store',
+    canvasTop: 0xFFFBF9F6,
+    canvasBottom: 0xFFC9BDF6,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+    elements: {
+      'PassFrame': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFFBF9F6,
+        bgStrength: 0.92,
+        borderColorValue: 0xFFE9E2FF,
+        borderWidth: 1.4,
+        borderRadius: 20,
+        neumorph: true,
+        shadowBlur: 18,
+      ),
+      'CheckIn': ElementOverride(
+        bgColorValue: 0xFFE3F0FF,
+        bgGradientValue: 0xFFD0E4FF,
+        bgStrength: 0.85,
+        textColorValue: 0xFF2B2B3A,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Freeze': ElementOverride(
+        bgColorValue: 0xFFFDE5EE,
+        bgGradientValue: 0xFFFCD6E6,
+        bgStrength: 0.85,
+        textColorValue: 0xFF2B2B3A,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Pay+Promo': ElementOverride(
+        bgColorValue: 0xFFFDE5EE,
+        bgGradientValue: 0xFFEFE7FF,
+        bgStrength: 0.80,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Progress': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF8F5FF,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFE9E2FF,
+        borderRadius: 14,
+        neumorph: true,
+      ),
+      'Attend': ElementOverride(
+        bgColorValue: 0xFFE3F0FF,
+        bgGradientValue: 0xFFD2E7FF,
+        bgStrength: 0.88,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Workout': ElementOverride(
+        bgColorValue: 0xFFFDE5EE,
+        bgGradientValue: 0xFFFBD5E5,
+        bgStrength: 0.88,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'PayKPI': ElementOverride(
+        bgColorValue: 0xFFFFF6D9,
+        bgGradientValue: 0xFFFFEDC2,
+        bgStrength: 0.88,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Body': ElementOverride(
+        bgColorValue: 0xFFDFF5EC,
+        bgGradientValue: 0xFFC8EFE0,
+        bgStrength: 0.88,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'PerfAd': ElementOverride(
+        bgColorValue: 0xFFFFE4EC,
+        bgGradientValue: 0xFFEFE7FF,
+        bgStrength: 0.82,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 18,
+        neumorph: true,
+      ),
+      'Rail': ElementOverride(
+        bgColorValue: 0xFF8E7EF0,
+        bgGradientValue: 0xFF6B92E5,
+        bgStrength: 0.92,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFFC9BDF6,
+        borderRadius: 20,
+        neumorph: true,
+      ),
+      'Workspace': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFFBF9F6,
+        bgStrength: 0.95,
+        borderColorValue: 0xFFE9E2FF,
+        borderRadius: 20,
+        neumorph: true,
+      ),
+    },
+  ),
+  StudioDesignTheme(
+    name: 'Neumorph Guide',
+    subtitle: 'SF Display · #ECF0F3 · Dual-layer #A6B4C8 + #FFFFFF',
+    tokenSetName: 'Neumorph Guide',
+    canvasTop: 0xFFECF0F3,
+    canvasBottom: 0xFFE2E8F0,
+    fontFamily: 'SourceSans',
+    radiusDelta: 2.0,
+    elements: {
+      'PassFrame': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFF5F7FA,
+        bgStrength: 0.94,
+        borderColorValue: 0xFFFFFFFF,
+        borderWidth: 1.2,
+        borderRadius: 20,
+        neumorph: true,
+      ),
+      'CheckIn': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFE6EBF2,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Freeze': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFE6EBF2,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Pay+Promo': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFF3E8EE,
+        bgStrength: 0.82,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Progress': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFFFFFFF,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 14,
+        neumorph: true,
+      ),
+      'Attend': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFE8EEFA,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Workout': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFECEAF8,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'PayKPI': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFF9EBF0,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'Body': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFE6F4EE,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 16,
+        neumorph: true,
+      ),
+      'PerfAd': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFEAE8F6,
+        bgStrength: 0.85,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 18,
+        neumorph: true,
+      ),
+      'Rail': ElementOverride(
+        bgColorValue: 0xFF7B81BE,
+        bgGradientValue: 0xFF6B92E5,
+        bgStrength: 0.92,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 20,
+        neumorph: true,
+      ),
+      'Workspace': ElementOverride(
+        bgColorValue: 0xFFECF0F3,
+        bgGradientValue: 0xFFFFFFFF,
+        bgStrength: 0.94,
+        borderColorValue: 0xFFFFFFFF,
+        borderRadius: 20,
+        neumorph: true,
+      ),
+    },
+  ),
+  StudioDesignTheme(
+    name: 'Royal Purple',
+    subtitle: 'Deep purple · Gold border · Crisp white workspace',
+    tokenSetName: 'Royal Purple',
+    canvasTop: 0xFF3A1078,
+    canvasBottom: 0xFF1E0845,
+    frameColor: 0xFFFACC15,
+    elements: {
+      'PassFrame': ElementOverride(
+        bgColorValue: 0xFF4C1D95,
+        bgGradientValue: 0xFF2E1065,
+        bgStrength: 0.92,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFF8B5CF6,
+        borderWidth: 1.2,
+        borderRadius: 18,
+        shadowBlur: 14,
+      ),
+      'CheckIn': ElementOverride(
+        bgColorValue: 0xFF5B21B6,
+        bgGradientValue: 0xFF3B0764,
+        bgStrength: 0.94,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFFA855F7,
+        borderRadius: 16,
+      ),
+      'Freeze': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF3E8FF,
+        bgStrength: 0.95,
+        textColorValue: 0xFF1E2838,
+        borderColorValue: 0xFFD8B4FE,
+        borderRadius: 16,
+      ),
+      'Pay+Promo': ElementOverride(
+        bgColorValue: 0xFFDC2626,
+        bgGradientValue: 0xFF7C3AED,
+        bgStrength: 0.88,
+        borderColorValue: 0xFFA855F7,
+        borderRadius: 16,
+      ),
+      'Progress': ElementOverride(
+        bgColorValue: 0xFF3B0764,
+        bgGradientValue: 0xFF2E1065,
+        bgStrength: 0.92,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFF7C3AED,
+        borderRadius: 14,
+      ),
+      'Attend': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF5F3FF,
+        bgStrength: 0.96,
+        borderColorValue: 0xFFC4B5FD,
+        borderRadius: 14,
+      ),
+      'Workout': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF5F3FF,
+        bgStrength: 0.96,
+        borderColorValue: 0xFFC4B5FD,
+        borderRadius: 14,
+      ),
+      'PayKPI': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFEFF6FF,
+        bgStrength: 0.96,
+        borderColorValue: 0xFF93C5FD,
+        borderRadius: 14,
+      ),
+      'Body': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFECFDF5,
+        bgStrength: 0.96,
+        borderColorValue: 0xFF86EFAC,
+        borderRadius: 14,
+      ),
+      'PerfAd': ElementOverride(
+        bgColorValue: 0xFF4C1D95,
+        bgGradientValue: 0xFF2E1065,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFFACC15,
+        borderRadius: 16,
+      ),
+      'Rail': ElementOverride(
+        bgColorValue: 0xFF4C1D95,
+        bgGradientValue: 0xFF2E1065,
+        bgStrength: 0.96,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFF8B5CF6,
+        borderRadius: 18,
+      ),
+      'Workspace': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF8FAFC,
+        bgStrength: 0.98,
+        borderColorValue: 0xFFE9D5FF,
+        borderRadius: 20,
+      ),
+    },
+  ),
+  StudioDesignTheme(
+    name: 'Emerald Pearl',
+    subtitle: 'Pearl #F3F8F4 · Emerald #0A8F4A · Sky #0EA5E9',
+    tokenSetName: 'Emerald Pearl',
+    canvasTop: 0xFFFFFFFF,
+    canvasBottom: 0xFFF3F8F4,
+    elements: {
+      'PassFrame': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF3F8F4,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFD7E1EC,
+        borderRadius: 18,
+        shadowBlur: 10,
+      ),
+      'CheckIn': ElementOverride(
+        bgColorValue: 0xFF0A8F4A,
+        bgGradientValue: 0xFF18C954,
+        bgStrength: 0.85,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFF86EFAC,
+        borderRadius: 16,
+      ),
+      'Freeze': ElementOverride(
+        bgColorValue: 0xFF0EA5E9,
+        bgGradientValue: 0xFF38BDF8,
+        bgStrength: 0.85,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFFBAE6FD,
+        borderRadius: 16,
+      ),
+      'Pay+Promo': ElementOverride(
+        bgColorValue: 0xFFEF4444,
+        bgGradientValue: 0xFF0A8F4A,
+        bgStrength: 0.78,
+        borderColorValue: 0xFFD7E1EC,
+        borderRadius: 16,
+      ),
+      'Progress': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF3F8F4,
+        bgStrength: 0.90,
+        borderColorValue: 0xFFD7E1EC,
+        borderRadius: 14,
+      ),
+      'Rail': ElementOverride(
+        bgColorValue: 0xFF0A8F4A,
+        bgGradientValue: 0xFF18C954,
+        bgStrength: 0.92,
+        textColorValue: 0xFFFFFFFF,
+        borderColorValue: 0xFF86EFAC,
+        borderRadius: 18,
+      ),
+      'Workspace': ElementOverride(
+        bgColorValue: 0xFFFFFFFF,
+        bgGradientValue: 0xFFF3F8F4,
+        bgStrength: 0.96,
+        borderColorValue: 0xFFD7E1EC,
+        borderRadius: 18,
+      ),
+    },
+  ),
 ];

@@ -322,28 +322,42 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ),
       );
     }
-    // Owner b82: Neumorphism from the style guide (bottom layer
-    // #A6B4C8 @70%, top layer #FFFFFF @80%) on ANY component.
+    // Owner b82 + Ref 2 Style Guide: Neumorphism (bottom layer #A6B4C8 @70%
+    // 10,10 blur 24 + top layer #FFFFFF @80% -12,-12 blur 20) on light
+    // canvases, and deep-shadow + subtle highlight on dark canvases.
     if (ov.neumorph) {
       final rn = ov.borderRadius ?? widget.radius ?? 12.0;
+      final bgCol = ctrl.dashboardBgColor;
+      final isLightCanvas =
+          bgCol == null || Color(bgCol).computeLuminance() > 0.42;
       out = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(rn),
-          // Owner b101: light neumorphism dark glass par muddy dikh
-          // raha tha ("color combination ghatiya"). Ab deep shadow +
-          // subtle top highlight — same depth, dark-theme ke liye.
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x99000000),
-              offset: Offset(6, 6),
-              blurRadius: 16,
-            ),
-            BoxShadow(
-              color: Color(0x2EFFFFFF),
-              offset: Offset(-4, -4),
-              blurRadius: 12,
-            ),
-          ],
+          boxShadow: isLightCanvas
+              ? const [
+                  BoxShadow(
+                    color: Color(0xB3A6B4C8),
+                    offset: Offset(10, 10),
+                    blurRadius: 24,
+                  ),
+                  BoxShadow(
+                    color: Color(0xCCFFFFFF),
+                    offset: Offset(-12, -12),
+                    blurRadius: 20,
+                  ),
+                ]
+              : const [
+                  BoxShadow(
+                    color: Color(0x99000000),
+                    offset: Offset(6, 6),
+                    blurRadius: 16,
+                  ),
+                  BoxShadow(
+                    color: Color(0x2EFFFFFF),
+                    offset: Offset(-4, -4),
+                    blurRadius: 12,
+                  ),
+                ],
         ),
         child: out,
       );
@@ -5143,43 +5157,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final f in const [
-                          null,
-                          'PlusJakartaSans',
-                          'SourceSans',
-                          'NotoSerif',
-                          'DroidMono',
-                          'ComingSoon',
-                          'DancingScript',
-                          'ChamberiDisplay',
-                        ])
+                        for (final choice in kStudioFontChoices)
                           Padding(
                             padding: const EdgeInsets.only(right: 4),
                             child: _TabChip(
-                              label: f == null
-                                  ? 'Default'
-                                  : f == 'PlusJakartaSans'
-                                  ? 'Jakarta'
-                                  : f == 'SourceSans'
-                                  ? 'Sans'
-                                  : f == 'NotoSerif'
-                                  ? 'Serif'
-                                  : f == 'DroidMono'
-                                  ? 'Mono'
-                                  : f == 'ComingSoon'
-                                  ? 'Hand'
-                                  : f == 'DancingScript'
-                                  ? 'Script'
-                                  : 'Display',
-                              active: targetOv.fontFamily == f,
+                              label: choice.$2,
+                              active: targetOv.fontFamily == choice.$1,
                               onTap: () {
                                 for (final t in textTargets) {
                                   final tov = ctrl.overrideFor(t);
                                   ctrl.updateElement(
                                     t,
-                                    f == null
+                                    choice.$1 == null
                                         ? tov.copyWith(clearFontFamily: true)
-                                        : tov.copyWith(fontFamily: f),
+                                        : tov.copyWith(fontFamily: choice.$1),
                                   );
                                 }
                               },
@@ -6774,10 +6765,91 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     }
   }
 
+  Widget _buildReferenceThemesStrip(LayoutDebugController ctrl) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'Ref Themes ',
+              style: TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+            Expanded(
+              child: Text(
+                ctrl.activeDesignThemeName ?? 'Custom / Default',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF38BDF8),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (ctrl.activeDesignThemeName != null)
+              _HeaderBtn(
+                label: 'Reset',
+                color: const Color(0xFFF87171),
+                onTap: ctrl.resetDesignTheme,
+              ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final theme in kBuiltinDesignThemes)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    label: theme.name,
+                    active: ctrl.activeDesignThemeName == theme.name,
+                    onTap: () => ctrl.applyDesignTheme(theme),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildGlobalSliders(LayoutDebugController ctrl) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        _buildReferenceThemesStrip(ctrl),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            const Text(
+              'Font ',
+              style: TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final choice in kStudioFontChoices)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: choice.$2,
+                          active: ctrl.dashboardFontFamily == choice.$1,
+                          onTap: () => ctrl.setDashboardFontFamily(choice.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
         // Canvas: dashboard-level background the owner restyles without
         // selecting any element — colour sample or a gallery image.
         const Align(
@@ -6796,6 +6868,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           label: 'BG2',
           selected: ctrl.dashboardBgGradient,
           onSelect: ctrl.setDashboardBgGradient,
+        ),
+        _ColorSwatchRow(
+          label: 'Frame',
+          selected: ctrl.dashboardFrameColor,
+          onSelect: ctrl.setDashboardFrameColor,
         ),
         _CanvasBgFitRow(ctrl: ctrl),
         _SliderRow(

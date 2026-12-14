@@ -236,17 +236,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final bgOpacity = dbgCtrl.dashboardBgOpacity;
         Color faded(Color c) =>
             bgOpacity >= 0.999 ? c : c.withValues(alpha: c.a * bgOpacity);
+        final fontFam = dbgCtrl.dashboardFontFamily;
+        final themedData = fontFam == null
+            ? planTheme
+            : planTheme.copyWith(
+                textTheme: planTheme.textTheme.apply(fontFamily: fontFam),
+              );
+        final frameCol = dbgCtrl.dashboardFrameColor;
+        final isDarkBg = bgColor != null && bgColor.computeLuminance() < 0.35;
         return MemberPlanTheme(
           palette: palette,
           child: Theme(
-            data: planTheme,
+            data: themedData,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
-                // Owner Neon Iron override (2026-12-07): charcoal status bar.
                 statusBarColor: bgColor ?? const Color(0xFFF3F6F9),
-                statusBarIconBrightness: Brightness.dark,
+                statusBarIconBrightness: isDarkBg
+                    ? Brightness.light
+                    : Brightness.dark,
                 systemNavigationBarColor: bgColor ?? const Color(0xFFF3F6F9),
-                systemNavigationBarIconBrightness: Brightness.dark,
+                systemNavigationBarIconBrightness: isDarkBg
+                    ? Brightness.light
+                    : Brightness.dark,
                 systemNavigationBarDividerColor: const Color(0xFFD7E1EC),
               ),
               child: Scaffold(
@@ -262,6 +273,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                     DecoratedBox(
                       decoration: BoxDecoration(
+                        border: frameCol != null
+                            ? Border.all(color: Color(frameCol), width: 1.8)
+                            : null,
                         gradient: bgGradient != null && !hasImg
                             ? LinearGradient(
                                 // Owner b67: canvas gradient pair

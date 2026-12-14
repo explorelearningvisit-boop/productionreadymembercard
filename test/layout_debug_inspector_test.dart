@@ -1016,4 +1016,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 150));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('b131 reference visual language themes apply & reset cleanly', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+
+    for (final theme in kBuiltinDesignThemes) {
+      ctrl.applyDesignTheme(theme);
+      await tester.pump();
+      expect(ctrl.activeDesignThemeName, theme.name);
+      expect(ctrl.dashboardBgColor, theme.canvasTop);
+      expect(ctrl.dashboardBgGradient, theme.canvasBottom);
+      expect(ctrl.dashboardFrameColor, theme.frameColor);
+      expect(ctrl.dashboardFontFamily, theme.fontFamily);
+      expect(tester.takeException(), isNull);
+    }
+
+    ctrl.resetDesignTheme();
+    await tester.pump();
+    expect(ctrl.activeDesignThemeName, isNull);
+    expect(ctrl.dashboardFrameColor, isNull);
+    expect(ctrl.dashboardFontFamily, isNull);
+    ctrl.resetAll();
+  });
 }
