@@ -4268,24 +4268,29 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               // Owner b72: wrong-tile accidents are one
                               // tap away from gone (multi-step undo
                               // exists, this makes it discoverable).
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  behavior: SnackBarBehavior.floating,
-                                  margin: const EdgeInsets.only(
-                                    left: 16,
-                                    right: 16,
-                                    bottom: 150,
+                              // Owner b129: purana toast pehle hide —
+                              // queue jam hone se "lagi" banner hat hi
+                              // nahi raha tha. Ab sirf 2 second.
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    behavior: SnackBarBehavior.floating,
+                                    margin: const EdgeInsets.only(
+                                      left: 16,
+                                      right: 16,
+                                      bottom: 150,
+                                    ),
+                                    content: Text(
+                                      'Image $selected ke ${asBgEff ? 'background' : 'front'} par lagi',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                    action: SnackBarAction(
+                                      label: 'Undo',
+                                      onPressed: ctrl.undo,
+                                    ),
                                   ),
-                                  content: Text(
-                                    'Image $selected ke ${asBgEff ? 'background' : 'front'} par lagi',
-                                  ),
-                                  duration: const Duration(seconds: 4),
-                                  action: SnackBarAction(
-                                    label: 'Undo',
-                                    onPressed: ctrl.undo,
-                                  ),
-                                ),
-                              );
+                                );
                             } else {
                               // Owner b69 (+b61 contract): nothing
                               // selected — insert the asset as a new
@@ -4392,6 +4397,235 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         selection: TextSelection.collapsed(offset: target.length),
       );
     }
+  }
+
+  // Owner b129: kisi component par tap karo to UPAR hi dikhe uspar
+  // kya-kya applied hai — layer by layer, aur har layer yahi se
+  // remove bhi ho jati hai ("blur/background hatane ka option nahi
+  // mil raha" wala problem khatam).
+  Widget _appliedSummary(
+    LayoutDebugController ctrl,
+    String id,
+    ElementOverride ov,
+  ) {
+    final rows = <Widget>[];
+    void rowOf(String label, String value, String action, VoidCallback fn) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 88,
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF94A3B8),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: fn,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7F1D1D),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    action,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    String base(String path) => path.split('/').last;
+    final bg = ov.bgImageSource;
+    if (bg != null && bg.isNotEmpty) {
+      rowOf('Background', base(bg), 'Remove', () {
+        ctrl.removeBgImageFromElement(id);
+      });
+    }
+    final fg = ov.imageSource;
+    if (fg != null && fg.isNotEmpty) {
+      rowOf('Front image', base(fg), 'Remove', () {
+        ctrl.removeImageFromElement(id);
+      });
+    }
+    final txt = ov.textOverride;
+    if (txt != null && txt.isNotEmpty) {
+      rowOf('Text', txt, 'Clear', () {
+        ctrl.updateElement(id, ov.copyWith(clearTextOverride: true));
+      });
+    }
+    if (ov.animType != DebugAnimType.none) {
+      rowOf(
+        'Animation',
+        '${ov.animType.name} x${ov.animSpeed.toStringAsFixed(1)}',
+        'Off',
+        () {
+          ctrl.updateElement(id, ov.copyWith(animType: DebugAnimType.none));
+        },
+      );
+    }
+    final hasBoxStyle =
+        ov.bgColorValue != null ||
+        ov.bgGradientValue != null ||
+        ov.borderColorValue != null ||
+        ov.borderWidth != null ||
+        ov.borderRadius != null;
+    if (hasBoxStyle) {
+      rowOf('Box/BG style', 'custom color/border', 'Reset', () {
+        ctrl.updateElement(
+          id,
+          ov.copyWith(
+            clearBgColor: true,
+            clearBgGradient: true,
+            clearBorderColor: true,
+            clearBorderWidth: true,
+            clearBorderRadius: true,
+          ),
+        );
+      });
+    }
+    final parent = ctrl.componentParentOf(id) ?? 'Root';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(9, 6, 9, 7),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111827),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF2DD4BF)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Applied on $id \u00b7 andar: $parent',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF5EEAD4),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => ctrl.toggleElementLock(id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: ov.locked
+                        ? const Color(0xFFB45309)
+                        : const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFF60A5FA)),
+                  ),
+                  child: Text(
+                    ov.locked ? 'UNLOCK' : 'LOCK',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              GestureDetector(
+                onTap: () {
+                  ctrl.updateElement(id, ov.copyWith(hidden: !ov.hidden));
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E293B),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFF94A3B8)),
+                  ),
+                  child: Text(
+                    ov.hidden ? 'Show' : 'Hide',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              GestureDetector(
+                onTap: () => ctrl.resetElement(id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF7F1D1D),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Reset sab',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (rows.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 3),
+              child: Text(
+                'Baseline design - is component par koi custom change nahi hai.',
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
+              ),
+            ),
+          ...rows,
+        ],
+      ),
+    );
   }
 
   @override
@@ -4603,6 +4837,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               const SizedBox(height: 4),
             ],
             if (selectedId != null) ...[
+              const SizedBox(height: 4),
+              _appliedSummary(ctrl, selectedId, ov),
               const SizedBox(height: 4),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

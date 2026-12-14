@@ -464,6 +464,12 @@ class SplitTopActionRowStrip extends StatelessWidget {
         // gradient only in the routine state. Alerts keep the semantic red
         // surfaces and their native icons/ECG so urgency stays unambiguous.
         final useArtShell = !isUrgentAlert;
+        // Owner b129: studio BG image lagi ho to tint halka — warna
+        // applied art frosted/blur lagta tha.
+        final stripHasStudioBg =
+            dbg.effectiveBgImage('TopActionRow') != null ||
+            dbg.effectiveImage('CheckIn', null) != null ||
+            dbg.effectiveImage('Freeze', null) != null;
 
         return Stack(
           children: [
@@ -512,9 +518,15 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                   end: Alignment.centerRight,
                                   stops: const [0.0, 0.5, 1.0],
                                   colors: [
-                                    const Color(0xFF4C1D95).withOpacity(0.38),
-                                    const Color(0xFF6D28D9).withOpacity(0.22),
-                                    const Color(0xFF6D28D9).withOpacity(0.06),
+                                    const Color(0xFF4C1D95).withOpacity(
+                                      stripHasStudioBg ? 0.12 : 0.38,
+                                    ),
+                                    const Color(0xFF6D28D9).withOpacity(
+                                      stripHasStudioBg ? 0.07 : 0.22,
+                                    ),
+                                    const Color(0xFF6D28D9).withOpacity(
+                                      stripHasStudioBg ? 0.02 : 0.06,
+                                    ),
                                   ],
                                 ),
                               ),
