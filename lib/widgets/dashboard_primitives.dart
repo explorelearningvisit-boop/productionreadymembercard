@@ -361,14 +361,20 @@ class DashboardMetricTile extends StatelessWidget {
         children: [
           SizedBox(
             width: double.infinity,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.center,
-              child: DebugBoundsTag(
-                label: valId,
-                fontSize: baseValFont,
-                color: const Color(0xFF7C3AED),
-                child: valueRow,
+            child: Padding(
+              // Owner b103: Payment ka `₹500 Due` narrow tile ke right
+              // edge par cut ho raha tha — 2dp inset se FittedBox ke
+              // paas shrink karne ki jagah rehti hai.
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: DebugBoundsTag(
+                  label: valId,
+                  fontSize: baseValFont,
+                  color: const Color(0xFF7C3AED),
+                  child: valueRow,
+                ),
               ),
             ),
           ),
@@ -647,8 +653,11 @@ class DashboardMetricTile extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(10),
                                     child: Stack(
                                       children: [
+                                        // Owner b103: milky white well dark
+                                        // glass par muddy dikh raha tha —
+                                        // ab metric accent ka soft glow.
                                         Container(
-                                          color: Colors.white.withOpacity(0.14),
+                                          color: color.withOpacity(0.10),
                                         ),
                                         Positioned(
                                           right: -34,
@@ -657,9 +666,7 @@ class DashboardMetricTile extends StatelessWidget {
                                             width: 132,
                                             height: 132,
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withOpacity(
-                                                0.20,
-                                              ),
+                                              color: color.withOpacity(0.14),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -671,9 +678,7 @@ class DashboardMetricTile extends StatelessWidget {
                                             width: 92,
                                             height: 92,
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withOpacity(
-                                                0.12,
-                                              ),
+                                              color: color.withOpacity(0.10),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -685,9 +690,7 @@ class DashboardMetricTile extends StatelessWidget {
                                             width: 96,
                                             height: 96,
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withOpacity(
-                                                0.4,
-                                              ),
+                                              color: color.withOpacity(0.16),
                                               shape: BoxShape.circle,
                                             ),
                                           ),
@@ -752,25 +755,28 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              // Owner b90: value/header ke phiche halffa
-                              // white scrim — "58 min" jaisa text art se
-                              // blend nahi hota.
+                              // Owner b103: scrim pehle WHITE tha — dark
+                              // glass tile par white value/label invisible
+                              // ho rahe the. Ab deep-navy scrim, isliye
+                              // white text neon accent par saaf padhta hai.
                               Positioned(
                                 left: 0,
                                 right: 0,
                                 top: 0,
-                                height: tileH * 0.5,
+                                height: tileH * 0.58,
                                 child: IgnorePointer(
                                   child: DecoratedBox(
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
-                                        stops: const [0.0, 0.72, 1.0],
+                                        stops: const [0.0, 0.62, 1.0],
                                         colors: [
-                                          Colors.white,
-                                          Colors.white.withOpacity(0.86),
-                                          Colors.white.withOpacity(0.0),
+                                          const Color(0xFF0A1018),
+                                          const Color(0xFF0A1018)
+                                              .withOpacity(0.82),
+                                          const Color(0xFF0A1018)
+                                              .withOpacity(0.0),
                                         ],
                                       ),
                                     ),

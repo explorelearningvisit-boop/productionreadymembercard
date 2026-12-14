@@ -919,11 +919,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.all(2.5),
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
+            // Owner b103: workspace frame bhi canvas ke saath dark glass
+            // — white bezel dark dashboard par flash karta tha.
             gradient: LinearGradient(
               colors: [
-                const Color(0xFFFFFFFF),
-                const Color(0xFFF7F8FC),
-                workspaceAccent.withOpacity(0.10),
+                const Color(0xFF131D29),
+                const Color(0xFF0E1722),
+                workspaceAccent.withOpacity(0.16),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -935,14 +937,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ),
             boxShadow: [
               BoxShadow(
-                color: workspaceAccent.withOpacity(0.14),
-                blurRadius: 10,
+                color: workspaceAccent.withOpacity(0.20),
+                blurRadius: 12,
                 offset: const Offset(0, 3),
               ),
               const BoxShadow(
-                color: Color(0x99FFFFFF),
-                blurRadius: 4,
-                offset: Offset(-1.5, -1.5),
+                color: Color(0x66000000),
+                blurRadius: 5,
+                offset: Offset(0, 2),
               ),
             ],
           ),

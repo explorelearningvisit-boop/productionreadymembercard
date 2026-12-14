@@ -2887,6 +2887,39 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                         ),
                       ),
                     ),
+                    // Owner b103: banner plate ke andar baked wallet
+                    // icon live wallet chip ke upar aa jata tha aur
+                    // amount text ke peeche ghis jata tha. Left action
+                    // zone ke upar crimson scrim se plate sirf promo
+                    // side par rehti hai — koi double icon/text nahi,
+                    // aur plate crop (cover) hone se distort bhi nahi
+                    // hoti.
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: (constraints.maxWidth * 0.48).clamp(
+                        0.0,
+                        constraints.maxWidth,
+                      ),
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              stops: const [0.0, 0.42, 0.88, 1.0],
+                              colors: [
+                                const Color(0xFF7C0D19),
+                                const Color(0xFFB21324),
+                                const Color(0xFFB21324).withOpacity(0.92),
+                                const Color(0xFFB21324).withOpacity(0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                     Row(
                       children: [
                         // Left Payment Due crimson action zone
