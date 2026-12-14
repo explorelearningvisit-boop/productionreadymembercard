@@ -658,9 +658,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       // nahi hota).
                       top: 2,
                       right: 2,
-                      child: GestureDetector(
+                      // Listener.onPointerDown: studio ka tap-barrier
+                      // gesture arena jeet leta tha, isliye GestureDetector
+                      // ka onTap kabhi nahi chalta tha. Pointer-down
+                      // turant fire hota hai.
+                      child: Listener(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => ctrl.toggleElementLock(widget.label),
+                        onPointerDown: (_) =>
+                            ctrl.toggleElementLock(widget.label),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 5,
@@ -2026,10 +2031,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                 0.0,
                 math.max(0.0, screen.width * 0.5),
               ),
-              bottom: (4 + ctrl.toolBarOffset.dy).clamp(
-                4.0,
-                math.max(4.0, screen.height * 0.5),
-              ),
+              // Owner b101: bar gesture-nav strip ke neeche dab kar
+              // 7px patti ban gaya tha ("easily nahi ho raha") — ab
+              // safe-area ke upar tappable rehta hai.
+              bottom:
+                  ((18 + MediaQuery.viewPaddingOf(context).bottom) +
+                          ctrl.toolBarOffset.dy)
+                      .clamp(4.0, math.max(4.0, screen.height * 0.5)),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: math.max(0.0, screen.width - 16),

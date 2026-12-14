@@ -2848,7 +2848,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         final bannerBgSrc =
             studioBannerBg ??
             studioBannerFront ??
-            'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png';
+            'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png';
         return Stack(
           clipBehavior: Clip.none,
           children: [
