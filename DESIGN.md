@@ -1,5 +1,31 @@
 # BAD GYM — Design Authority
 
+## OWNER OVERRIDE — 2026-12-14 b101: Studio integration + contrast pass
+
+Owner bugs fixed (structure/data/geometry untouched):
+- Asset tap kisi bhi component par ab visible hai: front-slot image
+  generic layer se component ke andar (content ke peeche) paint hota
+  hai; CheckIn/Freeze pill aur Pay+Promo banner studio image consume
+  karte hain.
+- Crop X/Y/× **ab asli image** ko move/zoom karta hai (`:Art` slots),
+  poore component ko nahi — "graphics andar adjust nahi ho raha" fix.
+- Payment banner: `BoxFit.fill` (stretch) hata kar `cover`, aur 4.8:1
+  `red_gloss_tub_banner.png` default — ratio kabhi distort nahi hota.
+- On-screen LOCK/UNLOCK chip har selected component par (Layers drawer
+  ki zaroorat nahi).
+- Colours: cream canvas band → deep navy; KPI tiles dark-glass with
+  neon accents (amber/violet/blue/green) + white values; neumorphism
+  dark shadows; store/activity surfaces dark; status-bar icons light.
+- Asset database: `ownerpack/manifest.json` + `owner_asset_library.dart`
+  (18 assets, purpose/category/bestFor/aspect). Tray suggested assets
+  ko gold border + category caption deta hai; search purpose/tags par
+  bhi match karta hai. Device pack:
+  `/sdcard/Download/BADGYM_ASSET_PACK_B101/` (18 files + manifest).
+- Motion kit: `AuroraBackdrop` canvas aurora, `SheenSweep`,
+  `BreathingGlow`, plus Studio presets `swing`, `breathe`, `shimmer`.
+
+---
+
 ## OWNER OVERRIDE — 2026-12-13 b100: Neon Intelligence (old concept) + Ownerpack assets
 
 Owner asked to integrate ALL uploaded assets into an asset pack on

@@ -10,6 +10,7 @@ import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
+import '../widgets/ambient_motion.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/layout_debug_inspector.dart';
@@ -243,9 +244,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               value: SystemUiOverlayStyle(
                 // Owner Neon Iron override (2026-12-07): charcoal status bar.
                 statusBarColor: bgColor ?? const Color(0xFF0B0F14),
-                statusBarIconBrightness: Brightness.dark,
+                statusBarIconBrightness: Brightness.light,
                 systemNavigationBarColor: bgColor ?? const Color(0xFF0B0F14),
-                systemNavigationBarIconBrightness: Brightness.dark,
+                systemNavigationBarIconBrightness: Brightness.light,
                 systemNavigationBarDividerColor: const Color(0xFF131C28),
               ),
               child: Scaffold(
@@ -279,11 +280,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // real contrast.
                                 colors: [
                                   Color(0xFF0B0F14),
-                                  Color(0xFFFFF9EF),
-                                  Color(0xFF131C28),
+                                  Color(0xFF101826),
+                                  Color(0xFF0D1520),
                                   Color(0xFF0B0F14),
                                 ],
-                                stops: [0.0, 0.22, 0.62, 1.0],
+                                stops: [0.0, 0.28, 0.68, 1.0],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                               )
@@ -296,7 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     ? [
                                         const Color(0xFF0B0F14)
                                             .withValues(alpha: 0.58),
-                                        const Color(0xFFFFF9EF)
+                                        const Color(0xFF101826)
                                             .withValues(alpha: 0.62),
                                         const Color(0xFF131C28)
                                             .withValues(alpha: 0.66),
@@ -320,6 +321,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                       child: Stack(
                         children: [
+                          // Owner b101: slow neon aurora behind the
+                          // canvas — advanced motion without touching
+                          // any layout/geometry.
+                          const Positioned.fill(
+                            child: AuroraBackdrop(opacity: 0.16),
+                          ),
                           Positioned(
                             top: -90,
                             right: -70,
@@ -682,22 +689,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Attendance',
                   displayLabel: 'Attendance',
                   headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFF0E7A3D),
+                  headerIconColor: const Color(0xFFFFC93C),
                   compact: compact,
                   value: _member.attendance,
                   trend: _member.attendanceTrend,
                   trendContext: 'this month',
-                  trendColor: const Color(0xFF0E7A3D),
-                  trendPillColor: const Color(0xFFDCFCE7),
-                  valueColor: const Color(0xFF0E7A3D),
-                  labelColor: const Color(0xFF1E2433),
-                  shellTint: const Color(0x40FFFFFF),
+                  trendColor: const Color(0xFFFFC93C),
+                  trendPillColor: const Color(0x33FFC93C),
+                  valueColor: const Color(0xFFFFFFFF),
+                  labelColor: const Color(0xFFF2F7FF),
+                  shellTint: const Color(0x14000000),
                   note: 'Protein',
                   color: MemberTheme.mint,
                   gradientColors: const [
-                    Color(0xFFFFF3B0),
-                    Color(0xFFF9D976),
-                    Color(0xFFE8B10E),
+                    Color(0xFF2A2314),
+                    Color(0xFF1B1A16),
+                    Color(0xFF111319),
                   ],
                   asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
@@ -713,22 +720,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Workout',
                   displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFF6D28D9),
+                  headerIconColor: const Color(0xFFC084FC),
                   compact: compact,
                   value: _member.workout,
                   trend: _member.workoutTrend,
                   trendContext: 'vs last week',
-                  trendColor: const Color(0xFF6D28D9),
-                  trendPillColor: const Color(0xFFF0E4FB),
-                  valueColor: const Color(0xFF5B21B6),
-                  labelColor: const Color(0xFF2A1B4D),
-                  shellTint: const Color(0x40FFFFFF),
+                  trendColor: const Color(0xFFC084FC),
+                  trendPillColor: const Color(0x33C084FC),
+                  valueColor: const Color(0xFFFFFFFF),
+                  labelColor: const Color(0xFFF2F7FF),
+                  shellTint: const Color(0x14000000),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
                   gradientColors: const [
-                    Color(0xFFF0E4FB),
-                    Color(0xFFC9BFF2),
-                    Color(0xFF9D7BE8),
+                    Color(0xFF231A38),
+                    Color(0xFF181426),
+                    Color(0xFF111018),
                   ],
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png',
                   campaign: DashboardCampaigns.creatineWorkout,
@@ -744,7 +751,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Payment',
                   displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF1D4ED8),
+                  headerIconColor: const Color(0xFF60A5FA),
                   compact: compact,
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
                   valueSuffix: paymentIsDue ? 'Due' : null,
@@ -754,30 +761,28 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ? '${_member.daysRemaining} Days Left'
                       : 'Cleared',
                   trendColor: paymentIsDue
-                      ? const Color(0xFF1D4ED8)
-                      : const Color(0xFF00C853),
+                      ? const Color(0xFF60A5FA)
+                      : const Color(0xFF34D399),
                   trendPillColor: paymentIsDue
-                      ? const Color(0xFFFFF3CF)
-                      : const Color(0xFFE8F6EA),
+                      ? const Color(0x3360A5FA)
+                      : const Color(0x3334D399),
                   note: '7UP',
-                  // Due hone par halka green neumorphic money card.
+                  // Owner b101: dark-glass tile — halke pastel washes
+                  // dark canvas par muddy lag rahe the.
                   gradientColors: paymentIsDue
                       ? const [
-                          Color(0xFFDBEAFE),
-                          Color(0xFF93C5FD),
-                          Color(0xFF3B82F6),
+                          Color(0xFF17243A),
+                          Color(0xFF121B2B),
+                          Color(0xFF0E1420),
                         ]
                       : const [
-                          Color(0xFFEFF4FB),
-                          Color(0xFFFFFFFF),
-                          Color(0xFFFFFFFF),
+                          Color(0xFF122A22),
+                          Color(0xFF0F201B),
+                          Color(0xFF0C1714),
                         ],
-                  // Owner b56: money value uses the same emerald as 81%.
-                  valueColor: paymentIsDue
-                      ? const Color(0xFF1D4ED8)
-                      : const Color(0xFF1E2433),
-                  labelColor: const Color(0xFF1E3A8A),
-                  shellTint: const Color(0x40FFFFFF),
+                  valueColor: const Color(0xFFFFFFFF),
+                  labelColor: const Color(0xFFF2F7FF),
+                  shellTint: const Color(0x14000000),
                   color: MemberTheme.sky,
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_camel_tall.png',
                   campaign: DashboardCampaigns.hydration7up,
@@ -793,22 +798,22 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Body',
                   displayLabel: 'Body',
                   headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF15803D),
+                  headerIconColor: const Color(0xFF34D399),
                   compact: compact,
                   value: _member.bodyWeight,
                   trend: _member.bodyTrend,
                   trendContext: 'vs last month',
-                  trendColor: const Color(0xFF15803D),
-                  trendPillColor: const Color(0xFFDFF5E9),
-                  valueColor: const Color(0xFF15803D),
-                  labelColor: const Color(0xFF14532D),
-                  shellTint: const Color(0x40FFFFFF),
+                  trendColor: const Color(0xFF34D399),
+                  trendPillColor: const Color(0x3334D399),
+                  valueColor: const Color(0xFFFFFFFF),
+                  labelColor: const Color(0xFFF2F7FF),
+                  shellTint: const Color(0x14000000),
                   note: 'Fat Loss',
                   color: MemberTheme.mint,
                   gradientColors: const [
-                    Color(0xFFDCFCE7),
-                    Color(0xFF86EFAC),
-                    Color(0xFF16A34A),
+                    Color(0xFF15261F),
+                    Color(0xFF101D18),
+                    Color(0xFF0C1714),
                   ],
                   asset: 'assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png',
                   campaign: DashboardCampaigns.fatLossBody,

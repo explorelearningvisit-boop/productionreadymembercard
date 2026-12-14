@@ -1,0 +1,198 @@
+{
+  "pack": "BAD GYM Owner Pack",
+  "version": "b101",
+  "generated": "2026-12-14",
+  "note": "Har image ka purpose + best component. Studio tray isi data se labels dikhata hai.",
+  "assets": [
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png",
+      "name": "Red Gloss Tub",
+      "purpose": "Payment due banner — crimson gloss, tub right side",
+      "category": "Banner",
+      "aspect": "4.8:1",
+      "bestFor": [
+        "Pay+Promo"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png",
+      "name": "Red Green Pay",
+      "purpose": "Payment + promo split banner (pay left, offer right)",
+      "category": "Banner",
+      "aspect": "3:1",
+      "bestFor": [
+        "Pay+Promo"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png",
+      "name": "Purple Pill",
+      "purpose": "Check-in / Freeze pill shell with 3D dumbbell cutout",
+      "category": "Frame",
+      "aspect": "3:1",
+      "bestFor": [
+        "CheckIn",
+        "Freeze",
+        "TopActionRow"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png",
+      "name": "Glass Banner",
+      "purpose": "Blue-purple glass ribbon for info / membership rows",
+      "category": "Banner",
+      "aspect": "3.3:1",
+      "bestFor": [
+        "Progress",
+        "Info",
+        "Pay+Promo"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/checkin_pill_popout.png",
+      "name": "Check-in Popout",
+      "purpose": "Fingerprint check-in hero cutout",
+      "category": "Character",
+      "aspect": "2:1",
+      "bestFor": [
+        "CheckIn"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png",
+      "name": "Athlete Female",
+      "purpose": "Athlete cutout for body / workout panels",
+      "category": "Character",
+      "aspect": "0.64:1",
+      "bestFor": [
+        "Portrait",
+        "Body",
+        "Workout"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ownerpack/blueberry_hydration_glass.png",
+      "name": "Hydration Glass",
+      "purpose": "Blueberry hydration product shot (water metric)",
+      "category": "Product",
+      "aspect": "0.7:1",
+      "bestFor": [
+        "Body",
+        "Attend",
+        "PayKPI"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png",
+      "name": "MB Whey",
+      "purpose": "Attendance tile protein tub with leaves",
+      "category": "Product",
+      "aspect": "0.7:1",
+      "bestFor": [
+        "Attend"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png",
+      "name": "Creatine Tall",
+      "purpose": "Workout tile creatine tub",
+      "category": "Product",
+      "aspect": "0.7:1",
+      "bestFor": [
+        "Workout"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/kpi_camel_tall.png",
+      "name": "Camel Hydration",
+      "purpose": "Payment tile hydration mascot",
+      "category": "Character",
+      "aspect": "0.7:1",
+      "bestFor": [
+        "PayKPI"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png",
+      "name": "Fat Loss Tub",
+      "purpose": "Body tile fat-loss product",
+      "category": "Product",
+      "aspect": "0.7:1",
+      "bestFor": [
+        "Body"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png",
+      "name": "Gold Plate",
+      "purpose": "Member portrait gold ring backplate",
+      "category": "Frame",
+      "aspect": "1:1",
+      "bestFor": [
+        "Portrait"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png",
+      "name": "Hero Cutout",
+      "purpose": "Member portrait cutout + urgent check-in hero",
+      "category": "Character",
+      "aspect": "0.8:1",
+      "bestFor": [
+        "Portrait",
+        "CheckIn"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png",
+      "name": "Emerald Biometric",
+      "purpose": "Alternate green check-in shell art",
+      "category": "Frame",
+      "aspect": "2:1",
+      "bestFor": [
+        "CheckIn"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png",
+      "name": "Ice Mountain",
+      "purpose": "Freeze shell ice-mountain art",
+      "category": "Frame",
+      "aspect": "2:1",
+      "bestFor": [
+        "Freeze"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png",
+      "name": "Top Pass Glass",
+      "purpose": "Membership pass glass shell",
+      "category": "Frame",
+      "aspect": "1:1",
+      "bestFor": [
+        "PassFrame"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/spark_emerald_pass_tag_shell.png",
+      "name": "Emerald Pass Tag",
+      "purpose": "Spark plan hanging pass tag",
+      "category": "Frame",
+      "aspect": "0.8:1",
+      "bestFor": [
+        "Spark"
+      ]
+    },
+    {
+      "file": "assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png",
+      "name": "UPI Coins",
+      "purpose": "Payment / store promo coins cutout",
+      "category": "Product",
+      "aspect": "1:1",
+      "bestFor": [
+        "PayKPI",
+        "Pay+Promo"
+      ]
+    }
+  ]
+}

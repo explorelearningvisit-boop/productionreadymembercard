@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 
 /// Animation preset available per element in the visual debug studio.
-enum DebugAnimType { none, pulse, floatY, slideX, popScale, fade }
+enum DebugAnimType {
+  none,
+  pulse,
+  floatY,
+  slideX,
+  popScale,
+  fade,
+  swing,
+  breathe,
+  shimmer,
+}
 
 /// Compile-time constant icon catalog so `--tree-shake-icons` works cleanly in release APK.
 const kStudioIcons = <String, IconData>{

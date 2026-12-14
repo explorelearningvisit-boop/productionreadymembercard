@@ -475,6 +475,10 @@ class DashboardMetricTile extends StatelessWidget {
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
+                              // Owner b101: studio BG/asset image tile ke
+                              // andar (content ke peeche) — opaque gradient
+                              // ke upar, isliye hamesha visible.
+                              dbg.buildBgLayer(tagId, radius: radiusVal),
                               Positioned.fill(
                                 child: shellArtClip
                                     ? ClipRRect(
@@ -603,6 +607,8 @@ class DashboardMetricTile extends StatelessWidget {
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
+                              // Owner b101: background asset layer.
+                              dbg.buildBgLayer(tagId, radius: radiusVal),
                               Positioned.fill(
                                 // Owner b72: the crystal-wave backdrop is
                                 // its own selectable layer ($tagId:Wave)

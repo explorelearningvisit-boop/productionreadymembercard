@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'owner_asset_library.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
 
@@ -172,7 +173,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         widget.label != 'PassFrame' &&
         ov.bgImageSource != null &&
         ov.bgImageSource!.isNotEmpty;
+    // Owner b101: front-slot image — agar component khud image render
+    // nahi karta to yahan se andar (child ke peeche) paint hota hai.
+    // Isse kisi bhi component par asset tap ka visible result aata hai.
+    final hasFrontImg =
+        widget.label != 'PassFrame' &&
+        ov.imageSource != null &&
+        ov.imageSource!.isNotEmpty &&
+        !ctrl.rendersOwnImage(widget.label);
     if (hasBgImg ||
+        hasFrontImg ||
         ov.bgColorValue != null ||
         ov.bgGradientValue != null ||
         ov.borderColorValue != null ||
@@ -227,14 +237,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 )
               : null,
         ),
-        child: hasBgImg
+        child: (hasBgImg || hasFrontImg)
             ? Stack(
                 fit: StackFit.passthrough,
                 clipBehavior: (ov.clipContent ?? false)
                     ? Clip.antiAlias
                     : Clip.none,
                 children: [
-                  ctrl.buildBgLayer(widget.label, radius: r),
+                  if (hasBgImg) ctrl.buildBgLayer(widget.label, radius: r),
+                  if (hasFrontImg)
+                    ctrl.buildImageLayer(widget.label, radius: r),
                   out,
                 ],
               )
@@ -289,11 +301,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
-    if (ov.imgScale != 1.0 ||
-        ov.imgDx != 0 ||
-        ov.imgDy != 0 ||
-        ov.imgFlipH ||
-        ov.imgFlipV) {
+    if (!widget.label.endsWith(':Art') &&
+        (ov.imgScale != 1.0 ||
+            ov.imgDx != 0 ||
+            ov.imgDy != 0 ||
+            ov.imgFlipH ||
+            ov.imgFlipV)) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(
           ov.borderRadius ?? widget.radius ?? 0,
@@ -316,16 +329,19 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(rn),
+          // Owner b101: light neumorphism dark glass par muddy dikh
+          // raha tha ("color combination ghatiya"). Ab deep shadow +
+          // subtle top highlight — same depth, dark-theme ke liye.
           boxShadow: const [
             BoxShadow(
-              color: Color(0x66A6B4C8),
+              color: Color(0x99000000),
               offset: Offset(6, 6),
-              blurRadius: 14,
+              blurRadius: 16,
             ),
             BoxShadow(
-              color: Color(0xCCFFFFFF),
-              offset: Offset(-6, -6),
-              blurRadius: 14,
+              color: Color(0x2EFFFFFF),
+              offset: Offset(-4, -4),
+              blurRadius: 12,
             ),
           ],
         ),
@@ -628,6 +644,59 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                               height: 1.05,
                               letterSpacing: 0.05,
                             ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  // Owner b101: lock/unlock DIRECTLY on screen — select
+                  // karo, chip tap karo, bas. Layers drawer kholne ki
+                  // zaroorat nahi.
+                  if (isSelected)
+                    Positioned(
+                      // Andar rakha hai taaki tap hit-test parent ke
+                      // bounds mein rahe (bahar wala chip tappable
+                      // nahi hota).
+                      top: 2,
+                      right: 2,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => ctrl.toggleElementLock(widget.label),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ov.locked
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xE6111827),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: ov.locked
+                                  ? Colors.white
+                                  : const Color(0xFF60A5FA),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                ov.locked ? Icons.lock : Icons.lock_open,
+                                size: 9,
+                                color: Colors.white,
+                              ),
+                              const SizedBox(width: 2),
+                              Text(
+                                ov.locked ? 'UNLOCK' : 'LOCK',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 7,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -1226,6 +1295,17 @@ class _StudioAnimWrapper extends StatefulWidget {
   State<_StudioAnimWrapper> createState() => _StudioAnimWrapperState();
 }
 
+class _ShimmerTransform extends GradientTransform {
+  const _ShimmerTransform(this.t);
+
+  final double t;
+
+  @override
+  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
+    return Matrix4.translationValues(bounds.width * (t * 2.2 - 1.1), 0, 0);
+  }
+}
+
 class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
@@ -1286,6 +1366,27 @@ class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
             );
           case DebugAnimType.fade:
             return Opacity(opacity: 0.45 + 0.55 * v, child: child);
+          case DebugAnimType.swing:
+            return Transform.rotate(angle: (v - 0.5) * 0.09, child: child);
+          case DebugAnimType.breathe:
+            return Opacity(
+              opacity: 0.72 + 0.28 * v,
+              child: Transform.scale(scale: 1.0 + 0.035 * v, child: child),
+            );
+          case DebugAnimType.shimmer:
+            return ShaderMask(
+              blendMode: BlendMode.srcATop,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: const [
+                  Color(0x00FFFFFF),
+                  Color(0x66FFFFFF),
+                  Color(0x00FFFFFF),
+                ],
+                stops: const [0.2, 0.5, 0.8],
+                transform: _ShimmerTransform(v),
+              ).createShader(bounds),
+              child: child,
+            );
         }
       },
     );
@@ -3755,10 +3856,28 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
         : kBundledStudioAssets;
     final folders = ctrl.assetFolders;
     final visibleUploaded = ctrl.uploadedInFolder(ctrl.selectedAssetFolder);
-    final allAssets = <String>[
-      ...visibleUploaded,
-      if (ctrl.showingAllAssetFolders) ...bundled,
-    ].where((p) => _query.isEmpty || p.toLowerCase().contains(_query)).toList();
+    // Owner b101: selected component ke liye designed assets pehle —
+    // "kaun sa image kis liye hai" ka jawab tray khud deta hai.
+    final suggested = <String>{
+      for (final spec in ownerAssetsForTarget(selected))
+        if (bundled.contains(spec.asset)) spec.asset,
+    };
+    final sortedBundled = <String>[
+      ...suggested,
+      ...bundled.where((p) => !suggested.contains(p)),
+    ];
+    final allAssets =
+        <String>[
+              ...visibleUploaded,
+              if (ctrl.showingAllAssetFolders) ...sortedBundled,
+            ]
+            .where(
+              (p) =>
+                  _query.isEmpty ||
+                  p.toLowerCase().contains(_query) ||
+                  (ownerAssetFor(p)?.matches(_query) ?? false),
+            )
+            .toList();
 
     return Material(
       color: const Color(0xFF0F172A).withValues(alpha: 0.70),
@@ -4051,6 +4170,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                 itemBuilder: (context, idx) {
                   final src = allAssets[idx];
                   final isFile = src.startsWith('/');
+                  final spec = ownerAssetFor(src);
+                  final isSuggested =
+                      selected != null &&
+                      (spec?.bestFor.contains(selected) ?? false);
                   final thumb = isFile
                       ? Image.file(File(src), fit: BoxFit.contain)
                       : Image.asset(src, fit: BoxFit.contain);
@@ -4060,9 +4183,12 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       color: Colors.white.withValues(alpha: 0.10),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: isFile
+                        color: isSuggested
+                            ? const Color(0xFFFFC93C)
+                            : isFile
                             ? const Color(0xFF22C55E)
                             : Colors.white24,
+                        width: isSuggested ? 1.4 : 1.0,
                       ),
                     ),
                     child: Column(
@@ -4074,14 +4200,29 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                   LayoutDebugController.folderOfUploaded(src)
                                       .isNotEmpty
                               ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
-                              : _assetName(src),
+                              : ownerAssetLabel(src),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white70,
+                          style: TextStyle(
+                            color: isSuggested
+                                ? const Color(0xFFFFC93C)
+                                : Colors.white70,
                             fontSize: 7.5,
+                            fontWeight: isSuggested
+                                ? FontWeight.w800
+                                : FontWeight.w500,
                           ),
                         ),
+                        if (spec != null)
+                          Text(
+                            spec.category,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 6.4,
+                            ),
+                          ),
                       ],
                     ),
                   );

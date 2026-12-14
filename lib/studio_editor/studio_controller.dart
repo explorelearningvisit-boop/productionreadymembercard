@@ -1185,9 +1185,10 @@ class LayoutDebugController extends ChangeNotifier {
     if (src == null || src.isEmpty) {
       return const SizedBox.shrink();
     }
+    Widget image;
     if (src.startsWith('/') || src.startsWith('file://')) {
       final path = src.replaceFirst('file://', '');
-      return Image.file(
+      image = Image.file(
         File(path),
         key: key ?? ValueKey('file-$src'),
         fit: fit,
@@ -1199,16 +1200,112 @@ class LayoutDebugController extends ChangeNotifier {
             ? const SizedBox.shrink()
             : Image.asset(fallbackAsset, fit: fit, alignment: alignment),
       );
+    } else {
+      image = Image.asset(
+        src,
+        key: key,
+        fit: fit,
+        alignment: alignment,
+        width: width,
+        height: height,
+        filterQuality: FilterQuality.high,
+      );
     }
-    return Image.asset(
-      src,
-      key: key,
-      fit: fit,
-      alignment: alignment,
-      width: width,
-      height: height,
-      filterQuality: FilterQuality.high,
+    return _withArtImageTransform(id, image);
+  }
+
+  /// Owner b101: "graphics select karke andar adjust nahi ho raha" —
+  /// pehle Crop X/Y/× poore component ko hilata tha, asli picture ko
+  /// nahi. Ab `:Art` slots ke liye zoom/nudge/flip seedha image par
+  /// lagta hai, isliye frame wahin rehta hai aur photo andar move
+  /// karti hai (Figma-style crop).
+  Widget _withArtImageTransform(String id, Widget image) {
+    if (!id.endsWith(':Art')) return image;
+    final ov = overrideFor(id);
+    if (ov.imgScale == 1.0 &&
+        ov.imgDx == 0.0 &&
+        ov.imgDy == 0.0 &&
+        !ov.imgFlipH &&
+        !ov.imgFlipV) {
+      return image;
+    }
+    return Transform.translate(
+      offset: Offset(ov.imgDx, ov.imgDy),
+      child: Transform.scale(
+        scaleX: ov.imgScale * (ov.imgFlipH ? -1.0 : 1.0),
+        scaleY: ov.imgScale * (ov.imgFlipV ? -1.0 : 1.0),
+        child: image,
+      ),
     );
+  }
+
+  /// Owner b101: components jo apni image khud render karte hain
+  /// (product art slots, portrait, promo popouts). Baaki sab ke liye
+  /// front slot generic layer se paint hota hai, taaki asset tap ka
+  /// result hamesha dikhe — "kuch nahi hua" wala bug khatam.
+  static const _selfRenderingImageIds = <String>{
+    'Attend',
+    'Workout',
+    'PayKPI',
+    'Body',
+    'Portrait',
+    'PerfAd',
+    'PromoGfx',
+    'Spark',
+    'PassFrame',
+  };
+
+  bool rendersOwnImage(String id) =>
+      id.endsWith(':Art') || _selfRenderingImageIds.contains(id);
+
+  /// Generic FRONT image layer. Container/shell ke andar (child ke
+  /// peeche) paint hota hai, isliye text readable rehta hai; fit/zoom/
+  /// nudge studio ke Crop controls se aata hai.
+  Widget buildImageLayer(String id, {double radius = 0.0}) {
+    final ov = overrideFor(id);
+    final src = ov.imageSource;
+    if (src == null || src.isEmpty) return const SizedBox.shrink();
+    Widget img = buildResolvedImage(
+      id,
+      '',
+      fit: _imageFitForMode(ov.imgFitMode),
+      alignment: Alignment.center,
+    );
+    if (ov.bgOpacity != 1.0) {
+      img = Opacity(opacity: ov.bgOpacity.clamp(0.05, 1.0), child: img);
+    }
+    if (ov.imgScale != 1.0 || ov.imgDx != 0.0 || ov.imgDy != 0.0) {
+      img = Transform.translate(
+        offset: Offset(ov.imgDx, ov.imgDy),
+        child: Transform.scale(scale: ov.imgScale, child: img),
+      );
+    }
+    final child = IgnorePointer(child: img);
+    return Positioned.fill(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: child,
+      ),
+    );
+  }
+
+  BoxFit _imageFitForMode(int mode) {
+    switch (mode) {
+      case 1:
+        return BoxFit.cover;
+      case 2:
+        return BoxFit.contain;
+      case 3:
+        return BoxFit.fill;
+      default:
+        return BoxFit.contain;
+    }
+  }
+
+  /// Owner b101: on-screen lock chip ka single entry point.
+  void toggleElementLock(String id) {
+    final ov = overrideFor(id);
+    updateElement(id, ov.copyWith(locked: !ov.locked));
   }
 
   /// Owner b86: one shared background-image layer for EVERY component —

@@ -23,9 +23,9 @@ void addViewportReset(WidgetTester tester) {
 void main() {
   test('Organic x ZERO tokens back the owner direction', () {
     expect(MemberTheme.canvas, const Color(0xFF0B0F14));
-    expect(MemberTheme.surface, const Color(0xFFFFFFFF));
+    expect(MemberTheme.surface, const Color(0xFF121A24));
     expect(MemberTheme.glass, const Color(0xFF16202E));
-    expect(MemberTheme.raised, const Color(0xFFFFFFFF));
+    expect(MemberTheme.raised, const Color(0xFF16202E));
     expect(MemberTheme.glassEdge, const Color(0xFF2A3F55));
     expect(MemberTheme.ink, const Color(0xFFF2F7FF));
     expect(MemberTheme.muted, const Color(0xFF93A5B8));
@@ -35,7 +35,7 @@ void main() {
     expect(MemberTheme.rose, const Color(0xFFD9342B));
     expect(MemberTheme.light.brightness, Brightness.dark);
     expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFF0B0F14));
-    expect(MemberTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
+    expect(MemberTheme.light.colorScheme.surface, const Color(0xFF121A24));
     expect(MemberTheme.light.colorScheme.primary, const Color(0xFF00C853));
   });
 

@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 /// Semantic tokens for BAD GYM's Member Intelligence dashboard.
 ///
-/// OWNER OVERRIDE — 2026-12-13 b100 (Neon Intelligence, old concept):
-/// owner asked to bring back the original dark neon BAD GYM design
-/// (deep-space canvas, neon-green glass cards, saturated per-metric
-/// gradient KPI tiles, purple-pink accents) with the full ownerpack
-/// assets integrated. Supersedes b99 Dessert Pop; graphics,
-/// structure, data, geometry and copy remain untouched.
+/// OWNER OVERRIDE — 2026-12-13 b101 (Neon Intelligence v2):
+/// b100 ke dark neon base par owner ki complaint fix — white store/
+/// activity surfaces, light panel borders aur muddy neumorphism ab
+/// deep-glass surfaces hain; KPI tiles dark tinted glass + neon accent
+/// (amber/violet/blue/green) with white type. Graphics, structure,
+/// data, geometry and copy untouched.
 
 abstract final class MemberTheme {
   /// Sage page background — the ZERO reference outer field, lightened
@@ -21,7 +21,7 @@ abstract final class MemberTheme {
   static const neuPink = Color(0xFFD9342B);
   static const neuLavenderTint = Color(0xFF2A1B4D);
   static const neuBlueTint = Color(0xFF0E2A1C);
-  static const neuPinkTint = Color(0xFFFDECEA);
+  static const neuPinkTint = Color(0xFF3A1520);
   static const neuSuccess = Color(0xFF00C853);
   static const neuWarning = Color(0xFFE8A100);
   static const neuCritical = Color(0xFFD9342B);
@@ -52,7 +52,7 @@ abstract final class MemberTheme {
 
   // Kept name for compatibility; value is now the cabbage price-block lime.
   static const gold = Color(0xFFFFC93C);
-  static const goldSoft = Color(0xFF6B5000);
+  static const goldSoft = Color(0xFF4A3600);
 
   static const green = emerald;
   static const rose = Color(0xFFD9342B);
@@ -65,9 +65,9 @@ abstract final class MemberTheme {
   static const muted = Color(0xFF93A5B8);
   static const mutedSoft = Color(0xFF6B7F94);
 
-  static const surface = Color(0xFFFFFFFF);
+  static const surface = Color(0xFF121A24);
   static const glass = Color(0xFF16202E);
-  static const raised = Color(0xFFFFFFFF);
+  static const raised = Color(0xFF16202E);
   static const glassEdge = Color(0xFF2A3F55);
 
   /// Primary interaction accent: deep lime-green (ZERO deep case family).
@@ -245,7 +245,7 @@ class MemberPlanPalette {
       checkInGradient: const [Color(0xFF00E676), Color(0xFF00C853)],
       progressGradient: const [Color(0xFF00E676), Color(0xFF00C853)],
       frameRim: const Color(0xFF2A3F55),
-      panelEdge: const Color(0xFFF8DCC8),
+      panelEdge: const Color(0xFF27364A),
       accent: const Color(0xFF00C853),
       accentSoft: const Color(0xFF0E2A1C),
       railSelected: const Color(0xFF0E2A1C),

@@ -449,9 +449,18 @@ class SplitTopActionRowStrip extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(999),
-                      child: Image.asset(
-                        'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
-                        fit: BoxFit.fill,
+                      // Owner b101: studio image (CheckIn/Freeze/
+                      // TopActionRow) jeetta hai; warna purple pill.
+                      // fill ki jagah cover — stretch ratio kharab
+                      // karta tha.
+                      child: dbg.buildResolvedImage(
+                        'TopActionRow',
+                        dbg.effectiveBgImage('TopActionRow') ??
+                            dbg.effectiveImage('CheckIn', null) ??
+                            dbg.effectiveImage('Freeze', null) ??
+                            'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
                       ),
                     ),
                   ),
@@ -2829,11 +2838,17 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         final borderW = (1.4 + dbg.borderWidthDelta).clamp(0.4, 5.0);
         // Owner b98: red gloss banner (device asset A09) default
         // background; studio BG override is jeet-ta hai jab set ho.
+        // Owner b101: banner ka apna ratio 4.8:1 hai aur card bhi wide
+        // hai — `BoxFit.fill` use karne se horizontally/vertically
+        // stretch ho raha tha. Ab cover (crop, kabhi distort nahi),
+        // aur studio ka BG/Front image pehle jeetta hai.
         final studioBannerBg = dbg.effectiveBgImage('Pay+Promo');
+        final studioBannerFront = dbg.effectiveImage('Pay+Promo', null);
         final useBannerBg = studioBannerBg == null;
         final bannerBgSrc =
             studioBannerBg ??
-            'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png';
+            studioBannerFront ??
+            'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png';
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -2864,7 +2879,12 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                   children: [
                     Positioned.fill(
                       child: IgnorePointer(
-                        child: Image.asset(bannerBgSrc, fit: BoxFit.fill),
+                        child: dbg.buildResolvedImage(
+                          'Pay+Promo',
+                          bannerBgSrc,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.center,
+                        ),
                       ),
                     ),
                     Row(
