@@ -4480,7 +4480,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     }
     final txt = ov.textOverride;
     if (txt != null && txt.isNotEmpty) {
-      rowOf('Text', txt, 'Clear', () {
+      rowOf('Text', '"$txt"', 'Clear', () {
         ctrl.updateElement(id, ov.copyWith(clearTextOverride: true));
       });
     }
@@ -4531,7 +4531,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             children: [
               Expanded(
                 child: Text(
-                  'Applied on $id \u00b7 andar: $parent',
+                  'Applied on $id\u00b7 andar: $parent',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
