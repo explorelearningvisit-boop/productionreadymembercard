@@ -481,12 +481,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
             // One fixed KPI height for both states (generous room for
             // un-cropped 3D product cans while keeping workspace legible).
-            final kpiMaxH = (tileW * 2.25).clamp(132.0, 184.0);
+            final kpiMaxH = (tileW * 2.20).clamp(128.0, 178.0);
             final kpiH =
-                ((132.0 + 44.0 * t).clamp(120.0, 184.0) +
+                ((126.0 + 42.0 * t).clamp(116.0, 178.0) +
                         dbg.kpiHeightDelta +
                         collapsedBoost * (64.0 + 56.0 * t))
-                    .clamp(94.0, kpiMaxH);
+                    .clamp(92.0, kpiMaxH);
 
             return Column(
               children: [

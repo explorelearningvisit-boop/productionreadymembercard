@@ -1606,7 +1606,23 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           ],
         ],
       );
-      if (hasFlexibleChild) return page;
+      if (hasFlexibleChild) {
+        const minFlexPageH = 290.0;
+        if (constraints.maxHeight.isFinite &&
+            constraints.maxHeight < minFlexPageH) {
+          final scale = (constraints.maxHeight / minFlexPageH).clamp(0.4, 1.0);
+          return FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(
+              width: constraints.maxWidth / scale,
+              height: minFlexPageH,
+              child: page,
+            ),
+          );
+        }
+        return page;
+      }
       return FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.topCenter,

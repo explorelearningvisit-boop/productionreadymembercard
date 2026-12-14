@@ -417,7 +417,7 @@ void main() {
         await tester.tap(find.byKey(ValueKey('metric-${module.name}')));
         await tester.pumpAndSettle();
         if (module == DashboardModule.attendance) {
-          expect(find.textContaining('this month'), findsOneWidget);
+          expect(find.text('vs Last Month'), findsOneWidget);
         } else if (module == DashboardModule.workout) {
           expect(find.textContaining('vs last week'), findsOneWidget);
         }
