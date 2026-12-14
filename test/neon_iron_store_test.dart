@@ -26,14 +26,14 @@ void main() {
     expect(MemberTheme.surface, const Color(0xFFFFFFFF));
     expect(MemberTheme.glass, const Color(0xFFFFFFFF));
     expect(MemberTheme.raised, const Color(0xFFFFFFFF));
-    expect(MemberTheme.glassEdge, const Color(0xFF2A3F55));
+    expect(MemberTheme.glassEdge, const Color(0xFFD7E1EC));
     expect(MemberTheme.ink, const Color(0xFF16233A));
-    expect(MemberTheme.muted, const Color(0xFF93A5B8));
+    expect(MemberTheme.muted, const Color(0xFF5E7186));
     expect(MemberTheme.neon, const Color(0xFF00C853));
     expect(MemberTheme.emerald, const Color(0xFF00C853));
     expect(MemberTheme.gold, const Color(0xFFFFC93C));
     expect(MemberTheme.rose, const Color(0xFFD9342B));
-    expect(MemberTheme.light.brightness, Brightness.dark);
+    expect(MemberTheme.light.brightness, Brightness.light);
     expect(MemberTheme.light.scaffoldBackgroundColor, const Color(0xFFF3F6F9));
     expect(MemberTheme.light.colorScheme.surface, const Color(0xFFFFFFFF));
     expect(MemberTheme.light.colorScheme.primary, const Color(0xFF00C853));
