@@ -447,21 +447,50 @@ class SplitTopActionRowStrip extends StatelessWidget {
                         width: 1.4,
                       ),
                     ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      // Owner b101: studio image (CheckIn/Freeze/
-                      // TopActionRow) jeetta hai; warna purple pill.
-                      // fill ki jagah cover — stretch ratio kharab
-                      // karta tha.
-                      child: dbg.buildResolvedImage(
-                        'TopActionRow',
-                        dbg.effectiveBgImage('TopActionRow') ??
-                            dbg.effectiveImage('CheckIn', null) ??
-                            dbg.effectiveImage('Freeze', null) ??
-                            'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                      ),
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          // Owner b101: studio image (CheckIn/Freeze/
+                          // TopActionRow) jeetta hai; warna purple pill.
+                          // fill ki jagah cover — stretch ratio kharab
+                          // karta tha.
+                          child: dbg.buildResolvedImage(
+                            'TopActionRow',
+                            dbg.effectiveBgImage('TopActionRow') ??
+                                dbg.effectiveImage('CheckIn', null) ??
+                                dbg.effectiveImage('Freeze', null) ??
+                                'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+                            fit: BoxFit.cover,
+                            alignment: Alignment.center,
+                          ),
+                        ),
+                        // Owner b105: pill art bahut halka lavender hai,
+                        // isiliye text ke peeche dark box lagana pada tha
+                        // ("graphics dikh nahi raha"). Ab poori pill par
+                        // halka deep-purple tint — waves+dumbbell dikhte
+                        // hain, white text seedha graphics par padhta
+                        // hai, koi box nahi.
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  stops: const [0.0, 0.5, 1.0],
+                                  colors: [
+                                    const Color(0xFF1B0738).withOpacity(0.52),
+                                    const Color(0xFF2A0A54).withOpacity(0.34),
+                                    const Color(0xFF2A0A54).withOpacity(0.12),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -668,9 +697,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                       Alignment.centerLeft,
                                                   child: Container(
                                                     decoration: BoxDecoration(
-                                                      color: const Color(
-                                                        0x33001408,
-                                                      ),
+                                                      // Owner b105: text-box hata diya — tint + shadow hi
+                                                      // readability dete hain.
+                                                      color: Colors.transparent,
                                                       borderRadius:
                                                           BorderRadius.circular(
                                                             8,
@@ -1052,7 +1081,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             ? const [
                                                                 Shadow(
                                                                   color: Color(
-                                                                    0x66021A44,
+                                                                    0x00000000,
                                                                   ),
                                                                   blurRadius: 2,
                                                                   offset:
@@ -1120,7 +1149,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                             ? const [
                                                                 Shadow(
                                                                   color: Color(
-                                                                    0x66021A44,
+                                                                    0x00000000,
                                                                   ),
                                                                   blurRadius: 2,
                                                                   offset:
@@ -2848,7 +2877,7 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         final bannerBgSrc =
             studioBannerBg ??
             studioBannerFront ??
-            'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png';
+            'assets/material_pack/inbox/PulseVault/ownerpack/red_gloss_tub_banner.png';
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -2884,39 +2913,6 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                           bannerBgSrc,
                           fit: BoxFit.cover,
                           alignment: Alignment.center,
-                        ),
-                      ),
-                    ),
-                    // Owner b103: banner plate ke andar baked wallet
-                    // icon live wallet chip ke upar aa jata tha aur
-                    // amount text ke peeche ghis jata tha. Left action
-                    // zone ke upar crimson scrim se plate sirf promo
-                    // side par rehti hai — koi double icon/text nahi,
-                    // aur plate crop (cover) hone se distort bhi nahi
-                    // hoti.
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: (constraints.maxWidth * 0.48).clamp(
-                        0.0,
-                        constraints.maxWidth,
-                      ),
-                      child: IgnorePointer(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                              stops: const [0.0, 0.42, 0.88, 1.0],
-                              colors: [
-                                const Color(0xFF7C0D19),
-                                const Color(0xFFB21324),
-                                const Color(0xFFB21324).withOpacity(0.92),
-                                const Color(0xFFB21324).withOpacity(0.0),
-                              ],
-                            ),
-                          ),
                         ),
                       ),
                     ),

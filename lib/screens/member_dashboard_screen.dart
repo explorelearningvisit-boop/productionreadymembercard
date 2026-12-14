@@ -280,8 +280,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 // real contrast.
                                 colors: [
                                   Color(0xFF0B0F14),
-                                  Color(0xFF101826),
-                                  Color(0xFF0D1520),
+                                  Color(0xFF182A42),
+                                  Color(0xFF132539),
                                   Color(0xFF0B0F14),
                                 ],
                                 stops: [0.0, 0.28, 0.68, 1.0],
@@ -297,7 +297,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                     ? [
                                         const Color(0xFF0B0F14)
                                             .withValues(alpha: 0.58),
-                                        const Color(0xFF101826)
+                                        const Color(0xFF182A42)
                                             .withValues(alpha: 0.62),
                                         const Color(0xFF131C28)
                                             .withValues(alpha: 0.66),
@@ -325,7 +325,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           // canvas — advanced motion without touching
                           // any layout/geometry.
                           const Positioned.fill(
-                            child: AuroraBackdrop(opacity: 0.16),
+                            child: AuroraBackdrop(opacity: 0.24),
                           ),
                           Positioned(
                             top: -90,
