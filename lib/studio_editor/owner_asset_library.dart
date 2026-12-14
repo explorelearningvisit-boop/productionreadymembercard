@@ -4,7 +4,7 @@
 /// image kis liye hai — aur Studio/database/memory mein daalo." Ye file
 /// wahi catalogue hai: har asset ka purpose, category, best-fit
 /// component aur native ratio. Studio tray isi se thumbnails ke neeche
-/// label + "Best: <component>" hint dikhata hai, aur device asset pack
+/// label + "Best: component" hint dikhata hai, aur device asset pack
 /// (`/sdcard/Download/BADGYM_ASSET_PACK_B101/`) ke `manifest.json` mein
 /// yahi data export hota hai.
 class OwnerAssetSpec {
