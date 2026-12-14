@@ -2136,3 +2136,34 @@ skeuomorphism × restrained glass, per the lavender/white reference.
 - **Contracts**: texts, keys, tag ids and all geometry unchanged.
   `neon_iron_store_test` token expectations migrated to the new owner
   authority (same exactness). DESIGN.md records the override.
+
+### b101–b103 — Owner Studio + Neon Intelligence v2 pass (2026-12-14, versionCode 121–124)
+
+Owner review of b99/b100 flagged: asset tap par image component ke andar
+dikhe, Crop X/Y/× image ko move kare (component ko nahi), har component
+par on-screen lock/unlock, stretched payment banner, white KPI text par
+white scrim, aur muddy neumorphism. Structure/data/geometry untouched.
+
+- **Studio image routing**: `buildImageLayer` generic front-image layer
+  (content ke peeche), `rendersOwnImage` list, `:Art` slots par crop/zoom
+  ab asli image par lagta hai (`_withArtImageTransform`). CheckIn/Freeze
+  pill aur Pay+Promo banner studio BG/Front image consume karte hain.
+- **On-screen LOCK/UNLOCK** chip selected component ke andar top-right
+  (Layer drawer ke alawa); `Listener.onPointerDown` se studio tap-barrier
+  gesture arena ko bypass karta hai.
+- **Payment banner**: `BoxFit.fill` (stretch) hata kar `cover`,
+  3:1 `red_green_payment_banner.png` default; left action zone par crimson
+  scrim taaki plate ka baked wallet icon live chip/text se overlap na kare.
+- **KPI contrast**: white half-scrim → deep-navy scrim, milky photo well →
+  metric-accent glow, `₹500 Due` 2dp inset (right edge par cut nahi).
+- **Colours**: canvas cream band → deep navy, status-bar icons light,
+  expanded workspace bezel dark glass, neumorphism deep shadows.
+- **Asset memory**: `lib/studio_editor/owner_asset_library.dart` (18
+  assets: purpose/category/aspect/bestFor/tags) +
+  `ownerpack/manifest.json`; tray suggested assets gold border + purpose
+  caption; device pack `/sdcard/Download/BADGYM_ASSET_PACK_B101/`.
+- **Motion**: `ambient_motion.dart` (`AuroraBackdrop`, `SheenSweep`,
+  `BreathingGlow`) — widget tests mein off (`FLUTTER_TEST`), reduced-motion
+  respected; Studio presets `swing`, `breathe`, `shimmer`.
+- **Contracts**: widget-test texts/keys/geometry unchanged; theme token
+  test expectations dark (`surface #121A24`, `raised #16202E`).
