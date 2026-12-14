@@ -299,7 +299,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             .withValues(alpha: 0.58),
                                         const Color(0xFFEAF3EE)
                                             .withValues(alpha: 0.62),
-                                        const Color(0xFF131C28)
+                                        const Color(0xFFEDF1F8)
                                             .withValues(alpha: 0.66),
                                         const Color(0xFFF3F6F9)
                                             .withValues(alpha: 0.70),
@@ -325,7 +325,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           // canvas — advanced motion without touching
                           // any layout/geometry.
                           const Positioned.fill(
-                            child: AuroraBackdrop(opacity: 0.10),
+                            child: AuroraBackdrop(opacity: 0.15),
                           ),
                           Positioned(
                             top: -90,

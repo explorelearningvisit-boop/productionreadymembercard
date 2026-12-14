@@ -82,8 +82,16 @@ class GoldMemberPassFrame extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
+                  // Owner b128 REDESIGN: trending 3D pearl glass board.
+                  // gehra dark board gaya — ab white-mint glass, emerald
+                  // rim aur soft 3D shadow; andar ke saare cards (strip,
+                  // identity, payment, progress) ispar pop karte hain.
                   : const LinearGradient(
-                      colors: [Color(0xFF0B1F16), Color(0xFF050807)],
+                      colors: [
+                        Color(0xFFFFFFFF),
+                        Color(0xFFEFF6F1),
+                        Color(0xFFE7F1EC),
+                      ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -100,6 +108,29 @@ class GoldMemberPassFrame extends StatelessWidget {
                 if (hasBgImg)
                   dbg.buildBgLayer('PassFrame', radius: frameRadius),
                 child,
+                // Owner b128: glass gloss — top se halki safed shine
+                // poore board par (3D glass feel, koi layout change nahi).
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 120,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0.0, 1.0],
+                          colors: [
+                            Colors.white.withOpacity(0.38),
+                            Colors.white.withOpacity(0.0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -3619,13 +3650,14 @@ class MembershipProgressCard extends StatelessWidget {
           vertical: compact ? 3 : 4,
         ),
         decoration: BoxDecoration(
+          // Owner b128: progress card bhi pearl glass (dark gaya).
           gradient: const LinearGradient(
-            colors: [Color(0xFF16202E), Color(0xFF0D1420)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFEFF7F1)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFF2A3F55), width: borderW),
+          border: Border.all(color: const Color(0xFFD7E1EC), width: borderW),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(

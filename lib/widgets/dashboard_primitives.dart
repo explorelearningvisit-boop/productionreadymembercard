@@ -415,13 +415,24 @@ class DashboardMetricTile extends StatelessWidget {
                           ? Duration.zero
                           : const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
+                      // Owner b128 REDESIGN: 3D tile — accent rim +
+                      // layered float shadow + selected glow.
                       decoration: BoxDecoration(
                         borderRadius: radius,
-                        boxShadow: const [
+                        border: Border.all(
+                          color: color.withOpacity(selected ? 0.75 : 0.38),
+                          width: selected ? 1.6 : 1.1,
+                        ),
+                        boxShadow: [
+                          const BoxShadow(
+                            color: Color(0x1A16233A),
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                          ),
                           BoxShadow(
-                            color: Color(0x1A12251B),
-                            blurRadius: 4,
-                            offset: Offset(0, 1.5),
+                            color: color.withOpacity(selected ? 0.32 : 0.10),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
                           ),
                         ],
                       ),
