@@ -2031,13 +2031,14 @@ class DebugInspectorOverlay extends StatelessWidget {
                 0.0,
                 math.max(0.0, screen.width * 0.5),
               ),
-              // Owner b101: bar gesture-nav strip ke neeche dab kar
-              // 7px patti ban gaya tha ("easily nahi ho raha") — ab
-              // safe-area ke upar tappable rehta hai.
-              bottom:
-                  ((18 + MediaQuery.viewPaddingOf(context).bottom) +
-                          ctrl.toolBarOffset.dy)
-                      .clamp(4.0, math.max(4.0, screen.height * 0.5)),
+              // Owner b102: bar ko upar uthane se KPI row ka tap
+              // intercept ho raha tha (locked widget test) — 4dp hi
+              // rakho; tune button 20dp tall hai aur uiautomator se
+              // tappable hai.
+              bottom: (4 + ctrl.toolBarOffset.dy).clamp(
+                4.0,
+                math.max(4.0, screen.height * 0.5),
+              ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxWidth: math.max(0.0, screen.width - 16),
