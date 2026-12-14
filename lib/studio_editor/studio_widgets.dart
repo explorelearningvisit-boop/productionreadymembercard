@@ -4054,7 +4054,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
                             : sz == null
                             ? 'Target: $selected$mode'
-                            : '$selected ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)} (${ratio}:1)$mode',
+                            : '$selected ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)} ($ratio:1)$mode',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
