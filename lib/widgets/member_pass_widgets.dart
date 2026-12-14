@@ -51,11 +51,19 @@ class GoldMemberPassFrame extends StatelessWidget {
     // now feeds the frame's own decoration, and the image is the first
     // child of the frame — behind every card.
     final frameOv = dbg.overrideFor('PassFrame');
+    final activeTheme = dbg.effectiveDesignTheme;
+    final isClassicPearl =
+        activeTheme.styleKind == PosterStyleKind.emeraldPearl;
     final bgSrc = dbg.effectiveBgImage('PassFrame');
     final hasBgImg = bgSrc != null && bgSrc.isNotEmpty;
     final bgColor = frameOv.bgColorValue;
     final bgGradient = frameOv.bgGradientValue;
     final customBg = bgColor != null || bgGradient != null;
+    final cardRim = frameOv.borderColorValue != null
+        ? Color(frameOv.borderColorValue!)
+        : isClassicPearl
+        ? const Color(0xFF00E676)
+        : Color(activeTheme.cardBorder);
     return Padding(
       padding: EdgeInsets.only(top: topOverlapClearance),
       child: Stack(
@@ -71,22 +79,21 @@ class GoldMemberPassFrame extends StatelessWidget {
               compact ? 4.0 : 5.0,
             ),
             decoration: BoxDecoration(
-              // Owner b100 (Neon Intelligence): gehra neon-glass board.
-              // Owner ka apna colour/gradient (Box/BG) phir bhi jeetta hai.
               gradient: customBg
                   ? LinearGradient(
                       colors: [
-                        Color(bgColor ?? 0xFFFFFFFF),
-                        Color(bgGradient ?? bgColor ?? 0xFFF7FAF2),
+                        Color(bgColor ?? activeTheme.cardSurfaceTop),
+                        Color(
+                          bgGradient ??
+                              bgColor ??
+                              activeTheme.cardSurfaceBottom,
+                        ),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
-                  // Owner b128 REDESIGN: trending 3D pearl glass board.
-                  // gehra dark board gaya — ab white-mint glass, emerald
-                  // rim aur soft 3D shadow; andar ke saare cards (strip,
-                  // identity, payment, progress) ispar pop karte hain.
-                  : const LinearGradient(
+                  : isClassicPearl
+                  ? const LinearGradient(
                       colors: [
                         Color(0xFFFFFFFF),
                         Color(0xFFEFF6F1),
@@ -94,17 +101,43 @@ class GoldMemberPassFrame extends StatelessWidget {
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
+                    )
+                  : LinearGradient(
+                      colors: [
+                        Color(activeTheme.cardSurfaceTop),
+                        Color(activeTheme.cardSurfaceBottom),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
-              border: Border.all(
-                color: const Color(0xFF00E676),
-                width: frameBorderW,
-              ),
-              boxShadow: MemberTheme.neuRaisedShadows,
+              border: Border.all(color: cardRim, width: frameBorderW),
+              boxShadow: activeTheme.useNeumorph
+                  ? const [
+                      BoxShadow(
+                        color: Color(0xB3A6B4C8),
+                        offset: Offset(10, 10),
+                        blurRadius: 24,
+                      ),
+                      BoxShadow(
+                        color: Color(0xCCFFFFFF),
+                        offset: Offset(-12, -12),
+                        blurRadius: 20,
+                      ),
+                    ]
+                  : MemberTheme.neuRaisedShadows,
             ),
             child: Stack(
               fit: StackFit.passthrough,
               children: [
+                if (!customBg && !hasBgImg)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: PosterPassCardPainter(theme: activeTheme),
+                      ),
+                    ),
+                  ),
                 if (hasBgImg)
                   dbg.buildBgLayer('PassFrame', radius: frameRadius),
                 child,
@@ -470,10 +503,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
             dbg.effectiveBgImage('TopActionRow') != null ||
             dbg.effectiveImage('CheckIn', null) != null ||
             dbg.effectiveImage('Freeze', null) != null;
+        final activeTheme = dbg.effectiveDesignTheme;
+        final isClassicPearl =
+            activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+        final showSharedShell =
+            !isUrgentAlert && (isClassicPearl || stripHasStudioBg);
+        final leftLight =
+            Color(activeTheme.topLeftPillColors.first).computeLuminance() >
+            0.55;
+        final leftFg = isUrgentAlert
+            ? Colors.white
+            : showSharedShell
+            ? Colors.white
+            : leftLight
+            ? const Color(0xFF2B123F)
+            : Colors.white;
+        final rightDarkText =
+            !isUrgentAlert &&
+            !showSharedShell &&
+            activeTheme.topRightPillDarkText;
+        final rightFg = isUrgentAlert
+            ? const Color(0xFFFF6B6B)
+            : rightDarkText
+            ? const Color(0xFF2B123F)
+            : Colors.white;
 
         return Stack(
           children: [
-            if (!isUrgentAlert)
+            if (showSharedShell)
               Positioned.fill(
                 child: IgnorePointer(
                   child: Container(
@@ -573,7 +630,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 clipBehavior: Clip.antiAlias,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
-                                  color: isUrgentAlert
+                                  color: isUrgentAlert || !showSharedShell
                                       ? null
                                       : Colors.transparent,
                                   gradient: isUrgentAlert
@@ -586,13 +643,27 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
+                                      : !showSharedShell
+                                      ? LinearGradient(
+                                          colors: [
+                                            for (final c
+                                                in activeTheme
+                                                    .topLeftPillColors)
+                                              Color(c),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        )
                                       : null,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: isUrgentAlert
                                         ? const Color(0xFFFFB4B4)
+                                        : !showSharedShell
+                                        ? Color(activeTheme.cardBorder)
+                                              .withValues(alpha: 0.7)
                                         : Colors.transparent,
-                                    width: 1.3,
+                                    width: 1.2,
                                   ),
                                   boxShadow: MemberTheme.neuSoftShadows,
                                 ),
@@ -621,7 +692,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                      if (isUrgentAlert)
+                                      if (isUrgentAlert || !showSharedShell)
                                         Positioned(
                                           right: -2,
                                           bottom: 0,
@@ -641,8 +712,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       padding: EdgeInsets.fromLTRB(
                                         compact ? 6 : 8,
                                         compact ? 3 : 3.5,
-                                        isUrgentAlert
-                                            ? (h * 0.72).clamp(24.0, 38.0)
+                                        isUrgentAlert || !showSharedShell
+                                            ? (h * 0.66).clamp(24.0, 36.0)
                                             : 8,
                                         compact ? 3 : 3.5,
                                       ),
@@ -654,11 +725,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                               height: circleSize,
                                               decoration: BoxDecoration(
                                                 shape: BoxShape.circle,
-                                                color: const Color(0x33FFFFFF),
+                                                color: leftFg.withValues(
+                                                  alpha: 0.16,
+                                                ),
                                                 border: Border.all(
                                                   color: isUrgentAlert
                                                       ? const Color(0xFFFF8888)
-                                                      : Colors.white,
+                                                      : leftFg,
                                                   width: 1.6,
                                                 ),
                                                 boxShadow: [
@@ -668,8 +741,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 ? const Color(
                                                                     0xFFFF4D4D,
                                                                   )
-                                                                : Colors.white)
-                                                            .withOpacity(0.55),
+                                                                : leftFg)
+                                                            .withOpacity(0.45),
                                                     blurRadius: 7,
                                                   ),
                                                 ],
@@ -789,8 +862,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                           )
                                                                           .textColorValue!,
                                                                     )
-                                                                  : Colors
-                                                                        .white,
+                                                                  : leftFg,
                                                               // Owner: the top text must be enlargeable.
                                                               fontSize:
                                                                   titleFontSize,
@@ -900,11 +972,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                               )
                                                                               .textColorValue!,
                                                                         )
-                                                                      : Colors
-                                                                            .white
-                                                                            .withOpacity(
-                                                                              0.95,
-                                                                            ),
+                                                                      : leftFg.withValues(
+                                                                          alpha:
+                                                                              0.92,
+                                                                        ),
                                                                   fontSize:
                                                                       ((compact
                                                                                   ? 10.8
@@ -995,7 +1066,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 clipBehavior: Clip.antiAlias,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
-                                  color: isUrgentAlert
+                                  color: isUrgentAlert || !showSharedShell
                                       ? null
                                       : Colors.transparent,
                                   gradient: isUrgentAlert
@@ -1007,20 +1078,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
+                                      : !showSharedShell
+                                      ? LinearGradient(
+                                          colors: [
+                                            for (final c
+                                                in activeTheme
+                                                    .topRightPillColors)
+                                              Color(c),
+                                          ],
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
+                                        )
                                       : null,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: isUrgentAlert
                                         ? const Color(0xFFFCA5A5)
+                                        : !showSharedShell
+                                        ? Color(activeTheme.cardBorder)
+                                              .withValues(alpha: 0.72)
                                         : Colors.transparent,
-                                    width: 1.3,
+                                    width: 1.2,
                                   ),
                                   boxShadow: MemberTheme.neuSoftShadows,
                                 ),
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
-                                    if (isUrgentAlert)
+                                    if (isUrgentAlert || !showSharedShell)
                                       Positioned(
                                         right: 2,
                                         top: 2,
@@ -1053,6 +1138,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                   : Icons.ac_unit_rounded,
                                               color: isUrgentAlert
                                                   ? const Color(0xFFDC2626)
+                                                  : rightDarkText
+                                                  ? Color(
+                                                      activeTheme.accentPrimary,
+                                                    )
                                                   : Colors.white,
                                               size: compact ? 20 : 25,
                                             ),
@@ -1093,7 +1182,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                     .textColorValue!,
                                                               )
                                                             : useArtShell
-                                                            ? Colors.white
+                                                            ? rightFg
                                                             : isUrgentAlert
                                                             ? const Color(
                                                                 0xFFFF6B6B,
@@ -1163,9 +1252,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                     .textColorValue!,
                                                               )
                                                             : useArtShell
-                                                            ? const Color(
-                                                                0xF2FFFFFF,
-                                                              )
+                                                            ? rightFg
+                                                                  .withValues(
+                                                                    alpha: 0.88,
+                                                                  )
                                                             : MemberTheme.muted,
                                                         fontSize:
                                                             ((compact
@@ -1231,9 +1321,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                       )
                                                                       .textColorValue!,
                                                                 )
-                                                              : Colors.white
-                                                                    .withOpacity(
-                                                                      0.92,
+                                                              : rightFg
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.88,
                                                                     ),
                                                           fontSize:
                                                               ((compact
@@ -1256,18 +1347,22 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                   )
                                                                   .resolvedFontWeight ??
                                                               FontWeight.w800,
-                                                          shadows: const [
-                                                            Shadow(
-                                                              color: Color(
-                                                                0x99021A44,
-                                                              ),
-                                                              blurRadius: 2,
-                                                              offset: Offset(
-                                                                0,
-                                                                1,
-                                                              ),
-                                                            ),
-                                                          ],
+                                                          shadows: rightDarkText
+                                                              ? null
+                                                              : const [
+                                                                  Shadow(
+                                                                    color: Color(
+                                                                      0x99021A44,
+                                                                    ),
+                                                                    blurRadius:
+                                                                        2,
+                                                                    offset:
+                                                                        Offset(
+                                                                          0,
+                                                                          1,
+                                                                        ),
+                                                                  ),
+                                                                ],
                                                         ),
                                                       ),
                                                     ),
@@ -1866,6 +1961,23 @@ class MemberIdentityCard extends StatelessWidget {
                                             Expanded(
                                               child: LayoutBuilder(
                                                 builder: (context, infoBox) {
+                                                  final cardTheme =
+                                                      dbg.effectiveDesignTheme;
+                                                  final cardIsClassic =
+                                                      cardTheme.styleKind ==
+                                                      PosterStyleKind
+                                                          .emeraldPearl;
+                                                  final cardInk = cardIsClassic
+                                                      ? MemberTheme.ink
+                                                      : Color(
+                                                          cardTheme.primaryInk,
+                                                        );
+                                                  final cardMuted =
+                                                      cardIsClassic
+                                                      ? MemberTheme.muted
+                                                      : Color(
+                                                          cardTheme.mutedInk,
+                                                        );
                                                   final nameOv = dbg
                                                       .overrideFor('Info');
                                                   final nameBase =
@@ -1946,8 +2058,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                             )
                                                                             .textColorValue!,
                                                                       )
-                                                                    : MemberTheme
-                                                                          .ink,
+                                                                    : cardInk,
                                                                 fontSize:
                                                                     nameFontSize,
                                                                 height: 1.04,
@@ -1999,8 +2110,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       ? 9.5
                                                                       : 11,
                                                                   color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                      cardMuted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 3,
@@ -2025,7 +2135,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : cardInk,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2060,9 +2170,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 Container(
                                                                   width: 1,
                                                                   height: 9,
-                                                                  color: const Color(
-                                                                    0xFFB9C6BE,
-                                                                  ),
+                                                                  color: cardMuted
+                                                                      .withValues(
+                                                                        alpha:
+                                                                            0.5,
+                                                                      ),
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 5,
@@ -2074,8 +2186,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       ? 9.5
                                                                       : 11,
                                                                   color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                      cardMuted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -2096,7 +2207,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           ? Color(
                                                                               dbg.overrideFor('Info:Age').textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : cardInk,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2135,8 +2246,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       ? 9.5
                                                                       : 11,
                                                                   color:
-                                                                      MemberTheme
-                                                                          .muted,
+                                                                      cardMuted,
                                                                 ),
                                                                 const SizedBox(
                                                                   width: 2,
@@ -2161,7 +2271,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   )
                                                                                   .textColorValue!,
                                                                             )
-                                                                          : MemberTheme.ink,
+                                                                          : cardInk,
                                                                       fontSize:
                                                                           ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(
                                                                             6.0,
@@ -2914,6 +3024,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
         // hai — `BoxFit.fill` use karne se horizontally/vertically
         // stretch ho raha tha. Ab cover (crop, kabhi distort nahi),
         // aur studio ka BG/Front image pehle jeetta hai.
+        final activeTheme = dbg.effectiveDesignTheme;
+        final isClassicPearl =
+            activeTheme.styleKind == PosterStyleKind.emeraldPearl;
         final studioBannerBg = dbg.effectiveBgImage('Pay+Promo');
         final studioBannerFront = dbg.effectiveImage('Pay+Promo', null);
         final useBannerBg = studioBannerBg == null;
@@ -2936,7 +3049,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   border: Border.all(
-                    color: MemberTheme.glassEdge,
+                    color: isClassicPearl
+                        ? MemberTheme.glassEdge
+                        : Color(activeTheme.cardBorder).withValues(alpha: 0.8),
                     width: borderW,
                   ),
                   boxShadow: const [
@@ -2959,6 +3074,28 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                         ),
                       ),
                     ),
+                    if (!isClassicPearl && studioBannerBg == null)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  const Color(0xFFB91C1C)
+                                      .withValues(alpha: 0.25),
+                                  Color(activeTheme.accentPrimary)
+                                      .withValues(alpha: 0.56),
+                                  Color(activeTheme.accentBadge)
+                                      .withValues(alpha: 0.42),
+                                ],
+                                stops: const [0.0, 0.52, 1.0],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     Row(
                       children: [
                         // Left Payment Due crimson action zone
@@ -3644,10 +3781,29 @@ class MembershipProgressCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
+    final activeTheme = dbg.effectiveDesignTheme;
+    final isClassicPearl =
+        activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+    final progOv = dbg.overrideFor('Progress');
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final pct = (member.membershipProgress * 100).round();
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final borderW = (1.1 + dbg.borderWidthDelta).clamp(0.4, 5.0);
+    final progTopColor = progOv.bgColorValue != null
+        ? Color(progOv.bgColorValue!)
+        : isClassicPearl
+        ? const Color(0xFFFFFFFF)
+        : Color(activeTheme.cardSurfaceTop);
+    final progBotColor = progOv.bgGradientValue != null
+        ? Color(progOv.bgGradientValue!)
+        : isClassicPearl
+        ? const Color(0xFFEFF7F1)
+        : Color(activeTheme.cardSurfaceBottom);
+    final progInk = progOv.textColorValue != null
+        ? Color(progOv.textColorValue!)
+        : isClassicPearl
+        ? MemberTheme.ink
+        : Color(activeTheme.primaryInk);
 
     return DebugBoundsTag(
       label: 'Progress',
@@ -3662,14 +3818,20 @@ class MembershipProgressCard extends StatelessWidget {
           vertical: compact ? 3 : 4,
         ),
         decoration: BoxDecoration(
-          // Owner b128: progress card bhi pearl glass (dark gaya).
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFEFF7F1)],
+          gradient: LinearGradient(
+            colors: [progTopColor, progBotColor],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(color: const Color(0xFFD7E1EC), width: borderW),
+          border: Border.all(
+            color: progOv.borderColorValue != null
+                ? Color(progOv.borderColorValue!)
+                : isClassicPearl
+                ? const Color(0xFFD7E1EC)
+                : Color(activeTheme.cardBorder).withValues(alpha: 0.72),
+            width: borderW,
+          ),
           boxShadow: MemberTheme.neuSoftShadows,
         ),
         child: Column(
@@ -3681,9 +3843,19 @@ class MembershipProgressCard extends StatelessWidget {
                 Container(
                   width: compact ? 18 : 21,
                   height: compact ? 18 : 21,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF3E8B8),
+                  decoration: BoxDecoration(
+                    color: isClassicPearl
+                        ? const Color(0xFFF3E8B8)
+                        : Color(activeTheme.accentSecondary)
+                              .withValues(alpha: 0.25),
                     shape: BoxShape.circle,
+                    border: isClassicPearl
+                        ? null
+                        : Border.all(
+                            color: Color(activeTheme.accentSecondary)
+                                .withValues(alpha: 0.65),
+                            width: 0.9,
+                          ),
                   ),
                   alignment: Alignment.center,
                   child: CustomPaint(
@@ -3715,7 +3887,7 @@ class MembershipProgressCard extends StatelessWidget {
                                       .overrideFor('Progress:Days')
                                       .textColorValue!,
                                 )
-                              : MemberTheme.ink,
+                              : progInk,
                           fontSize:
                               ((compact ? 11.0 : 12.6) +
                                       dbg
@@ -3815,7 +3987,7 @@ class MembershipProgressCard extends StatelessWidget {
                           ? Color(
                               dbg.overrideFor('Progress:Pct').textColorValue!,
                             )
-                          : MemberTheme.ink,
+                          : progInk,
                       fontSize:
                           ((compact ? 12.5 : 14.2) +
                                   dbg.overrideFor('Progress:Pct').fontSizeDelta)
@@ -3900,13 +4072,18 @@ class MembershipProgressCard extends StatelessWidget {
                                   child: child,
                                 ),
                             child: Container(
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 gradient: LinearGradient(
-                                  colors: [
-                                    Color(0xFF00E676),
-                                    Color(0xFF00C853),
-                                    Color(0xFF009624),
-                                  ],
+                                  colors: isClassicPearl
+                                      ? const [
+                                          Color(0xFF00E676),
+                                          Color(0xFF00C853),
+                                          Color(0xFF009624),
+                                        ]
+                                      : [
+                                          Color(activeTheme.accentSecondary),
+                                          Color(activeTheme.accentPrimary),
+                                        ],
                                   begin: Alignment.centerLeft,
                                   end: Alignment.centerRight,
                                 ),
@@ -3934,7 +4111,9 @@ class MembershipProgressCard extends StatelessWidget {
                             color: Colors.white,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFF00C853),
+                              color: isClassicPearl
+                                  ? const Color(0xFF00C853)
+                                  : Color(activeTheme.accentPrimary),
                               width: 2.2,
                             ),
                             boxShadow: const [

@@ -3,6 +3,7 @@
 /// `MainActivity.kt` into any Flutter project to enable live visual editing.
 library;
 
+export 'poster_theme_painters.dart';
 export 'studio_controller.dart';
 export 'studio_models.dart';
 export 'studio_widgets.dart';

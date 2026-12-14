@@ -1032,16 +1032,30 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pump();
 
+    // Launch opens cleanly with default Poster theme (effectiveDesignTheme).
+    expect(ctrl.effectiveDesignTheme.name, kBuiltinDesignThemes.first.name);
+    expect(find.byKey(const ValueKey('quick-theme-button')), findsOneWidget);
+
+    // Quick Theme button opens the visual concept switcher even outside Studio mode.
+    await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+    await tester.pump();
+    expect(find.text('Poster & Design Themes'), findsOneWidget);
+
     for (final theme in kBuiltinDesignThemes) {
       ctrl.applyDesignTheme(theme);
       await tester.pump();
       expect(ctrl.activeDesignThemeName, theme.name);
+      expect(ctrl.effectiveDesignTheme.name, theme.name);
       expect(ctrl.dashboardBgColor, theme.canvasTop);
       expect(ctrl.dashboardBgGradient, theme.canvasBottom);
       expect(ctrl.dashboardFrameColor, theme.frameColor);
       expect(ctrl.dashboardFontFamily, theme.fontFamily);
       expect(tester.takeException(), isNull);
     }
+
+    await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+    await tester.pump();
+    expect(find.text('Poster & Design Themes'), findsNothing);
 
     ctrl.resetDesignTheme();
     await tester.pump();

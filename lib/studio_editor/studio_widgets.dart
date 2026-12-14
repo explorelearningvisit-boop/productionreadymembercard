@@ -1977,6 +1977,8 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             if (ctrl.shapesPanelOpen)
               floatingPanel(_ShapesDrawerPanel(ctrl: ctrl)),
+            if (ctrl.quickThemeTrayOpen)
+              floatingPanel(_QuickThemeTray(ctrl: ctrl)),
             if (ctrl.layersPanelOpen)
               floatingPanel(_LayersDrawerPanel(ctrl: ctrl)),
             if (ctrl.assetsTrayOpen)
@@ -2180,6 +2182,84 @@ class DebugInspectorOverlay extends StatelessWidget {
                               onTap: ctrl.togglePanel,
                             ),
                             const SizedBox(width: 3),
+                          ],
+                          // 1-tap Theme & Visual Language switcher pill cleanly
+                          // positioned on the bottom-right next to Studio toggle.
+                          if (!ctrl.enabled) ...[
+                            Semantics(
+                              label: 'Theme switcher',
+                              button: true,
+                              child: InkWell(
+                                key: const ValueKey('quick-theme-button'),
+                                onTap: ctrl.toggleQuickThemeTray,
+                                borderRadius: BorderRadius.circular(999),
+                                child: Container(
+                                  height: 20,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ctrl.quickThemeTrayOpen
+                                        ? Color(
+                                            ctrl
+                                                .effectiveDesignTheme
+                                                .accentPrimary,
+                                          )
+                                        : const Color(0xFF0F172A)
+                                              .withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(
+                                      color: Color(
+                                        ctrl
+                                            .effectiveDesignTheme
+                                            .accentSecondary,
+                                      ),
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Color(
+                                                ctrl
+                                                    .effectiveDesignTheme
+                                                    .canvasTop,
+                                              ),
+                                              Color(
+                                                ctrl
+                                                    .effectiveDesignTheme
+                                                    .accentPrimary,
+                                              ),
+                                            ],
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.white70,
+                                            width: 0.6,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                      const Text(
+                                        'Theme',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
                           ],
                           // Owner b94: "DBG" text pill HATA diya — ab
                           // ek chhota tune-icon button hai (dashboard
@@ -7442,6 +7522,196 @@ class _SliderRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Instant 1-tap visual language picker surfaced cleanly via the bottom-right
+/// `Theme` pill so every cloned poster concept & reference style can be
+/// previewed live without opening full Studio sliders.
+class _QuickThemeTray extends StatelessWidget {
+  const _QuickThemeTray({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTheme = ctrl.effectiveDesignTheme;
+    return Material(
+      color: const Color(0xF00F172A),
+      borderRadius: BorderRadius.circular(16),
+      elevation: 12,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: Color(activeTheme.accentSecondary).withValues(alpha: 0.65),
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Poster & Design Themes',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        '${activeTheme.name} · ${activeTheme.subtitle}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF94A3B8),
+                          fontSize: 9.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (ctrl.activeDesignThemeName != null)
+                  _HeaderBtn(
+                    label: 'Reset',
+                    color: const Color(0xFFF87171),
+                    onTap: ctrl.resetDesignTheme,
+                  ),
+                _HeaderBtn(
+                  label: 'Done',
+                  color: const Color(0xFF22C55E),
+                  onTap: ctrl.toggleQuickThemeTray,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 58,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: kBuiltinDesignThemes.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 7),
+                itemBuilder: (_, idx) {
+                  final t = kBuiltinDesignThemes[idx];
+                  final selected = activeTheme.name == t.name;
+                  return InkWell(
+                    key: ValueKey('quick-theme-${t.styleKind.name}'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => ctrl.applyDesignTheme(t),
+                    child: Container(
+                      width: 112,
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(t.canvasTop),
+                            Color(t.accentPrimary).withValues(alpha: 0.25),
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        color: const Color(0xFF1E293B),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: selected
+                              ? const Color(0xFF22C55E)
+                              : Color(t.cardBorder).withValues(alpha: 0.65),
+                          width: selected ? 2.0 : 1.0,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              for (final hex in [
+                                t.canvasTop,
+                                t.accentPrimary,
+                                t.accentSecondary,
+                              ])
+                                Container(
+                                  width: 10,
+                                  height: 10,
+                                  margin: const EdgeInsets.only(right: 3),
+                                  decoration: BoxDecoration(
+                                    color: Color(hex),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white70,
+                                      width: 0.7,
+                                    ),
+                                  ),
+                                ),
+                              const Spacer(),
+                              if (selected)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  size: 13,
+                                  color: Color(0xFF22C55E),
+                                ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xCC0F172A),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              t.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 6),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Font ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final choice in kStudioFontChoices)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: choice.$2,
+                        active: ctrl.dashboardFontFamily == choice.$1,
+                        onTap: () => ctrl.setDashboardFontFamily(choice.$1),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

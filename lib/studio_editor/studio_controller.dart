@@ -33,6 +33,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _shapesPanelOpen = false;
   final List<StudioShape> _shapes = [];
   bool _layersPanelOpen = false;
+  bool _quickThemeTrayOpen = false;
   String? _selectedId;
   bool _multiMode = false;
   final Set<String> _multiSelected = {};
@@ -895,6 +896,31 @@ class LayoutDebugController extends ChangeNotifier {
   int? get dashboardFrameColor => _dashboardFrameColor;
   String? get dashboardFontFamily => _dashboardFontFamily;
   String? get activeDesignThemeName => _activeDesignThemeName;
+  bool get quickThemeTrayOpen => _quickThemeTrayOpen;
+
+  /// Active visual language driving the entire dashboard canvas, pass card,
+  /// KPI arches/pedestals, rail, and workspace — defaults to Açaí Berry Split
+  /// on launch so the cloned poster design system renders immediately.
+  StudioDesignTheme get effectiveDesignTheme {
+    final name = _activeDesignThemeName;
+    if (name == null) return kBuiltinDesignThemes.first;
+    return kBuiltinDesignThemes.firstWhere(
+      (t) => t.name == name,
+      orElse: () => kBuiltinDesignThemes.first,
+    );
+  }
+
+  void toggleQuickThemeTray() {
+    _quickThemeTrayOpen = !_quickThemeTrayOpen;
+    if (_quickThemeTrayOpen && _enabled) {
+      _panelExpanded = false;
+      _assetsTrayOpen = false;
+      _layersPanelOpen = false;
+      _shapesPanelOpen = false;
+      _pagesPanelOpen = false;
+    }
+    notifyListeners();
+  }
 
   void setDashboardFrameColor(int? color) {
     if (_dashboardFrameColor == color) return;
@@ -912,8 +938,9 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Applies a full 1-tap reference visual language (canvas, frame, font,
-  /// radius/border deltas, palette, Neumorphism shadows & per-component tokens).
+  /// Applies a full 1-tap reference visual language (canvas, poster geometry,
+  /// frame, font, radius/border deltas, palette, pedestals, and rail/workspace
+  /// look) across every card on the dashboard.
   void applyDesignTheme(StudioDesignTheme theme) {
     _recordUndo();
     _activeDesignThemeName = theme.name;
@@ -926,31 +953,6 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
-
-    for (final entry in theme.elements.entries) {
-      final existing = _overrides[entry.key];
-      final preset = entry.value;
-      if (existing == null) {
-        _overrides[entry.key] = preset;
-      } else {
-        // Preserve user's custom text, images, position, and size while updating theme look.
-        _overrides[entry.key] = existing.copyWith(
-          bgColorValue: preset.bgColorValue,
-          clearBgColor: preset.bgColorValue == null,
-          bgGradientValue: preset.bgGradientValue,
-          clearBgGradient: preset.bgGradientValue == null,
-          bgStrength: preset.bgStrength,
-          textColorValue: preset.textColorValue,
-          clearTextColor: preset.textColorValue == null,
-          borderColorValue: preset.borderColorValue,
-          clearBorderColor: preset.borderColorValue == null,
-          borderWidth: preset.borderWidth,
-          borderRadius: preset.borderRadius,
-          neumorph: preset.neumorph,
-          shadowBlur: preset.shadowBlur,
-        );
-      }
-    }
     savePersisted();
     notifyListeners();
   }
@@ -972,11 +974,6 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = null;
     _radiusDelta = 0.0;
     _borderWidthDelta = 0.0;
-    for (final theme in kBuiltinDesignThemes) {
-      for (final id in theme.elements.keys) {
-        _overrides.remove(id);
-      }
-    }
     savePersisted();
     notifyListeners();
   }
@@ -1472,13 +1469,20 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _closeOtherDrawers({bool keepQuickTheme = false}) {
+    _panelExpanded = false;
+    _assetsTrayOpen = false;
+    _layersPanelOpen = false;
+    _shapesPanelOpen = false;
+    _pagesPanelOpen = false;
+    if (!keepQuickTheme) _quickThemeTrayOpen = false;
+  }
+
   void togglePanel() {
     _panelExpanded = !_panelExpanded;
     if (_panelExpanded) {
-      _assetsTrayOpen = false;
-      _layersPanelOpen = false;
-      _shapesPanelOpen = false;
-      _pagesPanelOpen = false;
+      _closeOtherDrawers();
+      _panelExpanded = true;
     }
     notifyListeners();
   }
@@ -1486,10 +1490,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleShapesPanel() {
     _shapesPanelOpen = !_shapesPanelOpen;
     if (_shapesPanelOpen) {
-      _panelExpanded = false;
-      _layersPanelOpen = false;
-      _assetsTrayOpen = false;
-      _pagesPanelOpen = false;
+      _closeOtherDrawers();
+      _shapesPanelOpen = true;
     }
     notifyListeners();
   }
@@ -1497,10 +1499,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleAssetsTray() {
     _assetsTrayOpen = !_assetsTrayOpen;
     if (_assetsTrayOpen) {
-      _panelExpanded = false;
-      _layersPanelOpen = false;
-      _shapesPanelOpen = false;
-      _pagesPanelOpen = false;
+      _closeOtherDrawers();
+      _assetsTrayOpen = true;
     }
     notifyListeners();
   }
@@ -1508,10 +1508,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleLayersPanel() {
     _layersPanelOpen = !_layersPanelOpen;
     if (_layersPanelOpen) {
-      _panelExpanded = false;
-      _assetsTrayOpen = false;
-      _shapesPanelOpen = false;
-      _pagesPanelOpen = false;
+      _closeOtherDrawers();
+      _layersPanelOpen = true;
     }
     notifyListeners();
   }
@@ -3134,6 +3132,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
+    _quickThemeTrayOpen = false;
     savePersisted();
     notifyListeners();
   }

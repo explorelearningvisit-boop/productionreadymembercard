@@ -220,10 +220,11 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     return ListenableBuilder(
       listenable: dbgCtrl,
       builder: (context, _) {
-        final bgCol = dbgCtrl.dashboardBgColor;
-        final bgColor = bgCol == null ? null : Color(bgCol);
-        final bgGrad = dbgCtrl.dashboardBgGradient;
-        final bgGradient = bgGrad == null ? null : Color(bgGrad);
+        final activeTheme = dbgCtrl.effectiveDesignTheme;
+        final bgCol = dbgCtrl.dashboardBgColor ?? activeTheme.canvasTop;
+        final bgColor = Color(bgCol);
+        final bgGrad = dbgCtrl.dashboardBgGradient ?? activeTheme.canvasBottom;
+        final bgGradient = Color(bgGrad);
         final bgImg = dbgCtrl.dashboardBgImage;
         final hasImg = bgImg != null && bgImg.isNotEmpty;
         // Owner b78: image fit + owner-layer opacity from the background
@@ -236,32 +237,32 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         final bgOpacity = dbgCtrl.dashboardBgOpacity;
         Color faded(Color c) =>
             bgOpacity >= 0.999 ? c : c.withValues(alpha: c.a * bgOpacity);
-        final fontFam = dbgCtrl.dashboardFontFamily;
+        final fontFam = dbgCtrl.dashboardFontFamily ?? activeTheme.fontFamily;
         final themedData = fontFam == null
             ? planTheme
             : planTheme.copyWith(
                 textTheme: planTheme.textTheme.apply(fontFamily: fontFam),
               );
-        final frameCol = dbgCtrl.dashboardFrameColor;
-        final isDarkBg = bgColor != null && bgColor.computeLuminance() < 0.35;
+        final frameCol = dbgCtrl.dashboardFrameColor ?? activeTheme.frameColor;
+        final isDarkBg = bgColor.computeLuminance() < 0.35;
         return MemberPlanTheme(
           palette: palette,
           child: Theme(
             data: themedData,
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: SystemUiOverlayStyle(
-                statusBarColor: bgColor ?? const Color(0xFFF3F6F9),
+                statusBarColor: bgColor,
                 statusBarIconBrightness: isDarkBg
                     ? Brightness.light
                     : Brightness.dark,
-                systemNavigationBarColor: bgColor ?? const Color(0xFFF3F6F9),
+                systemNavigationBarColor: bgColor,
                 systemNavigationBarIconBrightness: isDarkBg
                     ? Brightness.light
                     : Brightness.dark,
-                systemNavigationBarDividerColor: const Color(0xFFD7E1EC),
+                systemNavigationBarDividerColor: Color(activeTheme.cardBorder),
               ),
               child: Scaffold(
-                backgroundColor: bgColor ?? const Color(0xFFF3F6F9),
+                backgroundColor: bgColor,
                 body: Stack(
                   children: [
                     if (hasImg)
@@ -276,65 +277,32 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         border: frameCol != null
                             ? Border.all(color: Color(frameCol), width: 1.8)
                             : null,
-                        gradient: bgGradient != null && !hasImg
+                        gradient: !hasImg
                             ? LinearGradient(
-                                // Owner b67: canvas gradient pair
-                                // (BG top → BG2 bottom).
+                                colors: [faded(bgColor), faded(bgGradient)],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              )
+                            : LinearGradient(
                                 colors: [
-                                  faded(bgColor ?? const Color(0xFFF3F6F9)),
-                                  faded(bgGradient),
+                                  faded(bgColor.withValues(alpha: 0.28)),
+                                  faded(bgGradient.withValues(alpha: 0.34)),
                                 ],
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                              )
-                            : bgColor == null && !hasImg
-                            ? const LinearGradient(
-                                // Owner Neon Iron: charcoal-green glass ramp so
-                                // the lime accents and 3D cut-outs read with
-                                // real contrast.
-                                colors: [
-                                  Color(0xFFF3F6F9),
-                                  Color(0xFFEAF3EE),
-                                  Color(0xFFEDF1F8),
-                                  Color(0xFFF3F6F9),
-                                ],
-                                stops: [0.0, 0.28, 0.68, 1.0],
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              )
-                            : hasImg
-                            ? LinearGradient(
-                                // Translucent veil so the owner's background
-                                // image shows through without killing the
-                                // Neon Iron contrast ramp.
-                                colors: bgColor == null
-                                    ? [
-                                        const Color(0xFFF3F6F9)
-                                            .withValues(alpha: 0.58),
-                                        const Color(0xFFEAF3EE)
-                                            .withValues(alpha: 0.62),
-                                        const Color(0xFFEDF1F8)
-                                            .withValues(alpha: 0.66),
-                                        const Color(0xFFF3F6F9)
-                                            .withValues(alpha: 0.70),
-                                      ]
-                                    : [
-                                        faded(bgColor.withValues(alpha: 0.72)),
-                                        faded(bgColor.withValues(alpha: 0.66)),
-                                      ],
-                                stops: bgColor == null
-                                    ? const [0.0, 0.22, 0.62, 1.0]
-                                    : null,
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                              )
-                            : null,
-                        color: bgColor != null && !hasImg && bgGradient == null
-                            ? faded(bgColor)
-                            : null,
+                              ),
                       ),
                       child: Stack(
                         children: [
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: PosterBackdropPainter(
+                                  theme: activeTheme,
+                                ),
+                              ),
+                            ),
+                          ),
                           // Owner b101: slow neon aurora behind the
                           // canvas — advanced motion without touching
                           // any layout/geometry.
@@ -919,8 +887,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   Widget _expandedWorkspace({required double railWidth}) => LayoutBuilder(
     builder: (context, contentBounds) {
       final dbg = LayoutDebugController.instance;
+      final theme = dbg.effectiveDesignTheme;
       final contentHeight = contentBounds.maxHeight;
-      final workspaceAccent = _workspaceAccent;
+      final workspaceAccent = Color.lerp(
+        Color(theme.accentPrimary),
+        _workspaceAccent,
+        0.25,
+      )!;
       final wsRadius = (19.0 + dbg.radiusDelta).clamp(4.0, 32.0);
       final wsBorderW = (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0);
       return SizedBox(
@@ -933,33 +906,35 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.all(2.5),
           clipBehavior: Clip.none,
           decoration: BoxDecoration(
-            // Owner b103: workspace frame bhi canvas ke saath dark glass
-            // — white bezel dark dashboard par flash karta tha.
             gradient: LinearGradient(
               colors: [
-                const Color(0xFFFFFFFF),
-                const Color(0xFFF2F6F9),
-                workspaceAccent.withOpacity(0.16),
+                Color(theme.workspaceSurface),
+                Color.lerp(
+                  Color(theme.workspaceSurface),
+                  Color(theme.accentSecondary),
+                  0.06,
+                )!,
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(wsRadius),
             border: Border.all(
-              color: workspaceAccent.withOpacity(0.42),
+              color: Color(theme.workspaceBorder).withValues(alpha: 0.72),
               width: wsBorderW,
             ),
             boxShadow: [
               BoxShadow(
-                color: workspaceAccent.withOpacity(0.20),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
+                color: workspaceAccent.withValues(alpha: 0.16),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
-              const BoxShadow(
-                color: Color(0x66000000),
-                blurRadius: 5,
-                offset: Offset(0, 2),
-              ),
+              if (theme.useNeumorph)
+                const BoxShadow(
+                  color: Color(0x99FFFFFF),
+                  blurRadius: 12,
+                  offset: Offset(-4, -4),
+                ),
             ],
           ),
           child: Row(
@@ -974,7 +949,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   radius: 17,
                   borderWidth: 1.5,
                   color: const Color(0xFF8B5CF6),
-                  child: _navigationRail(),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 3,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(theme.railTop), Color(theme.railBottom)],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      borderRadius: BorderRadius.circular(
+                        (wsRadius - 3).clamp(8.0, 26.0),
+                      ),
+                    ),
+                    child: _navigationRail(),
+                  ),
                 ),
               ),
               const SizedBox(width: 5.5),
@@ -1048,6 +1039,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               : (itemHeight * 0.23).clamp(10.0, 11.4);
 
           final dbg = LayoutDebugController.instance;
+          final railTheme = dbg.effectiveDesignTheme;
           return Column(
             children: [
               for (var i = 0; i < items.length; i++)
@@ -1085,10 +1077,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             padding: const EdgeInsets.symmetric(horizontal: 2),
                             decoration: BoxDecoration(
                               gradient: _selectedSubmenu == i
-                                  ? const LinearGradient(
+                                  ? LinearGradient(
                                       colors: [
-                                        Color(0xFFFFC93C),
-                                        Color(0xFF00C853),
+                                        Color(railTheme.railPillTop),
+                                        Color(railTheme.railPillBottom),
                                       ],
                                       begin: Alignment.topCenter,
                                       end: Alignment.bottomCenter,
@@ -1100,16 +1092,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               borderRadius: BorderRadius.circular(12),
                               border: _selectedSubmenu == i
                                   ? Border.all(
-                                      color: const Color(0xFF009624),
-                                      width: 1.3,
+                                      color: Color(railTheme.accentSecondary),
+                                      width: 1.2,
                                     )
                                   : null,
                               boxShadow: _selectedSubmenu == i
-                                  ? const [
+                                  ? [
                                       BoxShadow(
-                                        color: Color(0x40FFC93C),
-                                        blurRadius: 4,
-                                        offset: Offset(0, 1.5),
+                                        color: Color(railTheme.railPillTop)
+                                            .withValues(alpha: 0.32),
+                                        blurRadius: 5,
+                                        offset: const Offset(0, 1.5),
                                       ),
                                     ]
                                   : null,
@@ -1125,6 +1118,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                       itemId,
                                       items[i].label,
                                     );
+                                    final itemColor = _selectedSubmenu == i
+                                        ? Color(railTheme.railActiveText)
+                                        : Color(railTheme.railText);
                                     return Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -1135,9 +1131,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                             itemId,
                                             items[i].icon,
                                           ),
-                                          color: _selectedSubmenu == i
-                                              ? const Color(0xFF16233A)
-                                              : const Color(0xFF7A8299),
+                                          color: itemColor,
                                           size: iconSize,
                                         ),
                                         const SizedBox(height: 1.5),
@@ -1147,9 +1141,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           style: TextStyle(
                                             color: ov.textColorValue != null
                                                 ? Color(ov.textColorValue!)
-                                                : _selectedSubmenu == i
-                                                ? const Color(0xFF16233A)
-                                                : const Color(0xFF7A8299),
+                                                : itemColor,
                                             fontSize:
                                                 (labelSize + ov.fontSizeDelta)
                                                     .clamp(6.0, 22.0),

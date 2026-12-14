@@ -158,18 +158,30 @@ class DashboardMetricTile extends StatelessWidget {
         : label == 'Payment'
         ? 'PayKPI'
         : label;
+    final activeTheme = dbg.effectiveDesignTheme;
+    final isClassicPearl =
+        activeTheme.styleKind == PosterStyleKind.emeraldPearl;
+    final kpiIdx = tagId == 'Attend'
+        ? 0
+        : tagId == 'Workout'
+        ? 1
+        : tagId == 'PayKPI'
+        ? 2
+        : 3;
+    final tileTint = Color(
+      activeTheme.kpiColors[kpiIdx % activeTheme.kpiColors.length],
+    );
     final reduceMotion =
         MediaQuery.maybeOf(context)?.disableAnimations ?? false;
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final radius = BorderRadius.circular(radiusVal);
-    // Owner b89: Blinkit-style product card — a white surface with a warm
-    // hairline. The per-metric tint survives only inside the art well.
-    final colors =
-        gradientColors ??
-        const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)];
-    // Owner b91: ek hi lime accent sab tiles par (refs ka mono-green
-    // system) — per-metric blue/purple glow khatam.
-    const activeGlowColor = Color(0xFF00E676);
+    final colors = isClassicPearl
+        ? (gradientColors ??
+              const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)])
+        : [tileTint, Color.lerp(tileTint, Colors.white, 0.32)!];
+    final activeGlowColor = isClassicPearl
+        ? const Color(0xFF00E676)
+        : Color(activeTheme.accentPrimary);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -182,6 +194,16 @@ class DashboardMetricTile extends StatelessWidget {
     Widget buildHeaderRow() {
       final lblId = '$tagId:Label';
       final lblOv = dbg.overrideFor(lblId);
+      final resolvedIconClr = lblOv.textColorValue != null
+          ? Color(lblOv.textColorValue!)
+          : isClassicPearl
+          ? (headerIconColor ?? valueColor)
+          : Color(activeTheme.accentPrimary);
+      final resolvedLblClr = lblOv.textColorValue != null
+          ? Color(lblOv.textColorValue!)
+          : isClassicPearl
+          ? (labelColor ?? MemberTheme.ink)
+          : Color(activeTheme.kpiInk);
       return DebugBoundsTag(
         label: lblId,
         fontSize: compact ? 9.6 : 11.2,
@@ -193,23 +215,32 @@ class DashboardMetricTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (headerIcon != null) ...[
-                Icon(
-                  dbg.effectiveIcon(lblId, headerIcon!),
-                  color: lblOv.textColorValue != null
-                      ? Color(lblOv.textColorValue!)
-                      : (headerIconColor ?? valueColor),
-                  size: compact ? 11.5 : 13.5,
+                Container(
+                  padding: const EdgeInsets.all(2.2),
+                  decoration: isClassicPearl
+                      ? null
+                      : BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: resolvedIconClr.withValues(alpha: 0.12),
+                          border: Border.all(
+                            color: resolvedIconClr.withValues(alpha: 0.45),
+                            width: 0.8,
+                          ),
+                        ),
+                  child: Icon(
+                    dbg.effectiveIcon(lblId, headerIcon!),
+                    color: resolvedIconClr,
+                    size: compact ? 10.5 : 12.0,
+                  ),
                 ),
-                const SizedBox(width: 2.5),
+                const SizedBox(width: 3),
               ],
               Text(
                 dbg.effectiveText(lblId, displayLabel ?? label),
                 maxLines: 1,
                 softWrap: false,
                 style: TextStyle(
-                  color: lblOv.textColorValue != null
-                      ? Color(lblOv.textColorValue!)
-                      : labelColor ?? MemberTheme.ink,
+                  color: resolvedLblClr,
                   fontFamily: lblOv.fontFamily,
                   fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
                       .clamp(6.0, 22.0),
@@ -278,7 +309,9 @@ class DashboardMetricTile extends StatelessWidget {
       final baseValFont = compact ? 17.0 : 21.5;
       final resolvedColor = valOv.textColorValue != null
           ? Color(valOv.textColorValue!)
-          : valueColor;
+          : isClassicPearl || label == 'Payment'
+          ? valueColor
+          : Color(activeTheme.kpiInk);
       final valueRow = Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -583,11 +616,37 @@ class DashboardMetricTile extends StatelessWidget {
                           end: Alignment.bottomCenter,
                         ),
                         borderRadius: radius,
-                        boxShadow: MemberTheme.neuSoftShadows,
+                        boxShadow: activeTheme.useNeumorph
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x9EA6B4C8),
+                                  offset: Offset(6, 6),
+                                  blurRadius: 16,
+                                ),
+                                BoxShadow(
+                                  color: Color(0xCCFFFFFF),
+                                  offset: Offset(-6, -6),
+                                  blurRadius: 14,
+                                ),
+                              ]
+                            : [
+                                ...MemberTheme.neuSoftShadows,
+                                if (selected)
+                                  BoxShadow(
+                                    color: activeGlowColor.withValues(
+                                      alpha: 0.25,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                              ],
                         border: Border.all(
                           color: selected
-                              ? MemberTheme.gold
-                              : MemberTheme.glassEdge,
+                              ? activeGlowColor
+                              : isClassicPearl
+                              ? MemberTheme.glassEdge
+                              : Color(activeTheme.cardBorder)
+                                    .withValues(alpha: 0.72),
                           width: ((selected ? 1.8 : 1.0) + dbg.borderWidthDelta)
                               .clamp(0.4, 5.0),
                         ),
@@ -626,6 +685,17 @@ class DashboardMetricTile extends StatelessWidget {
                             children: [
                               // Owner b101: background asset layer.
                               dbg.buildBgLayer(tagId, radius: radiusVal),
+                              if (!isClassicPearl)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: CustomPaint(
+                                      painter: PosterKpiArchPainter(
+                                        theme: activeTheme,
+                                        tileTint: tileTint,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Positioned.fill(
                                 // Owner b72: the crystal-wave backdrop is
                                 // its own selectable layer ($tagId:Wave)
@@ -654,63 +724,61 @@ class DashboardMetricTile extends StatelessWidget {
                               // layered tonal circles behind the product
                               // (product art unchanged, bas peeche ka
                               // visual language badla).
-                              Positioned(
-                                left: 5,
-                                right: 5,
-                                top: artTopBase - 2,
-                                bottom: 4,
-                                child: IgnorePointer(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(10),
-                                    child: Stack(
-                                      children: [
-                                        // Owner b103: milky white well dark
-                                        // glass par muddy dikh raha tha —
-                                        // ab metric accent ka soft glow.
-                                        Container(
-                                          color: color.withOpacity(0.10),
-                                        ),
-                                        Positioned(
-                                          right: -34,
-                                          bottom: -42,
-                                          child: Container(
-                                            width: 132,
-                                            height: 132,
-                                            decoration: BoxDecoration(
-                                              color: color.withOpacity(0.14),
-                                              shape: BoxShape.circle,
+                              if (isClassicPearl)
+                                Positioned(
+                                  left: 5,
+                                  right: 5,
+                                  top: artTopBase - 2,
+                                  bottom: 4,
+                                  child: IgnorePointer(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Stack(
+                                        children: [
+                                          Container(
+                                            color: color.withOpacity(0.10),
+                                          ),
+                                          Positioned(
+                                            right: -34,
+                                            bottom: -42,
+                                            child: Container(
+                                              width: 132,
+                                              height: 132,
+                                              decoration: BoxDecoration(
+                                                color: color.withOpacity(0.14),
+                                                shape: BoxShape.circle,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        Positioned(
-                                          right: 4,
-                                          top: -52,
-                                          child: Container(
-                                            width: 92,
-                                            height: 92,
-                                            decoration: BoxDecoration(
-                                              color: color.withOpacity(0.10),
-                                              shape: BoxShape.circle,
+                                          Positioned(
+                                            right: 4,
+                                            top: -52,
+                                            child: Container(
+                                              width: 92,
+                                              height: 92,
+                                              decoration: BoxDecoration(
+                                                color: color.withOpacity(0.10),
+                                                shape: BoxShape.circle,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        Positioned(
-                                          left: -38,
-                                          bottom: -26,
-                                          child: Container(
-                                            width: 96,
-                                            height: 96,
-                                            decoration: BoxDecoration(
-                                              color: color.withOpacity(0.16),
-                                              shape: BoxShape.circle,
+                                          Positioned(
+                                            left: -38,
+                                            bottom: -26,
+                                            child: Container(
+                                              width: 96,
+                                              height: 96,
+                                              decoration: BoxDecoration(
+                                                color: color.withOpacity(0.16),
+                                                shape: BoxShape.circle,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
                               // Owner b90: art ke niche soft ground shadow,
                               // taaki photo tile ke bottom edge par cut na
                               // lage (camel/7UP wali complaint).
@@ -782,9 +850,17 @@ class DashboardMetricTile extends StatelessWidget {
                                         end: Alignment.bottomCenter,
                                         stops: const [0.0, 0.62, 1.0],
                                         colors: [
-                                          Colors.white,
-                                          Colors.white.withOpacity(0.82),
-                                          Colors.white.withOpacity(0.0),
+                                          isClassicPearl
+                                              ? Colors.white
+                                              : tileTint.withValues(
+                                                  alpha: 0.94,
+                                                ),
+                                          isClassicPearl
+                                              ? Colors.white.withOpacity(0.82)
+                                              : tileTint.withValues(
+                                                  alpha: 0.65,
+                                                ),
+                                          tileTint.withValues(alpha: 0.0),
                                         ],
                                       ),
                                     ),

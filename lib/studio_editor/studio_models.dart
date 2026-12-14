@@ -1078,6 +1078,62 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFF20283A, // ink
     ],
   ),
+  StudioTokenSet(
+    name: 'Açaí Berry',
+    builtin: true,
+    colors: [
+      0xFFF6EFEA, // almond cream
+      0xFF33143F, // deep plum
+      0xFFD4A373, // warm gold
+      0xFF5B1482, // royal berry
+      0xFFE11D48, // crimson strawberry
+      0xFFFFFFFF, // crisp arch white
+      0xFF2B123F, // plum ink
+      0xFF3E1D4B, // pedestal plum
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Blueberry Boba',
+    builtin: true,
+    colors: [
+      0xFF9A86D9, // boba lavender
+      0xFF5B1482, // berry plum
+      0xFF4ADE80, // fresh mint
+      0xFFE9D8FD, // cream lavender
+      0xFFEC4899, // orchid splash
+      0xFFFFFFFF, // crisp white
+      0xFF2E1065, // deep violet ink
+      0xFFFDE68A, // butter accent
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Strawberry Arch',
+    builtin: true,
+    colors: [
+      0xFF7E0419, // ruby crimson
+      0xFFA10722, // velvet berry red
+      0xFFFFFFFF, // crisp white arch
+      0xFF8B5A2B, // wood pedestal
+      0xFFFFE4E6, // blush mist
+      0xFFEC4899, // script magenta
+      0xFF1E2838, // dark ink
+      0xFFFACC15, // gold accent
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Parlor Cream Teal',
+    builtin: true,
+    colors: [
+      0xFFFFF3D9, // sunlit cream
+      0xFF0B878F, // aqua teal
+      0xFFF45B84, // coral pink
+      0xFFF5B700, // scoop gold
+      0xFF6D28D9, // grape badge
+      0xFFFFFFFF, // crisp white
+      0xFF3A2416, // espresso brown ink
+      0xFF3BB2B8, // soft teal
+    ],
+  ),
 ];
 
 /// Bundled font family choices shared between global & element text inspectors.
@@ -1092,418 +1148,335 @@ const kStudioFontChoices = <(String?, String)>[
   ('ChamberiDisplay', 'Display'),
 ];
 
+/// Signature layout geometry cloned from the owner's poster & dashboard refs.
+enum PosterStyleKind {
+  acaiSplit,
+  berryWave,
+  rubyArch,
+  creamTeal,
+  pastelClay,
+  neumorph,
+  royalPurple,
+  emeraldPearl,
+}
+
 /// Complete 1-tap visual language preset derived from the owner's reference
-/// dashboards and style guides (canvas, gradients, borders, shadows, fonts,
-/// Neumorphism depth, and per-component tokens).
+/// posters, dashboards, and style guides (canvas, S-curve/arch backdrop,
+/// borders, 3D pedestals, Neumorphism shadows, rail/workspace tokens, & font).
 class StudioDesignTheme {
   const StudioDesignTheme({
     required this.name,
     required this.subtitle,
+    required this.styleKind,
     required this.tokenSetName,
     required this.canvasTop,
     required this.canvasBottom,
+    required this.accentPrimary,
+    required this.accentSecondary,
+    required this.accentBadge,
+    required this.cardSurfaceTop,
+    required this.cardSurfaceBottom,
+    required this.cardBorder,
+    required this.topLeftPillColors,
+    required this.topRightPillColors,
+    required this.topRightPillDarkText,
+    required this.kpiColors,
+    required this.pedestalColor,
+    required this.railTop,
+    required this.railBottom,
+    required this.railPillTop,
+    required this.railPillBottom,
+    required this.railText,
+    required this.railActiveText,
+    required this.workspaceSurface,
+    required this.workspaceBorder,
+    this.isDarkPassCard = false,
+    this.isDarkKpiCard = false,
+    this.useNeumorph = false,
+    this.usePosterArch = false,
+    this.useSCurve = false,
     this.frameColor,
     this.fontFamily,
     this.radiusDelta = 0.0,
     this.borderWidthDelta = 0.0,
-    this.elements = const {},
   });
 
   final String name;
   final String subtitle;
+  final PosterStyleKind styleKind;
   final String tokenSetName;
   final int canvasTop;
   final int canvasBottom;
+  final int accentPrimary;
+  final int accentSecondary;
+  final int accentBadge;
+  final int cardSurfaceTop;
+  final int cardSurfaceBottom;
+  final int cardBorder;
+  final List<int> topLeftPillColors;
+  final List<int> topRightPillColors;
+  final bool topRightPillDarkText;
+  final List<int> kpiColors;
+  final int pedestalColor;
+  final int railTop;
+  final int railBottom;
+  final int railPillTop;
+  final int railPillBottom;
+  final int railText;
+  final int railActiveText;
+  final int workspaceSurface;
+  final int workspaceBorder;
+  final bool isDarkPassCard;
+  final bool isDarkKpiCard;
+  final bool useNeumorph;
+  final bool usePosterArch;
+  final bool useSCurve;
   final int? frameColor;
   final String? fontFamily;
   final double radiusDelta;
   final double borderWidthDelta;
-  final Map<String, ElementOverride> elements;
+
+  int get primaryInk => isDarkPassCard ? 0xFFFFFFFF : 0xFF2B123F;
+  int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
+  int get kpiInk => isDarkKpiCard ? 0xFFFFFFFF : 0xFF20182E;
 }
 
 const kBuiltinDesignThemes = <StudioDesignTheme>[
   StudioDesignTheme(
+    name: 'Açaí Berry Split',
+    subtitle: 'Almond cream × Deep plum S-curve · Gold rings · 3D pedestals',
+    styleKind: PosterStyleKind.acaiSplit,
+    tokenSetName: 'Açaí Berry',
+    canvasTop: 0xFFF6EFEA,
+    canvasBottom: 0xFFEBDDF0,
+    accentPrimary: 0xFF33143F,
+    accentSecondary: 0xFFD4A373,
+    accentBadge: 0xFF5B1482,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFF6EFEA,
+    cardBorder: 0xFFD4A373,
+    topLeftPillColors: [0xFF4A1862, 0xFF2A0C38],
+    topRightPillColors: [0xFFFFFFFF, 0xFFF3E8FF],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFBF6F1, 0xFFF3E8F6, 0xFFFCF3E8, 0xFFEBF7F2],
+    pedestalColor: 0xFF3E1D4B,
+    railTop: 0xFF3E1D4B,
+    railBottom: 0xFF240B33,
+    railPillTop: 0xFFF6EFEA,
+    railPillBottom: 0xFFEAD4B4,
+    railText: 0xFFF6EFEA,
+    railActiveText: 0xFF2B123F,
+    workspaceSurface: 0xFFFCF9F6,
+    workspaceBorder: 0xFFD4A373,
+    usePosterArch: true,
+    useSCurve: true,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Blueberry Boba',
+    subtitle: 'Lavender × Royal plum splash wave · Fresh mint · Bold cream',
+    styleKind: PosterStyleKind.berryWave,
+    tokenSetName: 'Blueberry Boba',
+    canvasTop: 0xFF9A86D9,
+    canvasBottom: 0xFF6F4AB5,
+    accentPrimary: 0xFF5B1482,
+    accentSecondary: 0xFF4ADE80,
+    accentBadge: 0xFFEC4899,
+    cardSurfaceTop: 0xFFFAF6FF,
+    cardSurfaceBottom: 0xFFEDE4FA,
+    cardBorder: 0xFFFFFFFF,
+    topLeftPillColors: [0xFF6D28D9, 0xFF4C1D95],
+    topRightPillColors: [0xFFEDE9FE, 0xFFDDD6FE],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFF3EFFE, 0xFFFAE8FF, 0xFFECFEFF, 0xFFECFDF5],
+    pedestalColor: 0xFF5B1482,
+    railTop: 0xFF6F4AB5,
+    railBottom: 0xFF4C1D95,
+    railPillTop: 0xFF4ADE80,
+    railPillBottom: 0xFF22C55E,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF0F172A,
+    workspaceSurface: 0xFFFAF7FF,
+    workspaceBorder: 0xFFE9D8FD,
+    usePosterArch: true,
+    useNeumorph: true,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Strawberry Arch',
+    subtitle: 'Deep ruby crimson · Crisp white arches · Script flourish',
+    styleKind: PosterStyleKind.rubyArch,
+    tokenSetName: 'Strawberry Arch',
+    canvasTop: 0xFF7E0419,
+    canvasBottom: 0xFFA10722,
+    accentPrimary: 0xFFA10722,
+    accentSecondary: 0xFFEC4899,
+    accentBadge: 0xFFD97706,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFFF5F6,
+    cardBorder: 0xFFFFCBD4,
+    topLeftPillColors: [0xFF9F1239, 0xFF6B0215],
+    topRightPillColors: [0xFFFFFFFF, 0xFFFFE4E6],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFF5F6, 0xFFFDF2F8, 0xFFFFFBEB, 0xFFF0FDF4],
+    pedestalColor: 0xFF8B5A2B,
+    railTop: 0xFF88081F,
+    railBottom: 0xFF560211,
+    railPillTop: 0xFFFFFFFF,
+    railPillBottom: 0xFFFFE4E6,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF7E0419,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFFDA4AF,
+    frameColor: 0xFFFFE4E6,
+    usePosterArch: true,
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
+    name: 'Parlor Cream Teal',
+    subtitle: 'Vanilla cream × Aqua teal ribbon · Coral & Amber stamps',
+    styleKind: PosterStyleKind.creamTeal,
+    tokenSetName: 'Parlor Cream Teal',
+    canvasTop: 0xFFFFF3D9,
+    canvasBottom: 0xFFD9F3F4,
+    accentPrimary: 0xFF0B878F,
+    accentSecondary: 0xFFF45B84,
+    accentBadge: 0xFFF5B700,
+    cardSurfaceTop: 0xFFFFFCF5,
+    cardSurfaceBottom: 0xFFFFF5DE,
+    cardBorder: 0xFF3BB2B8,
+    topLeftPillColors: [0xFF0B878F, 0xFF086970],
+    topRightPillColors: [0xFFFFF3D9, 0xFFFFD6DF],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFE3F7F8, 0xFFFFE8F0, 0xFFFFF5D1, 0xFFE9FBF3],
+    pedestalColor: 0xFF0B878F,
+    railTop: 0xFF0E8A91,
+    railBottom: 0xFF08646A,
+    railPillTop: 0xFFFFD166,
+    railPillBottom: 0xFFF45B84,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xFFFFFCF5,
+    workspaceBorder: 0xFF3BB2B8,
+    usePosterArch: true,
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
     name: '3D Pastel Clay',
-    subtitle: 'Lavender rail · Cream canvas · Pastel 3D KPIs',
+    subtitle: 'Lavender rail · Cream canvas · Pastel 3D clay KPIs',
+    styleKind: PosterStyleKind.pastelClay,
     tokenSetName: 'Lavender Store',
     canvasTop: 0xFFFBF9F6,
     canvasBottom: 0xFFC9BDF6,
+    accentPrimary: 0xFF8E7EF0,
+    accentSecondary: 0xFF6B92E5,
+    accentBadge: 0xFFFF8FB1,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFBF9F6,
+    cardBorder: 0xFFE9E2FF,
+    topLeftPillColors: [0xFFE3F0FF, 0xFFD0E4FF],
+    topRightPillColors: [0xFFFDE5EE, 0xFFFCD6E6],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFE3F0FF, 0xFFFDE5EE, 0xFFFFF6D9, 0xFFDFF5EC],
+    pedestalColor: 0xFF8E7EF0,
+    railTop: 0xFF8E7EF0,
+    railBottom: 0xFF6B92E5,
+    railPillTop: 0xFFFFFFFF,
+    railPillBottom: 0xFFF3EFFE,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF2B2B3A,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFE9E2FF,
+    useNeumorph: true,
     fontFamily: 'PlusJakartaSans',
     radiusDelta: 2.0,
-    elements: {
-      'PassFrame': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFFBF9F6,
-        bgStrength: 0.92,
-        borderColorValue: 0xFFE9E2FF,
-        borderWidth: 1.4,
-        borderRadius: 20,
-        neumorph: true,
-        shadowBlur: 18,
-      ),
-      'CheckIn': ElementOverride(
-        bgColorValue: 0xFFE3F0FF,
-        bgGradientValue: 0xFFD0E4FF,
-        bgStrength: 0.85,
-        textColorValue: 0xFF2B2B3A,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Freeze': ElementOverride(
-        bgColorValue: 0xFFFDE5EE,
-        bgGradientValue: 0xFFFCD6E6,
-        bgStrength: 0.85,
-        textColorValue: 0xFF2B2B3A,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Pay+Promo': ElementOverride(
-        bgColorValue: 0xFFFDE5EE,
-        bgGradientValue: 0xFFEFE7FF,
-        bgStrength: 0.80,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Progress': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF8F5FF,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFE9E2FF,
-        borderRadius: 14,
-        neumorph: true,
-      ),
-      'Attend': ElementOverride(
-        bgColorValue: 0xFFE3F0FF,
-        bgGradientValue: 0xFFD2E7FF,
-        bgStrength: 0.88,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Workout': ElementOverride(
-        bgColorValue: 0xFFFDE5EE,
-        bgGradientValue: 0xFFFBD5E5,
-        bgStrength: 0.88,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'PayKPI': ElementOverride(
-        bgColorValue: 0xFFFFF6D9,
-        bgGradientValue: 0xFFFFEDC2,
-        bgStrength: 0.88,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Body': ElementOverride(
-        bgColorValue: 0xFFDFF5EC,
-        bgGradientValue: 0xFFC8EFE0,
-        bgStrength: 0.88,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'PerfAd': ElementOverride(
-        bgColorValue: 0xFFFFE4EC,
-        bgGradientValue: 0xFFEFE7FF,
-        bgStrength: 0.82,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 18,
-        neumorph: true,
-      ),
-      'Rail': ElementOverride(
-        bgColorValue: 0xFF8E7EF0,
-        bgGradientValue: 0xFF6B92E5,
-        bgStrength: 0.92,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFFC9BDF6,
-        borderRadius: 20,
-        neumorph: true,
-      ),
-      'Workspace': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFFBF9F6,
-        bgStrength: 0.95,
-        borderColorValue: 0xFFE9E2FF,
-        borderRadius: 20,
-        neumorph: true,
-      ),
-    },
   ),
   StudioDesignTheme(
     name: 'Neumorph Guide',
     subtitle: 'SF Display · #ECF0F3 · Dual-layer #A6B4C8 + #FFFFFF',
+    styleKind: PosterStyleKind.neumorph,
     tokenSetName: 'Neumorph Guide',
     canvasTop: 0xFFECF0F3,
     canvasBottom: 0xFFE2E8F0,
+    accentPrimary: 0xFF7B81BE,
+    accentSecondary: 0xFF6B92E5,
+    accentBadge: 0xFFF88AB0,
+    cardSurfaceTop: 0xFFECF0F3,
+    cardSurfaceBottom: 0xFFF5F7FA,
+    cardBorder: 0xFFFFFFFF,
+    topLeftPillColors: [0xFF7B81BE, 0xFF6B92E5],
+    topRightPillColors: [0xFFECF0F3, 0xFFFFFFFF],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFECF0F3, 0xFFECF0F3, 0xFFECF0F3, 0xFFECF0F3],
+    pedestalColor: 0xFFA6B4C8,
+    railTop: 0xFF7B81BE,
+    railBottom: 0xFF6B92E5,
+    railPillTop: 0xFFFFFFFF,
+    railPillBottom: 0xFFECF0F3,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF20283A,
+    workspaceSurface: 0xFFECF0F3,
+    workspaceBorder: 0xFFFFFFFF,
+    useNeumorph: true,
     fontFamily: 'SourceSans',
     radiusDelta: 2.0,
-    elements: {
-      'PassFrame': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFF5F7FA,
-        bgStrength: 0.94,
-        borderColorValue: 0xFFFFFFFF,
-        borderWidth: 1.2,
-        borderRadius: 20,
-        neumorph: true,
-      ),
-      'CheckIn': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFE6EBF2,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Freeze': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFE6EBF2,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Pay+Promo': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFF3E8EE,
-        bgStrength: 0.82,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Progress': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFFFFFFF,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 14,
-        neumorph: true,
-      ),
-      'Attend': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFE8EEFA,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Workout': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFECEAF8,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'PayKPI': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFF9EBF0,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'Body': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFE6F4EE,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 16,
-        neumorph: true,
-      ),
-      'PerfAd': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFEAE8F6,
-        bgStrength: 0.85,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 18,
-        neumorph: true,
-      ),
-      'Rail': ElementOverride(
-        bgColorValue: 0xFF7B81BE,
-        bgGradientValue: 0xFF6B92E5,
-        bgStrength: 0.92,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 20,
-        neumorph: true,
-      ),
-      'Workspace': ElementOverride(
-        bgColorValue: 0xFFECF0F3,
-        bgGradientValue: 0xFFFFFFFF,
-        bgStrength: 0.94,
-        borderColorValue: 0xFFFFFFFF,
-        borderRadius: 20,
-        neumorph: true,
-      ),
-    },
   ),
   StudioDesignTheme(
     name: 'Royal Purple',
     subtitle: 'Deep purple · Gold border · Crisp white workspace',
+    styleKind: PosterStyleKind.royalPurple,
     tokenSetName: 'Royal Purple',
     canvasTop: 0xFF3A1078,
     canvasBottom: 0xFF1E0845,
+    accentPrimary: 0xFF7C3AED,
+    accentSecondary: 0xFFFACC15,
+    accentBadge: 0xFF22C55E,
+    cardSurfaceTop: 0xFF4C1D95,
+    cardSurfaceBottom: 0xFF2E1065,
+    cardBorder: 0xFFA855F7,
+    topLeftPillColors: [0xFF5B21B6, 0xFF3B0764],
+    topRightPillColors: [0xFFFFFFFF, 0xFFF3E8FF],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFFFFF, 0xFFF5F3FF, 0xFFEFF6FF, 0xFFECFDF5],
+    pedestalColor: 0xFF4C1D95,
+    railTop: 0xFF4C1D95,
+    railBottom: 0xFF2E1065,
+    railPillTop: 0xFFFFFFFF,
+    railPillBottom: 0xFFF3E8FF,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF3B0764,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFD8B4FE,
+    isDarkPassCard: true,
     frameColor: 0xFFFACC15,
-    elements: {
-      'PassFrame': ElementOverride(
-        bgColorValue: 0xFF4C1D95,
-        bgGradientValue: 0xFF2E1065,
-        bgStrength: 0.92,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFF8B5CF6,
-        borderWidth: 1.2,
-        borderRadius: 18,
-        shadowBlur: 14,
-      ),
-      'CheckIn': ElementOverride(
-        bgColorValue: 0xFF5B21B6,
-        bgGradientValue: 0xFF3B0764,
-        bgStrength: 0.94,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFFA855F7,
-        borderRadius: 16,
-      ),
-      'Freeze': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF3E8FF,
-        bgStrength: 0.95,
-        textColorValue: 0xFF1E2838,
-        borderColorValue: 0xFFD8B4FE,
-        borderRadius: 16,
-      ),
-      'Pay+Promo': ElementOverride(
-        bgColorValue: 0xFFDC2626,
-        bgGradientValue: 0xFF7C3AED,
-        bgStrength: 0.88,
-        borderColorValue: 0xFFA855F7,
-        borderRadius: 16,
-      ),
-      'Progress': ElementOverride(
-        bgColorValue: 0xFF3B0764,
-        bgGradientValue: 0xFF2E1065,
-        bgStrength: 0.92,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFF7C3AED,
-        borderRadius: 14,
-      ),
-      'Attend': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF5F3FF,
-        bgStrength: 0.96,
-        borderColorValue: 0xFFC4B5FD,
-        borderRadius: 14,
-      ),
-      'Workout': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF5F3FF,
-        bgStrength: 0.96,
-        borderColorValue: 0xFFC4B5FD,
-        borderRadius: 14,
-      ),
-      'PayKPI': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFEFF6FF,
-        bgStrength: 0.96,
-        borderColorValue: 0xFF93C5FD,
-        borderRadius: 14,
-      ),
-      'Body': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFECFDF5,
-        bgStrength: 0.96,
-        borderColorValue: 0xFF86EFAC,
-        borderRadius: 14,
-      ),
-      'PerfAd': ElementOverride(
-        bgColorValue: 0xFF4C1D95,
-        bgGradientValue: 0xFF2E1065,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFFACC15,
-        borderRadius: 16,
-      ),
-      'Rail': ElementOverride(
-        bgColorValue: 0xFF4C1D95,
-        bgGradientValue: 0xFF2E1065,
-        bgStrength: 0.96,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFF8B5CF6,
-        borderRadius: 18,
-      ),
-      'Workspace': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF8FAFC,
-        bgStrength: 0.98,
-        borderColorValue: 0xFFE9D5FF,
-        borderRadius: 20,
-      ),
-    },
   ),
   StudioDesignTheme(
     name: 'Emerald Pearl',
     subtitle: 'Pearl #F3F8F4 · Emerald #0A8F4A · Sky #0EA5E9',
+    styleKind: PosterStyleKind.emeraldPearl,
     tokenSetName: 'Emerald Pearl',
     canvasTop: 0xFFFFFFFF,
     canvasBottom: 0xFFF3F8F4,
-    elements: {
-      'PassFrame': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF3F8F4,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFD7E1EC,
-        borderRadius: 18,
-        shadowBlur: 10,
-      ),
-      'CheckIn': ElementOverride(
-        bgColorValue: 0xFF0A8F4A,
-        bgGradientValue: 0xFF18C954,
-        bgStrength: 0.85,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFF86EFAC,
-        borderRadius: 16,
-      ),
-      'Freeze': ElementOverride(
-        bgColorValue: 0xFF0EA5E9,
-        bgGradientValue: 0xFF38BDF8,
-        bgStrength: 0.85,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFFBAE6FD,
-        borderRadius: 16,
-      ),
-      'Pay+Promo': ElementOverride(
-        bgColorValue: 0xFFEF4444,
-        bgGradientValue: 0xFF0A8F4A,
-        bgStrength: 0.78,
-        borderColorValue: 0xFFD7E1EC,
-        borderRadius: 16,
-      ),
-      'Progress': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF3F8F4,
-        bgStrength: 0.90,
-        borderColorValue: 0xFFD7E1EC,
-        borderRadius: 14,
-      ),
-      'Rail': ElementOverride(
-        bgColorValue: 0xFF0A8F4A,
-        bgGradientValue: 0xFF18C954,
-        bgStrength: 0.92,
-        textColorValue: 0xFFFFFFFF,
-        borderColorValue: 0xFF86EFAC,
-        borderRadius: 18,
-      ),
-      'Workspace': ElementOverride(
-        bgColorValue: 0xFFFFFFFF,
-        bgGradientValue: 0xFFF3F8F4,
-        bgStrength: 0.96,
-        borderColorValue: 0xFFD7E1EC,
-        borderRadius: 18,
-      ),
-    },
+    accentPrimary: 0xFF0A8F4A,
+    accentSecondary: 0xFF0EA5E9,
+    accentBadge: 0xFFEF4444,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFEFF6F1,
+    cardBorder: 0xFF00E676,
+    topLeftPillColors: [0xFF0A8F4A, 0xFF18C954],
+    topRightPillColors: [0xFF0EA5E9, 0xFF38BDF8],
+    topRightPillDarkText: false,
+    kpiColors: [0xFFFFFFFF, 0xFFF5F3FF, 0xFFEFF6FF, 0xFFEFFBF3],
+    pedestalColor: 0xFF0A8F4A,
+    railTop: 0xFF0E7C44,
+    railBottom: 0xFF065F33,
+    railPillTop: 0xFFFFC93C,
+    railPillBottom: 0xFF00C853,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF16233A,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFD7E1EC,
   ),
 ];
