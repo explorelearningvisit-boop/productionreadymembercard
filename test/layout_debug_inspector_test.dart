@@ -1105,7 +1105,12 @@ void main() {
       expect(find.textContaining('At tap ('), findsOneWidget);
 
       // Switching directly to Freeze:Art from the At tap chip removes/restores it.
-      await tester.tap(find.text('Freeze:Art').last);
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('studio-at-tap-row')),
+          matching: find.text('Freeze:Art'),
+        ),
+      );
       await tester.pump();
       expect(ctrl.selectedId, 'Freeze:Art');
       ctrl.removeImageFromElement('Freeze:Art');

@@ -4952,6 +4952,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               (tapLayers.isNotEmpty && !tapLayers.contains(id))) ...[
             const SizedBox(height: 5),
             SingleChildScrollView(
+              key: const ValueKey('studio-at-tap-row'),
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
@@ -5275,9 +5276,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
-                          const SizedBox(height: 6),
                           _buildElementInspector(ctrl, selectedId, ov),
+                          const SizedBox(height: 6),
+                          _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
                         ],
                       ),
               ),
@@ -5717,8 +5718,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildTokenSection(ctrl),
-            const SizedBox(height: 5),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -5804,6 +5803,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ),
             const SizedBox(height: 5),
             _buildInlineAssetStrip(ctrl, id, targets, asBackground: true),
+            const SizedBox(height: 5),
+            _buildTokenSection(ctrl),
             const SizedBox(height: 4),
             _ColorSwatchRow(
               label: 'BG Tint',
