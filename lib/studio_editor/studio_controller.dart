@@ -1889,11 +1889,17 @@ class LayoutDebugController extends ChangeNotifier {
     // so the last usable entry is the whole component the owner expects.
     final candidates = raw.where((id) => !overrideFor(id).locked).toList();
     if (candidates.isEmpty) return;
-    final shellFree = candidates
+    var shellFree = candidates
         .where(
           (id) => id != 'Workspace' && id != 'Rail' && id != 'TopActionRow',
         )
         .toList();
+    final innerShellFree = shellFree
+        .where((id) => id != 'PassFrame' && id != 'PassFrame:Gloss')
+        .toList();
+    if (innerShellFree.isNotEmpty) {
+      shellFree = innerShellFree;
+    }
     if (shellFree.isEmpty) return;
     final ordered = shellFree;
 
@@ -1995,7 +2001,7 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     final filtered = chain.where((id) => !overrideFor(id).hidden).toList();
-    final editable = filtered
+    var editable = filtered
         .where(
           (id) =>
               id != 'Workspace' &&
@@ -2004,6 +2010,16 @@ class LayoutDebugController extends ChangeNotifier {
               !overrideFor(id).locked,
         )
         .toList();
+    // PassFrame & PassFrame:Gloss wrap CheckIn, Freeze, Info, Pay+Promo, etc.:
+    // when a tap lands on one of those inner components, do not let the outer
+    // frame shell hijack selection (tapping empty frame space still selects
+    // PassFrame, and PassFrame stays reachable via `At tap` / Parent chip).
+    final nonFrame = editable
+        .where((id) => id != 'PassFrame' && id != 'PassFrame:Gloss')
+        .toList();
+    if (nonFrame.isNotEmpty) {
+      editable = nonFrame;
+    }
     return (
       editable: editable,
       allAtPoint: allAtPoint,
