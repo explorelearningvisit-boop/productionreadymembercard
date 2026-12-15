@@ -195,7 +195,7 @@ class DashboardMetricTile extends StatelessWidget {
         : selected
         ? activeGlowColor
         : isClassicPearl
-        ? MemberTheme.glassEdge
+        ? Color.lerp(MemberTheme.glassEdge, color, 0.55)!
         : Color(activeTheme.cardBorder).withValues(alpha: 0.72);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'

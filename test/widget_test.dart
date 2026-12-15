@@ -118,24 +118,21 @@ void main() {
         reason: 'The check-in timestamp must stay above the ECG signature band',
       );
 
-      // Owner-approved Gold/Active + Spark Pass credential state
+      // Owner Image-1 match: Gold/Active side-by-side + Spark Pass hanging tag
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
       expect(find.text('BG215'), findsOneWidget);
       expect(find.text('28 yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      // Owner b48: the yellow ticket/pass symbol beside the bell was
-      // removed entirely; the compact bell beside the name/meta row
-      // stays.
-      expect(find.text('SPARK\nPASS'), findsNothing);
-      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      expect(find.text('SPARK\nPASS'), findsOneWidget);
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
       expect(bellRect.width, lessThan(56));
 
-      // Payment Due + Digital Payment UPI Cashback split banner
+      // Payment Due + Whey Protein 25% OFF split banner (slide 0 matches Image 1)
       expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
       final paymentBannerAmount = tester.widget<Text>(
@@ -147,24 +144,22 @@ void main() {
       expect(paymentBannerAmount.style?.fontSize, 21.5);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
-      // Owner b55: payment banner split restored — due action left,
-      // rotating advertisement right (same component height).
-      expect(find.text('Pay Now & Get'), findsOneWidget);
+      expect(find.text('Whey Protein'), findsWidgets);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('payment-shaker-offer')),
-          matching: find.text('10% Cashback'),
+          matching: find.text('25% OFF'),
         ),
         findsOneWidget,
       );
-      expect(find.text('on Digital Payment'), findsOneWidget);
-      expect(find.text('Pay Now'), findsOneWidget);
+      expect(find.text('MuscleBlaze 1kg'), findsOneWidget);
+      expect(find.text('Buy Now'), findsOneWidget);
 
       // Dynamic membership progress
       expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
       expect(find.text('73%'), findsOneWidget);
 
-      // 4 equal KPI cards with full labels
+      // 4 equal KPI cards with Image-1 values, trend pills & offer CTAs
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('metric-attendance')),
@@ -173,11 +168,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('81%'), findsOneWidget);
-      // Owner b134 progressive disclosure: KPI summary tiles show only the
-      // headline metric + offer pill so members tap into the module card
-      // for trend windows, comparison deltas, and 8 Days Left breakdown.
-      expect(find.textContaining('▲ +6%'), findsNothing);
-      expect(find.textContaining('this month'), findsNothing);
+      expect(find.text('▲ +6%'), findsOneWidget);
       expect(find.text('Protein 10% OFF'), findsWidgets);
 
       expect(
@@ -188,8 +179,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('58 min'), findsOneWidget);
-      expect(find.textContaining('▲ +12%'), findsNothing);
-      expect(find.textContaining('vs last week'), findsNothing);
+      expect(find.text('▲ +12%'), findsOneWidget);
       expect(find.text('Creatine 15% OFF'), findsWidgets);
 
       expect(
@@ -207,16 +197,8 @@ void main() {
       );
       expect(paymentKpiAmount.style?.fontSize, 21.5);
       expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('metric-payment')),
-          matching: find.text('8 Days Left'),
-        ),
-        findsNothing,
-      );
-      expect(find.text('SBI • 5% OFF'), findsNothing);
-      expect(find.text('Get 5% OFF'), findsNothing);
-      expect(find.text('Up to 35% OFF'), findsWidgets);
+      expect(find.text('SBI • 5% OFF'), findsOneWidget);
+      expect(find.text('Get 5% OFF'), findsWidgets);
 
       expect(
         find.descendant(
@@ -226,8 +208,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('69.5 kg'), findsOneWidget);
-      expect(find.textContaining('▼ -0.8 kg'), findsNothing);
-      expect(find.textContaining('vs last month'), findsNothing);
+      expect(find.text('▼ -0.8 kg'), findsOneWidget);
       expect(find.text('Fat Loss 20% OFF'), findsWidgets);
 
       // All 4 KPI cards share equal widths and heights
@@ -242,20 +223,18 @@ void main() {
         expect(rect.height, closeTo(kpiRects.first.height, 0.5));
       }
 
-      // Owner b44: the wide MuscleBlaze performance banner above the
-      // workspace was removed so the rail/workspace gets the freed
-      // height. The KPI row now sits directly above the rail.
+      // 3 pager dots + MuscleBlaze Performance Series banner above workspace
       final kpiRect = kpiRects.first;
       final railRect = tester.getRect(
         find.byKey(const ValueKey('navigation-rail')),
       );
-      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsNothing);
-      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsOneWidget);
+      expect(find.byKey(const ValueKey('whey-offer-preview')), findsOneWidget);
       expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);
-      expect(find.text('PERFORMANCE'), findsNothing);
-      expect(find.text('SERIES'), findsNothing);
-      expect(find.text('Shop Now'), findsNothing);
+      expect(find.text('PERFORMANCE'), findsOneWidget);
+      expect(find.text('SERIES'), findsOneWidget);
+      expect(find.text('Shop Now'), findsOneWidget);
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
@@ -434,10 +413,13 @@ void main() {
         }
       }
 
-      // Owner b48: yellow ticket/pass symbol removed — the member-pass
-      // sheet (Gate QR toggle) is no longer reachable from home.
-      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
-      expect(find.byKey(const ValueKey('member-pass-sheet')), findsNothing);
+      // Spark Pass hanging tag opens the Member Pass QR sheet cleanly.
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     },
   );
@@ -527,9 +509,9 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    // Owner b48: ticket/pass symbol removed; wide banner also gone.
-    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
-    expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+    // Image-1 restored Spark Pass tag & Performance Series promo banner stay live.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
+    expect(find.byKey(const ValueKey('whey-offer-preview')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

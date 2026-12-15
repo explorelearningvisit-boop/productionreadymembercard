@@ -15,6 +15,7 @@ import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/layout_debug_inspector.dart';
 import '../widgets/member_pass_widgets.dart';
+import '../widgets/sponsored_campaign.dart';
 import 'activity_center_screen.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
@@ -458,35 +459,36 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             final availH = homeBox.maxHeight;
             final t = ((availH - 550.0) / 195.0).clamp(0.0, 1.0);
             final tightHome = compact || availH < 690;
-            final baseProfileH = (123.0 + 23.0 * t).clamp(123.0, 146.0);
+            final ultraTight = availH < 630;
+            final baseProfileH = ultraTight
+                ? 104.0
+                : (116.0 + 22.0 * t).clamp(116.0, 138.0);
             const useCompositeActivityShell = false;
-            // Owner b90: collapse ab summary ko stretch nahi karta — card
-            // width/height/ratio dono states mein bilkul same rehte hain.
             const collapsedBoost = 0.0;
             final profileH =
                 (baseProfileH +
-                        (tightHome ? 0.0 : 3.0 * t) +
+                        (tightHome ? 0.0 : 2.0 * t) +
                         dbg.topStripHeightDelta +
                         collapsedBoost * (34.0 + 26.0 * t))
-                    .clamp(96.0, 215.0);
+                    .clamp(94.0, 215.0);
             final paymentH =
-                ((46.0 + 12.0 * t).clamp(46.0, 58.0) +
+                ((ultraTight ? 40.0 : 45.0 + 9.0 * t).clamp(40.0, 54.0) +
                         dbg.paymentHeightDelta +
                         collapsedBoost * (8.0 + 6.0 * t))
                     .clamp(36.0, 92.0);
             const innerGap = 2.0;
             const sectionGap = 2.0;
-            // Collapsed stretch keeps every KPI card within the
-            // balanced height:width contract (<=2.15) at any viewport.
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            // One fixed KPI height for both states (generous room for
-            // un-cropped 3D product cans while keeping workspace legible).
-            final kpiMaxH = (tileW * 2.20).clamp(128.0, 178.0);
+            final kpiMaxH = (tileW * 2.15).clamp(112.0, 166.0);
             final kpiH =
-                ((126.0 + 42.0 * t).clamp(116.0, 178.0) +
+                ((ultraTight ? 98.0 : 118.0 + 34.0 * t).clamp(98.0, 162.0) +
                         dbg.kpiHeightDelta +
                         collapsedBoost * (64.0 + 56.0 * t))
-                    .clamp(92.0, kpiMaxH);
+                    .clamp(90.0, kpiMaxH);
+            final promoH = (ultraTight ? 46.0 : (54.0 + 12.0 * t)).clamp(
+              44.0,
+              68.0,
+            );
 
             return Column(
               children: [
@@ -597,6 +599,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ),
                     ),
+                    SizedBox(height: sectionGap),
+                    SizedBox(
+                      height: promoH,
+                      child: WheyCarouselPromoBanner(
+                        compact: tightHome,
+                        slides: DashboardCampaigns.bottomPromoSlides,
+                        onTapSlide: (slide) => CampaignPreviewSheet.show(
+                          context,
+                          slide.campaign,
+                          accent: slide.campaign.surface,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
                 SizedBox(height: sectionGap),
@@ -672,24 +687,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Attendance',
                   displayLabel: 'Attendance',
                   headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFFFFC93C),
+                  headerIconColor: const Color(0xFF0E9F43),
                   compact: compact,
                   value: _member.attendance,
-                  trendColor: const Color(0xFFFFC93C),
-                  trendPillColor: const Color(0x33FFC93C),
+                  trend: _member.attendanceTrend,
+                  trendColor: const Color(0xFF0A8F4A),
+                  trendPillColor: const Color(0x1F00C853),
                   valueColor: const Color(0xFF16233A),
                   labelColor: const Color(0xFF16233A),
                   shellTint: const Color(0x14000000),
                   note: 'Protein',
-                  color: MemberTheme.mint,
+                  color: const Color(0xFF22C55E),
                   gradientColors: const [
-                    Color(0xFFFFF6DB),
-                    Color(0xFFFFEFC4),
-                    Color(0xFFFFFBEB),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF3FBF6),
+                    Color(0xFFE7F7EE),
                   ],
                   asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
                   campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: const Color(0xFFFFC93C),
+                  selectionColor: const Color(0xFF00C853),
                   selected: _activeModule == DashboardModule.attendance,
                   onTap: () => _selectModule(DashboardModule.attendance),
                 ),
@@ -701,22 +717,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Workout',
                   displayLabel: 'Workout',
                   headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFFC084FC),
+                  headerIconColor: const Color(0xFF7C3AED),
                   compact: compact,
                   value: _member.workout,
-                  trendColor: const Color(0xFFC084FC),
-                  trendPillColor: const Color(0x33C084FC),
-                  valueColor: const Color(0xFF16233A),
+                  trend: _member.workoutTrend,
+                  trendColor: const Color(0xFF0A8F4A),
+                  trendPillColor: const Color(0x1F00C853),
+                  valueColor: const Color(0xFF311B7E),
                   labelColor: const Color(0xFF16233A),
                   shellTint: const Color(0x14000000),
                   note: 'Creatine',
                   color: MemberTheme.lavender,
                   gradientColors: const [
-                    Color(0xFFF3E8FF),
-                    Color(0xFFEAD9FF),
-                    Color(0xFFFAF5FF),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF5F0FF),
+                    Color(0xFFEDE4FF),
                   ],
-                  asset: 'assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png',
+                  asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
                   campaign: DashboardCampaigns.creatineWorkout,
                   selectionColor: const Color(0xFF6D28D9),
                   selected: _activeModule == DashboardModule.workout,
@@ -730,36 +747,38 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Payment',
                   displayLabel: 'Payment',
                   headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF60A5FA),
+                  headerIconColor: const Color(0xFF2563EB),
                   compact: compact,
                   value: paymentIsDue ? _member.paymentDue : 'Paid',
+                  valueSuffix: paymentIsDue ? 'Due' : null,
+                  trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
                   trendColor: paymentIsDue
-                      ? const Color(0xFF60A5FA)
-                      : const Color(0xFF34D399),
+                      ? const Color(0xFF0284C7)
+                      : const Color(0xFF0A8F4A),
                   trendPillColor: paymentIsDue
-                      ? const Color(0x3360A5FA)
-                      : const Color(0x3334D399),
-                  note: '7UP',
-                  // Owner b101: dark-glass tile — halke pastel washes
-                  // dark canvas par muddy lag rahe the.
+                      ? const Color(0x1F0EA5E9)
+                      : const Color(0x1F00C853),
+                  note: 'SBI Card',
                   gradientColors: paymentIsDue
                       ? const [
-                          Color(0xFFDCEBFF),
-                          Color(0xFFCFE3FF),
-                          Color(0xFFEFF6FF),
+                          Color(0xFFFFFFFF),
+                          Color(0xFFF0F7FF),
+                          Color(0xFFE2EEFF),
                         ]
                       : const [
-                          Color(0xFFD9F7E8),
-                          Color(0xFFC8F2DC),
+                          Color(0xFFFFFFFF),
                           Color(0xFFEFFBF4),
+                          Color(0xFFE2F7EC),
                         ],
-                  valueColor: const Color(0xFF16233A),
+                  valueColor: paymentIsDue
+                      ? const Color(0xFFDC2626)
+                      : const Color(0xFF0A8F4A),
                   labelColor: const Color(0xFF16233A),
                   shellTint: const Color(0x14000000),
-                  color: MemberTheme.sky,
-                  asset: 'assets/material_pack/inbox/PulseVault/kpi_camel_tall.png',
-                  campaign: DashboardCampaigns.hydration7up,
-                  selectionColor: const Color(0xFF9D4EDD),
+                  color: const Color(0xFF3B82F6),
+                  asset: 'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+                  campaign: DashboardCampaigns.sbiPayment,
+                  selectionColor: const Color(0xFF2563EB),
                   selected: _activeModule == DashboardModule.payment,
                   onTap: () => _selectModule(DashboardModule.payment),
                 ),
@@ -771,24 +790,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   label: 'Body',
                   displayLabel: 'Body',
                   headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF34D399),
+                  headerIconColor: const Color(0xFF16A34A),
                   compact: compact,
                   value: _member.bodyWeight,
-                  trendColor: const Color(0xFF34D399),
-                  trendPillColor: const Color(0x3334D399),
+                  trend: _member.bodyTrend,
+                  trendColor: const Color(0xFF0A8F4A),
+                  trendPillColor: const Color(0x1F00C853),
                   valueColor: const Color(0xFF16233A),
                   labelColor: const Color(0xFF16233A),
                   shellTint: const Color(0x14000000),
                   note: 'Fat Loss',
-                  color: MemberTheme.mint,
+                  color: const Color(0xFF10B981),
                   gradientColors: const [
-                    Color(0xFFDFF7EA),
-                    Color(0xFFD2F3E0),
-                    Color(0xFFEFFBF4),
+                    Color(0xFFFFFFFF),
+                    Color(0xFFF1FBF5),
+                    Color(0xFFE3F7EC),
                   ],
-                  asset: 'assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png',
+                  asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
                   campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: const Color(0xFFFFC93C),
+                  selectionColor: const Color(0xFF10B981),
                   selected: _activeModule == DashboardModule.body,
                   onTap: () => _selectModule(DashboardModule.body),
                 ),
@@ -1250,15 +1270,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF3F8F4)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
           borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border.all(color: Colors.white.withOpacity(0.22), width: 1.5),
+          border: Border.all(color: MemberTheme.glassEdge, width: 1.5),
           boxShadow: const [
             BoxShadow(
-              color: Color(0xB3000000),
+              color: Color(0x28000000),
               blurRadius: 16,
               offset: Offset(0, -4),
             ),
@@ -1305,9 +1325,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161F17),
+                    color: const Color(0xFFFFF5F5),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF4A1A22)),
+                    border: Border.all(color: const Color(0xFFFCA5A5)),
                   ),
                   child: Row(
                     children: [
@@ -1553,17 +1573,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 12, 18, 20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+                colors: [Color(0xFFFFFFFF), Color(0xFFF3F8F4)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.22),
-                width: 1.5,
-              ),
+              border: Border.all(color: MemberTheme.glassEdge, width: 1.5),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1804,17 +1821,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF161F17), Color(0xFF0B110C)],
+                colors: [Color(0xFFFFFFFF), Color(0xFFF3F8F4)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(26),
               ),
-              border: Border.all(
-                color: Colors.white.withOpacity(0.22),
-                width: 1.5,
-              ),
+              border: Border.all(color: MemberTheme.glassEdge, width: 1.5),
             ),
             child: SingleChildScrollView(
               child: Column(
@@ -1979,9 +1993,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF161F17),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFF2A3F55)),
+                      border: Border.all(color: const Color(0xFF86EFAC)),
                     ),
                     child: CustomPaint(
                       painter: _ScannerReticlePainter(color: palette.accent),

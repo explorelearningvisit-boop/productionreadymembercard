@@ -70,8 +70,8 @@ void main() {
       expect(find.textContaining('PayKPI:Val '), findsOneWidget);
       expect(find.textContaining('PlanPill '), findsOneWidget);
       expect(find.textContaining('StatusPill '), findsOneWidget);
-      // Owner b44: performance banner + rail mini-ad removed.
-      expect(find.textContaining('PerfAd '), findsNothing);
+      // Performance banner is restored above workspace; rail mini-ad stays gone.
+      expect(find.textContaining('PerfAd '), findsOneWidget);
       expect(find.textContaining('Rail '), findsOneWidget);
       expect(find.textContaining('RailAd '), findsNothing);
       expect(find.textContaining('Workspace '), findsOneWidget);
@@ -1183,7 +1183,8 @@ void main() {
       await tester.tap(rubyFinder);
       await tester.pump();
       expect(ctrl.overrideFor('Info').bgColorValue, ruby.cardSurfaceTop);
-      // Global theme stays Açaí Berry Split while Info took Strawberry Arch BG!
+      // Global theme stays Emerald Pearl while Info took Strawberry Arch BG!
+      expect(ctrl.effectiveDesignTheme.styleKind, PosterStyleKind.emeraldPearl);
       expect(ctrl.effectiveDesignTheme.name, kBuiltinDesignThemes.first.name);
 
       // Apply font per-component cleanly and reset target styling cleanly.
