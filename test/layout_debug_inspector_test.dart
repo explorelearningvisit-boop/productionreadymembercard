@@ -26,11 +26,11 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
-      // Owner b55: PromoGfx art restored with the payment promo.
+      // Owner Image-1: PromoGfx slide 0 starts with Whey Protein cutout.
       expect(
         find.byKey(
           const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+            'pop-assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
           ),
         ),
         findsOneWidget,
@@ -142,11 +142,11 @@ void main() {
         'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
       );
       await tester.pump();
-      // Owner b55: PromoGfx art restored with the payment promo.
+      // Owner Image-1: PromoGfx slide 0 starts with Whey Protein cutout.
       expect(
         find.byKey(
           const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
+            'pop-assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
           ),
         ),
         findsOneWidget,
@@ -1089,8 +1089,8 @@ void main() {
       expect(ctrl.rectFor('Freeze:Art'), isNotNull);
       expect(ctrl.rectFor('CheckIn:Icon'), isNotNull);
       expect(ctrl.rectFor('Freeze:Icon'), isNotNull);
-      // White top gloss is absent on non-pearl poster themes.
-      expect(ctrl.rectFor('PassFrame:Gloss'), isNull);
+      // Default Emerald Pearl theme registers PassFrame:Gloss initially.
+      expect(ctrl.rectFor('PassFrame:Gloss'), isNotNull);
 
       // Tapping Freeze:Art center records all overlapping layers at that tap.
       final freezeArtPos = ctrl.rectFor('Freeze:Art')!.center;
@@ -1125,7 +1125,14 @@ void main() {
         findsNothing,
       );
 
-      // Classic Emerald Pearl registers PassFrame:Gloss as a selectable/hideable layer.
+      // Non-pearl poster themes hide PassFrame:Gloss; Classic Emerald Pearl restores it.
+      final acaiTheme = kBuiltinDesignThemes.firstWhere(
+        (t) => t.styleKind == PosterStyleKind.acaiSplit,
+      );
+      ctrl.applyDesignTheme(acaiTheme);
+      await tester.pump();
+      expect(ctrl.rectFor('PassFrame:Gloss'), isNull);
+
       final emeraldTheme = kBuiltinDesignThemes.firstWhere(
         (t) => t.styleKind == PosterStyleKind.emeraldPearl,
       );
@@ -1179,7 +1186,11 @@ void main() {
         (t) => t.name == 'Strawberry Arch',
       );
       final rubyFinder = find.byKey(ValueKey('quick-theme-${ruby.name}'));
-      await tester.ensureVisible(rubyFinder);
+      await tester.dragUntilVisible(
+        rubyFinder,
+        find.byKey(const ValueKey('quick-theme-list')),
+        const Offset(-120, 0),
+      );
       await tester.tap(rubyFinder);
       await tester.pump();
       expect(ctrl.overrideFor('Info').bgColorValue, ruby.cardSurfaceTop);

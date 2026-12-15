@@ -8144,6 +8144,7 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
             SizedBox(
               height: 56,
               child: ListView.separated(
+                key: const ValueKey('quick-theme-list'),
                 scrollDirection: Axis.horizontal,
                 itemCount: kBuiltinDesignThemes.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 7),
