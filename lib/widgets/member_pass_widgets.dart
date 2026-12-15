@@ -525,20 +525,110 @@ class SplitTopActionRowStrip extends StatelessWidget {
         // Owner Image-1: Keep CHECK-IN (emerald) and FREEZE (sky-ice) as two
         // separate glossy pills unless the user drops a custom image on TopActionRow.
         final showSharedShell = !isUrgentAlert && stripHasStudioBg;
-        final leftLight =
-            Color(activeTheme.topLeftPillColors.first).computeLuminance() >
-            0.55;
+        final checkInOv = dbg.overrideFor('CheckIn');
+        final checkInBg = dbg.effectiveBgImage('CheckIn');
+        final checkInFg = dbg.effectiveImage('CheckIn', null);
+        final checkInCustomImg = checkInBg ?? checkInFg;
+
+        final freezeOv = dbg.overrideFor('Freeze');
+        final freezeBg = dbg.effectiveBgImage('Freeze');
+        final freezeFg = dbg.effectiveImage('Freeze', null);
+        final freezeCustomImg = freezeBg ?? freezeFg;
+
+        LinearGradient? buildPillGradient(
+          ElementOverride ov,
+          String? customImg,
+          List<int> defaultColors, {
+          required AlignmentGeometry begin,
+          required AlignmentGeometry end,
+        }) {
+          if (showSharedShell && ov.bgColorValue == null) return null;
+          final strength = (ov.bgStrength ?? 1.0).clamp(0.0, 1.0);
+          if (strength <= 0.01) return null;
+          if (ov.bgColorValue != null) {
+            final c1 = Color(ov.bgColorValue!);
+            final c2 = Color(ov.bgGradientValue ?? ov.bgColorValue!);
+            if (c1.a <= 0.01 && c2.a <= 0.01) return null;
+            return LinearGradient(
+              colors: [
+                c1.withValues(alpha: c1.a * strength),
+                c2.withValues(alpha: c2.a * strength),
+              ],
+              begin: begin,
+              end: end,
+            );
+          }
+          // When a custom background graphic is chosen without an explicit tint
+          // color, drop the default theme green/blue solid gradient so the
+          // replacement art renders cleanly without theme fill bleeding behind.
+          if (customImg != null) return null;
+          return LinearGradient(
+            colors: [
+              for (final c in defaultColors)
+                Color(c).withValues(alpha: Color(c).a * strength),
+            ],
+            begin: begin,
+            end: end,
+          );
+        }
+
+        final checkInGradient = isUrgentAlert
+            ? const LinearGradient(
+                colors: [
+                  Color(0xFFEF4444),
+                  Color(0xFFB91C1C),
+                  Color(0xFF7F1D1D),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : buildPillGradient(
+                checkInOv,
+                checkInCustomImg,
+                activeTheme.topLeftPillColors,
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              );
+        final freezeDefaultColors = isClassicPearl
+            ? const [0xFF1694F2, 0xFF83D7FC, 0xFFEAF7FF]
+            : activeTheme.topRightPillColors;
+        final freezeGradient = isUrgentAlert
+            ? const LinearGradient(
+                colors: [Color(0xFFFFF5F3), Color(0xFFFDECEA)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
+            : buildPillGradient(
+                freezeOv,
+                freezeCustomImg,
+                freezeDefaultColors,
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+              );
+
+        final leftLight = checkInGradient != null
+            ? checkInGradient.colors.first.computeLuminance() > 0.55
+            : checkInCustomImg == null &&
+                  (isClassicPearl ||
+                      Color(activeTheme.cardSurfaceTop).computeLuminance() >
+                          0.55);
         final leftFg = isUrgentAlert
             ? Colors.white
-            : showSharedShell
+            : showSharedShell && checkInGradient == null
             ? Colors.white
             : leftLight
-            ? const Color(0xFF2B123F)
+            ? const Color(0xFF064E3B)
             : Colors.white;
+        final freezeDarkBg =
+            freezeGradient != null &&
+            freezeGradient.colors.last.computeLuminance() < 0.42;
         final rightDarkText =
             !isUrgentAlert &&
             !showSharedShell &&
-            (isClassicPearl || activeTheme.topRightPillDarkText);
+            !freezeDarkBg &&
+            (freezeGradient == null && freezeCustomImg != null
+                ? false
+                : (isClassicPearl || activeTheme.topRightPillDarkText));
         final rightFg = isUrgentAlert
             ? const Color(0xFFFF6B6B)
             : rightDarkText
@@ -632,69 +722,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           key: const ValueKey('intelligence-event-card'),
                           borderRadius: radius,
                           onTap: onTapActivity,
-                          child: LayoutBuilder(
-                            builder: (context, cardBox) {
-                              final checkInOv = dbg.overrideFor('CheckIn');
-                              final checkInBg = dbg.effectiveBgImage('CheckIn');
-                              final checkInFg = dbg.effectiveImage(
-                                'CheckIn',
-                                null,
-                              );
-                              final checkInCustomImg = checkInBg ?? checkInFg;
+                          child: Builder(
+                            builder: (context) {
                               return Container(
                                 key: const ValueKey('checkin-art-shell'),
                                 clipBehavior: Clip.antiAlias,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
-                                  color: isUrgentAlert || !showSharedShell
-                                      ? null
-                                      : Colors.transparent,
-                                  gradient: isUrgentAlert
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFFEF4444),
-                                            Color(0xFFB91C1C),
-                                            Color(0xFF7F1D1D),
-                                          ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        )
-                                      : (!showSharedShell ||
-                                            checkInOv.bgColorValue != null)
-                                      ? LinearGradient(
-                                          colors: checkInOv.bgColorValue != null
-                                              ? [
-                                                  Color(
-                                                    checkInOv.bgColorValue!,
-                                                  ),
-                                                  Color(
-                                                    checkInOv.bgGradientValue ??
-                                                        checkInOv.bgColorValue!,
-                                                  ),
-                                                ]
-                                              : [
-                                                  for (final c
-                                                      in activeTheme
-                                                          .topLeftPillColors)
-                                                    Color(c),
-                                                ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        )
-                                      : null,
+                                  color: Colors.transparent,
+                                  gradient: checkInGradient,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: checkInOv.borderColorValue != null
                                         ? Color(checkInOv.borderColorValue!)
                                         : isUrgentAlert
                                         ? const Color(0xFFFFB4B4)
-                                        : !showSharedShell
+                                        : (!showSharedShell &&
+                                              (checkInGradient != null ||
+                                                  checkInCustomImg != null))
                                         ? Color(activeTheme.cardBorder)
                                               .withValues(alpha: 0.7)
                                         : Colors.transparent,
                                     width: checkInOv.borderWidth ?? 1.2,
                                   ),
-                                  boxShadow: MemberTheme.neuSoftShadows,
+                                  boxShadow:
+                                      (checkInGradient != null ||
+                                          checkInCustomImg != null)
+                                      ? MemberTheme.neuSoftShadows
+                                      : null,
                                 ),
                                 child: Stack(
                                   clipBehavior: Clip.none,
@@ -801,7 +856,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           ? Icons.logout_rounded
                                                           : Icons
                                                                 .fingerprint_rounded),
-                                                  color: Colors.white,
+                                                  color: isUrgentAlert
+                                                      ? Colors.white
+                                                      : leftFg,
                                                   size: circleSize * 0.60,
                                                 ),
                                               ),
@@ -924,7 +981,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                   FontWeight
                                                                       .w900,
                                                               shadows:
-                                                                  useArtShell
+                                                                  useArtShell &&
+                                                                      !leftLight
                                                                   ? const [
                                                                       Shadow(
                                                                         color: Color(
@@ -1047,7 +1105,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                       FontWeight
                                                                           .w900,
                                                                   shadows:
-                                                                      useArtShell
+                                                                      useArtShell &&
+                                                                          !leftLight
                                                                       ? const [
                                                                           Shadow(
                                                                             color: Color(
@@ -1107,66 +1166,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           key: const ValueKey('intelligence-context-card'),
                           borderRadius: radius,
                           onTap: onTapFreeze,
-                          child: LayoutBuilder(
-                            builder: (context, freezeBox) {
-                              final freezeOv = dbg.overrideFor('Freeze');
-                              final freezeBg = dbg.effectiveBgImage('Freeze');
-                              final freezeFg = dbg.effectiveImage(
-                                'Freeze',
-                                null,
-                              );
-                              final freezeCustomImg = freezeBg ?? freezeFg;
+                          child: Builder(
+                            builder: (context) {
                               return Container(
                                 key: const ValueKey('freeze-art-shell'),
                                 clipBehavior: Clip.antiAlias,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
-                                  color: isUrgentAlert || !showSharedShell
-                                      ? null
-                                      : Colors.transparent,
-                                  gradient: isUrgentAlert
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFFFFF5F3),
-                                            Color(0xFFFDECEA),
-                                          ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        )
-                                      : (!showSharedShell ||
-                                            freezeOv.bgColorValue != null)
-                                      ? LinearGradient(
-                                          colors: freezeOv.bgColorValue != null
-                                              ? [
-                                                  Color(freezeOv.bgColorValue!),
-                                                  Color(
-                                                    freezeOv.bgGradientValue ??
-                                                        freezeOv.bgColorValue!,
-                                                  ),
-                                                ]
-                                              : isClassicPearl
-                                              ? const [
-                                                  Color(0xFF1694F2),
-                                                  Color(0xFF83D7FC),
-                                                  Color(0xFFEAF7FF),
-                                                ]
-                                              : [
-                                                  for (final c
-                                                      in activeTheme
-                                                          .topRightPillColors)
-                                                    Color(c),
-                                                ],
-                                          begin: Alignment.centerLeft,
-                                          end: Alignment.centerRight,
-                                        )
-                                      : null,
+                                  color: Colors.transparent,
+                                  gradient: freezeGradient,
                                   borderRadius: radius,
                                   border: Border.all(
                                     color: freezeOv.borderColorValue != null
                                         ? Color(freezeOv.borderColorValue!)
                                         : isUrgentAlert
                                         ? const Color(0xFFFCA5A5)
-                                        : !showSharedShell
+                                        : (!showSharedShell &&
+                                              (freezeGradient != null ||
+                                                  freezeCustomImg != null))
                                         ? (isClassicPearl
                                               ? const Color(0xFF7DD3FC)
                                               : Color(activeTheme.cardBorder)
@@ -1174,7 +1191,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         : Colors.transparent,
                                     width: freezeOv.borderWidth ?? 1.2,
                                   ),
-                                  boxShadow: MemberTheme.neuSoftShadows,
+                                  boxShadow:
+                                      (freezeGradient != null ||
+                                          freezeCustomImg != null)
+                                      ? MemberTheme.neuSoftShadows
+                                      : null,
                                 ),
                                 child: Stack(
                                   clipBehavior: Clip.none,

@@ -469,6 +469,7 @@ class LayoutDebugController extends ChangeNotifier {
         if (entry.key != 'Workspace' &&
             entry.key != 'Rail' &&
             entry.key != 'KPIStats' &&
+            entry.key != 'TopActionRow' &&
             // Owner b72 repair: backdrop layers (full-tile rects like
             // `:Wave`) must not participate — their rect equals the
             // tile's, which mutual-containment-dropped BOTH from the
@@ -1889,7 +1890,9 @@ class LayoutDebugController extends ChangeNotifier {
     final candidates = raw.where((id) => !overrideFor(id).locked).toList();
     if (candidates.isEmpty) return;
     final shellFree = candidates
-        .where((id) => id != 'Workspace' && id != 'Rail')
+        .where(
+          (id) => id != 'Workspace' && id != 'Rail' && id != 'TopActionRow',
+        )
         .toList();
     if (shellFree.isEmpty) return;
     final ordered = shellFree;
@@ -1994,7 +1997,11 @@ class LayoutDebugController extends ChangeNotifier {
     final filtered = chain.where((id) => !overrideFor(id).hidden).toList();
     final editable = filtered
         .where(
-          (id) => id != 'Workspace' && id != 'Rail' && !overrideFor(id).locked,
+          (id) =>
+              id != 'Workspace' &&
+              id != 'Rail' &&
+              id != 'TopActionRow' &&
+              !overrideFor(id).locked,
         )
         .toList();
     return (
@@ -2118,13 +2125,14 @@ class LayoutDebugController extends ChangeNotifier {
       }
       return;
     }
-    // Owner b66: a tap landing directly on a top title/time glyphs
-    // selects that text layer at once (the owner kept tapping
-    // "CHECK-IN" and getting the whole frame). Only :Title/:Time jump
-    // the queue — KPI-centre drill contracts stay untouched.
+    // Tapping CheckIn or Freeze selects that pill directly on first tap so its
+    // Box/BG surface & background image options open at once; a repeat tap at
+    // the same spot drills into :Title / :Time / :Icon / :Art.
     var target = editable.first;
     final innermost = editable.last;
     if (editable.length > 1 &&
+        target != 'CheckIn' &&
+        target != 'Freeze' &&
         (innermost.endsWith(':Title') || innermost.endsWith(':Time'))) {
       target = innermost;
     }
@@ -3126,6 +3134,10 @@ class LayoutDebugController extends ChangeNotifier {
   /// (only when the Art child is registered, so leaf elements and
   /// shape ids are untouched).
   void _syncArtImage(String id, String? imageSource, String? bgSource) {
+    // CheckIn and Freeze use their own full-pill background image slot separate
+    // from their optional right-side cutout (:Art), so setting a pill BG must
+    // never duplicate that graphic inside CheckIn:Art / Freeze:Art.
+    if (id == 'CheckIn' || id == 'Freeze') return;
     final artId = '$id:Art';
     if (!_registeredIds.contains(artId)) return;
     final artOv = overrideFor(artId);
@@ -3166,6 +3178,8 @@ class LayoutDebugController extends ChangeNotifier {
     if (id.endsWith(':Art') || _artRootIds.contains(id)) return false;
     if (const <String>{
       'TopActionRow',
+      'CheckIn',
+      'Freeze',
       'KPIStats',
       'PassFrame',
       'Pay+Promo',

@@ -191,10 +191,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ov.imageSource != null &&
         ov.imageSource!.isNotEmpty &&
         !ctrl.rendersOwnImage(widget.label);
+    final hasVisibleBgColor =
+        (ov.bgColorValue != null && Color(ov.bgColorValue!).a > 0) ||
+        (ov.bgGradientValue != null && Color(ov.bgGradientValue!).a > 0);
     if (hasBgImg ||
         hasFrontImg ||
-        ov.bgColorValue != null ||
-        ov.bgGradientValue != null ||
+        hasVisibleBgColor ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
         ov.borderRadius != null) {
@@ -269,15 +271,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
-    // Owner b68: visible-on-every-component tint/gradient overlay
-    // (see the decoration note above). IgnorePointer so taps can
-    // never be stolen by the wash.
-    if ((ov.bgColorValue != null || ov.bgGradientValue != null) &&
-        widget.label != 'PassFrame') {
+    // Owner b68: visible-on-every-component tint/gradient overlay.
+    // Skip transparent (alpha == 0) overrides so Clear/No-Fill never paints
+    // black, and let self-rendering pills (CheckIn/Freeze) own their fill
+    // unless BG Wash is explicitly turned on.
+    final shouldPaintTint =
+        hasVisibleBgColor &&
+        widget.label != 'PassFrame' &&
+        (ov.bgWash || !ctrl.rendersOwnBgImage(widget.label));
+    if (shouldPaintTint) {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
-      // Owner b84: a background paints BEHIND the content by default —
-      // that is the fix for "background change board ke upar ho raha
-      // hai". The old top wash is still available as BG Wash.
       final strength = (ov.bgStrength ?? 0.6).clamp(0.0, 1.0);
       Widget paintBg(double alpha) => Positioned.fill(
         child: IgnorePointer(
@@ -291,14 +294,19 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         end: Alignment.bottomCenter,
                         colors: [
                           ov.bgColorValue != null
-                              ? Color(ov.bgColorValue!).withValues(alpha: alpha)
+                              ? Color(ov.bgColorValue!).withValues(
+                                  alpha: Color(ov.bgColorValue!).a * alpha,
+                                )
                               : const Color(0x00000000),
-                          Color(ov.bgGradientValue!).withValues(alpha: alpha),
+                          Color(ov.bgGradientValue!).withValues(
+                            alpha: Color(ov.bgGradientValue!).a * alpha,
+                          ),
                         ],
                       )
                     : null,
                 color: ov.bgGradientValue == null && ov.bgColorValue != null
-                    ? Color(ov.bgColorValue!).withValues(alpha: alpha)
+                    ? Color(ov.bgColorValue!)
+                          .withValues(alpha: Color(ov.bgColorValue!).a * alpha)
                     : null,
               ),
             ),
@@ -4804,12 +4812,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         ov.borderLeft != null ||
         ov.borderRadius != null;
     if (hasBoxStyle) {
-      rowOf('Box/BG style', 'custom color/border', 'Reset', () {
+      final boxSummary = ov.bgColorValue == 0x00000000
+          ? 'transparent (no solid color)'
+          : 'custom color/border';
+      rowOf('Box/BG style', boxSummary, 'Reset', () {
         ctrl.updateElement(
           id,
           ov.copyWith(
             clearBgColor: true,
             clearBgGradient: true,
+            bgStrength: 1.0,
             clearBorderColor: true,
             clearBorderWidth: true,
             clearBorderSides: true,
@@ -5714,6 +5726,37 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   const Text(
                     'Surface ',
                     style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: 'No Fill',
+                      active: ov.bgColorValue == 0x00000000,
+                      onTap: () {
+                        final isNoFill = ov.bgColorValue == 0x00000000;
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(
+                                  bgColorValue: isNoFill ? null : 0x00000000,
+                                  clearBgColor: isNoFill,
+                                  clearBgGradient: true,
+                                  bgStrength: isNoFill ? 1.0 : 0.0,
+                                ),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _ActionChip(
+                      label: 'Change BG Img',
+                      color: const Color(0xFF22C55E),
+                      onTap: () => ctrl.pickAndUploadImage(asBackground: true),
+                    ),
                   ),
                   for (final preset in const [
                     ('Glass', 0xFFFFFFFF, 0xFFEFF6FF, 0xFF93C5FD, 14.0, true),

@@ -1300,4 +1300,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b137 CheckIn and Freeze select individually, open Box/BG options, and clear solid green/blue fills',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+      await tester.pump();
+
+      // 1. Tapping CheckIn center selects CheckIn directly (not TopActionRow)
+      //    and opens Box/BG with No Fill + Change BG Img options.
+      final checkInPos = ctrl.rectFor('CheckIn')!.center;
+      ctrl.selectOnPointerDown(checkInPos);
+      ctrl.handleCleanTap(checkInPos);
+      await tester.pump();
+      await tester.pump();
+      expect(ctrl.selectedId, 'CheckIn');
+      expect(find.text('No Fill'), findsOneWidget);
+      expect(find.text('Change BG Img'), findsOneWidget);
+
+      // 2. Tapping No Fill removes CheckIn's default solid green gradient.
+      await tester.tap(find.text('No Fill'));
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn').bgColorValue, 0x00000000);
+      final checkInShell = tester.widget<Container>(
+        find.byKey(const ValueKey('checkin-art-shell')),
+      );
+      expect((checkInShell.decoration as BoxDecoration).gradient, isNull);
+
+      // 3. Applying an image on CheckIn does not duplicate into CheckIn:Art
+      //    and drops default theme fill when color is cleared.
+      ctrl.updateElement('CheckIn', const ElementOverride(bgImageSource: null));
+      ctrl.applyImageToElement(
+        'CheckIn',
+        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+      );
+      await tester.pump();
+      expect(ctrl.effectiveBgImage('CheckIn'), contains('04_purple_shaker'));
+      expect(ctrl.overrideFor('CheckIn:Art').imageSource, isNull);
+      expect(ctrl.overrideFor('CheckIn:Art').bgImageSource, isNull);
+      final checkInWithImg = tester.widget<Container>(
+        find.byKey(const ValueKey('checkin-art-shell')),
+      );
+      expect((checkInWithImg.decoration as BoxDecoration).gradient, isNull);
+
+      // 4. Tapping Freeze center selects Freeze directly (not TopActionRow)
+      //    and No Fill clears Freeze's solid blue gradient as well.
+      final freezePos = ctrl.rectFor('Freeze')!.center;
+      ctrl.selectOnPointerDown(freezePos);
+      ctrl.handleCleanTap(freezePos);
+      await tester.pump();
+      await tester.pump();
+      expect(ctrl.selectedId, 'Freeze');
+      await tester.tap(find.text('No Fill'));
+      await tester.pump();
+      expect(ctrl.overrideFor('Freeze').bgColorValue, 0x00000000);
+      final freezeShell = tester.widget<Container>(
+        find.byKey(const ValueKey('freeze-art-shell')),
+      );
+      expect((freezeShell.decoration as BoxDecoration).gradient, isNull);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
