@@ -70,8 +70,14 @@ void main() {
       expect(find.textContaining('PayKPI:Val '), findsOneWidget);
       expect(find.textContaining('PlanPill '), findsOneWidget);
       expect(find.textContaining('StatusPill '), findsOneWidget);
-      // Performance banner is restored above workspace; rail mini-ad stays gone.
+      // Performance banner is OFF by default (shown only when toggled ON);
+      // rail mini-ad stays gone.
+      expect(find.textContaining('PerfAd '), findsNothing);
+      LayoutDebugController.instance.setShowBottomPromoBanner(true);
+      await tester.pump();
       expect(find.textContaining('PerfAd '), findsOneWidget);
+      LayoutDebugController.instance.setShowBottomPromoBanner(false);
+      await tester.pump();
       expect(find.textContaining('Rail '), findsOneWidget);
       expect(find.textContaining('RailAd '), findsNothing);
       expect(find.textContaining('Workspace '), findsOneWidget);
