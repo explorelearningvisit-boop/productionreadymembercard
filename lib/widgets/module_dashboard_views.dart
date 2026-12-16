@@ -1318,20 +1318,34 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           height: hero ? (compact ? 82 : 112) : (compact ? 48 : 64),
           padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 9, vertical: 4),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFFFFFFFF),
-                Color.lerp(const Color(0xFFFFFFFF), tint, 0.16)!,
-                Color.lerp(const Color(0xFFFFFFFF), tint, 0.28)!,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+            gradient: hero
+                ? const LinearGradient(
+                    colors: [
+                      Color(0xFF071B10),
+                      Color(0xFF0E341F),
+                      Color(0xFF175530),
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  )
+                : LinearGradient(
+                    colors: [
+                      const Color(0xFFF3F6FA),
+                      const Color(0xFFFFFFFF),
+                      Color.lerp(const Color(0xFFFFFFFF), tint, 0.24)!,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: hero ? const Color(0xFF22C55E) : const Color(0xFFD4DEE9),
+              width: hero ? 1.2 : 1.35,
             ),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFFE1E5ED), width: 1.5),
             boxShadow: [
               BoxShadow(
-                color: palette.accent.withOpacity(0.14),
+                color: (hero ? const Color(0xFF0C831F) : palette.accent)
+                    .withOpacity(hero ? 0.24 : 0.14),
                 blurRadius: 9,
                 offset: const Offset(0, 3),
               ),
@@ -1376,6 +1390,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: titleOv.textColorValue != null
                               ? Color(titleOv.textColorValue!)
+                              : hero
+                              ? Colors.white
                               : MemberTheme.ink,
                           fontSize:
                               (hero ? (compact ? 11.5 : 13.5) : 10.8) +
@@ -1390,6 +1406,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: subOv.textColorValue != null
                               ? Color(subOv.textColorValue!)
+                              : hero
+                              ? const Color(0xFFE0FAEA)
                               : MemberTheme.muted,
                           fontSize: 8.4 + subOv.fontSizeDelta,
                           fontWeight: FontWeight.w600,
@@ -1402,6 +1420,8 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: capOv.textColorValue != null
                               ? Color(capOv.textColorValue!)
+                              : hero
+                              ? const Color(0xFF86EFAC)
                               : palette.accent.withOpacity(0.82),
                           fontSize: 7.5 + capOv.fontSizeDelta,
                           fontWeight: FontWeight.w800,

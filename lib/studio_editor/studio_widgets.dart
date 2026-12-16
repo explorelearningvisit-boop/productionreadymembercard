@@ -171,9 +171,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     ElementOverride ov,
   ) {
     if (ov.hidden) {
-      return ctrl.enabled
-          ? Opacity(opacity: 0.18, child: IgnorePointer(child: child))
-          : const SizedBox.shrink();
+      return const SizedBox.shrink();
     }
 
     Widget out = child;
@@ -2870,197 +2868,214 @@ class _ShapesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF090D16).withValues(alpha: 0.24),
       borderRadius: BorderRadius.circular(14),
-      elevation: 10,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 260),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF334155)),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _PanelGripHandle(ctrl: ctrl),
-              const Text(
-                'Add shape',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 260),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.65),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PanelGripHandle(ctrl: ctrl),
+                const Text(
+                  'Add shape',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  for (final entry in const [
-                    (StudioShapeKind.rect, 'Rect', Icons.crop_square_rounded),
-                    (
-                      StudioShapeKind.triangle,
-                      'Triangle',
-                      Icons.change_history_rounded,
-                    ),
-                    (
-                      StudioShapeKind.line,
-                      'Line',
-                      Icons.horizontal_rule_rounded,
-                    ),
-                    (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
-                    (StudioShapeKind.ellipse, 'Ellipse', Icons.circle_outlined),
-                    (StudioShapeKind.star, 'Star', Icons.star_border_rounded),
-                    (
-                      StudioShapeKind.arrow,
-                      'Arrow',
-                      Icons.arrow_forward_rounded,
-                    ),
-                    (
-                      StudioShapeKind.polygon,
-                      'Polygon',
-                      Icons.hexagon_outlined,
-                    ),
-                    (StudioShapeKind.pen, 'Pen', Icons.edit_rounded),
-                  ]) ...[
-                    Expanded(
-                      child: InkWell(
-                        onTap: () {
-                          final shape = ctrl.addShape(entry.$1);
-                          ctrl.selectElement(shape.id);
-                        },
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.07),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.white24),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(entry.$3, color: Colors.white, size: 18),
-                              const SizedBox(height: 3),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  entry.$2,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w600,
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    for (final entry in const [
+                      (StudioShapeKind.rect, 'Rect', Icons.crop_square_rounded),
+                      (
+                        StudioShapeKind.triangle,
+                        'Triangle',
+                        Icons.change_history_rounded,
+                      ),
+                      (
+                        StudioShapeKind.line,
+                        'Line',
+                        Icons.horizontal_rule_rounded,
+                      ),
+                      (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
+                      (
+                        StudioShapeKind.ellipse,
+                        'Ellipse',
+                        Icons.circle_outlined,
+                      ),
+                      (StudioShapeKind.star, 'Star', Icons.star_border_rounded),
+                      (
+                        StudioShapeKind.arrow,
+                        'Arrow',
+                        Icons.arrow_forward_rounded,
+                      ),
+                      (
+                        StudioShapeKind.polygon,
+                        'Polygon',
+                        Icons.hexagon_outlined,
+                      ),
+                      (StudioShapeKind.pen, 'Pen', Icons.edit_rounded),
+                    ]) ...[
+                      Expanded(
+                        child: InkWell(
+                          onTap: () {
+                            final shape = ctrl.addShape(entry.$1);
+                            ctrl.selectElement(shape.id);
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 9),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(entry.$3, color: Colors.white, size: 18),
+                                const SizedBox(height: 3),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    entry.$2,
+                                    maxLines: 1,
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 6),
+                      const SizedBox(width: 6),
+                    ],
                   ],
-                ],
-              ),
-              const SizedBox(height: 8),
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Preset components — add your own after deleting',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                ),
+                const SizedBox(height: 8),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Preset components — add your own after deleting',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final preset in const [
-                    ('button', 'Button', Color(0xFF2563EB)),
-                    ('badge', 'Badge', Color(0xFFF87171)),
-                    ('card', 'Card', Color(0xFF94A3B8)),
-                    ('image', 'Image', Color(0xFF334155)),
-                    ('banner', 'Banner', Color(0xFF064E24)),
-                    ('pricetag', 'Price', Color(0xFFFACC15)),
-                    ('avatar', 'Avatar', Color(0xFF475569)),
-                  ])
-                    _ActionChip(
-                      label: '+ ${preset.$2}',
-                      color: preset.$3,
-                      onTap: () => ctrl.addPresetComponent(preset.$1),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              if (ctrl.shapes.isEmpty)
-                const Text(
-                  'No shapes yet — tap one above, then drag it, resize from its corners, and edit fill/text in the inspector.',
-                  style: TextStyle(color: Colors.white54, fontSize: 10),
-                )
-              else
-                for (final shape in ctrl.shapes)
-                  InkWell(
-                    onTap: () => ctrl.selectElement(shape.id),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 5,
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final preset in const [
+                      ('button', 'Button', Color(0xFF2563EB)),
+                      ('badge', 'Badge', Color(0xFFF87171)),
+                      ('card', 'Card', Color(0xFF94A3B8)),
+                      ('image', 'Image', Color(0xFF334155)),
+                      ('banner', 'Banner', Color(0xFF064E24)),
+                      ('pricetag', 'Price', Color(0xFFFACC15)),
+                      ('avatar', 'Avatar', Color(0xFF475569)),
+                    ])
+                      _ActionChip(
+                        label: '+ ${preset.$2}',
+                        color: preset.$3,
+                        onTap: () => ctrl.addPresetComponent(preset.$1),
                       ),
-                      decoration: BoxDecoration(
-                        color: ctrl.selectedId == shape.id
-                            ? const Color(0xFF2563EB).withValues(alpha: 0.35)
-                            : Colors.white.withValues(alpha: 0.04),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 12,
-                            height: 12,
-                            decoration: BoxDecoration(
-                              color: Color(shape.fillValue),
-                              shape: shape.kind == StudioShapeKind.triangle
-                                  ? BoxShape.circle
-                                  : BoxShape.rectangle,
-                              borderRadius: shape.kind == StudioShapeKind.rect
-                                  ? BorderRadius.circular(3)
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${shape.id}  ${shape.width.toStringAsFixed(0)}×${shape.height.toStringAsFixed(0)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (ctrl.shapes.isEmpty)
+                  const Text(
+                    'No shapes yet — tap one above, then drag it, resize from its corners, and edit fill/text in the inspector.',
+                    style: TextStyle(color: Colors.white54, fontSize: 10),
+                  )
+                else
+                  for (final shape in ctrl.shapes)
+                    InkWell(
+                      onTap: () => ctrl.selectElement(shape.id),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ctrl.selectedId == shape.id
+                              ? const Color(0xFF2563EB).withValues(alpha: 0.35)
+                              : Colors.white.withValues(alpha: 0.04),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: Color(shape.fillValue),
+                                shape: shape.kind == StudioShapeKind.triangle
+                                    ? BoxShape.circle
+                                    : BoxShape.rectangle,
+                                borderRadius: shape.kind == StudioShapeKind.rect
+                                    ? BorderRadius.circular(3)
+                                    : null,
                               ),
                             ),
-                          ),
-                          IconButton(
-                            visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              color: Color(0xFFF87171),
-                              size: 16,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${shape.id}  ${shape.width.toStringAsFixed(0)}×${shape.height.toStringAsFixed(0)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
-                            onPressed: () => ctrl.deleteShape(shape.id),
-                          ),
-                        ],
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                color: Color(0xFFF87171),
+                                size: 16,
+                              ),
+                              onPressed: () => ctrl.deleteShape(shape.id),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -3279,256 +3294,276 @@ class _LayersDrawerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ids = ctrl.registeredIds;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF090D16).withValues(alpha: 0.24),
       borderRadius: BorderRadius.circular(14),
-      elevation: 10,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 270),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF334155)),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PanelGripHandle(ctrl: ctrl),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'All Layers (${ids.length}) · Tap = Select · Row drag = Pack (child banao)',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 270),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.65),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PanelGripHandle(ctrl: ctrl),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'All Layers (${ids.length}) · Tap = Select · Row drag = Pack (child banao)',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                TextButton(
-                  onPressed: ctrl.resetAll,
-                  style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFF87171),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    minimumSize: const Size(0, 22),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
+                  TextButton(
+                    onPressed: ctrl.resetAll,
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFF87171),
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      minimumSize: const Size(0, 22),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text(
+                      'Reset All',
+                      style: TextStyle(fontSize: 10),
+                    ),
                   ),
-                  child: const Text(
-                    'Reset All',
-                    style: TextStyle(fontSize: 10),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Flexible(
-              child: ListView.separated(
-                itemCount: ids.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 3),
-                itemBuilder: (context, idx) {
-                  final id = ids[idx];
-                  final ov = ctrl.overrideFor(id);
-                  final sz = ctrl.sizeFor(id);
-                  final selected = ctrl.selectedId == id;
-                  final depth = ctrl.componentDepth(id);
-                  final kids = ctrl.componentChildrenOf(id);
-                  final row = InkWell(
-                    onTap: () => ctrl.selectElement(id),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Container(
-                      // Owner b92: hierarchy indent — child rows
-                      // parent ke andar dab kar dikhte hain.
-                      padding: EdgeInsets.fromLTRB(8.0 + depth * 14.0, 4, 8, 4),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFF06B6D4).withValues(alpha: 0.22)
-                            : Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF06B6D4)
-                              : Colors.white12,
+                ],
+              ),
+              const SizedBox(height: 4),
+              Flexible(
+                child: ListView.separated(
+                  itemCount: ids.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 3),
+                  itemBuilder: (context, idx) {
+                    final id = ids[idx];
+                    final ov = ctrl.overrideFor(id);
+                    final sz = ctrl.sizeFor(id);
+                    final selected = ctrl.selectedId == id;
+                    final depth = ctrl.componentDepth(id);
+                    final kids = ctrl.componentChildrenOf(id);
+                    final row = InkWell(
+                      onTap: () => ctrl.selectElement(id),
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        // Owner b92: hierarchy indent — child rows
+                        // parent ke andar dab kar dikhte hain.
+                        padding: EdgeInsets.fromLTRB(
+                          8.0 + depth * 14.0,
+                          4,
+                          8,
+                          4,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.drag_indicator,
-                            size: 14,
-                            color: Colors.white38,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? const Color(0xFF06B6D4).withValues(alpha: 0.22)
+                              : Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFF06B6D4)
+                                : Colors.white12,
                           ),
-                          const SizedBox(width: 2),
-                          if (kids.isNotEmpty) ...[
+                        ),
+                        child: Row(
+                          children: [
                             const Icon(
-                              Icons.account_tree_outlined,
-                              size: 13,
-                              color: Color(0xFFBFE33A),
+                              Icons.drag_indicator,
+                              size: 14,
+                              color: Colors.white38,
                             ),
                             const SizedBox(width: 2),
-                          ],
-                          Expanded(
-                            child: Text(
-                              sz == null
-                                  ? id
-                                  : '$id · ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: selected ? Colors.white : Colors.white70,
-                                fontSize: 10.5,
-                                fontWeight: selected
-                                    ? FontWeight.w800
-                                    : FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => ctrl.updateElement(
-                              id,
-                              ov.copyWith(locked: !ov.locked),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Icon(
-                                ov.locked ? Icons.lock : Icons.lock_open,
-                                size: 14,
-                                color: ov.locked
-                                    ? const Color(0xFFF59E0B)
-                                    : Colors.white38,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => ctrl.updateElement(
-                              id,
-                              ov.copyWith(hidden: !ov.hidden),
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                              ),
-                              child: Icon(
-                                ov.hidden
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                size: 14,
-                                color: ov.hidden
-                                    ? const Color(0xFFF87171)
-                                    : Colors.white70,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () =>
-                                ctrl.setZLayer(id, ov.zLayer == 1 ? 0 : 1),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: Icon(
-                                Icons.arrow_upward_rounded,
+                            if (kids.isNotEmpty) ...[
+                              const Icon(
+                                Icons.account_tree_outlined,
                                 size: 13,
-                                color: ov.zLayer == 1
-                                    ? const Color(0xFF4ADE80)
-                                    : Colors.white38,
+                                color: Color(0xFFBFE33A),
                               ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () =>
-                                ctrl.setZLayer(id, ov.zLayer == -1 ? 0 : -1),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                              ),
-                              child: Icon(
-                                Icons.arrow_downward_rounded,
-                                size: 13,
-                                color: ov.zLayer == -1
-                                    ? const Color(0xFF38BDF8)
-                                    : Colors.white38,
-                              ),
-                            ),
-                          ),
-                          if (!ov.isDefault)
-                            InkWell(
-                              onTap: () => ctrl.resetElement(id),
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 4),
-                                child: Icon(
-                                  Icons.refresh,
-                                  size: 14,
-                                  color: Color(0xFF38BDF8),
+                              const SizedBox(width: 2),
+                            ],
+                            Expanded(
+                              child: Text(
+                                sz == null
+                                    ? id
+                                    : '$id · ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: selected
+                                      ? Colors.white
+                                      : Colors.white70,
+                                  fontSize: 10.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    ),
-                  );
-                  // Owner b92: row ko long-press drag karke dusri row
-                  // par chhodo = uske andar pack (child banao). Pack
-                  // ke baad component ek saath move/resize hota hai.
-                  return LongPressDraggable<String>(
-                    data: id,
-                    feedback: Material(
-                      color: Colors.transparent,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E3325),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFF8FD400)),
-                        ),
-                        child: Text(
-                          id,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                    childWhenDragging: Opacity(opacity: 0.35, child: row),
-                    child: DragTarget<String>(
-                      onWillAcceptWithDetails: (d) => d.data != id,
-                      onAcceptWithDetails: (d) {
-                        ctrl.packInto(d.data, id);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            content: Text(
-                              '${d.data} → $id ke andar pack ho gaya (child ban gaya). Ab saath move hoga.',
+                            InkWell(
+                              onTap: () => ctrl.updateElement(
+                                id,
+                                ov.copyWith(locked: !ov.locked),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: Icon(
+                                  ov.locked ? Icons.lock : Icons.lock_open,
+                                  size: 14,
+                                  color: ov.locked
+                                      ? const Color(0xFFF59E0B)
+                                      : Colors.white38,
+                                ),
+                              ),
                             ),
-                            duration: const Duration(seconds: 3),
+                            InkWell(
+                              onTap: () => ctrl.updateElement(
+                                id,
+                                ov.copyWith(hidden: !ov.hidden),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                ),
+                                child: Icon(
+                                  ov.hidden
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  size: 14,
+                                  color: ov.hidden
+                                      ? const Color(0xFFF87171)
+                                      : Colors.white70,
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () =>
+                                  ctrl.setZLayer(id, ov.zLayer == 1 ? 0 : 1),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
+                                child: Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 13,
+                                  color: ov.zLayer == 1
+                                      ? const Color(0xFF4ADE80)
+                                      : Colors.white38,
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () =>
+                                  ctrl.setZLayer(id, ov.zLayer == -1 ? 0 : -1),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
+                                child: Icon(
+                                  Icons.arrow_downward_rounded,
+                                  size: 13,
+                                  color: ov.zLayer == -1
+                                      ? const Color(0xFF38BDF8)
+                                      : Colors.white38,
+                                ),
+                              ),
+                            ),
+                            if (!ov.isDefault)
+                              InkWell(
+                                onTap: () => ctrl.resetElement(id),
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 4),
+                                  child: Icon(
+                                    Icons.refresh,
+                                    size: 14,
+                                    color: Color(0xFF38BDF8),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                    // Owner b92: row ko long-press drag karke dusri row
+                    // par chhodo = uske andar pack (child banao). Pack
+                    // ke baad component ek saath move/resize hota hai.
+                    return LongPressDraggable<String>(
+                      data: id,
+                      feedback: Material(
+                        color: Colors.transparent,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
                           ),
-                        );
-                      },
-                      builder: (context, candidates, _) => Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: candidates.isNotEmpty
-                                ? const Color(0xFFBFE33A)
-                                : Colors.transparent,
-                            width: 1.6,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E3325),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFF8FD400)),
+                          ),
+                          child: Text(
+                            id,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        child: row,
                       ),
-                    ),
-                  );
-                },
+                      childWhenDragging: Opacity(opacity: 0.35, child: row),
+                      child: DragTarget<String>(
+                        onWillAcceptWithDetails: (d) => d.data != id,
+                        onAcceptWithDetails: (d) {
+                          ctrl.packInto(d.data, id);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              content: Text(
+                                '${d.data} → $id ke andar pack ho gaya (child ban gaya). Ab saath move hoga.',
+                              ),
+                              duration: const Duration(seconds: 3),
+                            ),
+                          );
+                        },
+                        builder: (context, candidates, _) => Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: candidates.isNotEmpty
+                                  ? const Color(0xFFBFE33A)
+                                  : Colors.transparent,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: row,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -3561,114 +3596,127 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
     final ctrl = widget.ctrl;
     final names = ctrl.pageNames;
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF090D16).withValues(alpha: 0.24),
       borderRadius: BorderRadius.circular(14),
-      elevation: 10,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF334155)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PanelGripHandle(ctrl: ctrl),
-            const Text(
-              'Pages (branches)',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-              ),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _nameController,
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      hintText: 'Page name (e.g. Promo Layout)',
-                      hintStyle: const TextStyle(
-                        color: Colors.white38,
-                        fontSize: 10.5,
-                      ),
-                      filled: true,
-                      fillColor: Colors.white10,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Colors.white24),
+          ],
+        ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.65),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PanelGripHandle(ctrl: ctrl),
+              const Text(
+                'Pages (branches)',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _nameController,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        hintText: 'Page name (e.g. Promo Layout)',
+                        hintStyle: const TextStyle(
+                          color: Colors.white38,
+                          fontSize: 10.5,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white10,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: const BorderSide(color: Colors.white24),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                _MiniPill(
-                  label: 'Save page',
-                  active: false,
-                  onTap: () {
-                    ctrl.savePage(_nameController.text);
-                    _nameController.clear();
-                  },
-                ),
-                const SizedBox(width: 4),
-                _MiniPill(
-                  label: 'Blank',
-                  active: false,
-                  onTap: ctrl.newBlankPage,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            if (names.isEmpty)
-              const Text(
-                'No saved pages yet — name the current design and tap Save page.',
-                style: TextStyle(color: Colors.white54, fontSize: 10),
-              )
-            else
-              Flexible(
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  itemCount: names.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 4),
-                  itemBuilder: (context, index) {
-                    final name = names[index];
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
+                  const SizedBox(width: 6),
+                  _MiniPill(
+                    label: 'Save page',
+                    active: false,
+                    onTap: () {
+                      ctrl.savePage(_nameController.text);
+                      _nameController.clear();
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _MiniPill(
+                    label: 'Blank',
+                    active: false,
+                    onTap: ctrl.newBlankPage,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (names.isEmpty)
+                const Text(
+                  'No saved pages yet — name the current design and tap Save page.',
+                  style: TextStyle(color: Colors.white54, fontSize: 10),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: names.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 4),
+                    itemBuilder: (context, index) {
+                      final name = names[index];
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        _MiniPill(
-                          label: 'Load',
-                          active: false,
-                          onTap: () => ctrl.loadPage(name),
-                        ),
-                        const SizedBox(width: 4),
-                        _MiniPill(
-                          label: 'Delete',
-                          active: false,
-                          onTap: () => ctrl.deletePage(name),
-                        ),
-                      ],
-                    );
-                  },
+                          _MiniPill(
+                            label: 'Load',
+                            active: false,
+                            onTap: () => ctrl.loadPage(name),
+                          ),
+                          const SizedBox(width: 4),
+                          _MiniPill(
+                            label: 'Delete',
+                            active: false,
+                            onTap: () => ctrl.deletePage(name),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -3940,135 +3988,94 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
             .toList();
 
     return Material(
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF090D16).withValues(alpha: 0.24),
       borderRadius: BorderRadius.circular(14),
-      elevation: 10,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
-        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF334155)),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _PanelGripHandle(ctrl: ctrl),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Builder(
-                    builder: (_) {
-                      final sz = selected == null
-                          ? null
-                          : ctrl.sizeFor(selected);
-                      final ratio = sz != null && sz.height > 0
-                          ? (sz.width / sz.height).toStringAsFixed(2)
-                          : null;
-                      final mode = selected == null
-                          ? ''
-                          : ctrl.assetsAddAsLayer
-                          ? ' · +Layer (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
-                          : (ctrl.isContainerTarget(selected) ||
-                                (_applyAsBg && !selected.endsWith(':Art')))
-                          ? ' · BG'
-                          : ' · Img';
-                      return Text(
-                        selected == null
-                            ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
-                            : sz == null
-                            ? 'Target: $selected$mode'
-                            : '$selected ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)} ($ratio:1)$mode',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  flex: 3,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton.icon(
-                            onPressed: () => ctrl.pickAndUploadImage(
-                              asBackground: _applyAsBg,
-                            ),
-                            icon: const Icon(
-                              Icons.upload_file_rounded,
-                              size: 14,
-                            ),
-                            label: const Text(
-                              'Upload PNG/ZIP',
-                              style: TextStyle(fontSize: 10),
-                            ),
-                            style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF22C55E),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              minimumSize: const Size(0, 24),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              visualDensity: VisualDensity.compact,
-                            ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.65),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _PanelGripHandle(ctrl: ctrl),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Builder(
+                      builder: (_) {
+                        final sz = selected == null
+                            ? null
+                            : ctrl.sizeFor(selected);
+                        final ratio = sz != null && sz.height > 0
+                            ? (sz.width / sz.height).toStringAsFixed(2)
+                            : null;
+                        final mode = selected == null
+                            ? ''
+                            : ctrl.assetsAddAsLayer
+                            ? ' · +Layer (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
+                            : (ctrl.isContainerTarget(selected) ||
+                                  (_applyAsBg && !selected.endsWith(':Art')))
+                            ? ' · BG'
+                            : ' · Img';
+                        return Text(
+                          selected == null
+                              ? 'Assets (${allAssets.length}) · Pehle component tap karo, phir image'
+                              : sz == null
+                              ? 'Target: $selected$mode'
+                              : '$selected ${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)} ($ratio:1)$mode',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
                           ),
-                          if (selected != null) ...[
-                            _TabChip(
-                              label: '+Layer',
-                              active: ctrl.assetsAddAsLayer,
-                              onTap: () => ctrl.setAssetAddLayerMode(
-                                !ctrl.assetsAddAsLayer,
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    flex: 3,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => ctrl.pickAndUploadImage(
+                                asBackground: _applyAsBg,
                               ),
-                            ),
-                            if (ctrl.assetsAddAsLayer) ...[
-                              const SizedBox(width: 4),
-                              _TabChip(
-                                label: ctrl.assetsNewLayerAbove
-                                    ? 'Above'
-                                    : 'Behind',
-                                active: ctrl.assetsNewLayerAbove,
-                                onTap: () => ctrl.setAssetAddLayerMode(
-                                  true,
-                                  aboveContent: !ctrl.assetsNewLayerAbove,
-                                ),
+                              icon: const Icon(
+                                Icons.upload_file_rounded,
+                                size: 14,
                               ),
-                            ] else ...[
-                              const SizedBox(width: 4),
-                              _TabChip(
-                                label: _applyAsBg ? 'As BG' : 'As Img',
-                                active: _applyAsBg,
-                                onTap: () =>
-                                    setState(() => _applyAsBg = !_applyAsBg),
+                              label: const Text(
+                                'Upload PNG/ZIP',
+                                style: TextStyle(fontSize: 10),
                               ),
-                            ],
-                            const SizedBox(width: 4),
-                            TextButton(
-                              // Owner b92: Remove ab dono slots saaf
-                              // karta hai (front + background) — mode
-                              // jo bhi ho, purani image wapas nahi aati.
-                              onPressed: () {
-                                if (selected ==
-                                    LayoutDebugController.canvasBgId) {
-                                  ctrl.clearDashboardBgImage();
-                                } else {
-                                  ctrl.removeImageFromElement(selected);
-                                  ctrl.removeBgImageFromElement(selected);
-                                }
-                              },
                               style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFFF87171),
+                                foregroundColor: const Color(0xFF22C55E),
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 6,
                                 ),
@@ -4076,386 +4083,451 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                 visualDensity: VisualDensity.compact,
                               ),
-                              child: const Text(
-                                'Remove',
-                                style: TextStyle(fontSize: 10),
-                              ),
                             ),
+                            if (selected != null) ...[
+                              _TabChip(
+                                label: '+Layer',
+                                active: ctrl.assetsAddAsLayer,
+                                onTap: () => ctrl.setAssetAddLayerMode(
+                                  !ctrl.assetsAddAsLayer,
+                                ),
+                              ),
+                              if (ctrl.assetsAddAsLayer) ...[
+                                const SizedBox(width: 4),
+                                _TabChip(
+                                  label: ctrl.assetsNewLayerAbove
+                                      ? 'Above'
+                                      : 'Behind',
+                                  active: ctrl.assetsNewLayerAbove,
+                                  onTap: () => ctrl.setAssetAddLayerMode(
+                                    true,
+                                    aboveContent: !ctrl.assetsNewLayerAbove,
+                                  ),
+                                ),
+                              ] else ...[
+                                const SizedBox(width: 4),
+                                _TabChip(
+                                  label: _applyAsBg ? 'As BG' : 'As Img',
+                                  active: _applyAsBg,
+                                  onTap: () =>
+                                      setState(() => _applyAsBg = !_applyAsBg),
+                                ),
+                              ],
+                              const SizedBox(width: 4),
+                              TextButton(
+                                // Owner b92: Remove ab dono slots saaf
+                                // karta hai (front + background) — mode
+                                // jo bhi ho, purani image wapas nahi aati.
+                                onPressed: () {
+                                  if (selected ==
+                                      LayoutDebugController.canvasBgId) {
+                                    ctrl.clearDashboardBgImage();
+                                  } else {
+                                    ctrl.removeImageFromElement(selected);
+                                    ctrl.removeBgImageFromElement(selected);
+                                  }
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFFF87171),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
+                                  minimumSize: const Size(0, 24),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                                child: const Text(
+                                  'Remove',
+                                  style: TextStyle(fontSize: 10),
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            SizedBox(
-              height: 28,
-              child: TextField(
-                controller: _searchController,
-                onChanged: (v) =>
-                    setState(() => _query = v.trim().toLowerCase()),
-                style: const TextStyle(color: Colors.white, fontSize: 11),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'Search ${bundled.length} PulseVault + uploaded...',
-                  hintStyle: const TextStyle(
-                    color: Colors.white38,
-                    fontSize: 10.5,
-                  ),
-                  prefixIcon: const Icon(
-                    Icons.search_rounded,
-                    size: 14,
-                    color: Colors.white54,
-                  ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 28),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 5,
-                  ),
-                  filled: true,
-                  fillColor: Colors.white10,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: const BorderSide(color: Colors.white24),
+                ],
+              ),
+              const SizedBox(height: 5),
+              SizedBox(
+                height: 28,
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (v) =>
+                      setState(() => _query = v.trim().toLowerCase()),
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText:
+                        'Search ${bundled.length} PulseVault + uploaded...',
+                    hintStyle: const TextStyle(
+                      color: Colors.white38,
+                      fontSize: 10.5,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 14,
+                      color: Colors.white54,
+                    ),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 28),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white10,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                      borderSide: const BorderSide(color: Colors.white24),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(height: 6),
-            // Owner b66: paste an internet image URL → it downloads
-            // into uploads and appears in the grid like a gallery pick.
-            SizedBox(
-              height: 28,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _urlController,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                      ),
-                      decoration: InputDecoration(
-                        isDense: true,
-                        hintText: 'Paste image URL (https://…png)',
-                        hintStyle: const TextStyle(
-                          color: Colors.white38,
+              const SizedBox(height: 6),
+              // Owner b66: paste an internet image URL → it downloads
+              // into uploads and appears in the grid like a gallery pick.
+              SizedBox(
+                height: 28,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _urlController,
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 10.5,
                         ),
-                        prefixIcon: const Icon(
-                          Icons.link_rounded,
-                          size: 14,
-                          color: Colors.white54,
-                        ),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 28,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white10,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          borderSide: const BorderSide(color: Colors.white24),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Paste image URL (https://…png)',
+                          hintStyle: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 10.5,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.link_rounded,
+                            size: 14,
+                            color: Colors.white54,
+                          ),
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 28,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white10,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: const BorderSide(color: Colors.white24),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 5),
-                  _TabChip(
-                    label: _urlBusy ? '…' : 'Import',
-                    active: false,
-                    onTap: () => _importUrl(ctrl, context),
-                  ),
-                  const SizedBox(width: 5),
-                  _TabChip(
-                    label: 'Backup ZIP',
-                    active: false,
-                    onTap: () async {
-                      final path = await ctrl.exportAssetsBackup();
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            margin: EdgeInsets.only(
-                              left: 16,
-                              right: 16,
-                              bottom: (MediaQuery.sizeOf(context).height - 150)
-                                  .clamp(160.0, 520.0),
+                    const SizedBox(width: 5),
+                    _TabChip(
+                      label: _urlBusy ? '…' : 'Import',
+                      active: false,
+                      onTap: () => _importUrl(ctrl, context),
+                    ),
+                    const SizedBox(width: 5),
+                    _TabChip(
+                      label: 'Backup ZIP',
+                      active: false,
+                      onTap: () async {
+                        final path = await ctrl.exportAssetsBackup();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              margin: EdgeInsets.only(
+                                left: 16,
+                                right: 16,
+                                bottom:
+                                    (MediaQuery.sizeOf(context).height - 150)
+                                        .clamp(160.0, 520.0),
+                              ),
+                              content: Text(
+                                path == null
+                                    ? 'Backup fail ho gaya'
+                                    : 'Backup ready: $path',
+                              ),
+                              duration: const Duration(milliseconds: 1600),
                             ),
-                            content: Text(
-                              path == null
-                                  ? 'Backup fail ho gaya'
-                                  : 'Backup ready: $path',
-                            ),
-                            duration: const Duration(milliseconds: 1600),
-                          ),
-                        );
-                    },
-                  ),
-                ],
+                          );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 26,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  _folderChip(
-                    ctrl,
-                    LayoutDebugController.allAssetFoldersKey,
-                    'All (${ctrl.uploadedImages.length})',
-                  ),
-                  _folderChip(
-                    ctrl,
-                    '',
-                    'Root (${ctrl.uploadedInFolder('').length})',
-                  ),
-                  for (final folder in folders.where((f) => f.isNotEmpty))
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 26,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
                     _folderChip(
                       ctrl,
-                      folder,
-                      '$folder (${ctrl.uploadedInFolder(folder).length})',
+                      LayoutDebugController.allAssetFoldersKey,
+                      'All (${ctrl.uploadedImages.length})',
                     ),
-                  TextButton.icon(
-                    onPressed: () => _showNewFolderDialog(context, ctrl),
-                    icon: const Icon(Icons.create_new_folder_rounded, size: 13),
-                    label: const Text(
-                      'New folder',
-                      style: TextStyle(fontSize: 10),
+                    _folderChip(
+                      ctrl,
+                      '',
+                      'Root (${ctrl.uploadedInFolder('').length})',
                     ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF38BDF8),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      minimumSize: const Size(0, 24),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            Flexible(
-              child: GridView.builder(
-                shrinkWrap: true,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  childAspectRatio: 0.92,
-                ),
-                itemCount: allAssets.length,
-                itemBuilder: (context, idx) {
-                  final src = allAssets[idx];
-                  final isFile = src.startsWith('/');
-                  final spec = ownerAssetFor(src);
-                  final isSuggested =
-                      selected != null &&
-                      (spec?.bestFor.contains(selected) ?? false);
-                  final thumb = isFile
-                      ? Image.file(File(src), fit: BoxFit.contain)
-                      : Image.asset(src, fit: BoxFit.contain);
-                  final tile = Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSuggested
-                            ? const Color(0xFFFFC93C)
-                            : isFile
-                            ? const Color(0xFF22C55E)
-                            : Colors.white24,
-                        width: isSuggested ? 1.4 : 1.0,
+                    for (final folder in folders.where((f) => f.isNotEmpty))
+                      _folderChip(
+                        ctrl,
+                        folder,
+                        '$folder (${ctrl.uploadedInFolder(folder).length})',
+                      ),
+                    TextButton.icon(
+                      onPressed: () => _showNewFolderDialog(context, ctrl),
+                      icon: const Icon(
+                        Icons.create_new_folder_rounded,
+                        size: 13,
+                      ),
+                      label: const Text(
+                        'New folder',
+                        style: TextStyle(fontSize: 10),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF38BDF8),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: const Size(0, 24),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        Expanded(child: thumb),
-                        const SizedBox(height: 2),
-                        Text(
-                          isFile &&
-                                  LayoutDebugController.folderOfUploaded(src)
-                                      .isNotEmpty
-                              ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
-                              : ownerAssetLabel(src),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isSuggested
-                                ? const Color(0xFFFFC93C)
-                                : Colors.white70,
-                            fontSize: 7.5,
-                            fontWeight: isSuggested
-                                ? FontWeight.w800
-                                : FontWeight.w500,
-                          ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 6,
+                    childAspectRatio: 0.92,
+                  ),
+                  itemCount: allAssets.length,
+                  itemBuilder: (context, idx) {
+                    final src = allAssets[idx];
+                    final isFile = src.startsWith('/');
+                    final spec = ownerAssetFor(src);
+                    final isSuggested =
+                        selected != null &&
+                        (spec?.bestFor.contains(selected) ?? false);
+                    final thumb = isFile
+                        ? Image.file(File(src), fit: BoxFit.contain)
+                        : Image.asset(src, fit: BoxFit.contain);
+                    final tile = Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSuggested
+                              ? const Color(0xFFFFC93C)
+                              : isFile
+                              ? const Color(0xFF22C55E)
+                              : Colors.white24,
+                          width: isSuggested ? 1.4 : 1.0,
                         ),
-                        if (spec != null)
+                      ),
+                      child: Column(
+                        children: [
+                          Expanded(child: thumb),
+                          const SizedBox(height: 2),
                           Text(
-                            spec.category,
+                            isFile &&
+                                    LayoutDebugController.folderOfUploaded(src)
+                                        .isNotEmpty
+                                ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
+                                : ownerAssetLabel(src),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white38,
-                              fontSize: 6.4,
+                            style: TextStyle(
+                              color: isSuggested
+                                  ? const Color(0xFFFFC93C)
+                                  : Colors.white70,
+                              fontSize: 7.5,
+                              fontWeight: isSuggested
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
                             ),
                           ),
-                      ],
-                    ),
-                  );
+                          if (spec != null)
+                            Text(
+                              spec.category,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 6.4,
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
 
-                  return Stack(
-                    children: [
-                      LongPressDraggable<String>(
-                        data: src,
-                        feedback: Material(
-                          color: Colors.transparent,
-                          child: SizedBox(width: 58, height: 58, child: thumb),
-                        ),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(10),
-                          onTap: () {
-                            if (selected != null) {
-                              if (selected ==
-                                  LayoutDebugController.canvasBgId) {
-                                // Owner b73: background itself selected —
-                                // asset tap sets the dashboard bg image
-                                // (invisible override otherwise).
-                                ctrl.setDashboardBgImagePath(src);
-                              } else if (ctrl.assetsAddAsLayer) {
-                                ctrl.addImageLayer(
-                                  selected,
-                                  src,
-                                  aboveContent: ctrl.assetsNewLayerAbove,
-                                );
-                              } else {
-                                // Owner b98: parent/container target par
-                                // image background ban kar integrate hota
-                                // hai (controller routing ke hisaab se).
-                                final asBgEff =
-                                    ctrl.isContainerTarget(selected) ||
-                                    (_applyAsBg && !selected.endsWith(':Art'));
-                                if (asBgEff) {
-                                  ctrl.applyBgImageToElement(selected, src);
+                    return Stack(
+                      children: [
+                        LongPressDraggable<String>(
+                          data: src,
+                          feedback: Material(
+                            color: Colors.transparent,
+                            child: SizedBox(
+                              width: 58,
+                              height: 58,
+                              child: thumb,
+                            ),
+                          ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(10),
+                            onTap: () {
+                              if (selected != null) {
+                                if (selected ==
+                                    LayoutDebugController.canvasBgId) {
+                                  // Owner b73: background itself selected —
+                                  // asset tap sets the dashboard bg image
+                                  // (invisible override otherwise).
+                                  ctrl.setDashboardBgImagePath(src);
+                                } else if (ctrl.assetsAddAsLayer) {
+                                  ctrl.addImageLayer(
+                                    selected,
+                                    src,
+                                    aboveContent: ctrl.assetsNewLayerAbove,
+                                  );
                                 } else {
-                                  ctrl.applyImageToElement(selected, src);
+                                  // Owner b98: parent/container target par
+                                  // image background ban kar integrate hota
+                                  // hai (controller routing ke hisaab se).
+                                  final asBgEff =
+                                      ctrl.isContainerTarget(selected) ||
+                                      (_applyAsBg &&
+                                          !selected.endsWith(':Art'));
+                                  if (asBgEff) {
+                                    ctrl.applyBgImageToElement(selected, src);
+                                  } else {
+                                    ctrl.applyImageToElement(selected, src);
+                                  }
+                                }
+                                final isLayerAdd =
+                                    selected !=
+                                        LayoutDebugController.canvasBgId &&
+                                    ctrl.assetsAddAsLayer;
+                                final isBgApplied =
+                                    !isLayerAdd &&
+                                    (ctrl.isContainerTarget(selected) ||
+                                        (_applyAsBg &&
+                                            !selected.endsWith(':Art')));
+                                final msg = isLayerAdd
+                                    ? 'Layer ${ctrl.overrideFor(selected).extraImages.length} $selected par add hui (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
+                                    : 'Image $selected ke ${isBgApplied ? 'background' : 'front'} par lagi';
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      behavior: SnackBarBehavior.floating,
+                                      margin: EdgeInsets.only(
+                                        left: 16,
+                                        right: 16,
+                                        bottom:
+                                            (MediaQuery.sizeOf(context).height -
+                                                    150)
+                                                .clamp(160.0, 520.0),
+                                      ),
+                                      content: Text(msg),
+                                      duration: const Duration(
+                                        milliseconds: 1400,
+                                      ),
+                                      action: SnackBarAction(
+                                        label: isLayerAdd ? 'Edit FX' : 'Undo',
+                                        onPressed: isLayerAdd
+                                            ? () => ctrl.requestInspectorTab(4)
+                                            : ctrl.undo,
+                                      ),
+                                    ),
+                                  );
+                              } else {
+                                // Owner b69 (+b61 contract): nothing
+                                // selected — insert the asset as a new
+                                // image shape at centre (visible feedback,
+                                // tap is never a no-op) AND queue it: the
+                                // NEXT component tap receives the image
+                                // inside that component, and the temp
+                                // placeholder shape is then removed.
+                                final shapeId = _insertAsLayer(ctrl, src);
+                                if (shapeId != null) {
+                                  ctrl.queueAssetApply(
+                                    src,
+                                    _applyAsBg,
+                                    placeholderId: shapeId,
+                                  );
                                 }
                               }
-                              final isLayerAdd =
-                                  selected !=
-                                      LayoutDebugController.canvasBgId &&
-                                  ctrl.assetsAddAsLayer;
-                              final isBgApplied =
-                                  !isLayerAdd &&
-                                  (ctrl.isContainerTarget(selected) ||
-                                      (_applyAsBg &&
-                                          !selected.endsWith(':Art')));
-                              final msg = isLayerAdd
-                                  ? 'Layer ${ctrl.overrideFor(selected).extraImages.length} $selected par add hui (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
-                                  : 'Image $selected ke ${isBgApplied ? 'background' : 'front'} par lagi';
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  SnackBar(
-                                    behavior: SnackBarBehavior.floating,
-                                    margin: EdgeInsets.only(
-                                      left: 16,
-                                      right: 16,
-                                      bottom:
-                                          (MediaQuery.sizeOf(context).height -
-                                                  150)
-                                              .clamp(160.0, 520.0),
-                                    ),
-                                    content: Text(msg),
-                                    duration: const Duration(
-                                      milliseconds: 1400,
-                                    ),
-                                    action: SnackBarAction(
-                                      label: isLayerAdd ? 'Edit FX' : 'Undo',
-                                      onPressed: isLayerAdd
-                                          ? () => ctrl.requestInspectorTab(4)
-                                          : ctrl.undo,
-                                    ),
-                                  ),
-                                );
-                            } else {
-                              // Owner b69 (+b61 contract): nothing
-                              // selected — insert the asset as a new
-                              // image shape at centre (visible feedback,
-                              // tap is never a no-op) AND queue it: the
-                              // NEXT component tap receives the image
-                              // inside that component, and the temp
-                              // placeholder shape is then removed.
-                              final shapeId = _insertAsLayer(ctrl, src);
-                              if (shapeId != null) {
-                                ctrl.queueAssetApply(
-                                  src,
-                                  _applyAsBg,
-                                  placeholderId: shapeId,
-                                );
-                              }
-                            }
-                          },
-                          onLongPress: isFile
-                              ? () => _showMoveSheet(context, ctrl, src)
-                              : null,
-                          child: tile,
-                        ),
-                      ),
-                      Positioned(
-                        right: 2,
-                        bottom: 2,
-                        child: InkWell(
-                          onTap: () => _insertAsLayer(ctrl, src),
-                          child: Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(
-                              color: Color(0xCC2563EB),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.add,
-                              size: 10,
-                              color: Colors.white,
-                            ),
+                            },
+                            onLongPress: isFile
+                                ? () => _showMoveSheet(context, ctrl, src)
+                                : null,
+                            child: tile,
                           ),
                         ),
-                      ),
-                      if (isFile)
                         Positioned(
-                          top: 2,
                           right: 2,
+                          bottom: 2,
                           child: InkWell(
-                            onTap: () => ctrl.deleteUploadedImage(src),
+                            onTap: () => _insertAsLayer(ctrl, src),
                             child: Container(
                               padding: const EdgeInsets.all(2),
                               decoration: const BoxDecoration(
-                                color: Color(0xCCEF4444),
+                                color: Color(0xCC2563EB),
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(
-                                Icons.close,
-                                size: 9,
+                                Icons.add,
+                                size: 10,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                         ),
-                    ],
-                  );
-                },
+                        if (isFile)
+                          Positioned(
+                            top: 2,
+                            right: 2,
+                            child: InkWell(
+                              onTap: () => ctrl.deleteUploadedImage(src),
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: const BoxDecoration(
+                                  color: Color(0xCCEF4444),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.close,
+                                  size: 9,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -5383,255 +5455,267 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
 
     return Material(
       key: const ValueKey('studio-inspector-panel'),
-      color: const Color(0xFF0F172A).withValues(alpha: 0.94),
+      color: const Color(0xFF090D16).withValues(alpha: 0.22),
       borderRadius: BorderRadius.circular(14),
-      elevation: 10,
-      child: Container(
-        width: ctrl.panelSize?.width,
-        height: ctrl.panelSize?.height,
-        constraints: ctrl.panelSize == null
-            ? const BoxConstraints(maxHeight: 300)
-            : null,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: selectedId != null
-                ? const Color(0xFF06B6D4)
-                : const Color(0xFF334155),
-          ),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PanelGripHandle(ctrl: ctrl),
-            Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  flex: 3,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (selectedId != null)
-                            _HeaderBtn(
-                              label: 'Global',
-                              color: Colors.white70,
-                              onTap: () => ctrl.selectElement(null),
-                            ),
-                          _HeaderBtn(
-                            label: 'Copy',
-                            color: const Color(0xFF38BDF8),
-                            onTap: () {
-                              Clipboard.setData(
-                                ClipboardData(
-                                  text: ctrl.exportFullCodeSpecJson(),
-                                ),
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Full Studio spec copied to clipboard',
-                                  ),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                          _HeaderBtn(
-                            label: 'Save',
-                            color: const Color(0xFF22C55E),
-                            onTap: () async {
-                              final path = await ctrl.saveSpecToDownloads();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    path == null
-                                        ? 'Copied spec to clipboard'
-                                        : 'Saved spec: $path',
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                          _HeaderBtn(
-                            label: 'Design File',
-                            color: const Color(0xFFA78BFA),
-                            onTap: () async {
-                              final path = await ctrl.saveDesignDecisionsFile();
-                              if (!context.mounted) return;
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    path == null
-                                        ? 'Design file export failed'
-                                        : 'Design file: $path',
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
-                            },
-                          ),
-                          if (selectedId != null)
-                            _HeaderBtn(
-                              label: 'Reset El',
-                              color: const Color(0xFFF59E0B),
-                              onTap: () => ctrl.resetElement(selectedId),
-                            ),
-                          if (selectedId != null)
-                            _HeaderBtn(
-                              label: ov.hidden ? 'Restore' : 'Delete',
-                              color: ov.hidden
-                                  ? const Color(0xFF22C55E)
-                                  : const Color(0xFFF87171),
-                              onTap: () {
-                                if (ov.hidden) {
-                                  ctrl.updateElement(
-                                    selectedId,
-                                    ov.copyWith(hidden: false),
-                                  );
-                                } else {
-                                  ctrl.deleteElement(selectedId);
-                                }
-                              },
-                            ),
-                          _HeaderBtn(
-                            label: 'Reset All',
-                            color: const Color(0xFFF87171),
-                            onTap: ctrl.resetAll,
-                          ),
-                        ],
+        child: Container(
+          width: ctrl.panelSize?.width,
+          height: ctrl.panelSize?.height,
+          constraints: ctrl.panelSize == null
+              ? const BoxConstraints(maxHeight: 300)
+              : null,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selectedId != null
+                  ? const Color(0xFF06B6D4).withValues(alpha: 0.8)
+                  : const Color(0xFF38BDF8).withValues(alpha: 0.5),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PanelGripHandle(ctrl: ctrl),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 3),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _HeaderBtn(
-                    label: '↶ Undo',
-                    color: ctrl.canUndo ? Colors.white : Colors.white24,
-                    onTap: ctrl.canUndo ? ctrl.undo : null,
-                  ),
-                  _HeaderBtn(
-                    label: '↷ Redo',
-                    color: ctrl.canRedo ? Colors.white : Colors.white24,
-                    onTap: ctrl.canRedo ? ctrl.redo : null,
-                  ),
-                  if (selectedId != null) ...[
-                    _HeaderBtn(
-                      label: 'Copy Style',
-                      color: const Color(0xFFA78BFA),
-                      onTap: () => ctrl.copyStyle(selectedId),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    flex: 3,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (selectedId != null)
+                              _HeaderBtn(
+                                label: 'Global',
+                                color: Colors.white70,
+                                onTap: () => ctrl.selectElement(null),
+                              ),
+                            _HeaderBtn(
+                              label: 'Copy',
+                              color: const Color(0xFF38BDF8),
+                              onTap: () {
+                                Clipboard.setData(
+                                  ClipboardData(
+                                    text: ctrl.exportFullCodeSpecJson(),
+                                  ),
+                                );
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Full Studio spec copied to clipboard',
+                                    ),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                            _HeaderBtn(
+                              label: 'Save',
+                              color: const Color(0xFF22C55E),
+                              onTap: () async {
+                                final path = await ctrl.saveSpecToDownloads();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      path == null
+                                          ? 'Copied spec to clipboard'
+                                          : 'Saved spec: $path',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                            _HeaderBtn(
+                              label: 'Design File',
+                              color: const Color(0xFFA78BFA),
+                              onTap: () async {
+                                final path = await ctrl
+                                    .saveDesignDecisionsFile();
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      path == null
+                                          ? 'Design file export failed'
+                                          : 'Design file: $path',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              },
+                            ),
+                            if (selectedId != null)
+                              _HeaderBtn(
+                                label: 'Reset El',
+                                color: const Color(0xFFF59E0B),
+                                onTap: () => ctrl.resetElement(selectedId),
+                              ),
+                            if (selectedId != null)
+                              _HeaderBtn(
+                                label: ov.hidden ? 'Restore' : 'Delete',
+                                color: ov.hidden
+                                    ? const Color(0xFF22C55E)
+                                    : const Color(0xFFF87171),
+                                onTap: () {
+                                  if (ov.hidden) {
+                                    ctrl.updateElement(
+                                      selectedId,
+                                      ov.copyWith(hidden: false),
+                                    );
+                                  } else {
+                                    ctrl.deleteElement(selectedId);
+                                  }
+                                },
+                              ),
+                            _HeaderBtn(
+                              label: 'Reset All',
+                              color: const Color(0xFFF87171),
+                              onTap: ctrl.resetAll,
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    _HeaderBtn(
-                      label: 'Paste Style',
-                      color: ctrl.canPasteStyle
-                          ? const Color(0xFF34D399)
-                          : Colors.white24,
-                      onTap: ctrl.canPasteStyle
-                          ? () => ctrl.pasteStyle(selectedId)
-                          : null,
-                    ),
-                  ],
+                  ),
                 ],
               ),
-            ),
-            // Multi-select tools live here too: the floating bar hides
-            // while the panel is open, which is exactly when someone is
-            // tuning items one-by-one and needs equal spacing.
-            if (ctrl.multiSelectedIds.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: _multiActionPills(ctrl),
-                ),
-              ),
-              const SizedBox(height: 4),
-            ],
-            if (selectedId != null) ...[
-              const SizedBox(height: 4),
-              _appliedSummary(ctrl, selectedId, ov),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
-                    _TabChip(
-                      label: 'Move/Size',
-                      active: _tabIndex == 0,
-                      onTap: () => setState(() => _tabIndex = 0),
+                    _HeaderBtn(
+                      label: '↶ Undo',
+                      color: ctrl.canUndo ? Colors.white : Colors.white24,
+                      onTap: ctrl.canUndo ? ctrl.undo : null,
                     ),
-                    const SizedBox(width: 4),
-                    _TabChip(
-                      label: 'Text',
-                      active: _tabIndex == 1,
-                      onTap: () => setState(() => _tabIndex = 1),
+                    _HeaderBtn(
+                      label: '↷ Redo',
+                      color: ctrl.canRedo ? Colors.white : Colors.white24,
+                      onTap: ctrl.canRedo ? ctrl.redo : null,
                     ),
-                    const SizedBox(width: 4),
-                    _TabChip(
-                      label: 'Box/BG',
-                      active: _tabIndex == 2,
-                      onTap: () => setState(() => _tabIndex = 2),
-                    ),
-                    const SizedBox(width: 4),
-                    _TabChip(
-                      label: 'Icon',
-                      active: _tabIndex == 3,
-                      onTap: () => setState(() => _tabIndex = 3),
-                    ),
-                    const SizedBox(width: 4),
-                    _TabChip(
-                      label: 'Img/Anim',
-                      active: _tabIndex == 4,
-                      onTap: () => setState(() => _tabIndex = 4),
-                    ),
+                    if (selectedId != null) ...[
+                      _HeaderBtn(
+                        label: 'Copy Style',
+                        color: const Color(0xFFA78BFA),
+                        onTap: () => ctrl.copyStyle(selectedId),
+                      ),
+                      _HeaderBtn(
+                        label: 'Paste Style',
+                        color: ctrl.canPasteStyle
+                            ? const Color(0xFF34D399)
+                            : Colors.white24,
+                        onTap: ctrl.canPasteStyle
+                            ? () => ctrl.pasteStyle(selectedId)
+                            : null,
+                      ),
+                    ],
                   ],
                 ),
               ),
-              const SizedBox(height: 4),
-            ],
-            Flexible(
-              child: SingleChildScrollView(
-                child: selectedId == null
-                    ? _buildGlobalSliders(ctrl)
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _buildElementInspector(ctrl, selectedId, ov),
-                          const SizedBox(height: 6),
-                          _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
-                        ],
+              // Multi-select tools live here too: the floating bar hides
+              // while the panel is open, which is exactly when someone is
+              // tuning items one-by-one and needs equal spacing.
+              if (ctrl.multiSelectedIds.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _multiActionPills(ctrl),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              if (selectedId != null) ...[
+                const SizedBox(height: 4),
+                _appliedSummary(ctrl, selectedId, ov),
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _TabChip(
+                        label: 'Move/Size',
+                        active: _tabIndex == 0,
+                        onTap: () => setState(() => _tabIndex = 0),
                       ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        label: 'Text',
+                        active: _tabIndex == 1,
+                        onTap: () => setState(() => _tabIndex = 1),
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        label: 'Box/BG',
+                        active: _tabIndex == 2,
+                        onTap: () => setState(() => _tabIndex = 2),
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        label: 'Icon',
+                        active: _tabIndex == 3,
+                        onTap: () => setState(() => _tabIndex = 3),
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        label: 'Img/Anim',
+                        active: _tabIndex == 4,
+                        onTap: () => setState(() => _tabIndex = 4),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
+              Flexible(
+                child: SingleChildScrollView(
+                  child: selectedId == null
+                      ? _buildGlobalSliders(ctrl)
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildElementInspector(ctrl, selectedId, ov),
+                            const SizedBox(height: 6),
+                            _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
+                          ],
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -6646,14 +6730,16 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 for (final t in targets) {
                   ctrl.updateElement(
                     t,
-                    ctrl.overrideFor(t).copyWith(clearIconName: true),
+                    ctrl
+                        .overrideFor(t)
+                        .copyWith(clearIconName: true, hidden: false),
                   );
                 }
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
-                  color: ov.iconName == null
+                  color: !ov.hidden && ov.iconName == null
                       ? const Color(0xFF06B6D4)
                       : Colors.white10,
                   borderRadius: BorderRadius.circular(8),
@@ -6661,12 +6747,31 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 child: Text(
                   'Default',
                   style: TextStyle(
-                    color: ov.iconName == null ? Colors.black : Colors.white70,
+                    color: !ov.hidden && ov.iconName == null
+                        ? Colors.black
+                        : Colors.white70,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+            ),
+            _ActionChip(
+              label: ov.hidden ? 'Show Icon' : 'Remove Icon',
+              color: ov.hidden
+                  ? const Color(0xFF22C55E)
+                  : const Color(0xFFF87171),
+              onTap: () {
+                for (final t in targets) {
+                  final cur = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    cur.hidden
+                        ? cur.copyWith(hidden: false)
+                        : cur.copyWith(hidden: true, clearIconName: true),
+                  );
+                }
+              },
             ),
             for (final entry in kStudioIcons.entries)
               InkWell(
@@ -6674,7 +6779,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   for (final t in targets) {
                     ctrl.updateElement(
                       t,
-                      ctrl.overrideFor(t).copyWith(iconName: entry.key),
+                      ctrl
+                          .overrideFor(t)
+                          .copyWith(iconName: entry.key, hidden: false),
                     );
                   }
                 },
@@ -6683,7 +6790,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   width: 30,
                   height: 30,
                   decoration: BoxDecoration(
-                    color: ov.iconName == entry.key
+                    color: !ov.hidden && ov.iconName == entry.key
                         ? const Color(0xFF06B6D4)
                         : Colors.white10,
                     borderRadius: BorderRadius.circular(8),
@@ -6691,7 +6798,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   child: Icon(
                     entry.value,
                     size: 16,
-                    color: ov.iconName == entry.key
+                    color: !ov.hidden && ov.iconName == entry.key
                         ? Colors.black
                         : Colors.white,
                   ),
@@ -8319,8 +8426,12 @@ class _TabChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF06B6D4) : Colors.white10,
+          color: active ? const Color(0xFF06B6D4) : const Color(0x6B090D16),
           borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: active ? const Color(0xFF67E8F9) : Colors.white24,
+            width: 0.8,
+          ),
         ),
         child: Text(
           label,
@@ -8786,246 +8897,257 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
         : ctrl.overrideFor(_targetId!).fontFamily;
 
     return Material(
-      color: const Color(0xF20F172A),
+      color: const Color(0xFF090D16).withValues(alpha: 0.22),
       borderRadius: BorderRadius.circular(16),
-      elevation: 12,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Color(activeTheme.accentSecondary).withValues(alpha: 0.65),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text(
-                        'Poster & Design Themes',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        _targetId == null
-                            ? '${activeTheme.name} · ${activeTheme.subtitle}'
-                            : 'Target: $_targetId ($_applyMode) · tap any palette/font',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 9.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (ctrl.activeDesignThemeName != null || _targetId != null)
-                  _HeaderBtn(
-                    label: _targetId == null ? 'Reset' : 'Clear $_targetId',
-                    color: const Color(0xFFF87171),
-                    onTap: _targetId == null
-                        ? ctrl.resetDesignTheme
-                        : () => ctrl.resetTargetStyling(_targetId!),
-                  ),
-                _TabChip(
-                  key: const ValueKey('ad-banner-toggle'),
-                  label: ctrl.showBottomPromoBanner ? 'Ad: ON' : 'Ad: OFF',
-                  active: ctrl.showBottomPromoBanner,
-                  onTap: ctrl.toggleBottomPromoBanner,
-                ),
-                const SizedBox(width: 4),
-                _HeaderBtn(
-                  label: 'Done',
-                  color: const Color(0xFF22C55E),
-                  onTap: ctrl.toggleQuickThemeTray,
-                ),
-              ],
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
             ),
-            const SizedBox(height: 6),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
+          ],
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(11, 9, 11, 9),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Color(activeTheme.accentSecondary).withValues(alpha: 0.75),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  const Text(
-                    'Target ',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
-                  ),
-                  for (final item in targetChips)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _TabChip(
-                        label: item.$2,
-                        active: _targetId == item.$1,
-                        onTap: () => setState(() => _targetId = item.$1),
-                      ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Poster & Design Themes',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          _targetId == null
+                              ? '${activeTheme.name} · ${activeTheme.subtitle}'
+                              : 'Target: $_targetId ($_applyMode) · tap any palette/font',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 9.5,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  if (ctrl.activeDesignThemeName != null || _targetId != null)
+                    _HeaderBtn(
+                      label: _targetId == null ? 'Reset' : 'Clear $_targetId',
+                      color: const Color(0xFFF87171),
+                      onTap: _targetId == null
+                          ? ctrl.resetDesignTheme
+                          : () => ctrl.resetTargetStyling(_targetId!),
+                    ),
+                  _TabChip(
+                    key: const ValueKey('ad-banner-toggle'),
+                    label: ctrl.showBottomPromoBanner ? 'Ad: ON' : 'Ad: OFF',
+                    active: ctrl.showBottomPromoBanner,
+                    onTap: ctrl.toggleBottomPromoBanner,
+                  ),
+                  const SizedBox(width: 4),
+                  _HeaderBtn(
+                    label: 'Done',
+                    color: const Color(0xFF22C55E),
+                    onTap: ctrl.toggleQuickThemeTray,
+                  ),
                 ],
               ),
-            ),
-            if (_targetId != null) ...[
-              const SizedBox(height: 5),
+              const SizedBox(height: 6),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     const Text(
-                      'Apply ',
+                      'Target ',
                       style: TextStyle(color: Colors.white70, fontSize: 10),
                     ),
-                    for (final m in _modePresets)
+                    for (final item in targetChips)
                       Padding(
                         padding: const EdgeInsets.only(right: 4),
                         child: _TabChip(
-                          label: m.$2,
-                          active: _applyMode == m.$1,
-                          onTap: () => setState(() => _applyMode = m.$1),
+                          label: item.$2,
+                          active: _targetId == item.$1,
+                          onTap: () => setState(() => _targetId = item.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (_targetId != null) ...[
+                const SizedBox(height: 5),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Apply ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final m in _modePresets)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _TabChip(
+                            label: m.$2,
+                            active: _applyMode == m.$1,
+                            onTap: () => setState(() => _applyMode = m.$1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 56,
+                child: ListView.separated(
+                  key: const ValueKey('quick-theme-list'),
+                  scrollDirection: Axis.horizontal,
+                  itemCount: kBuiltinDesignThemes.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 7),
+                  itemBuilder: (_, idx) {
+                    final t = kBuiltinDesignThemes[idx];
+                    final selected =
+                        _targetId == null && activeTheme.name == t.name;
+                    return InkWell(
+                      key: ValueKey('quick-theme-${t.name}'),
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        if (_targetId == null) {
+                          ctrl.applyDesignTheme(t);
+                        } else {
+                          ctrl.applyThemeToTarget(
+                            _targetId!,
+                            t,
+                            mode: _applyMode,
+                          );
+                        }
+                      },
+                      child: Container(
+                        width: 112,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [
+                              Color(t.canvasTop),
+                              Color(t.accentPrimary).withValues(alpha: 0.25),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          color: const Color(0xFF1E293B),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? const Color(0xFF22C55E)
+                                : Color(t.cardBorder).withValues(alpha: 0.65),
+                            width: selected ? 2.0 : 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                for (final hex in [
+                                  t.canvasTop,
+                                  t.accentPrimary,
+                                  t.accentSecondary,
+                                ])
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    margin: const EdgeInsets.only(right: 3),
+                                    decoration: BoxDecoration(
+                                      color: Color(hex),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white70,
+                                        width: 0.7,
+                                      ),
+                                    ),
+                                  ),
+                                const Spacer(),
+                                if (selected)
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 13,
+                                    color: Color(0xFF22C55E),
+                                  ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xCC0F172A),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                t.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Font ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final choice in kStudioFontChoices)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: choice.$2,
+                          active: currentFont == choice.$1,
+                          onTap: () =>
+                              ctrl.applyFontToTarget(_targetId, choice.$1),
                         ),
                       ),
                   ],
                 ),
               ),
             ],
-            const SizedBox(height: 6),
-            SizedBox(
-              height: 56,
-              child: ListView.separated(
-                key: const ValueKey('quick-theme-list'),
-                scrollDirection: Axis.horizontal,
-                itemCount: kBuiltinDesignThemes.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 7),
-                itemBuilder: (_, idx) {
-                  final t = kBuiltinDesignThemes[idx];
-                  final selected =
-                      _targetId == null && activeTheme.name == t.name;
-                  return InkWell(
-                    key: ValueKey('quick-theme-${t.name}'),
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () {
-                      if (_targetId == null) {
-                        ctrl.applyDesignTheme(t);
-                      } else {
-                        ctrl.applyThemeToTarget(
-                          _targetId!,
-                          t,
-                          mode: _applyMode,
-                        );
-                      }
-                    },
-                    child: Container(
-                      width: 112,
-                      padding: const EdgeInsets.all(6),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Color(t.canvasTop),
-                            Color(t.accentPrimary).withValues(alpha: 0.25),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        color: const Color(0xFF1E293B),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF22C55E)
-                              : Color(t.cardBorder).withValues(alpha: 0.65),
-                          width: selected ? 2.0 : 1.0,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              for (final hex in [
-                                t.canvasTop,
-                                t.accentPrimary,
-                                t.accentSecondary,
-                              ])
-                                Container(
-                                  width: 10,
-                                  height: 10,
-                                  margin: const EdgeInsets.only(right: 3),
-                                  decoration: BoxDecoration(
-                                    color: Color(hex),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white70,
-                                      width: 0.7,
-                                    ),
-                                  ),
-                                ),
-                              const Spacer(),
-                              if (selected)
-                                const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 13,
-                                  color: Color(0xFF22C55E),
-                                ),
-                            ],
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1.5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xCC0F172A),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              t.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 6),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  const Text(
-                    'Font ',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
-                  ),
-                  for (final choice in kStudioFontChoices)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _TabChip(
-                        label: choice.$2,
-                        active: currentFont == choice.$1,
-                        onTap: () =>
-                            ctrl.applyFontToTarget(_targetId, choice.$1),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -97,6 +97,34 @@ class PosterBackdropPainter extends CustomPainter {
           w * 0.28,
           Paint()..color = secondary.withValues(alpha: 0.12),
         );
+      case PosterStyleKind.blinkitEmerald:
+        // Deep obsidian-emerald top spotlight + subtle silver-frost bento aura.
+        final heroRect = Rect.fromLTWH(0, 0, w, h * 0.28);
+        canvas.drawRect(
+          heroRect,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF071B10), Color(0xFF0D381F), Color(0x00124728)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(heroRect),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.50, h * 0.14),
+          w * 0.42,
+          Paint()..color = secondary.withValues(alpha: 0.14),
+        );
+      case PosterStyleKind.blinkitEmerald:
+        final emeraldGlow = Path()
+          ..moveTo(0, h * 0.65)
+          ..quadraticBezierTo(w * 0.50, h * 0.42, w, h * 0.72)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          emeraldGlow,
+          Paint()..color = secondary.withValues(alpha: 0.14),
+        );
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
@@ -192,6 +220,34 @@ class PosterPassCardPainter extends CustomPainter {
         canvas.drawPath(
           tealCorner,
           Paint()..color = primary.withValues(alpha: 0.12),
+        );
+      case PosterStyleKind.blinkitEmerald:
+        // Deep obsidian-emerald top spotlight + subtle silver-frost bento aura.
+        final heroRect = Rect.fromLTWH(0, 0, w, h * 0.28);
+        canvas.drawRect(
+          heroRect,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF071B10), Color(0xFF0D381F), Color(0x00124728)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(heroRect),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.50, h * 0.14),
+          w * 0.42,
+          Paint()..color = secondary.withValues(alpha: 0.14),
+        );
+      case PosterStyleKind.blinkitEmerald:
+        final emeraldGlow = Path()
+          ..moveTo(0, h * 0.65)
+          ..quadraticBezierTo(w * 0.50, h * 0.42, w, h * 0.72)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          emeraldGlow,
+          Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:

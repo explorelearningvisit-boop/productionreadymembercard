@@ -1540,4 +1540,64 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b140 deleted CheckIn icon leaves zero blur/ghost, Icon swap unhides cleanly, transparent panels, unified KPI font & Blinkit Emerald theme',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+
+      // 1. Unified PlusJakartaSans font across 81%, 58 min, ₹500 Due, 69.5 kg.
+      for (final val in const ['81%', '58 min', '₹500', '69.5 kg']) {
+        final t = tester.widget<Text>(find.text(val).first);
+        expect(t.style?.fontFamily, 'PlusJakartaSans');
+      }
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.selectElement('CheckIn:Icon', openPanel: true);
+      await tester.pump();
+
+      // 2. Studio inspector panel renders at ~78% transparency (alpha <= 0.25).
+      final panelMaterial = tester.widget<Material>(
+        find.byKey(const ValueKey('studio-inspector-panel')),
+      );
+      expect(panelMaterial.color!.a, lessThanOrEqualTo(0.25));
+
+      // 3. Removing CheckIn:Icon leaves zero 0.18 ghost opacity and collapses slot.
+      await tester.tap(find.text('Remove Icon'));
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn:Icon').hidden, isTrue);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Opacity && (w.opacity - 0.18).abs() < 0.02,
+        ),
+        findsNothing,
+      );
+
+      // 4. Selecting dumbbell icon unhides automatically so it is never ghosted.
+      await tester.tap(find.byIcon(Icons.fitness_center_rounded).last);
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn:Icon').hidden, isFalse);
+      expect(ctrl.overrideFor('CheckIn:Icon').iconName, 'dumbbell');
+
+      // 5. Blinkit Emerald poster theme applies cleanly without overflow.
+      await ctrl.applyDesignTheme('Blinkit Emerald');
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.name, 'Blinkit Emerald');
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

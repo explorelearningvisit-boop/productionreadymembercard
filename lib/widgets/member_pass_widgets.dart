@@ -603,10 +603,12 @@ class SplitTopActionRowStrip extends StatelessWidget {
                 end: Alignment.centerRight,
               );
 
+        final checkInArtOv = dbg.overrideFor('CheckIn:Art');
+        final freezeArtOv = dbg.overrideFor('Freeze:Art');
         final hasCheckInCustomArt =
-            (dbg.overrideFor('CheckIn:Art').imageSource ?? '').isNotEmpty;
+            !checkInArtOv.hidden && (checkInArtOv.imageSource ?? '').isNotEmpty;
         final hasFreezeCustomArt =
-            (dbg.overrideFor('Freeze:Art').imageSource ?? '').isNotEmpty;
+            !freezeArtOv.hidden && (freezeArtOv.imageSource ?? '').isNotEmpty;
         final leftLight = checkInGradient != null
             ? checkInGradient.colors.first.computeLuminance() > 0.55
             : checkInCustomImg == null &&
@@ -821,7 +823,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ),
                                       child: Row(
                                         children: [
-                                          ...[
+                                          if (!dbg
+                                              .overrideFor('CheckIn:Icon')
+                                              .hidden) ...[
                                             DebugBoundsTag(
                                               label: 'CheckIn:Icon',
                                               radius: circleSize / 2,
@@ -1278,7 +1282,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ),
                                       child: Row(
                                         children: [
-                                          ...[
+                                          if (!dbg
+                                              .overrideFor('Freeze:Icon')
+                                              .hidden) ...[
                                             DebugBoundsTag(
                                               label: 'Freeze:Icon',
                                               radius: circleSize / 2,

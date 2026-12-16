@@ -207,12 +207,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFF1E0),
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFF3D3C8),
-                    width: 1.1,
+                    color: const Color(0xFFD5DEE8),
+                    width: 1.15,
                   ),
-                  boxShadow: MemberTheme.neuSoftShadows,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
                 ),
                 child: Row(
                   children: [
@@ -584,19 +590,23 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         borderRadius: BorderRadius.circular(999),
         onTap: widget.onViewPlan,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5.5),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xF2101811),
+            gradient: const LinearGradient(
+              colors: [Color(0xFF0C831F), Color(0xFF15803D)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: MemberTheme.neon.withOpacity(0.65),
+              color: const Color(0xFF4ADE80).withValues(alpha: 0.72),
               width: 1.1,
             ),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
-                color: MemberTheme.neon.withOpacity(0.22),
+                color: Color(0x450C831F),
                 blurRadius: 10,
-                offset: const Offset(0, 3),
+                offset: Offset(0, 3),
               ),
             ],
           ),
@@ -606,13 +616,13 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               Icon(
                 Icons.workspace_premium_rounded,
                 size: 13,
-                color: MemberTheme.neon,
+                color: Color(0xFFFACC15),
               ),
               SizedBox(width: 5),
               Text(
                 'View plan',
                 style: TextStyle(
-                  color: MemberTheme.ink,
+                  color: Colors.white,
                   fontSize: 10.4,
                   height: 1,
                   fontWeight: FontWeight.w800,
@@ -805,7 +815,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: selected ? const Color(0xFF0A8F4A) : MemberTheme.ink,
+                    color: selected ? const Color(0xFF0C831F) : MemberTheme.ink,
                     fontSize: tight
                         ? 7.2
                         : compact
@@ -816,6 +826,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   ),
                 ),
+                if (selected) ...[
+                  const SizedBox(height: 1.5),
+                  Container(
+                    width: 16,
+                    height: 2,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0C831F),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -843,18 +864,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF06481E), Color(0xFF0C7B34), Color(0xFF7B4A12)],
+            colors: [Color(0xFF071B10), Color(0xFF0E381F), Color(0xFF175530)],
             stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: const Color(0xFFD5F3DF), width: 1.0),
+          border: Border.all(color: const Color(0xFF22C55E), width: 1.1),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x28045620),
-              blurRadius: 6,
-              offset: Offset(0, 2),
+              color: Color(0x33071B10),
+              blurRadius: 8,
+              offset: Offset(0, 3),
             ),
           ],
         ),
@@ -1000,25 +1021,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
+                    colors: [Color(0xFFF3F6FA), Color(0xFFFFFFFF)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0x2EFFFFFF),
+                    color: const Color(0xFFD4DEE9),
                     width: 1.1,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1A08783A),
-                      blurRadius: 7,
-                      offset: Offset(1.5, 2.5),
-                    ),
-                    BoxShadow(
-                      color: Color(0x267B81BE),
-                      blurRadius: 4,
-                      offset: Offset(-1.5, -1.5),
+                      color: Color(0x140F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),
@@ -1117,25 +1133,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
+                    colors: [Color(0xFFF3F6FA), Color(0xFFFFFFFF)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFE1E5ED),
+                    color: const Color(0xFFD4DEE9),
                     width: 1.1,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1AA6B4C8),
-                      blurRadius: 7,
-                      offset: Offset(1.5, 2.5),
-                    ),
-                    BoxShadow(
-                      color: Color(0x267B81BE),
-                      blurRadius: 4,
-                      offset: Offset(-1.5, -1.5),
+                      color: Color(0x140F172A),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
                     ),
                   ],
                 ),

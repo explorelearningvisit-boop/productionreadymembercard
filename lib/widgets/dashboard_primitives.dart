@@ -183,20 +183,31 @@ class DashboardMetricTile extends StatelessWidget {
           ]
         : isClassicPearl
         ? (gradientColors ??
-              const [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFCF5)])
-        : [tileTint, Color.lerp(tileTint, Colors.white, 0.32)!];
+              [
+                Color.lerp(Colors.white, color, 0.14)!,
+                const Color(0xFFFFFFFF),
+                Color.lerp(Colors.white, color, 0.22)!,
+              ])
+        : [
+            Color.lerp(tileTint, color, 0.16)!,
+            Color.lerp(tileTint, Colors.white, 0.36)!,
+          ];
     final activeGlowColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
         : isClassicPearl
-        ? const Color(0xFF00E676)
+        ? color
         : Color(activeTheme.accentPrimary);
     final resolvedBorderColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
         : selected
         ? activeGlowColor
         : isClassicPearl
-        ? Color.lerp(MemberTheme.glassEdge, color, 0.55)!
-        : Color(activeTheme.cardBorder).withValues(alpha: 0.72);
+        ? Color.lerp(const Color(0xFFD0DCEB), color, 0.68)!
+        : Color.lerp(
+            Color(activeTheme.cardBorder),
+            color,
+            0.55,
+          )!.withValues(alpha: 0.85);
     final shellAsset = campaign.shellAsset;
     final metricMotion = label == 'Attendance'
         ? 0
@@ -329,9 +340,12 @@ class DashboardMetricTile extends StatelessWidget {
     Widget buildValueSection() {
       final valId = '$tagId:Val';
       final valOv = dbg.overrideFor(valId);
-      // Unified KPI type ramp (owner b48): every tile's value uses the
-      // same size/weight so Payment reads like Attendance/Workout.
-      final baseValFont = compact ? 17.0 : 21.5;
+      // Unified KPI type ramp across all 4 cards (81%, 58 min, ₹500 Due, 69.5 kg):
+      // consistent PlusJakartaSans family & balanced sizing so FittedBox does
+      // not shrink wider labels into mismatched optical weights.
+      final unifiedFont =
+          valOv.fontFamily ?? activeTheme.fontFamily ?? 'PlusJakartaSans';
+      final baseValFont = compact ? 15.6 : 18.2;
       final resolvedColor = valOv.textColorValue != null
           ? Color(valOv.textColorValue!)
           : (isClassicPearl ||
@@ -350,11 +364,11 @@ class DashboardMetricTile extends StatelessWidget {
             maxLines: 1,
             style: TextStyle(
               color: resolvedColor,
-              fontFamily: valOv.fontFamily,
+              fontFamily: unifiedFont,
               fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
               height: 1,
               fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
-              letterSpacing: -0.6,
+              letterSpacing: -0.35,
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
@@ -371,16 +385,17 @@ class DashboardMetricTile extends StatelessWidget {
                   color: dbg.overrideFor('$tagId:Due').textColorValue != null
                       ? Color(dbg.overrideFor('$tagId:Due').textColorValue!)
                       : resolvedColor,
-                  fontFamily: valOv.fontFamily,
+                  fontFamily:
+                      dbg.overrideFor('$tagId:Due').fontFamily ?? unifiedFont,
                   fontSize:
-                      ((baseValFont * 0.54) +
+                      ((baseValFont * 0.62) +
                               dbg.overrideFor('$tagId:Due').fontSizeDelta)
                           .clamp(6.0, 22.0),
                   height: 1,
                   fontWeight:
                       dbg.overrideFor('$tagId:Due').resolvedFontWeight ??
                       FontWeight.w800,
-                  letterSpacing: -0.1,
+                  letterSpacing: -0.2,
                 ),
               ),
             ),
@@ -659,19 +674,19 @@ class DashboardMetricTile extends StatelessWidget {
                               ]
                             : [
                                 ...MemberTheme.neuSoftShadows,
-                                if (selected)
-                                  BoxShadow(
-                                    color: activeGlowColor.withValues(
-                                      alpha: 0.25,
-                                    ),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 3),
+                                BoxShadow(
+                                  color: color.withValues(
+                                    alpha: selected ? 0.34 : 0.14,
                                   ),
+                                  blurRadius: selected ? 14 : 8,
+                                  offset: const Offset(0, 3),
+                                ),
                               ],
                         border: Border.all(
                           color: resolvedBorderColor,
-                          width: ((selected ? 1.8 : 1.0) + dbg.borderWidthDelta)
-                              .clamp(0.4, 5.0),
+                          width:
+                              ((selected ? 2.1 : 1.45) + dbg.borderWidthDelta)
+                                  .clamp(0.4, 5.0),
                         ),
                       ),
                       child: LayoutBuilder(
@@ -904,29 +919,29 @@ class DashboardMetricTile extends StatelessWidget {
                                           Color.lerp(
                                             Colors.white,
                                             color,
-                                            isClassicPearl ? 0.13 : 0.22,
+                                            isClassicPearl ? 0.22 : 0.28,
                                           )!,
-                                          isClassicPearl
-                                              ? Colors.white
-                                              : Color.lerp(
-                                                  Colors.white,
-                                                  color,
-                                                  0.08,
-                                                )!,
+                                          Color.lerp(
+                                            Colors.white,
+                                            color,
+                                            isClassicPearl ? 0.05 : 0.10,
+                                          )!,
                                         ],
                                         begin: Alignment.topCenter,
                                         end: Alignment.bottomCenter,
                                       ),
-                                      borderRadius: BorderRadius.circular(9),
+                                      borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: color.withValues(alpha: 0.32),
-                                        width: 0.85,
+                                        color: color.withValues(
+                                          alpha: selected ? 0.65 : 0.45,
+                                        ),
+                                        width: 1.05,
                                       ),
                                       boxShadow: [
                                         BoxShadow(
-                                          color: color.withValues(alpha: 0.14),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 1.5),
+                                          color: color.withValues(alpha: 0.18),
+                                          blurRadius: 6,
+                                          offset: const Offset(0, 2),
                                         ),
                                       ],
                                     ),
