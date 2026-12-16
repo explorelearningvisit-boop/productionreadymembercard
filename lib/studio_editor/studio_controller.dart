@@ -75,6 +75,7 @@ class LayoutDebugController extends ChangeNotifier {
   double _paymentHeightDelta = 0.0;
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
+  bool _showBottomPromoBanner = false;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
@@ -893,6 +894,18 @@ class LayoutDebugController extends ChangeNotifier {
   double get graphicOffsetY => _graphicOffsetY;
   double get animSpeed => _animSpeed;
   double get topStripHeightDelta => _topStripHeightDelta;
+  bool get showBottomPromoBanner => _showBottomPromoBanner;
+
+  void setShowBottomPromoBanner(bool on) {
+    if (_showBottomPromoBanner == on) return;
+    _recordUndo();
+    _showBottomPromoBanner = on;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void toggleBottomPromoBanner() =>
+      setShowBottomPromoBanner(!_showBottomPromoBanner);
   double get paymentHeightDelta => _paymentHeightDelta;
   double get kpiHeightDelta => _kpiHeightDelta;
   double get railWidthDelta => _railWidthDelta;
@@ -1348,6 +1361,8 @@ class LayoutDebugController extends ChangeNotifier {
         (decoded['paymentHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _kpiHeightDelta = (decoded['kpiHeightDelta'] as num?)?.toDouble() ?? 0.0;
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
+    _showBottomPromoBanner =
+        (decoded['showBottomPromoBanner'] as bool?) ?? false;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
@@ -3503,6 +3518,7 @@ class LayoutDebugController extends ChangeNotifier {
         _paymentHeightDelta != 0.0 ||
         _kpiHeightDelta != 0.0 ||
         _railWidthDelta != 0.0 ||
+        _showBottomPromoBanner ||
         _dashboardBgColor != null ||
         _dashboardBgGradient != null ||
         _dashboardFrameColor != null ||
@@ -3524,6 +3540,7 @@ class LayoutDebugController extends ChangeNotifier {
     _paymentHeightDelta = 0.0;
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
+    _showBottomPromoBanner = false;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
     _dashboardFrameColor = null;
@@ -3722,6 +3739,8 @@ class LayoutDebugController extends ChangeNotifier {
       ),
       'kpiHeightDelta': double.parse(_kpiHeightDelta.toStringAsFixed(1)),
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
+      if (_showBottomPromoBanner)
+        'showBottomPromoBanner': _showBottomPromoBanner,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,

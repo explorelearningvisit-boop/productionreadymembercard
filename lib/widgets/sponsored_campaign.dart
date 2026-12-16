@@ -42,9 +42,9 @@ class CampaignFooterLabel extends StatelessWidget {
       style: TextStyle(
         color: ov.textColorValue != null
             ? Color(ov.textColorValue!)
-            : const Color(0xFF1E2433),
+            : const Color(0xFF101B2D),
         fontFamily: ov.fontFamily,
-        fontSize: ((compact ? 7.8 : 8.8) + ov.fontSizeDelta).clamp(6.0, 26.0),
+        fontSize: ((compact ? 9.6 : 10.6) + ov.fontSizeDelta).clamp(6.0, 26.0),
         height: 1.0,
         fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
         letterSpacing: -0.2,
@@ -53,19 +53,19 @@ class CampaignFooterLabel extends StatelessWidget {
             : null,
       ),
     );
-    final pillHeight = compact ? 16.0 : 17.5;
-    final circleSize = compact ? 12.0 : 14.0;
+    final pillHeight = compact ? 21.0 : 23.0;
+    final circleSize = compact ? 15.0 : 17.0;
     final pillBody = Container(
       key: ValueKey('campaign-footer-${campaign.id}'),
       width: double.infinity,
       height: transparentShell ? null : pillHeight,
       padding: transparentShell
-          ? EdgeInsets.symmetric(horizontal: compact ? 3.5 : 4.5, vertical: 1.5)
+          ? EdgeInsets.symmetric(horizontal: compact ? 3.5 : 4.5, vertical: 2.0)
           : EdgeInsets.fromLTRB(
-              compact ? 4.5 : 5.5,
-              1.5,
-              compact ? 2.5 : 3.0,
-              1.5,
+              compact ? 5.0 : 6.0,
+              2.0,
+              compact ? 2.5 : 3.5,
+              2.0,
             ),
       // Owner b96: offer pill = periwinkle-blue gradient, white text
       // (Style Guide palette), white arrow circle.

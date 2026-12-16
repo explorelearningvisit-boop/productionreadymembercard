@@ -221,50 +221,60 @@ class DashboardMetricTile extends StatelessWidget {
           : Color(activeTheme.kpiInk);
       return DebugBoundsTag(
         label: lblId,
-        fontSize: compact ? 9.6 : 11.2,
+        fontSize: compact ? 9.6 : 11.0,
         color: const Color(0xFF0284C7),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (headerIcon != null) ...[
-                Container(
-                  padding: const EdgeInsets.all(2.2),
-                  decoration: isClassicPearl
-                      ? null
-                      : BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: resolvedIconClr.withValues(alpha: 0.12),
-                          border: Border.all(
-                            color: resolvedIconClr.withValues(alpha: 0.45),
-                            width: 0.8,
-                          ),
-                        ),
-                  child: Icon(
+        child: Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 1.0),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 3.5 : 4.5,
+            vertical: compact ? 2.2 : 3.0,
+          ),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                color.withValues(alpha: isClassicPearl ? 0.20 : 0.28),
+                color.withValues(alpha: isClassicPearl ? 0.08 : 0.14),
+              ],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: color.withValues(alpha: 0.34),
+              width: 0.8,
+            ),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (headerIcon != null) ...[
+                  Icon(
                     dbg.effectiveIcon(lblId, headerIcon!),
                     color: resolvedIconClr,
                     size: compact ? 10.5 : 12.0,
                   ),
+                  const SizedBox(width: 3),
+                ],
+                Text(
+                  dbg.effectiveText(lblId, displayLabel ?? label),
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    color: resolvedLblClr,
+                    fontFamily: lblOv.fontFamily,
+                    fontSize: ((compact ? 9.6 : 11.0) + lblOv.fontSizeDelta)
+                        .clamp(6.0, 22.0),
+                    height: 1,
+                    letterSpacing: 0.25,
+                    fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
+                  ),
                 ),
-                const SizedBox(width: 3),
               ],
-              Text(
-                dbg.effectiveText(lblId, displayLabel ?? label),
-                maxLines: 1,
-                softWrap: false,
-                style: TextStyle(
-                  color: resolvedLblClr,
-                  fontFamily: lblOv.fontFamily,
-                  fontSize: ((compact ? 9.6 : 11.2) + lblOv.fontSizeDelta)
-                      .clamp(6.0, 22.0),
-                  height: 1,
-                  letterSpacing: 0.3,
-                  fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       );
@@ -324,7 +334,10 @@ class DashboardMetricTile extends StatelessWidget {
       final baseValFont = compact ? 17.0 : 21.5;
       final resolvedColor = valOv.textColorValue != null
           ? Color(valOv.textColorValue!)
-          : isClassicPearl || label == 'Payment'
+          : (isClassicPearl ||
+                label == 'Payment' ||
+                Color.lerp(Colors.white, color, 0.22)!.computeLuminance() >
+                    0.55)
           ? valueColor
           : Color(activeTheme.kpiInk);
       final valueRow = Row(
@@ -680,13 +693,13 @@ class DashboardMetricTile extends StatelessWidget {
                                   fit: dbg.artFitFor(tagId),
                                   alignment: Alignment.center,
                                 );
-                          // Owner b134: keep product artwork un-cropped below
-                          // the crisp headline & clearly above the offer pill
-                          // so bottle/tub caps never get sliced off at top.
+                          // Keep product artwork strictly in the lower ad zone
+                          // below the horizontal divider & above the CTA pill
+                          // so zero artwork overlaps numbers or offer buttons.
                           final artTopBase = (trend != null && !inlineTrend)
-                              ? tileH * 0.40
-                              : tileH * 0.31;
-                          final artBottomBase = compact ? 20.0 : 22.0;
+                              ? tileH * 0.49
+                              : tileH * 0.43;
+                          final artBottomBase = compact ? 24.5 : 27.5;
                           return Stack(
                             clipBehavior: Clip.none,
                             children: [
@@ -870,26 +883,92 @@ class DashboardMetricTile extends StatelessWidget {
                               ),
                               Column(
                                 children: [
-                                  SizedBox(height: selected ? 2 : 0.5),
+                                  SizedBox(height: selected ? 1.5 : 0.5),
                                   buildHeaderRow(),
-                                  SizedBox(height: compact ? 1.0 : 2.0),
-                                  if (trend != null && !inlineTrend) ...[
-                                    buildTrendBadge(isInline: false),
-                                    SizedBox(height: compact ? 1.5 : 2.5),
-                                  ],
-                                  buildValueSection(),
+                                  SizedBox(height: compact ? 2.0 : 2.5),
+                                  // Highlighted material container for metric
+                                  // numeral + delta pill so data pops clearly
+                                  // above the advertiser zone divider.
+                                  Container(
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 1.0,
+                                    ),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 3.0,
+                                      vertical: compact ? 2.5 : 3.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Color.lerp(
+                                            Colors.white,
+                                            color,
+                                            isClassicPearl ? 0.13 : 0.22,
+                                          )!,
+                                          isClassicPearl
+                                              ? Colors.white
+                                              : Color.lerp(
+                                                  Colors.white,
+                                                  color,
+                                                  0.08,
+                                                )!,
+                                        ],
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                      ),
+                                      borderRadius: BorderRadius.circular(9),
+                                      border: Border.all(
+                                        color: color.withValues(alpha: 0.32),
+                                        width: 0.85,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: color.withValues(alpha: 0.14),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 1.5),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        if (trend != null && !inlineTrend) ...[
+                                          buildTrendBadge(isInline: false),
+                                          SizedBox(height: compact ? 1.5 : 2.5),
+                                        ],
+                                        buildValueSection(),
+                                      ],
+                                    ),
+                                  ),
+                                  // Explicit horizontal boundary separating
+                                  // Member Data above from Advertiser Slot
+                                  // below.
+                                  Container(
+                                    key: ValueKey('kpi-divider-$tagId'),
+                                    height: 1.5,
+                                    margin: EdgeInsets.symmetric(
+                                      horizontal: 3.0,
+                                      vertical: compact ? 2.0 : 2.5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(2),
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          color.withValues(alpha: 0.15),
+                                          color.withValues(alpha: 0.72),
+                                          color.withValues(alpha: 0.15),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
                                   const Spacer(),
-                                  // Reference layout (owner b54): data on
-                                  // top, big product art in the middle,
-                                  // advertisement/offer pill at the bottom.
-                                  // Owner b56: inset so the pill's arrow is
-                                  // never clipped by the tile edge.
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(
-                                      3.5,
-                                      0,
-                                      3.5,
                                       2.5,
+                                      0,
+                                      2.5,
+                                      1.5,
                                     ),
                                     child: CampaignFooterLabel(
                                       campaign: campaign,

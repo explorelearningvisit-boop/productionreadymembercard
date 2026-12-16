@@ -7397,6 +7397,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         Row(
           children: [
             const Text(
+              'Ad Banner ',
+              style: TextStyle(color: Colors.white70, fontSize: 10),
+            ),
+            _TabChip(
+              label: ctrl.showBottomPromoBanner ? 'ON (Live)' : 'OFF (Default)',
+              active: ctrl.showBottomPromoBanner,
+              onTap: ctrl.toggleBottomPromoBanner,
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            const Text(
               'Font ',
               style: TextStyle(color: Colors.white70, fontSize: 10),
             ),
@@ -8133,6 +8147,13 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                         ? ctrl.resetDesignTheme
                         : () => ctrl.resetTargetStyling(_targetId!),
                   ),
+                _TabChip(
+                  key: const ValueKey('ad-banner-toggle'),
+                  label: ctrl.showBottomPromoBanner ? 'Ad: ON' : 'Ad: OFF',
+                  active: ctrl.showBottomPromoBanner,
+                  onTap: ctrl.toggleBottomPromoBanner,
+                ),
+                const SizedBox(width: 4),
                 _HeaderBtn(
                   label: 'Done',
                   color: const Color(0xFF22C55E),

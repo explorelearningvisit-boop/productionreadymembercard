@@ -52,14 +52,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     LayoutDebugController.instance.onPrototypeNavigate = _navigateToModuleName;
     WidgetsBinding.instance.addObserver(this);
     GymActivityStore.instance.addListener(_handleActivityStoreChanged);
-    // Small screens start collapsed by default (owner b48): the user
-    // sees the cards/KPI menu first and opens the workspace via the
-    // centre arrow pill. Large screens keep the expanded default.
+    // Only ultra-short windows collapse workspace by default; regular phones
+    // show the Vertical Rail & Workspace immediately when ad banner is off.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final view = WidgetsBinding.instance.platformDispatcher.views.first;
       final logicalHeight = view.physicalSize.height / view.devicePixelRatio;
-      if (logicalHeight < 700) {
+      if (logicalHeight < 580) {
         setState(() => _detailsExpanded = false);
       }
     });
@@ -479,12 +478,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            final kpiMaxH = (tileW * 2.15).clamp(112.0, 166.0);
+            final kpiMaxH = (tileW * 2.18).clamp(118.0, 180.0);
             final kpiH =
-                ((ultraTight ? 98.0 : 118.0 + 34.0 * t).clamp(98.0, 162.0) +
+                ((ultraTight ? 112.0 : 138.0 + 36.0 * t).clamp(112.0, 174.0) +
                         dbg.kpiHeightDelta +
                         collapsedBoost * (64.0 + 56.0 * t))
-                    .clamp(90.0, kpiMaxH);
+                    .clamp(104.0, kpiMaxH);
             final promoH = (ultraTight ? 46.0 : (54.0 + 12.0 * t)).clamp(
               44.0,
               68.0,
@@ -599,19 +598,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ),
                     ),
-                    SizedBox(height: sectionGap),
-                    SizedBox(
-                      height: promoH,
-                      child: WheyCarouselPromoBanner(
-                        compact: tightHome,
-                        slides: DashboardCampaigns.bottomPromoSlides,
-                        onTapSlide: (slide) => CampaignPreviewSheet.show(
-                          context,
-                          slide.campaign,
-                          accent: slide.campaign.surface,
+                    if (dbg.showBottomPromoBanner) ...[
+                      SizedBox(height: sectionGap),
+                      SizedBox(
+                        height: promoH,
+                        child: WheyCarouselPromoBanner(
+                          compact: tightHome,
+                          slides: DashboardCampaigns.bottomPromoSlides,
+                          onTapSlide: (slide) => CampaignPreviewSheet.show(
+                            context,
+                            slide.campaign,
+                            accent: slide.campaign.surface,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 SizedBox(height: sectionGap),

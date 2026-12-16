@@ -606,6 +606,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
                 end: Alignment.centerRight,
               );
 
+        final hasCheckInCustomArt =
+            (dbg.overrideFor('CheckIn:Art').imageSource ?? '').isNotEmpty;
+        final hasFreezeCustomArt =
+            (dbg.overrideFor('Freeze:Art').imageSource ?? '').isNotEmpty;
         final leftLight = checkInGradient != null
             ? checkInGradient.colors.first.computeLuminance() > 0.55
             : checkInCustomImg == null &&
@@ -754,6 +758,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
+                                    if (checkInCustomImg == null &&
+                                        checkInGradient != null)
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: CustomPaint(
+                                              painter: _TopPillGraphicPainter(
+                                                isFreeze: false,
+                                                isUrgentAlert: isUrgentAlert,
+                                                accent: Color(
+                                                  activeTheme.accentPrimary,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     if (checkInCustomImg != null)
                                       Positioned.fill(
                                         child: IgnorePointer(
@@ -785,9 +807,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                             child: SizedBox.expand(
                                               child: dbg.buildResolvedImage(
                                                 'CheckIn:Art',
-                                                checkInCustomImg == null
-                                                    ? 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png'
-                                                    : '',
+                                                '',
                                                 fit: BoxFit.contain,
                                                 alignment:
                                                     Alignment.bottomRight,
@@ -800,9 +820,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       padding: EdgeInsets.fromLTRB(
                                         compact ? 6 : 8,
                                         compact ? 3 : 3.5,
-                                        isUrgentAlert || !showSharedShell
+                                        hasCheckInCustomArt
                                             ? (h * 0.66).clamp(24.0, 36.0)
-                                            : 8,
+                                            : (compact ? 6 : 8),
                                         compact ? 3 : 3.5,
                                       ),
                                       child: Row(
@@ -1200,6 +1220,22 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                 child: Stack(
                                   clipBehavior: Clip.none,
                                   children: [
+                                    if (freezeCustomImg == null &&
+                                        freezeGradient != null)
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: CustomPaint(
+                                              painter: _TopPillGraphicPainter(
+                                                isFreeze: true,
+                                                isUrgentAlert: isUrgentAlert,
+                                                accent: const Color(0xFF0284C7),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     if (freezeCustomImg != null)
                                       Positioned.fill(
                                         child: IgnorePointer(
@@ -1231,9 +1267,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                             child: SizedBox.expand(
                                               child: dbg.buildResolvedImage(
                                                 'Freeze:Art',
-                                                freezeCustomImg == null
-                                                    ? 'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp'
-                                                    : '',
+                                                '',
                                                 fit: BoxFit.contain,
                                                 alignment:
                                                     Alignment.bottomRight,
@@ -1246,7 +1280,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       padding: EdgeInsets.fromLTRB(
                                         compact ? 6 : 8,
                                         compact ? 3 : 4,
-                                        (h * 0.64).clamp(32.0, 46.0),
+                                        hasFreezeCustomArt
+                                            ? (h * 0.64).clamp(32.0, 46.0)
+                                            : (compact ? 6 : 8),
                                         compact ? 3 : 4,
                                       ),
                                       child: Row(
@@ -2152,61 +2188,87 @@ class MemberIdentityCard extends StatelessWidget {
                                                         mainAxisSize:
                                                             MainAxisSize.min,
                                                         children: [
-                                                          FittedBox(
-                                                            fit: BoxFit
-                                                                .scaleDown,
-                                                            alignment: Alignment
-                                                                .centerLeft,
-                                                            child: Text(
-                                                              dbg.effectiveText(
-                                                                'Info',
-                                                                member.name,
-                                                              ),
-                                                              maxLines: 1,
-                                                              style: TextStyle(
-                                                                color:
-                                                                    dbg
-                                                                            .overrideFor(
-                                                                              'Info',
+                                                          Row(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .center,
+                                                            children: [
+                                                              Expanded(
+                                                                child: FittedBox(
+                                                                  fit: BoxFit
+                                                                      .scaleDown,
+                                                                  alignment:
+                                                                      Alignment
+                                                                          .centerLeft,
+                                                                  child: Text(
+                                                                    dbg.effectiveText(
+                                                                      'Info',
+                                                                      member
+                                                                          .name,
+                                                                    ),
+                                                                    maxLines: 1,
+                                                                    style: TextStyle(
+                                                                      color:
+                                                                          dbg.overrideFor('Info').textColorValue !=
+                                                                              null
+                                                                          ? Color(
+                                                                              dbg.overrideFor('Info').textColorValue!,
                                                                             )
-                                                                            .textColorValue !=
-                                                                        null
-                                                                    ? Color(
-                                                                        dbg
-                                                                            .overrideFor(
-                                                                              'Info',
-                                                                            )
-                                                                            .textColorValue!,
-                                                                      )
-                                                                    : cardInk,
-                                                                fontSize:
-                                                                    nameFontSize,
-                                                                height: 1.04,
-                                                                // Owner b91:
-                                                                // ZERO-style
-                                                                // tight heavy
-                                                                // display.
-                                                                letterSpacing:
-                                                                    -0.5,
-                                                                // Owner b99: dessert-poster script display
-                                                                // (DancingScript) jab studio font set na ho.
-                                                                fontFamily:
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Info',
-                                                                        )
-                                                                        .fontFamily ??
-                                                                    'PlusJakartaSans',
-                                                                fontWeight:
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Info',
-                                                                        )
-                                                                        .resolvedFontWeight ??
-                                                                    FontWeight
-                                                                        .w900,
+                                                                          : cardInk,
+                                                                      fontSize:
+                                                                          nameFontSize,
+                                                                      height:
+                                                                          1.04,
+                                                                      letterSpacing:
+                                                                          -0.5,
+                                                                      fontFamily:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info',
+                                                                              )
+                                                                              .fontFamily ??
+                                                                          'PlusJakartaSans',
+                                                                      fontWeight:
+                                                                          dbg
+                                                                              .overrideFor(
+                                                                                'Info',
+                                                                              )
+                                                                              .resolvedFontWeight ??
+                                                                          FontWeight
+                                                                              .w900,
+                                                                    ),
+                                                                  ),
+                                                                ),
                                                               ),
-                                                            ),
+                                                              if (onTapUpdates !=
+                                                                      null &&
+                                                                  !useCompositeActivityShell) ...[
+                                                                const SizedBox(
+                                                                  width: 6,
+                                                                ),
+                                                                DebugBoundsTag(
+                                                                  label: 'BellBadge',
+                                                                  radius: 20,
+                                                                  color: const Color(
+                                                                    0xFFDC2626,
+                                                                  ),
+                                                                  child: UpdatesBellBadge(
+                                                                    count: member
+                                                                        .updatesCount,
+                                                                    label: member
+                                                                        .updatesLabel,
+                                                                    compact:
+                                                                        compact,
+                                                                    passEyelet:
+                                                                        true,
+                                                                    showLabel:
+                                                                        false,
+                                                                    onTap:
+                                                                        onTapUpdates!,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ],
                                                           ),
                                                           SizedBox(
                                                             height: compact
@@ -2421,7 +2483,42 @@ class MemberIdentityCard extends StatelessWidget {
                                                                   ),
                                                                 ),
                                                                 const SizedBox(
-                                                                  width: 4,
+                                                                  width: 6,
+                                                                ),
+                                                                DebugBoundsTag(
+                                                                  label: 'StatusPill',
+                                                                  radius: 10,
+                                                                  fontSize:
+                                                                      compact
+                                                                      ? 8.5
+                                                                      : 9.2,
+                                                                  color: const Color(
+                                                                    0xFF16A34A,
+                                                                  ),
+                                                                  child: SizedBox(
+                                                                    width:
+                                                                        compact
+                                                                        ? 64
+                                                                        : 72,
+                                                                    child: _DynamicPill(
+                                                                      key:
+                                                                          const ValueKey(
+                                                                            'member-status-pill',
+                                                                          ),
+                                                                      studioId: 'StatusPill',
+                                                                      label: member
+                                                                          .status,
+                                                                      gradient:
+                                                                          statusGradient,
+                                                                      textColor:
+                                                                          Colors
+                                                                              .white,
+                                                                      leadingIcon:
+                                                                          statusIcon,
+                                                                      compact:
+                                                                          true,
+                                                                    ),
+                                                                  ),
                                                                 ),
                                                               ],
                                                             ),
@@ -2433,59 +2530,48 @@ class MemberIdentityCard extends StatelessWidget {
                                                 },
                                               ),
                                             ),
-                                            if (onTapUpdates != null &&
-                                                !useCompositeActivityShell)
-                                              SizedBox(
-                                                width: compact ? 28 : 34,
-                                              ),
                                           ],
                                         ),
                                         SizedBox(height: compact ? 3 : 4.5),
                                         Row(
                                           children: [
-                                            Expanded(
-                                              flex: 11,
+                                            Flexible(
                                               child: DebugBoundsTag(
                                                 label: 'PlanPill',
                                                 radius: 14,
                                                 fontSize: compact ? 10.2 : 11.6,
                                                 color: const Color(0xFFEAB308),
-                                                child: _DynamicPill(
-                                                  key: const ValueKey(
-                                                    'member-plan-pill',
+                                                child: ConstrainedBox(
+                                                  constraints: BoxConstraints(
+                                                    maxWidth: compact
+                                                        ? 148
+                                                        : 168,
                                                   ),
-                                                  studioId: 'PlanPill',
-                                                  label: member.plan,
-                                                  gradient:
-                                                      palette.planBadgeGradient,
-                                                  textColor:
-                                                      palette.planBadgeText,
-                                                  crownColor: crownColor,
-                                                  isCrown: true,
-                                                  trailingIcon: Icons
-                                                      .keyboard_arrow_down_rounded,
-                                                  compact: compact,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 5),
-                                            Expanded(
-                                              flex: 9,
-                                              child: DebugBoundsTag(
-                                                label: 'StatusPill',
-                                                radius: 14,
-                                                fontSize: compact ? 10.2 : 11.6,
-                                                color: const Color(0xFF16A34A),
-                                                child: _DynamicPill(
-                                                  key: const ValueKey(
-                                                    'member-status-pill',
+                                                  child: InkWell(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          14,
+                                                        ),
+                                                    onTap:
+                                                        onTapPassTag ??
+                                                        onTapProfile,
+                                                    child: _DynamicPill(
+                                                      key: const ValueKey(
+                                                        'member-plan-pill',
+                                                      ),
+                                                      studioId: 'PlanPill',
+                                                      label: member.plan,
+                                                      gradient: palette
+                                                          .planBadgeGradient,
+                                                      textColor:
+                                                          palette.planBadgeText,
+                                                      crownColor: crownColor,
+                                                      isCrown: true,
+                                                      trailingIcon: Icons
+                                                          .keyboard_arrow_down_rounded,
+                                                      compact: compact,
+                                                    ),
                                                   ),
-                                                  studioId: 'StatusPill',
-                                                  label: member.status,
-                                                  gradient: statusGradient,
-                                                  textColor: Colors.white,
-                                                  leadingIcon: statusIcon,
-                                                  compact: compact,
                                                 ),
                                               ),
                                             ),
@@ -2500,53 +2586,151 @@ class MemberIdentityCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (!useCompositeActivityShell) ...[
-                        const SizedBox(width: 4),
-                        DebugBoundsTag(
-                          label: 'Spark',
-                          radius: 10,
-                          isGraphic: true,
-                          color: const Color(0xFF10B981),
-                          child: Transform.rotate(
-                            angle: -0.05,
-                            child: HangingPassTag(
-                              title: member.passTagTitle,
-                              palette: palette,
-                              compact: compact,
-                              maxHeight: identityHeight * 0.98,
-                              onTap: onTapPassTag,
-                            ),
-                          ),
-                        ),
-                      ],
                     ],
                   ),
                 ),
               ],
             ),
-            if (onTapUpdates != null && !useCompositeActivityShell)
-              Positioned(
-                top: compact ? -4 : -5,
-                right: compact ? 38 : 46,
-                child: DebugBoundsTag(
-                  label: 'BellBadge',
-                  radius: 20,
-                  color: const Color(0xFFDC2626),
-                  child: UpdatesBellBadge(
-                    count: member.updatesCount,
-                    label: member.updatesLabel,
-                    compact: compact,
-                    passEyelet: true,
-                    showLabel: false,
-                    onTap: onTapUpdates!,
-                  ),
-                ),
-              ),
           ],
         );
       },
     );
   }
+}
+
+class _TopPillGraphicPainter extends CustomPainter {
+  const _TopPillGraphicPainter({
+    required this.isFreeze,
+    required this.isUrgentAlert,
+    required this.accent,
+  });
+
+  final bool isFreeze;
+  final bool isUrgentAlert;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Top specular glass highlight
+    final glossPath = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w, 0)
+      ..lineTo(w, h * 0.42)
+      ..quadraticBezierTo(w * 0.52, h * 0.28, 0, h * 0.48)
+      ..close();
+    canvas.drawPath(
+      glossPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: isFreeze ? 0.38 : 0.24),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(Rect.fromLTWH(0, 0, w, h * 0.5)),
+    );
+
+    if (isFreeze) {
+      // Glacier aurora ridges & subtle ice facets in lower-right
+      final ridge1 = Path()
+        ..moveTo(w * 0.46, h)
+        ..lineTo(w * 0.64, h * 0.50)
+        ..lineTo(w * 0.78, h * 0.72)
+        ..lineTo(w * 0.90, h * 0.36)
+        ..lineTo(w, h * 0.60)
+        ..lineTo(w, h)
+        ..close();
+      canvas.drawPath(
+        ridge1,
+        Paint()
+          ..color = (isUrgentAlert ? const Color(0xFFEF4444) : accent)
+              .withValues(alpha: 0.14),
+      );
+      final facet = Path()
+        ..moveTo(w * 0.68, 0)
+        ..lineTo(w * 0.86, 0)
+        ..lineTo(w * 0.72, h)
+        ..lineTo(w * 0.56, h)
+        ..close();
+      canvas.drawPath(
+        facet,
+        Paint()..color = Colors.white.withValues(alpha: 0.22),
+      );
+      canvas.drawCircle(
+        Offset(w * 0.88, h * 0.24),
+        h * 0.38,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [
+                  Colors.white.withValues(alpha: 0.35),
+                  Colors.white.withValues(alpha: 0.0),
+                ],
+              ).createShader(
+                Rect.fromCircle(
+                  center: Offset(w * 0.88, h * 0.24),
+                  radius: h * 0.38,
+                ),
+              ),
+      );
+    } else {
+      // Flowing diagonal emerald/crimson energy waves + glowing orb
+      final wave = Path()
+        ..moveTo(w * 0.45, h)
+        ..cubicTo(w * 0.62, h * 0.62, w * 0.78, h * 0.95, w, h * 0.32)
+        ..lineTo(w, h)
+        ..close();
+      canvas.drawPath(
+        wave,
+        Paint()
+          ..color =
+              (isUrgentAlert
+                      ? const Color(0xFFFCA5A5)
+                      : const Color(0xFF34D399))
+                  .withValues(alpha: 0.22),
+      );
+      final streak = Path()
+        ..moveTo(w * 0.56, 0)
+        ..lineTo(w * 0.72, 0)
+        ..lineTo(w * 0.54, h)
+        ..lineTo(w * 0.40, h)
+        ..close();
+      canvas.drawPath(
+        streak,
+        Paint()..color = Colors.white.withValues(alpha: 0.10),
+      );
+      canvas.drawCircle(
+        Offset(w * 0.86, h * 0.45),
+        h * 0.44,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [
+                  (isUrgentAlert
+                          ? const Color(0xFFFFB4B4)
+                          : const Color(0xFF6EE7B7))
+                      .withValues(alpha: 0.26),
+                  Colors.transparent,
+                ],
+              ).createShader(
+                Rect.fromCircle(
+                  center: Offset(w * 0.86, h * 0.45),
+                  radius: h * 0.44,
+                ),
+              ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TopPillGraphicPainter oldDelegate) =>
+      oldDelegate.isFreeze != isFreeze ||
+      oldDelegate.isUrgentAlert != isUrgentAlert ||
+      oldDelegate.accent != accent;
 }
 
 class _DynamicPill extends StatelessWidget {
@@ -2978,9 +3162,9 @@ class _VectorCrownPainter extends CustomPainter {
   bool shouldRepaint(covariant _VectorCrownPainter old) => old.color != color;
 }
 
-/// Crimson-to-orange glossy Payment Due + MuscleBlaze shaker banner with
-/// 3D shaker pop-out and 100% native editable Flutter typography.
-class PaymentShakerPromoBanner extends StatefulWidget {
+/// Static crimson-ruby Payment Due + emerald Whey Protein banner with bold
+/// high-contrast typography and enlarged overflowing 3D product art.
+class PaymentShakerPromoBanner extends StatelessWidget {
   const PaymentShakerPromoBanner({
     required this.member,
     required this.onTapPayment,
@@ -2994,87 +3178,18 @@ class PaymentShakerPromoBanner extends StatefulWidget {
   final VoidCallback onTapPromo;
   final bool compact;
 
-  @override
-  State<PaymentShakerPromoBanner> createState() =>
-      _PaymentShakerPromoBannerState();
-}
-
-class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
-  int _offerIndex = 0;
-  Timer? _timer;
-
-  static const _offers =
-      <({String lead, String highlight, String sub, String cta, String asset})>[
-        (
-          lead: 'Whey Protein',
-          highlight: '25% OFF',
-          sub: 'MuscleBlaze 1kg',
-          cta: 'Buy Now',
-          asset:
-              'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-        ),
-        (
-          lead: 'Pay Now & Get',
-          highlight: '10% Cashback',
-          sub: 'on Digital Payment',
-          cta: 'Pay Now',
-          asset: 'assets/material_pack/inbox/PulseVault/upi_phone_coins_cutout.png',
-        ),
-        (
-          lead: 'Creatine Pro',
-          highlight: '15% OFF',
-          sub: '250g Lab-Tested',
-          cta: 'Grab Now',
-          asset:
-              'assets/material_pack/inbox/PulseVault/promo_creatine_tall.png',
-        ),
-        (
-          lead: 'Fat Loss Pack',
-          highlight: '20% OFF',
-          sub: 'OZiva Support',
-          cta: 'Shop Now',
-          asset: 'assets/material_pack/inbox/PulseVault/promo_fatloss_tall.png',
-        ),
-      ];
-
-  @override
-  void initState() {
-    super.initState();
-    LayoutDebugController.instance.addListener(_onDebugChanged);
-    _scheduleTimer();
-  }
-
-  void _onDebugChanged() {
-    if (!mounted) return;
-    _scheduleTimer();
-  }
-
-  void _scheduleTimer() {
-    _timer?.cancel();
-    final speed = LayoutDebugController.instance.animSpeed;
-    final ms = (2000 / speed).round().clamp(350, 8000);
-    _timer = Timer.periodic(Duration(milliseconds: ms), (_) {
-      if (!mounted) return;
-      if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
-      setState(() => _offerIndex = (_offerIndex + 1) % _offers.length);
-    });
-  }
-
-  @override
-  void dispose() {
-    LayoutDebugController.instance.removeListener(_onDebugChanged);
-    _timer?.cancel();
-    super.dispose();
-  }
+  static const _staticOffer = (
+    lead: 'Whey Protein',
+    highlight: '25% OFF',
+    sub: 'MuscleBlaze 1kg',
+    cta: 'Buy Now',
+    asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+  );
 
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
-    final member = widget.member;
-    final compact = widget.compact;
-    final onTapPayment = widget.onTapPayment;
-    final onTapPromo = widget.onTapPromo;
-    final activeOffer = _offers[_offerIndex];
+    const activeOffer = _staticOffer;
     final dueValue = double.tryParse(
       member.paymentDue.replaceAll(RegExp(r'[^0-9.]'), ''),
     );
@@ -3162,12 +3277,13 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                       : isClassicPearl
                       ? const LinearGradient(
                           colors: [
-                            Color(0xFFF21E48),
-                            Color(0xFFB50D2C),
-                            Color(0xFF149440),
-                            Color(0xFF064E23),
+                            Color(0xFF7F1D1D),
+                            Color(0xFFC8102E),
+                            Color(0xFFE11D48),
+                            Color(0xFF0E7C3A),
+                            Color(0xFF044420),
                           ],
-                          stops: [0.0, 0.435, 0.445, 1.0],
+                          stops: [0.0, 0.24, 0.445, 0.455, 1.0],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         )
@@ -3334,7 +3450,9 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                                   .textColorValue!,
                                                             )
                                                           : useWhitePayText
-                                                          ? Colors.white
+                                                          ? const Color(
+                                                              0xFFFFE45E,
+                                                            )
                                                           : paymentIsDue
                                                           ? const Color(
                                                               0xFFD6336C,
@@ -3346,16 +3464,17 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                           'PlusJakartaSans',
                                                       fontSize:
                                                           (compact
-                                                              ? 8.2
-                                                              : 9.2) +
+                                                              ? 8.8
+                                                              : 9.8) +
                                                           dbg
                                                               .overrideFor(
                                                                 'Pay+Promo:Label',
                                                               )
                                                               .fontSizeDelta,
                                                       height: 1,
+                                                      letterSpacing: 0.2,
                                                       fontWeight:
-                                                          FontWeight.w800,
+                                                          FontWeight.w900,
                                                     ),
                                                   ),
                                                   if (paymentIsDue) ...[
@@ -3408,91 +3527,102 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
                                                   letterSpacing: -0.3,
                                                 ),
                                               ),
-                                              const SizedBox(height: 1.5),
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Icon(
-                                                    Icons
-                                                        .calendar_today_rounded,
+                                              const SizedBox(height: 2.0),
+                                              Container(
+                                                padding: EdgeInsets.symmetric(
+                                                  horizontal: compact ? 5 : 6,
+                                                  vertical: 1.5,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: useWhitePayText
+                                                      ? const Color(0x4D000000)
+                                                      : const Color(0x14000000),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  border: Border.all(
                                                     color: useWhitePayText
-                                                        ? Colors.white
-                                                              .withValues(
-                                                                alpha: 0.90,
-                                                              )
-                                                        : MemberTheme.muted
-                                                              .withValues(
-                                                                alpha: 0.92,
-                                                              ),
-                                                    size: compact ? 8.0 : 9.0,
+                                                        ? const Color(
+                                                            0x88FFE45E,
+                                                          )
+                                                        : Colors.black12,
+                                                    width: 0.7,
                                                   ),
-                                                  const SizedBox(width: 2.5),
-                                                  DebugBoundsTag(
-                                                    label: 'Pay+Promo:Sub',
-                                                    child: Text(
-                                                      dbg.effectiveText(
-                                                        'Pay+Promo:Sub',
-                                                        '${member.daysRemaining} Days Left',
-                                                      ),
-                                                      style: TextStyle(
-                                                        color:
-                                                            dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:Sub',
-                                                                    )
-                                                                    .textColorValue !=
-                                                                null
-                                                            ? Color(
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:Sub',
-                                                                    )
-                                                                    .textColorValue!,
-                                                              )
-                                                            : (useWhitePayText
-                                                                  ? Colors.white
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.92,
-                                                                        )
-                                                                  : MemberTheme
-                                                                        .muted
-                                                                        .withValues(
-                                                                          alpha:
-                                                                              0.95,
-                                                                        )),
-                                                        fontSize:
-                                                            ((compact
-                                                                        ? 8.4
-                                                                        : 9.4) +
-                                                                    dbg
-                                                                        .overrideFor(
-                                                                          'Pay+Promo:Sub',
-                                                                        )
-                                                                        .fontSizeDelta)
-                                                                .clamp(
-                                                                  6.0,
-                                                                  26.0,
-                                                                ),
-                                                        height: 1.0,
-                                                        fontFamily:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Sub',
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Icon(
+                                                      Icons
+                                                          .calendar_today_rounded,
+                                                      color: useWhitePayText
+                                                          ? const Color(
+                                                              0xFFFFE45E,
+                                                            )
+                                                          : MemberTheme.muted,
+                                                      size: compact ? 8.0 : 9.0,
+                                                    ),
+                                                    const SizedBox(width: 2.5),
+                                                    DebugBoundsTag(
+                                                      label: 'Pay+Promo:Sub',
+                                                      child: Text(
+                                                        dbg.effectiveText(
+                                                          'Pay+Promo:Sub',
+                                                          '${member.daysRemaining} Days Left',
+                                                        ),
+                                                        style: TextStyle(
+                                                          color:
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:Sub',
+                                                                      )
+                                                                      .textColorValue !=
+                                                                  null
+                                                              ? Color(
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:Sub',
+                                                                      )
+                                                                      .textColorValue!,
                                                                 )
-                                                                .fontFamily ??
-                                                            'PlusJakartaSans',
-                                                        fontWeight:
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:Sub',
-                                                                )
-                                                                .resolvedFontWeight ??
-                                                            FontWeight.w800,
+                                                              : (useWhitePayText
+                                                                    ? Colors
+                                                                          .white
+                                                                    : MemberTheme
+                                                                          .ink),
+                                                          fontSize:
+                                                              ((compact
+                                                                          ? 8.4
+                                                                          : 9.4) +
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'Pay+Promo:Sub',
+                                                                          )
+                                                                          .fontSizeDelta)
+                                                                  .clamp(
+                                                                    6.0,
+                                                                    26.0,
+                                                                  ),
+                                                          height: 1.0,
+                                                          fontFamily:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:Sub',
+                                                                  )
+                                                                  .fontFamily ??
+                                                              'PlusJakartaSans',
+                                                          fontWeight:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:Sub',
+                                                                  )
+                                                                  .resolvedFontWeight ??
+                                                              FontWeight.w900,
+                                                        ),
                                                       ),
                                                     ),
-                                                  ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
                                             ],
                                           ),
@@ -3868,43 +3998,22 @@ class _PaymentShakerPromoBannerState extends State<PaymentShakerPromoBanner> {
             ),
             if (!useBannerBg)
               Positioned(
-                right: -1 - dbg.graphicOffsetX,
-                top: -6 + dbg.graphicOffsetY,
-                bottom: 2 - dbg.graphicOffsetY,
-                width: (compact ? 72 : 84) * dbg.graphicScale,
+                right: -3 - dbg.graphicOffsetX,
+                top: -12 + dbg.graphicOffsetY,
+                bottom: -6 - dbg.graphicOffsetY,
+                width: (compact ? 84 : 98) * dbg.graphicScale,
                 child: IgnorePointer(
                   child: DebugBoundsTag(
                     label: 'PromoGfx',
                     isGraphic: true,
                     bottomTag: true,
                     color: const Color(0xFFF97316),
-                    child: GentleMotion(
-                      floatDy: 3,
-                      child: AnimatedSwitcher(
-                        duration: Duration(
-                          milliseconds: (240 / dbg.animSpeed).round().clamp(
-                            80,
-                            1000,
-                          ),
-                        ),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        layoutBuilder: (currentChild, previousChildren) {
-                          return Stack(
-                            alignment: Alignment.centerRight,
-                            children: <Widget>[
-                              if (currentChild != null) currentChild,
-                            ],
-                          );
-                        },
-                        child: dbg.buildResolvedImage(
-                          'PromoGfx',
-                          activeOffer.asset,
-                          key: ValueKey('pop-${activeOffer.asset}'),
-                          fit: BoxFit.contain,
-                          alignment: Alignment.centerRight,
-                        ),
-                      ),
+                    child: dbg.buildResolvedImage(
+                      'PromoGfx',
+                      activeOffer.asset,
+                      key: ValueKey('pop-${activeOffer.asset}'),
+                      fit: BoxFit.contain,
+                      alignment: Alignment.centerRight,
                     ),
                   ),
                 ),

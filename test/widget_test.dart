@@ -118,19 +118,35 @@ void main() {
         reason: 'The check-in timestamp must stay above the ECG signature band',
       );
 
-      // Owner Image-1 match: Gold/Active side-by-side + Spark Pass hanging tag
+      // Spark Pass hanging tag removed; Active pill sits beside Male metadata,
+      // BellBadge sits cleanly inside Name row below Freeze, and Gold Plan stays crisp.
       expect(find.text('Ashwani Kumar Singh'), findsOneWidget);
       expect(find.text('BG215'), findsOneWidget);
       expect(find.text('28 yrs'), findsOneWidget);
       expect(find.text('Male'), findsOneWidget);
       expect(find.text('Gold Plan'), findsOneWidget);
       expect(find.text('Active'), findsOneWidget);
-      expect(find.text('SPARK\nPASS'), findsOneWidget);
-      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
+      expect(find.text('SPARK\nPASS'), findsNothing);
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      final maleRect = tester.getRect(find.text('Male'));
+      final activeRect = tester.getRect(
+        find.byKey(const ValueKey('member-status-pill')),
+      );
+      expect(
+        (activeRect.center.dy - maleRect.center.dy).abs(),
+        lessThan(6.0),
+        reason: 'Active pill must sit directly alongside Male metadata',
+      );
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
       );
       expect(bellRect.width, lessThan(56));
+      expect(
+        bellRect.top,
+        greaterThanOrEqualTo(freezeCardRect.bottom - 2.0),
+        reason:
+            'BellBadge must sit cleanly in Name row without overlapping Freeze',
+      );
 
       // Payment Due + Whey Protein 25% OFF split banner (slide 0 matches Image 1)
       expect(find.text('Payment Due'), findsOneWidget);
@@ -223,18 +239,38 @@ void main() {
         expect(rect.height, closeTo(kpiRects.first.height, 0.5));
       }
 
-      // 3 pager dots + MuscleBlaze Performance Series banner above workspace
+      // KPI horizontal dividers cleanly separate member data from ad artwork.
+      expect(find.byKey(const ValueKey('kpi-divider-Attend')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-Workout')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-PayKPI')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-Body')), findsOneWidget);
+
+      // Bottom Ad Banner is OFF by default; Rail + Workspace sit right under KPIs.
+      // Toggling Ad Banner ON reveals WheyCarouselPromoBanner cleanly.
       final kpiRect = kpiRects.first;
       final railRect = tester.getRect(
         find.byKey(const ValueKey('navigation-rail')),
       );
+      expect(find.byKey(const ValueKey('promo-carousel-dots')), findsNothing);
+      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
+      expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
+
+      await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('promo-carousel-dots')), findsOneWidget);
       expect(find.byKey(const ValueKey('whey-offer-preview')), findsOneWidget);
-      expect(railRect.top, greaterThanOrEqualTo(kpiRect.bottom - 1));
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);
       expect(find.text('PERFORMANCE'), findsOneWidget);
       expect(find.text('SERIES'), findsOneWidget);
       expect(find.text('Shop Now'), findsOneWidget);
+      // Restore default OFF before continuing.
+      await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
 
       // Clean 6-item Vertical Rail & default open Nutrition & Wellness workspace
       expect(find.byKey(const ValueKey('navigation-rail')), findsOneWidget);
@@ -413,9 +449,9 @@ void main() {
         }
       }
 
-      // Spark Pass hanging tag opens the Member Pass QR sheet cleanly.
-      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('hanging-pass-tag')));
+      // Gold Plan pill opens the Member Pass QR sheet cleanly without Spark Pass tag.
+      expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('member-plan-pill')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('member-pass-sheet')), findsOneWidget);
       await tester.tapAt(const Offset(20, 20));
@@ -509,9 +545,9 @@ void main() {
     await tester.tap(find.text('Close preview'));
     await tester.pumpAndSettle();
 
-    // Image-1 restored Spark Pass tag & Performance Series promo banner stay live.
-    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsOneWidget);
-    expect(find.byKey(const ValueKey('whey-offer-preview')), findsOneWidget);
+    // Spark Pass tag stays removed and Bottom Ad Banner stays OFF by default.
+    expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
+    expect(find.byKey(const ValueKey('whey-offer-preview')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
