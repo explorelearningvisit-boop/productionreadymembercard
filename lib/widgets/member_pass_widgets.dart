@@ -1,12 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
 import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
 import 'layout_debug_inspector.dart';
-import 'sponsored_campaign.dart';
 import 'spring_motion.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
@@ -2552,9 +2549,7 @@ class MemberIdentityCard extends StatelessWidget {
                                                         BorderRadius.circular(
                                                           14,
                                                         ),
-                                                    onTap:
-                                                        onTapPassTag ??
-                                                        onTapProfile,
+                                                    onTap: onTapPassTag,
                                                     child: _DynamicPill(
                                                       key: const ValueKey(
                                                         'member-plan-pill',
