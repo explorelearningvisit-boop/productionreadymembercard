@@ -8514,6 +8514,7 @@ class _TabChip extends StatelessWidget {
 
 class _ActionChip extends StatelessWidget {
   const _ActionChip({
+    super.key,
     required this.label,
     required this.color,
     required this.onTap,

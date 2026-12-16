@@ -1707,13 +1707,21 @@ void main() {
         findsOneWidget,
       );
 
-      final roundTripped = LayoutDebugController.fromJsonString(
-        ctrl.toJsonString(),
-      );
-      expect(roundTripped.uiCloudScallop, isTrue);
-      expect(roundTripped.uiDiagonalMarquee, isTrue);
-      expect(roundTripped.uiSquadBentoKpi, isTrue);
-      expect(roundTripped.uiLimePillCta, isTrue);
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"uiCloudScallop":true'));
+      expect(exported, contains('"uiDiagonalMarquee":true'));
+      expect(exported, contains('"uiSquadBentoKpi":true'));
+      expect(exported, contains('"uiLimePillCta":true'));
+
+      ctrl.savePage('ux-test');
+      ctrl.resetUiUxFeatures();
+      expect(ctrl.uiCloudScallop, isFalse);
+      ctrl.loadPage('ux-test');
+      await tester.pump();
+      expect(ctrl.uiCloudScallop, isTrue);
+      expect(ctrl.uiDiagonalMarquee, isTrue);
+      expect(ctrl.uiSquadBentoKpi, isTrue);
+      expect(ctrl.uiLimePillCta, isTrue);
 
       // 3. Apply Purely Clean 3D preset.
       await tester.tap(find.byKey(const ValueKey('feature-preset-purely')));

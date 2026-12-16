@@ -301,7 +301,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               child: CustomPaint(
                                 painter: PosterBackdropPainter(
                                   theme: activeTheme,
-                                  showCloudScallop: dbg.uiCloudScallop,
+                                  showCloudScallop: dbgCtrl.uiCloudScallop,
                                 ),
                               ),
                             ),
@@ -604,7 +604,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     if (dbg.uiDiagonalMarquee) ...[
                       SizedBox(height: sectionGap),
                       DiagonalMarqueeStrip(
-                        accentColor: Color(activeTheme.accentPrimary),
+                        accentColor: Color(
+                          dbg.effectiveDesignTheme.accentPrimary,
+                        ),
                         compact: tightHome,
                       ),
                     ],
@@ -1036,7 +1038,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           RadialBenefitHaloBar(
                             accentColor: Color(theme.accentPrimary),
                             secondaryColor: Color(theme.accentSecondary),
-                            compact: tight,
+                            compact: contentHeight < 250,
                           ),
                           const SizedBox(height: 4),
                         ],
