@@ -345,7 +345,7 @@ class DashboardMetricTile extends StatelessWidget {
       // not shrink wider labels into mismatched optical weights.
       final unifiedFont =
           valOv.fontFamily ?? activeTheme.fontFamily ?? 'PlusJakartaSans';
-      final baseValFont = compact ? 15.6 : 18.2;
+      final baseValFont = compact ? 17.0 : 21.5;
       final resolvedColor = valOv.textColorValue != null
           ? Color(valOv.textColorValue!)
           : (isClassicPearl ||
