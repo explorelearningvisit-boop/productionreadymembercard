@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../theme/member_theme.dart';
@@ -244,16 +246,15 @@ class DashboardMetricTile extends StatelessWidget {
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                color.withValues(alpha: isClassicPearl ? 0.20 : 0.28),
-                color.withValues(alpha: isClassicPearl ? 0.08 : 0.14),
+                color.withValues(alpha: isClassicPearl ? 0.16 : 0.24),
+                color.withValues(alpha: 0.02),
               ],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
             ),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: color.withValues(alpha: 0.34),
-              width: 0.8,
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(7),
+              bottom: Radius.circular(4),
             ),
           ),
           child: FittedBox(
@@ -640,362 +641,409 @@ class DashboardMetricTile extends StatelessWidget {
                         },
                       ),
                     )
-                  : AnimatedContainer(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 200),
-                      curve: Curves.easeOutCubic,
-                      clipBehavior: Clip.antiAlias,
-                      padding: EdgeInsets.fromLTRB(
-                        3.0,
-                        compact ? 2.5 : 3.5,
-                        3.0,
-                        2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: colors,
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        ),
-                        borderRadius: radius,
-                        boxShadow: activeTheme.useNeumorph
-                            ? const [
-                                BoxShadow(
-                                  color: Color(0x9EA6B4C8),
-                                  offset: Offset(6, 6),
-                                  blurRadius: 16,
-                                ),
-                                BoxShadow(
-                                  color: Color(0xCCFFFFFF),
-                                  offset: Offset(-6, -6),
-                                  blurRadius: 14,
-                                ),
-                              ]
-                            : [
-                                ...MemberTheme.neuSoftShadows,
-                                BoxShadow(
-                                  color: color.withValues(
-                                    alpha: selected ? 0.34 : 0.14,
-                                  ),
-                                  blurRadius: selected ? 14 : 8,
-                                  offset: const Offset(0, 3),
-                                ),
+                  : ClipRRect(
+                      borderRadius: radius,
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+                        child: AnimatedContainer(
+                          duration: reduceMotion
+                              ? Duration.zero
+                              : const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          clipBehavior: Clip.antiAlias,
+                          padding: EdgeInsets.fromLTRB(
+                            3.0,
+                            compact ? 2.5 : 3.5,
+                            3.0,
+                            2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                for (final c in colors)
+                                  c.withValues(alpha: 0.78),
                               ],
-                        border: Border.all(
-                          color: resolvedBorderColor,
-                          width:
-                              ((selected ? 2.1 : 1.45) + dbg.borderWidthDelta)
-                                  .clamp(0.4, 5.0),
-                        ),
-                      ),
-                      child: LayoutBuilder(
-                        builder: (context, tileBox) {
-                          final tileH = tileBox.maxHeight;
-                          // Same art override chain as the shell path:
-                          // Art-level source wins over tile-level (b61).
-                          final artSrc = dbg.effectiveImage(
-                            '$tagId:Art',
-                            dbg.effectiveImage(tagId, asset),
-                          );
-                          final artOv = dbg.overrideFor('$tagId:Art');
-                          final artClip = artOv.clipContent ?? false;
-                          final artImg = artSrc == null
-                              ? const SizedBox.shrink()
-                              : dbg.buildResolvedImage(
-                                  '$tagId:Art',
-                                  artSrc,
-                                  fit: dbg.artFitFor(tagId),
-                                  alignment: Alignment.center,
-                                );
-                          // Keep product artwork strictly in the lower ad zone
-                          // below the horizontal divider & above the CTA pill
-                          // so zero artwork overlaps numbers or offer buttons.
-                          final artTopBase = (trend != null && !inlineTrend)
-                              ? tileH * 0.49
-                              : tileH * 0.43;
-                          final artBottomBase = compact ? 24.5 : 27.5;
-                          return Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              // Owner b101: background asset layer.
-                              dbg.buildBgLayer(tagId, radius: radiusVal),
-                              if (!isClassicPearl)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: CustomPaint(
-                                      painter: PosterKpiArchPainter(
-                                        theme: activeTheme,
-                                        tileTint: tileTint,
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
+                            borderRadius: radius,
+                            boxShadow: activeTheme.useNeumorph
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x9EA6B4C8),
+                                      offset: Offset(6, 6),
+                                      blurRadius: 16,
+                                    ),
+                                    BoxShadow(
+                                      color: Color(0xCCFFFFFF),
+                                      offset: Offset(-6, -6),
+                                      blurRadius: 14,
+                                    ),
+                                  ]
+                                : [
+                                    ...MemberTheme.neuSoftShadows,
+                                    BoxShadow(
+                                      color: color.withValues(
+                                        alpha: selected ? 0.36 : 0.18,
                                       ),
+                                      blurRadius: selected ? 14 : 9,
+                                      offset: const Offset(0, 3),
                                     ),
-                                  ),
-                                ),
-                              // Subtle text-zone backdrop strictly BEHIND
-                              // artwork so bottle/jar lids stay sharp & un-veiled.
-                              Positioned(
-                                left: 0,
-                                right: 0,
-                                top: 0,
-                                height: tileH * 0.32,
-                                child: IgnorePointer(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          (tileOv.bgColorValue != null
-                                                  ? Color(tileOv.bgColorValue!)
-                                                  : isClassicPearl
-                                                  ? Colors.white
-                                                  : tileTint)
-                                              .withValues(alpha: 0.65),
-                                          tileTint.withValues(alpha: 0.0),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Positioned.fill(
-                                // Owner b72: the crystal-wave backdrop is
-                                // its own selectable layer ($tagId:Wave)
-                                // — hide/tint/move it like any component
-                                // instead of an untouchable painter.
-                                child: DebugBoundsTag(
-                                  label: '$tagId:Wave',
-                                  radius: 14,
-                                  child: const SizedBox.shrink(),
-                                ),
-                              ),
-                              if (selected)
-                                Positioned(
-                                  top: 0,
-                                  left: 16,
-                                  right: 16,
-                                  child: Container(
-                                    height: 2.2,
-                                    decoration: BoxDecoration(
-                                      color: activeGlowColor.withOpacity(0.85),
-                                      borderRadius: BorderRadius.circular(99),
-                                    ),
-                                  ),
-                                ),
-                              // Owner b91: ZERO-style sage photo well —
-                              // layered tonal circles behind the product
-                              // (product art unchanged, bas peeche ka
-                              // visual language badla).
-                              if (isClassicPearl)
-                                Positioned(
-                                  left: 5,
-                                  right: 5,
-                                  top: artTopBase - 2,
-                                  bottom: 4,
-                                  child: IgnorePointer(
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(10),
-                                      child: Stack(
-                                        children: [
-                                          Container(
-                                            color: color.withOpacity(0.10),
-                                          ),
-                                          Positioned(
-                                            right: -34,
-                                            bottom: -42,
-                                            child: Container(
-                                              width: 132,
-                                              height: 132,
-                                              decoration: BoxDecoration(
-                                                color: color.withOpacity(0.14),
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            right: 4,
-                                            top: -52,
-                                            child: Container(
-                                              width: 92,
-                                              height: 92,
-                                              decoration: BoxDecoration(
-                                                color: color.withOpacity(0.10),
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          ),
-                                          Positioned(
-                                            left: -38,
-                                            bottom: -26,
-                                            child: Container(
-                                              width: 96,
-                                              height: 96,
-                                              decoration: BoxDecoration(
-                                                color: color.withOpacity(0.16),
-                                                shape: BoxShape.circle,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              // Owner b90: art ke niche soft ground shadow,
-                              // taaki photo tile ke bottom edge par cut na
-                              // lage (camel/7UP wali complaint).
-                              Positioned(
-                                left: 12,
-                                right: 12,
-                                bottom: 2,
-                                height: 15,
-                                child: IgnorePointer(
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(999),
-                                      gradient: const RadialGradient(
-                                        colors: [
-                                          Color(0x24000000),
-                                          Color(0x00000000),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Reference layout (owner b56): the product
-                              // photography is cropped to the product and
-                              // scaled to fill the lower half at full height
-                              // so it reads as large as the reference art.
-                              Positioned(
-                                left: 2,
-                                right: 2,
-                                top: artTopBase,
-                                bottom: artBottomBase,
-                                child: AnimatedScale(
-                                  scale: selected ? 1.05 : 1.0,
-                                  alignment: Alignment.center,
-                                  duration: reduceMotion
-                                      ? Duration.zero
-                                      : const Duration(milliseconds: 220),
-                                  curve: Curves.easeOutCubic,
-                                  child: ArtworkEntrance(
-                                    key: ValueKey('artwork-$label'),
-                                    motion: metricMotion,
-                                    child: DebugBoundsTag(
-                                      label: '$tagId:Art',
-                                      isGraphic: true,
-                                      color: const Color(0xFFF97316),
-                                      child: artClip
-                                          ? ClipRRect(
-                                              borderRadius: radius,
-                                              child: artImg,
-                                            )
-                                          : artImg,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Column(
+                                  ],
+                            border: Border.all(
+                              color: resolvedBorderColor,
+                              width:
+                                  ((selected ? 2.1 : 1.5) +
+                                          dbg.borderWidthDelta)
+                                      .clamp(0.4, 5.0),
+                            ),
+                          ),
+                          child: LayoutBuilder(
+                            builder: (context, tileBox) {
+                              final tileH = tileBox.maxHeight;
+                              // Same art override chain as the shell path:
+                              // Art-level source wins over tile-level (b61).
+                              final artSrc = dbg.effectiveImage(
+                                '$tagId:Art',
+                                dbg.effectiveImage(tagId, asset),
+                              );
+                              final artOv = dbg.overrideFor('$tagId:Art');
+                              final artClip = artOv.clipContent ?? false;
+                              final artImg = artSrc == null
+                                  ? const SizedBox.shrink()
+                                  : dbg.buildResolvedImage(
+                                      '$tagId:Art',
+                                      artSrc,
+                                      fit: dbg.artFitFor(tagId),
+                                      alignment: Alignment.center,
+                                    );
+                              // Keep product artwork strictly in the lower ad zone
+                              // below the horizontal divider & above the CTA pill
+                              // so zero artwork overlaps numbers or offer buttons.
+                              final artTopBase = (trend != null && !inlineTrend)
+                                  ? tileH * 0.49
+                                  : tileH * 0.43;
+                              final artBottomBase = compact ? 24.5 : 27.5;
+                              return Stack(
+                                clipBehavior: Clip.none,
                                 children: [
-                                  SizedBox(height: selected ? 1.5 : 0.5),
-                                  buildHeaderRow(),
-                                  SizedBox(height: compact ? 2.0 : 2.5),
-                                  // Highlighted material container for metric
-                                  // numeral + delta pill so data pops clearly
-                                  // above the advertiser zone divider.
-                                  Container(
-                                    width: double.infinity,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 1.0,
-                                    ),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 3.0,
-                                      vertical: compact ? 2.5 : 3.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          Color.lerp(
-                                            Colors.white,
-                                            color,
-                                            isClassicPearl ? 0.22 : 0.28,
-                                          )!,
-                                          Color.lerp(
-                                            Colors.white,
-                                            color,
-                                            isClassicPearl ? 0.05 : 0.10,
-                                          )!,
-                                        ],
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                      ),
-                                      borderRadius: BorderRadius.circular(10),
-                                      border: Border.all(
-                                        color: color.withValues(
-                                          alpha: selected ? 0.65 : 0.45,
+                                  // Owner b101: background asset layer.
+                                  dbg.buildBgLayer(tagId, radius: radiusVal),
+                                  if (!isClassicPearl)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: CustomPaint(
+                                          painter: PosterKpiArchPainter(
+                                            theme: activeTheme,
+                                            tileTint: tileTint,
+                                          ),
                                         ),
-                                        width: 1.05,
                                       ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: color.withValues(alpha: 0.18),
-                                          blurRadius: 6,
-                                          offset: const Offset(0, 2),
+                                    ),
+                                  // Subtle text-zone backdrop strictly BEHIND
+                                  // artwork so bottle/jar lids stay sharp & un-veiled.
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    top: 0,
+                                    height: tileH * 0.32,
+                                    child: IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              (tileOv.bgColorValue != null
+                                                      ? Color(
+                                                          tileOv.bgColorValue!,
+                                                        )
+                                                      : isClassicPearl
+                                                      ? Colors.white
+                                                      : tileTint)
+                                                  .withValues(alpha: 0.65),
+                                              tileTint.withValues(alpha: 0.0),
+                                            ],
+                                          ),
                                         ),
-                                      ],
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        if (trend != null && !inlineTrend) ...[
-                                          buildTrendBadge(isInline: false),
-                                          SizedBox(height: compact ? 1.5 : 2.5),
-                                        ],
-                                        buildValueSection(),
-                                      ],
-                                    ),
-                                  ),
-                                  // Explicit horizontal boundary separating
-                                  // Member Data above from Advertiser Slot
-                                  // below.
-                                  Container(
-                                    key: ValueKey('kpi-divider-$tagId'),
-                                    height: 1.5,
-                                    margin: EdgeInsets.symmetric(
-                                      horizontal: 3.0,
-                                      vertical: compact ? 2.0 : 2.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(2),
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          color.withValues(alpha: 0.15),
-                                          color.withValues(alpha: 0.72),
-                                          color.withValues(alpha: 0.15),
-                                        ],
                                       ),
                                     ),
                                   ),
-                                  const Spacer(),
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      2.5,
-                                      0,
-                                      2.5,
-                                      1.5,
+                                  Positioned.fill(
+                                    // Owner b72: the crystal-wave backdrop is
+                                    // its own selectable layer ($tagId:Wave)
+                                    // — hide/tint/move it like any component
+                                    // instead of an untouchable painter.
+                                    child: DebugBoundsTag(
+                                      label: '$tagId:Wave',
+                                      radius: 14,
+                                      child: const SizedBox.shrink(),
                                     ),
-                                    child: CampaignFooterLabel(
-                                      campaign: campaign,
-                                      compact: compact,
-                                      studioId: '$tagId:Offer',
+                                  ),
+                                  if (selected)
+                                    Positioned(
+                                      top: 0,
+                                      left: 16,
+                                      right: 16,
+                                      child: Container(
+                                        height: 2.2,
+                                        decoration: BoxDecoration(
+                                          color: activeGlowColor.withOpacity(
+                                            0.85,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            99,
+                                          ),
+                                        ),
+                                      ),
                                     ),
+                                  // Owner b91: ZERO-style sage photo well —
+                                  // layered tonal circles behind the product
+                                  // (product art unchanged, bas peeche ka
+                                  // visual language badla).
+                                  if (isClassicPearl)
+                                    Positioned(
+                                      left: 5,
+                                      right: 5,
+                                      top: artTopBase - 2,
+                                      bottom: 4,
+                                      child: IgnorePointer(
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          child: Stack(
+                                            children: [
+                                              Container(
+                                                color: color.withOpacity(0.10),
+                                              ),
+                                              Positioned(
+                                                right: -34,
+                                                bottom: -42,
+                                                child: Container(
+                                                  width: 132,
+                                                  height: 132,
+                                                  decoration: BoxDecoration(
+                                                    color: color.withOpacity(
+                                                      0.14,
+                                                    ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                              ),
+                                              Positioned(
+                                                right: 4,
+                                                top: -52,
+                                                child: Container(
+                                                  width: 92,
+                                                  height: 92,
+                                                  decoration: BoxDecoration(
+                                                    color: color.withOpacity(
+                                                      0.10,
+                                                    ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                              ),
+                                              Positioned(
+                                                left: -38,
+                                                bottom: -26,
+                                                child: Container(
+                                                  width: 96,
+                                                  height: 96,
+                                                  decoration: BoxDecoration(
+                                                    color: color.withOpacity(
+                                                      0.16,
+                                                    ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  // Owner b90: art ke niche soft ground shadow,
+                                  // taaki photo tile ke bottom edge par cut na
+                                  // lage (camel/7UP wali complaint).
+                                  Positioned(
+                                    left: 12,
+                                    right: 12,
+                                    bottom: 2,
+                                    height: 15,
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                          gradient: const RadialGradient(
+                                            colors: [
+                                              Color(0x24000000),
+                                              Color(0x00000000),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  // Reference layout (owner b56): the product
+                                  // photography is cropped to the product and
+                                  // scaled to fill the lower half at full height
+                                  // so it reads as large as the reference art.
+                                  Positioned(
+                                    left: 2,
+                                    right: 2,
+                                    top: artTopBase,
+                                    bottom: artBottomBase,
+                                    child: AnimatedScale(
+                                      scale: selected ? 1.05 : 1.0,
+                                      alignment: Alignment.center,
+                                      duration: reduceMotion
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 220),
+                                      curve: Curves.easeOutCubic,
+                                      child: ArtworkEntrance(
+                                        key: ValueKey('artwork-$label'),
+                                        motion: metricMotion,
+                                        child: DebugBoundsTag(
+                                          label: '$tagId:Art',
+                                          isGraphic: true,
+                                          color: const Color(0xFFF97316),
+                                          child: artClip
+                                              ? ClipRRect(
+                                                  borderRadius: radius,
+                                                  child: artImg,
+                                                )
+                                              : artImg,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Column(
+                                    children: [
+                                      SizedBox(height: selected ? 1.0 : 0.5),
+                                      // Single blended Header + Trend + Metric block
+                                      // with crisp 4-sided frosted border so data
+                                      // stands apart cleanly above the advertiser zone.
+                                      Container(
+                                        key: ValueKey('kpi-data-box-$tagId'),
+                                        width: double.infinity,
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 0.5,
+                                        ),
+                                        padding: EdgeInsets.fromLTRB(
+                                          2.5,
+                                          compact ? 2.0 : 2.5,
+                                          2.5,
+                                          compact ? 2.5 : 3.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              Color.lerp(
+                                                Colors.white,
+                                                color,
+                                                isClassicPearl ? 0.24 : 0.30,
+                                              )!.withValues(alpha: 0.90),
+                                              Colors.white.withValues(
+                                                alpha: 0.78,
+                                              ),
+                                              Color.lerp(
+                                                Colors.white,
+                                                color,
+                                                isClassicPearl ? 0.10 : 0.14,
+                                              )!.withValues(alpha: 0.86),
+                                            ],
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          border: Border.all(
+                                            color: color.withValues(
+                                              alpha: selected ? 0.85 : 0.62,
+                                            ),
+                                            width: selected ? 1.55 : 1.25,
+                                          ),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: color.withValues(
+                                                alpha: 0.18,
+                                              ),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 2),
+                                            ),
+                                            const BoxShadow(
+                                              color: Color(0x99FFFFFF),
+                                              blurRadius: 2,
+                                              offset: Offset(0, -0.5),
+                                            ),
+                                          ],
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            buildHeaderRow(),
+                                            SizedBox(
+                                              height: compact ? 2.0 : 2.5,
+                                            ),
+                                            if (trend != null &&
+                                                !inlineTrend) ...[
+                                              buildTrendBadge(isInline: false),
+                                              SizedBox(
+                                                height: compact ? 1.5 : 2.2,
+                                              ),
+                                            ],
+                                            buildValueSection(),
+                                          ],
+                                        ),
+                                      ),
+                                      // Full-width crisp horizontal divider marking
+                                      // the separate Advertiser zone below.
+                                      Container(
+                                        key: ValueKey('kpi-divider-$tagId'),
+                                        height: 1.7,
+                                        margin: EdgeInsets.symmetric(
+                                          horizontal: 0.0,
+                                          vertical: compact ? 2.0 : 2.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            2,
+                                          ),
+                                          gradient: LinearGradient(
+                                            colors: [
+                                              color.withValues(alpha: 0.45),
+                                              color.withValues(alpha: 0.90),
+                                              color.withValues(alpha: 0.45),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          2.5,
+                                          0,
+                                          2.5,
+                                          1.5,
+                                        ),
+                                        child: CampaignFooterLabel(
+                                          campaign: campaign,
+                                          compact: compact,
+                                          studioId: '$tagId:Offer',
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
-                              ),
-                            ],
-                          );
-                        },
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     ),
             ),

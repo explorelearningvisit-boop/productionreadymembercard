@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
@@ -92,17 +94,19 @@ class GoldMemberPassFrame extends StatelessWidget {
                   : isClassicPearl
                   ? const LinearGradient(
                       colors: [
-                        Color(0xFFFFFFFF),
-                        Color(0xFFEFF6F1),
-                        Color(0xFFE7F1EC),
+                        Color(0xD8FFFFFF),
+                        Color(0xBFEAF5EE),
+                        Color(0xB8E0EFE7),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
                   : LinearGradient(
                       colors: [
-                        Color(activeTheme.cardSurfaceTop),
-                        Color(activeTheme.cardSurfaceBottom),
+                        Color(activeTheme.cardSurfaceTop)
+                            .withValues(alpha: 0.86),
+                        Color(activeTheme.cardSurfaceBottom)
+                            .withValues(alpha: 0.78),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -124,61 +128,67 @@ class GoldMemberPassFrame extends StatelessWidget {
                     ]
                   : MemberTheme.neuRaisedShadows,
             ),
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                if (!customBg && !hasBgImg)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: PosterPassCardPainter(theme: activeTheme),
-                      ),
-                    ),
-                  ),
-                if (hasBgImg)
-                  dbg.buildBgLayer('PassFrame', radius: frameRadius),
-                // Owner b133: gloss sirf classic pearl theme (ya explicit override)
-                // par child ke PEECHE aur selectable `PassFrame:Gloss` tag mein
-                // paint hoga — poster themes par blurry white rectangle band.
-                Builder(
-                  builder: (context) {
-                    final glossOv = dbg.overrideFor('PassFrame:Gloss');
-                    final showGloss =
-                        isClassicPearl || glossOv.bgColorValue != null;
-                    if (!showGloss) return const SizedBox.shrink();
-                    final glossColor = glossOv.bgColorValue != null
-                        ? Color(glossOv.bgColorValue!)
-                        : Colors.white.withValues(alpha: 0.14);
-                    return Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: 120,
-                      child: IgnorePointer(
-                        child: DebugBoundsTag(
-                          label: 'PassFrame:Gloss',
-                          radius: frameRadius,
-                          color: const Color(0xFF38BDF8),
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                stops: const [0.0, 1.0],
-                                colors: [
-                                  glossColor,
-                                  glossColor.withValues(alpha: 0.0),
-                                ],
-                              ),
-                            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(frameRadius),
+              child: BackdropFilter(
+                filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: Stack(
+                  fit: StackFit.passthrough,
+                  children: [
+                    if (!customBg && !hasBgImg)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: PosterPassCardPainter(theme: activeTheme),
                           ),
                         ),
                       ),
-                    );
-                  },
+                    if (hasBgImg)
+                      dbg.buildBgLayer('PassFrame', radius: frameRadius),
+                    // Owner b133: gloss sirf classic pearl theme (ya explicit override)
+                    // par child ke PEECHE aur selectable `PassFrame:Gloss` tag mein
+                    // paint hoga — poster themes par blurry white rectangle band.
+                    Builder(
+                      builder: (context) {
+                        final glossOv = dbg.overrideFor('PassFrame:Gloss');
+                        final showGloss =
+                            isClassicPearl || glossOv.bgColorValue != null;
+                        if (!showGloss) return const SizedBox.shrink();
+                        final glossColor = glossOv.bgColorValue != null
+                            ? Color(glossOv.bgColorValue!)
+                            : Colors.white.withValues(alpha: 0.14);
+                        return Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 120,
+                          child: IgnorePointer(
+                            child: DebugBoundsTag(
+                              label: 'PassFrame:Gloss',
+                              radius: frameRadius,
+                              color: const Color(0xFF38BDF8),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    stops: const [0.0, 1.0],
+                                    colors: [
+                                      glossColor,
+                                      glossColor.withValues(alpha: 0.0),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    child,
+                  ],
                 ),
-                child,
-              ],
+              ),
             ),
           ),
           if (showTopUpdatesPill && onTapUpdates != null)
@@ -3656,14 +3666,14 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        flex: 58,
+                                        flex: 66,
                                         child: FittedBox(
                                           fit: BoxFit.scaleDown,
-                                          alignment: Alignment.centerLeft,
+                                          alignment: Alignment.center,
                                           child: Column(
                                             mainAxisSize: MainAxisSize.min,
                                             crossAxisAlignment:
-                                                CrossAxisAlignment.start,
+                                                CrossAxisAlignment.center,
                                             children: [
                                               DebugBoundsTag(
                                                 label: 'Pay+Promo:OfferLead',
@@ -3672,6 +3682,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                     'Pay+Promo:OfferLead',
                                                     activeOffer.lead,
                                                   ),
+                                                  textAlign: TextAlign.center,
                                                   style: TextStyle(
                                                     color:
                                                         dbg
@@ -3698,8 +3709,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                     ],
                                                     fontSize:
                                                         ((compact
-                                                                    ? 8.8
-                                                                    : 10.0) +
+                                                                    ? 9.8
+                                                                    : 11.4) +
                                                                 dbg
                                                                     .overrideFor(
                                                                       'Pay+Promo:OfferLead',
@@ -3773,8 +3784,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                             ),
                                                       fontSize:
                                                           ((compact
-                                                                      ? 10.8
-                                                                      : 12.6) +
+                                                                      ? 11.8
+                                                                      : 13.8) +
                                                                   dbg
                                                                       .overrideFor(
                                                                         'Pay+Promo:OfferVal',
@@ -3831,7 +3842,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                       ),
                                                     ],
                                                     fontSize:
-                                                        ((compact ? 7.6 : 8.6) +
+                                                        ((compact ? 8.2 : 9.4) +
                                                                 dbg
                                                                     .overrideFor(
                                                                       'Pay+Promo:OfferSub',
@@ -3918,8 +3929,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                               : Colors.white,
                                                           fontSize:
                                                               ((compact
-                                                                          ? 7.8
-                                                                          : 8.8) +
+                                                                          ? 8.4
+                                                                          : 9.6) +
                                                                       dbg
                                                                           .overrideFor(
                                                                             'Pay+Promo:CTA',
@@ -3955,7 +3966,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                         ),
                                       ),
                                       Expanded(
-                                        flex: 42,
+                                        flex: 34,
                                         child: const SizedBox.shrink(),
                                       ),
                                     ],
@@ -4064,356 +4075,385 @@ class MembershipProgressCard extends StatelessWidget {
       borderWidth: 1.1,
       fontSize: compact ? 10.5 : 11.5,
       color: const Color(0xFF10B981),
-      child: Container(
-        key: const ValueKey('membership-progress'),
-        padding: EdgeInsets.symmetric(
-          horizontal: compact ? 7 : 9,
-          vertical: compact ? 3 : 4,
-        ),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [progTopColor, progBotColor],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(radiusVal),
-          border: Border.all(
-            color: progOv.borderColorValue != null
-                ? Color(progOv.borderColorValue!)
-                : isClassicPearl
-                ? const Color(0xFFD7E1EC)
-                : Color(activeTheme.cardBorder).withValues(alpha: 0.72),
-            width: borderW,
-          ),
-          boxShadow: MemberTheme.neuSoftShadows,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radiusVal),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+          child: Container(
+            key: const ValueKey('membership-progress'),
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 7 : 9,
+              vertical: compact ? 3 : 4,
+            ),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  progTopColor.withValues(alpha: 0.80),
+                  progBotColor.withValues(alpha: 0.72),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(radiusVal),
+              border: Border.all(
+                color: progOv.borderColorValue != null
+                    ? Color(progOv.borderColorValue!)
+                    : isClassicPearl
+                    ? const Color(0xCCFFFFFF)
+                    : Color(activeTheme.cardBorder).withValues(alpha: 0.78),
+                width: borderW,
+              ),
+              boxShadow: MemberTheme.neuSoftShadows,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                DebugBoundsTag(
-                  label: 'Progress:Crown',
-                  radius: 12,
-                  color: const Color(0xFFF59E0B),
-                  child: Container(
-                    width: compact ? 22 : 25,
-                    height: compact ? 22 : 25,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          Color(0xFFFFF6BF),
-                          Color(0xFFFBBF24),
-                          Color(0xFFD97706),
+                Row(
+                  children: [
+                    DebugBoundsTag(
+                      label: 'Progress:Crown',
+                      radius: 12,
+                      color: const Color(0xFFF59E0B),
+                      child: Container(
+                        width: compact ? 22 : 25,
+                        height: compact ? 22 : 25,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [
+                              Color(0xFFFFF6BF),
+                              Color(0xFFFBBF24),
+                              Color(0xFFD97706),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: const Color(0xFFFFFBEB),
+                            width: 1.2,
+                          ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x4DF59E0B),
+                              blurRadius: 6,
+                              offset: Offset(0, 1.5),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          dbg.overrideFor('Progress:Crown').resolvedIcon ??
+                              Icons.workspace_premium_rounded,
+                          size: compact ? 13 : 15,
+                          color: const Color(0xFF451A03),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: DebugBoundsTag(
+                          label: 'Progress:Days',
+                          child: Text(
+                            dbg.effectiveText(
+                              'Progress:Days',
+                              'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
+                            ),
+                            maxLines: 1,
+                            style: TextStyle(
+                              color:
+                                  dbg
+                                          .overrideFor('Progress:Days')
+                                          .textColorValue !=
+                                      null
+                                  ? Color(
+                                      dbg
+                                          .overrideFor('Progress:Days')
+                                          .textColorValue!,
+                                    )
+                                  : progInk,
+                              fontSize:
+                                  ((compact ? 11.0 : 12.6) +
+                                          dbg
+                                              .overrideFor('Progress:Days')
+                                              .fontSizeDelta)
+                                      .clamp(6.0, 26.0),
+                              height: 1,
+                              fontFamily:
+                                  dbg.overrideFor('Progress:Days').fontFamily ??
+                                  dbg.overrideFor('Progress').fontFamily,
+                              fontWeight:
+                                  dbg
+                                      .overrideFor('Progress:Days')
+                                      .resolvedFontWeight ??
+                                  FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 6 : 8,
+                        vertical: compact ? 1.8 : 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE61D35), Color(0xFFC20A22)],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.warning_rounded,
+                            color: Colors.white,
+                            size: compact ? 9 : 10,
+                          ),
+                          const SizedBox(width: 3),
+                          DebugBoundsTag(
+                            label: 'Progress:Left',
+                            child: Text(
+                              dbg.effectiveText(
+                                'Progress:Left',
+                                '${member.daysRemaining} Days Left',
+                              ),
+                              maxLines: 1,
+                              style: TextStyle(
+                                color:
+                                    dbg
+                                            .overrideFor('Progress:Left')
+                                            .textColorValue !=
+                                        null
+                                    ? Color(
+                                        dbg
+                                            .overrideFor('Progress:Left')
+                                            .textColorValue!,
+                                      )
+                                    : Colors.white,
+                                fontSize:
+                                    ((compact ? 8.0 : 9.0) +
+                                            dbg
+                                                .overrideFor('Progress:Left')
+                                                .fontSizeDelta)
+                                        .clamp(6.0, 26.0),
+                                height: 1,
+                                fontFamily:
+                                    dbg
+                                        .overrideFor('Progress:Left')
+                                        .fontFamily ??
+                                    dbg.overrideFor('Progress').fontFamily,
+                                fontWeight:
+                                    dbg
+                                        .overrideFor('Progress:Left')
+                                        .resolvedFontWeight ??
+                                    FontWeight.w900,
+                              ),
+                            ),
+                          ),
                         ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
                       ),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0xFFFFFBEB),
-                        width: 1.2,
-                      ),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x4DF59E0B),
-                          blurRadius: 6,
-                          offset: Offset(0, 1.5),
-                        ),
-                      ],
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      dbg.overrideFor('Progress:Crown').resolvedIcon ??
-                          Icons.workspace_premium_rounded,
-                      size: compact ? 13 : 15,
-                      color: const Color(0xFF451A03),
+                    SizedBox(width: compact ? 5 : 7),
+                    Container(
+                      width: 1,
+                      height: compact ? 11 : 13,
+                      color: progInk.withValues(alpha: 0.22),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: DebugBoundsTag(
-                      label: 'Progress:Days',
+                    SizedBox(width: compact ? 5 : 7),
+                    DebugBoundsTag(
+                      label: 'Progress:Pct',
                       child: Text(
-                        dbg.effectiveText(
-                          'Progress:Days',
-                          'Membership ${member.membershipDays} / ${member.membershipTotalDays} Days',
-                        ),
-                        maxLines: 1,
+                        dbg.effectiveText('Progress:Pct', '$pct%'),
                         style: TextStyle(
                           color:
-                              dbg.overrideFor('Progress:Days').textColorValue !=
+                              dbg.overrideFor('Progress:Pct').textColorValue !=
                                   null
                               ? Color(
                                   dbg
-                                      .overrideFor('Progress:Days')
+                                      .overrideFor('Progress:Pct')
                                       .textColorValue!,
                                 )
                               : progInk,
                           fontSize:
-                              ((compact ? 11.0 : 12.6) +
+                              ((compact ? 12.5 : 14.2) +
                                       dbg
-                                          .overrideFor('Progress:Days')
+                                          .overrideFor('Progress:Pct')
                                           .fontSizeDelta)
                                   .clamp(6.0, 26.0),
                           height: 1,
                           fontFamily:
-                              dbg.overrideFor('Progress:Days').fontFamily ??
+                              dbg.overrideFor('Progress:Pct').fontFamily ??
                               dbg.overrideFor('Progress').fontFamily,
                           fontWeight:
                               dbg
-                                  .overrideFor('Progress:Days')
+                                  .overrideFor('Progress:Pct')
                                   .resolvedFontWeight ??
                               FontWeight.w900,
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                Container(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: compact ? 6 : 8,
-                    vertical: compact ? 1.8 : 2.5,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE61D35), Color(0xFFC20A22)],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.warning_rounded,
-                        color: Colors.white,
-                        size: compact ? 9 : 10,
-                      ),
-                      const SizedBox(width: 3),
-                      DebugBoundsTag(
-                        label: 'Progress:Left',
-                        child: Text(
-                          dbg.effectiveText(
-                            'Progress:Left',
-                            '${member.daysRemaining} Days Left',
-                          ),
-                          maxLines: 1,
-                          style: TextStyle(
-                            color:
-                                dbg
-                                        .overrideFor('Progress:Left')
-                                        .textColorValue !=
-                                    null
-                                ? Color(
-                                    dbg
-                                        .overrideFor('Progress:Left')
-                                        .textColorValue!,
-                                  )
-                                : Colors.white,
-                            fontSize:
-                                ((compact ? 8.0 : 9.0) +
-                                        dbg
-                                            .overrideFor('Progress:Left')
-                                            .fontSizeDelta)
-                                    .clamp(6.0, 26.0),
-                            height: 1,
-                            fontFamily:
-                                dbg.overrideFor('Progress:Left').fontFamily ??
-                                dbg.overrideFor('Progress').fontFamily,
-                            fontWeight:
-                                dbg
-                                    .overrideFor('Progress:Left')
-                                    .resolvedFontWeight ??
-                                FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: compact ? 5 : 7),
-                Container(
-                  width: 1,
-                  height: compact ? 11 : 13,
-                  color: progInk.withValues(alpha: 0.22),
-                ),
-                SizedBox(width: compact ? 5 : 7),
+                SizedBox(height: compact ? 3.5 : 4.5),
+                // Owner b134: sculpted theme-adaptive pill progress bar with
+                // soft inset track, glowing gradient fill, & crisp medallion knob.
                 DebugBoundsTag(
-                  label: 'Progress:Pct',
-                  child: Text(
-                    dbg.effectiveText('Progress:Pct', '$pct%'),
-                    style: TextStyle(
-                      color:
-                          dbg.overrideFor('Progress:Pct').textColorValue != null
-                          ? Color(
-                              dbg.overrideFor('Progress:Pct').textColorValue!,
-                            )
-                          : progInk,
-                      fontSize:
-                          ((compact ? 12.5 : 14.2) +
-                                  dbg.overrideFor('Progress:Pct').fontSizeDelta)
-                              .clamp(6.0, 26.0),
-                      height: 1,
-                      fontFamily:
-                          dbg.overrideFor('Progress:Pct').fontFamily ??
-                          dbg.overrideFor('Progress').fontFamily,
-                      fontWeight:
-                          dbg.overrideFor('Progress:Pct').resolvedFontWeight ??
-                          FontWeight.w900,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: compact ? 3.5 : 4.5),
-            // Owner b134: sculpted theme-adaptive pill progress bar with
-            // soft inset track, glowing gradient fill, & crisp medallion knob.
-            DebugBoundsTag(
-              label: 'Progress:Bar',
-              radius: 99,
-              color: const Color(0xFF0EA5E9),
-              child: SizedBox(
-                height: compact ? 14 : 16,
-                width: double.infinity,
-                child: LayoutBuilder(
-                  builder: (context, barBox) {
-                    final barW = barBox.maxWidth;
-                    final knob = compact ? 13.0 : 15.0;
-                    final trackH = compact ? 8.5 : 10.0;
-                    final trackTop = (compact ? 14.0 : 16.0) - trackH;
-                    final fillLeft =
-                        (barW * member.membershipProgress - knob / 2).clamp(
-                          0.0,
-                          (barW - knob).clamp(0.0, barW),
-                        );
-                    final accentStart = isClassicPearl
-                        ? const Color(0xFF00E676)
-                        : Color(activeTheme.accentSecondary);
-                    final accentEnd = isClassicPearl
-                        ? const Color(0xFF009624)
-                        : Color(activeTheme.accentPrimary);
-                    return Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: trackTop / 2,
-                          height: trackH,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: Color.lerp(progBotColor, accentEnd, 0.14),
-                              borderRadius: BorderRadius.circular(99),
-                              border: Border.all(
-                                color: Color(activeTheme.cardBorder)
-                                    .withValues(alpha: 0.45),
-                                width: 0.9,
-                              ),
-                            ),
-                          ),
-                        ),
-                        for (final f in const [0.25, 0.5, 0.75])
-                          Positioned(
-                            left: barW * f,
-                            top: trackTop / 2 + 2.2,
-                            height: trackH - 4.4,
-                            child: Container(
-                              width: 1,
-                              color: progInk.withValues(alpha: 0.14),
-                            ),
-                          ),
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: trackTop / 2,
-                          height: trackH,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(99),
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween<double>(
-                                begin: 0,
-                                end: member.membershipProgress,
-                              ),
-                              duration: reduceMotion
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 360),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, progress, child) =>
-                                  FractionallySizedBox(
-                                    alignment: Alignment.centerLeft,
-                                    widthFactor: progress
-                                        .clamp(0.0, 1.0)
-                                        .toDouble(),
-                                    child: child,
-                                  ),
+                  label: 'Progress:Bar',
+                  radius: 99,
+                  color: const Color(0xFF0EA5E9),
+                  child: SizedBox(
+                    height: compact ? 14 : 16,
+                    width: double.infinity,
+                    child: LayoutBuilder(
+                      builder: (context, barBox) {
+                        final barW = barBox.maxWidth;
+                        final knob = compact ? 13.0 : 15.0;
+                        final trackH = compact ? 8.5 : 10.0;
+                        final trackTop = (compact ? 14.0 : 16.0) - trackH;
+                        final fillLeft =
+                            (barW * member.membershipProgress - knob / 2).clamp(
+                              0.0,
+                              (barW - knob).clamp(0.0, barW),
+                            );
+                        final accentStart = isClassicPearl
+                            ? const Color(0xFF00E676)
+                            : Color(activeTheme.accentSecondary);
+                        final accentEnd = isClassicPearl
+                            ? const Color(0xFF009624)
+                            : Color(activeTheme.accentPrimary);
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: trackTop / 2,
+                              height: trackH,
                               child: Container(
                                 decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: isClassicPearl
-                                        ? const [
-                                            Color(0xFF00E676),
-                                            Color(0xFF00C853),
-                                            Color(0xFF009624),
-                                          ]
-                                        : [accentStart, accentEnd],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
+                                  color: Color.lerp(
+                                    progBotColor,
+                                    accentEnd,
+                                    0.14,
                                   ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: accentEnd.withValues(alpha: 0.35),
-                                      blurRadius: 6,
-                                    ),
-                                  ],
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: Color(activeTheme.cardBorder)
+                                        .withValues(alpha: 0.45),
+                                    width: 0.9,
+                                  ),
                                 ),
-                                child: Align(
-                                  alignment: Alignment.topCenter,
-                                  child: FractionallySizedBox(
-                                    heightFactor: 0.42,
-                                    child: Container(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.28,
+                              ),
+                            ),
+                            for (final f in const [0.25, 0.5, 0.75])
+                              Positioned(
+                                left: barW * f,
+                                top: trackTop / 2 + 2.2,
+                                height: trackH - 4.4,
+                                child: Container(
+                                  width: 1,
+                                  color: progInk.withValues(alpha: 0.14),
+                                ),
+                              ),
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              top: trackTop / 2,
+                              height: trackH,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(
+                                    begin: 0,
+                                    end: member.membershipProgress,
+                                  ),
+                                  duration: reduceMotion
+                                      ? Duration.zero
+                                      : const Duration(milliseconds: 360),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, progress, child) =>
+                                      FractionallySizedBox(
+                                        alignment: Alignment.centerLeft,
+                                        widthFactor: progress
+                                            .clamp(0.0, 1.0)
+                                            .toDouble(),
+                                        child: child,
+                                      ),
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: isClassicPearl
+                                            ? const [
+                                                Color(0xFF00E676),
+                                                Color(0xFF00C853),
+                                                Color(0xFF009624),
+                                              ]
+                                            : [accentStart, accentEnd],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: accentEnd.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.topCenter,
+                                      child: FractionallySizedBox(
+                                        heightFactor: 0.42,
+                                        child: Container(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.28,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        Positioned(
-                          left: fillLeft,
-                          top: 0.5,
-                          child: Container(
-                            width: knob,
-                            height: knob,
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: accentEnd, width: 2.6),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: accentEnd.withValues(alpha: 0.42),
-                                  blurRadius: 6,
-                                  offset: const Offset(0, 1.5),
+                            Positioned(
+                              left: fillLeft,
+                              top: 0.5,
+                              child: Container(
+                                width: knob,
+                                height: knob,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: accentEnd,
+                                    width: 2.6,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: accentEnd.withValues(alpha: 0.42),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 1.5),
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                          ],
+                        );
+                      },
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

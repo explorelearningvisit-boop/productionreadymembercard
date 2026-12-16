@@ -1414,10 +1414,15 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // Box/BG now surfaces Zoom +/- + BG Crop/Blur/Fade + Img FX right away.
+      // b141: applyBgImageToElement auto-opens Img/Anim so Zoom +/- is visible
+      // right away; Box/BG retains the 'Img FX' shortcut.
       expect(find.text('Zoom +'), findsOneWidget);
       expect(find.text('Zoom -'), findsOneWidget);
+      await tester.tap(find.text('Box/BG'));
+      await tester.pump();
       expect(find.text('Img FX'), findsOneWidget);
+      await tester.tap(find.text('Img FX'));
+      await tester.pump();
 
       await tester.ensureVisible(find.text('Zoom +'));
       await tester.pumpAndSettle();
@@ -1596,6 +1601,44 @@ void main() {
       );
       await tester.pump();
       expect(ctrl.effectiveDesignTheme.name, 'Blinkit Emerald');
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b141 auto-opens Img/Anim on BG image apply + KPI blended box + glass chrome',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(const MaterialApp(home: MemberDashboardScreen()));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Blended KPI data block + full-width advertiser divider + frosted glass.
+      expect(find.byKey(const ValueKey('kpi-data-box-Attend')), findsOneWidget);
+      expect(find.byKey(const ValueKey('kpi-divider-Attend')), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsWidgets);
+
+      // 2. Applying BG image to CheckIn immediately opens Img/Anim FX panel.
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.selectElement('CheckIn', openPanel: true);
+      ctrl.applyBgImageToElement(
+        'CheckIn',
+        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Zoom +'), findsOneWidget);
+      expect(find.text('Box W×'), findsOneWidget);
+      expect(find.text('Box H×'), findsOneWidget);
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));

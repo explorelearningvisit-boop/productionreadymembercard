@@ -631,15 +631,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                       ),
                     ),
                   if (isSelected || ctrl.isMultiSelected(widget.label)) ...[
-                    // Slim selection outline only: a thin white edge with an
-                    // electric-blue inner line. No fill, no pill-sized block
-                    // covering the content — the outline stays readable on
-                    // lime/indigo/crimson art without hiding the element.
+                    // Subtle faint translucent selection hairline so the component's
+                    // own real borders & glass rims remain clearly visible underneath.
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.white, width: 1.8),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.32),
+                              width: 1.0,
+                            ),
                           ),
                         ),
                       ),
@@ -647,11 +648,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                     Positioned.fill(
                       child: IgnorePointer(
                         child: Container(
-                          margin: const EdgeInsets.all(1.2),
+                          margin: const EdgeInsets.all(1.0),
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: const Color(0xFF2563EB),
-                              width: 1.1,
+                              color: const Color(0xFF38BDF8)
+                                  .withValues(alpha: 0.42),
+                              width: 0.9,
                             ),
                           ),
                         ),
@@ -959,14 +961,17 @@ class _StudioResizeHandle extends StatelessWidget {
         height: 24,
         child: Center(
           child: Container(
-            width: 11,
-            height: 11,
+            width: 7.5,
+            height: 7.5,
             decoration: BoxDecoration(
-              color: const Color(0xFF2563EB),
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.38),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.8),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.62),
+                width: 1.0,
+              ),
               boxShadow: const [
-                BoxShadow(color: Color(0x66000000), blurRadius: 3),
+                BoxShadow(color: Color(0x28000000), blurRadius: 2),
               ],
             ),
           ),
@@ -4421,6 +4426,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                     ctrl.applyImageToElement(selected, src);
                                   }
                                 }
+                                if (selected !=
+                                    LayoutDebugController.canvasBgId) {
+                                  ctrl.requestInspectorTab(4);
+                                }
                                 final isLayerAdd =
                                     selected !=
                                         LayoutDebugController.canvasBgId &&
@@ -4546,6 +4555,7 @@ class _StudioInspectorPanel extends StatefulWidget {
 class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   int _tabIndex = 0; // 0: Move, 1: Text, 2: Box/BG, 3: Icon, 4: Img/Anim
   final TextEditingController _textController = TextEditingController();
+  final ScrollController _bodyScrollController = ScrollController();
   String? _syncedId;
   String? _autoRoutedId;
 
@@ -4643,6 +4653,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     } else {
                       ctrl.applyImageToElement(t, src);
                     }
+                  }
+                  if (_tabIndex != 4) {
+                    setState(() => _tabIndex = 4);
+                  }
+                  if (_bodyScrollController.hasClients) {
+                    _bodyScrollController.jumpTo(0.0);
                   }
                 },
                 child: Container(
@@ -5051,6 +5067,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   @override
   void dispose() {
     _textController.dispose();
+    _bodyScrollController.dispose();
     super.dispose();
   }
 
@@ -5436,6 +5453,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     if (requestedTab != null) {
       _tabIndex = requestedTab;
       _autoRoutedId = selectedId;
+      if (_bodyScrollController.hasClients) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_bodyScrollController.hasClients) {
+            _bodyScrollController.jumpTo(0.0);
+          }
+        });
+      }
     } else if (selectedId != null && selectedId != _autoRoutedId) {
       _autoRoutedId = selectedId;
       _tabIndex = _tabForKind(ctrl.targetKindFor(selectedId));
@@ -5701,6 +5725,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
               Flexible(
                 child: SingleChildScrollView(
+                  controller: _bodyScrollController,
                   child: selectedId == null
                       ? _buildGlobalSliders(ctrl)
                       : Column(
@@ -6895,14 +6920,37 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 5),
-            _buildInlineAssetStrip(
-              ctrl,
-              id,
-              targets,
-              asBackground: activeSlot == '__bg__',
-              activeLayer: activeLayer,
+            _SliderRow(
+              label: 'Box W×',
+              valueText: '${ov.widthScale.toStringAsFixed(2)}x',
+              value: ov.widthScale,
+              min: 0.25,
+              max: 2.5,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(widthScale: v),
+                  );
+                }
+              },
             ),
-            const SizedBox(height: 5),
+            _SliderRow(
+              label: 'Box H×',
+              valueText: '${ov.heightScale.toStringAsFixed(2)}x',
+              value: ov.heightScale,
+              min: 0.25,
+              max: 2.5,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(heightScale: v),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
             if (activeLayer != null) ...[
               Builder(
                 builder: (_) {
@@ -7690,6 +7738,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                 }
               },
+            ),
+            const SizedBox(height: 6),
+            _buildInlineAssetStrip(
+              ctrl,
+              id,
+              targets,
+              asBackground: activeSlot == '__bg__',
+              activeLayer: activeLayer,
             ),
           ],
         );

@@ -1695,7 +1695,8 @@ class LayoutDebugController extends ChangeNotifier {
       return 'icon';
     }
     if (ov.extraImages.isNotEmpty ||
-        (ov.imageSource != null && ov.imageSource!.isNotEmpty)) {
+        (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
+        (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty)) {
       return 'image';
     }
     return 'box';
@@ -3385,6 +3386,7 @@ class LayoutDebugController extends ChangeNotifier {
       ),
     );
     _selectedLayerId = '__front__';
+    _requestedInspectorTab = 4;
     _syncArtImage(id, sourcePath, null);
   }
 
@@ -3399,6 +3401,7 @@ class LayoutDebugController extends ChangeNotifier {
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(bgImageSource: sourcePath, hidden: false));
     _selectedLayerId = '__bg__';
+    _requestedInspectorTab = 4;
     _syncArtImage(id, null, sourcePath);
   }
 

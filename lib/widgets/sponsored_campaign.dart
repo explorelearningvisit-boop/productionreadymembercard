@@ -27,6 +27,51 @@ class CampaignFooterLabel extends StatelessWidget {
   /// instead of riding on the whole tile. Null keeps the old behaviour.
   final String? studioId;
 
+  (List<Color>, Color, Color, Color) _advertiserPalette(
+    DashboardCampaign campaign,
+  ) {
+    final id = campaign.id.toLowerCase();
+    if (id.contains('whey') && !id.contains('recovery')) {
+      return (
+        const [Color(0xFF074E29), Color(0xFF0C7C3D)],
+        const Color(0xFFFACC15),
+        const Color(0xFF072E18),
+        Colors.white,
+      );
+    }
+    if (id.contains('creatine')) {
+      return (
+        const [Color(0xFF4C1D95), Color(0xFF7C3AED)],
+        const Color(0xFFEC4899),
+        Colors.white,
+        Colors.white,
+      );
+    }
+    if (id.contains('sbi') || id.contains('payment')) {
+      return (
+        const [Color(0xFF1E3A8A), Color(0xFF0284C7)],
+        const Color(0xFF38BDF8),
+        Colors.white,
+        Colors.white,
+      );
+    }
+    if (id.contains('fat') || id.contains('oziva')) {
+      return (
+        const [Color(0xFF065F46), Color(0xFF10B981)],
+        const Color(0xFFA3E635),
+        const Color(0xFF052E16),
+        Colors.white,
+      );
+    }
+    final accent = campaign.accent;
+    return (
+      [Color.lerp(accent, Colors.black, 0.25)!, accent],
+      Colors.white,
+      accent,
+      Colors.white,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
@@ -36,21 +81,21 @@ class CampaignFooterLabel extends StatelessWidget {
     final offerText = studioId != null
         ? dbg.effectiveText(studioId!, campaign.offer)
         : campaign.offer;
+    final (btnGrad, circleColor, circleIconColor, defaultTextColor) =
+        _advertiserPalette(campaign);
     final offerLabel = Text(
       offerText,
       maxLines: 1,
       style: TextStyle(
         color: ov.textColorValue != null
             ? Color(ov.textColorValue!)
-            : const Color(0xFF101B2D),
-        fontFamily: ov.fontFamily,
+            : defaultTextColor,
+        fontFamily: ov.fontFamily ?? 'PlusJakartaSans',
         fontSize: ((compact ? 9.6 : 10.6) + ov.fontSizeDelta).clamp(6.0, 26.0),
         height: 1.0,
         fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
-        letterSpacing: -0.2,
-        shadows: transparentShell
-            ? const [Shadow(color: Color(0x70000000), blurRadius: 2)]
-            : null,
+        letterSpacing: -0.15,
+        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 2)],
       ),
     );
     final pillHeight = compact ? 21.0 : 23.0;
@@ -67,21 +112,22 @@ class CampaignFooterLabel extends StatelessWidget {
               compact ? 2.5 : 3.5,
               2.0,
             ),
-      // Owner b96: offer pill = periwinkle-blue gradient, white text
-      // (Style Guide palette), white arrow circle.
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF2F5FA)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+        gradient: LinearGradient(
+          colors: btnGrad,
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x33000000), width: 0.85),
-        boxShadow: const [
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.45),
+          width: 0.9,
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 4,
-            offset: Offset(0, 1.5),
+            color: btnGrad.last.withValues(alpha: 0.30),
+            blurRadius: 5,
+            offset: const Offset(0, 1.5),
           ),
         ],
       ),
@@ -96,16 +142,16 @@ class CampaignFooterLabel extends StatelessWidget {
                   : offerLabel,
             ),
           ),
-          const SizedBox(width: 2.0),
+          const SizedBox(width: 2.5),
           Container(
             width: circleSize,
             height: circleSize,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEC008C),
+            decoration: BoxDecoration(
+              color: circleColor,
               shape: BoxShape.circle,
-              boxShadow: [
+              boxShadow: const [
                 BoxShadow(
-                  color: Color(0x28000000),
+                  color: Color(0x33000000),
                   blurRadius: 2,
                   offset: Offset(0, 0.8),
                 ),
@@ -113,7 +159,7 @@ class CampaignFooterLabel extends StatelessWidget {
             ),
             child: Icon(
               Icons.chevron_right_rounded,
-              color: Colors.white,
+              color: circleIconColor,
               size: circleSize * 0.84,
             ),
           ),

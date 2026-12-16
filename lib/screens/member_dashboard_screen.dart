@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -478,9 +479,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             const innerGap = 2.0;
             const sectionGap = 2.0;
             final tileW = (homeBox.maxWidth - 28.0) / 4.0;
-            final kpiMaxH = (tileW * 2.18).clamp(118.0, 180.0);
+            final kpiMaxH = (tileW * 2.24).clamp(124.0, 190.0);
             final kpiH =
-                ((ultraTight ? 112.0 : 138.0 + 36.0 * t).clamp(112.0, 174.0) +
+                ((ultraTight ? 112.0 : 142.0 + 36.0 * t).clamp(112.0, 180.0) +
                         dbg.kpiHeightDelta +
                         collapsedBoost * (64.0 + 56.0 * t))
                     .clamp(104.0, kpiMaxH);
@@ -918,19 +919,19 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(theme.workspaceSurface),
+                Color(theme.workspaceSurface).withValues(alpha: 0.78),
                 Color.lerp(
                   Color(theme.workspaceSurface),
                   Color(theme.accentSecondary),
-                  0.06,
-                )!,
+                  0.07,
+                )!.withValues(alpha: 0.72),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(wsRadius),
             border: Border.all(
-              color: Color(theme.workspaceBorder).withValues(alpha: 0.72),
+              color: Color(theme.workspaceBorder).withValues(alpha: 0.80),
               width: wsBorderW,
             ),
             boxShadow: [
@@ -947,98 +948,109 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 ),
             ],
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                key: const ValueKey('navigation-rail'),
-                width: railWidth,
-                height: contentHeight - 4,
-                child: DebugBoundsTag(
-                  label: 'Rail',
-                  radius: 17,
-                  borderWidth: 1.5,
-                  color: const Color(0xFF8B5CF6),
-                  child: Builder(
-                    builder: (context) {
-                      final railOv = dbg.overrideFor('Rail');
-                      final topClr = railOv.bgColorValue != null
-                          ? Color(railOv.bgColorValue!)
-                          : Color(theme.railTop);
-                      final botClr = railOv.bgGradientValue != null
-                          ? Color(railOv.bgGradientValue!)
-                          : railOv.bgColorValue != null
-                          ? Color.lerp(
-                              Color(railOv.bgColorValue!),
-                              Colors.black,
-                              0.20,
-                            )!
-                          : Color(theme.railBottom);
-                      final borderClr = railOv.borderColorValue != null
-                          ? Color(railOv.borderColorValue!)
-                          : Color(theme.cardBorder).withValues(alpha: 0.55);
-                      return AnimatedContainer(
-                        duration: MediaQuery.of(context).disableAnimations
-                            ? Duration.zero
-                            : const Duration(milliseconds: 240),
-                        curve: Curves.easeOutCubic,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 3,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [topClr, botClr],
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                          ),
-                          borderRadius: BorderRadius.circular(
-                            railOv.borderRadius ??
-                                (wsRadius - 3).clamp(8.0, 26.0),
-                          ),
-                          border: Border.all(
-                            color: borderClr,
-                            width:
-                                railOv.borderWidth ??
-                                (1.2 + dbg.borderWidthDelta).clamp(0.4, 5.0),
-                          ),
-                        ),
-                        child: _navigationRail(railBgTop: topClr),
-                      );
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(width: 5.5),
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: MediaQuery.of(context).disableAnimations
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  child: DebugBoundsTag(
-                    label: 'Workspace',
-                    radius: 18,
-                    color: const Color(0xFF0EA5E9),
-                    child: AttendancePanel(
-                      key: ValueKey(
-                        'detail-${_activeModule.name}-$_selectedSubmenu',
-                      ),
-                      module: _activeModule,
-                      sectionIndex: _selectedSubmenu,
-                      member: _member,
-                      onToggleShowcase: () =>
-                          setState(() => _detailsExpanded = false),
-                      onViewPlan: () => _showMemberPassSheet(
-                        context,
-                        MemberPlanPalette.forPlan(_member.plan),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(
+              (wsRadius - 2.0).clamp(2.0, 30.0),
+            ),
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    key: const ValueKey('navigation-rail'),
+                    width: railWidth,
+                    height: contentHeight - 4,
+                    child: DebugBoundsTag(
+                      label: 'Rail',
+                      radius: 17,
+                      borderWidth: 1.5,
+                      color: const Color(0xFF8B5CF6),
+                      child: Builder(
+                        builder: (context) {
+                          final railOv = dbg.overrideFor('Rail');
+                          final topClr = railOv.bgColorValue != null
+                              ? Color(railOv.bgColorValue!)
+                              : Color(theme.railTop);
+                          final botClr = railOv.bgGradientValue != null
+                              ? Color(railOv.bgGradientValue!)
+                              : railOv.bgColorValue != null
+                              ? Color.lerp(
+                                  Color(railOv.bgColorValue!),
+                                  Colors.black,
+                                  0.20,
+                                )!
+                              : Color(theme.railBottom);
+                          final borderClr = railOv.borderColorValue != null
+                              ? Color(railOv.borderColorValue!)
+                              : Color(theme.cardBorder).withValues(alpha: 0.55);
+                          return AnimatedContainer(
+                            duration: MediaQuery.of(context).disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            curve: Curves.easeOutCubic,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 3,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [topClr, botClr],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                              borderRadius: BorderRadius.circular(
+                                railOv.borderRadius ??
+                                    (wsRadius - 3).clamp(8.0, 26.0),
+                              ),
+                              border: Border.all(
+                                color: borderClr,
+                                width:
+                                    railOv.borderWidth ??
+                                    (1.2 + dbg.borderWidthDelta).clamp(
+                                      0.4,
+                                      5.0,
+                                    ),
+                              ),
+                            ),
+                            child: _navigationRail(railBgTop: topClr),
+                          );
+                        },
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 5.5),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: MediaQuery.of(context).disableAnimations
+                          ? Duration.zero
+                          : const Duration(milliseconds: 220),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      child: DebugBoundsTag(
+                        label: 'Workspace',
+                        radius: 18,
+                        color: const Color(0xFF0EA5E9),
+                        child: AttendancePanel(
+                          key: ValueKey(
+                            'detail-${_activeModule.name}-$_selectedSubmenu',
+                          ),
+                          module: _activeModule,
+                          sectionIndex: _selectedSubmenu,
+                          member: _member,
+                          onToggleShowcase: () =>
+                              setState(() => _detailsExpanded = false),
+                          onViewPlan: () => _showMemberPassSheet(
+                            context,
+                            MemberPlanPalette.forPlan(_member.plan),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       );

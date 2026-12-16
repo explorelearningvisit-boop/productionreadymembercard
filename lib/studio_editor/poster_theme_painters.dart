@@ -118,16 +118,27 @@ class PosterBackdropPainter extends CustomPainter {
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
       case PosterStyleKind.emeraldPearl:
-        // Soft ambient dual radial glow tailored to the selected theme.
+        // Ambient frosted mint, aqua & emerald depth orbs so BackdropFilter glass
+        // layers visibly refract soft color behind cards.
         canvas.drawCircle(
           Offset(w * 0.82, h * 0.12),
-          w * 0.36,
-          Paint()..color = accent.withValues(alpha: 0.08),
+          w * 0.42,
+          Paint()..color = accent.withValues(alpha: 0.16),
         );
         canvas.drawCircle(
-          Offset(w * 0.16, h * 0.84),
-          w * 0.32,
-          Paint()..color = secondary.withValues(alpha: 0.07),
+          Offset(w * 0.18, h * 0.44),
+          w * 0.34,
+          Paint()..color = secondary.withValues(alpha: 0.15),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.84, h * 0.68),
+          w * 0.36,
+          Paint()..color = accent.withValues(alpha: 0.13),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.16, h * 0.86),
+          w * 0.34,
+          Paint()..color = secondary.withValues(alpha: 0.14),
         );
     }
   }
