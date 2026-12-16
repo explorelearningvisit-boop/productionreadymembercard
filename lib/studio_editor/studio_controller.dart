@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'studio_image_fx.dart';
 import 'studio_models.dart';
 
 /// Global controller for the reusable Figma-style Visual Studio Editor:
@@ -35,6 +36,10 @@ class LayoutDebugController extends ChangeNotifier {
   bool _layersPanelOpen = false;
   bool _quickThemeTrayOpen = false;
   String? _selectedId;
+  String? _selectedLayerId;
+  bool _assetsAddAsLayer = false;
+  bool _assetsNewLayerAbove = true;
+  int? _requestedInspectorTab;
   bool _multiMode = false;
   final Set<String> _multiSelected = {};
   final List<StudioTokenSet> _customTokenSets = [];
@@ -231,6 +236,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
   List<StudioShape> get shapes => List.unmodifiable(_shapes);
   String? get selectedId => _enabled ? _selectedId : null;
+  String? get selectedLayerId => _selectedLayerId;
+  bool get assetsAddAsLayer => _assetsAddAsLayer;
+  bool get assetsNewLayerAbove => _assetsNewLayerAbove;
   bool get multiMode => _enabled && _multiMode;
   bool get pagesPanelOpen => _enabled && _pagesPanelOpen;
   List<String> get pageNames => _pages.keys.toList()..sort();
@@ -1553,57 +1561,59 @@ class LayoutDebugController extends ChangeNotifier {
     if (src == null || src.isEmpty) {
       return const SizedBox.shrink();
     }
-    Widget image;
-    if (src.startsWith('/') || src.startsWith('file://')) {
-      final path = src.replaceFirst('file://', '');
-      image = Image.file(
-        File(path),
-        key: key ?? ValueKey('file-$src'),
-        fit: fit,
-        alignment: alignment,
-        width: width,
-        height: height,
-        filterQuality: FilterQuality.high,
-        errorBuilder: (_, __, ___) => backgroundSlot
-            ? const SizedBox.shrink()
-            : Image.asset(fallbackAsset, fit: fit, alignment: alignment),
-      );
-    } else {
-      image = Image.asset(
-        src,
-        key: key,
-        fit: fit,
-        alignment: alignment,
-        width: width,
-        height: height,
-        filterQuality: FilterQuality.high,
-      );
-    }
-    return _withArtImageTransform(id, image);
+    final image = buildStudioRawImage(
+      source: src,
+      fallbackAsset: fallbackAsset,
+      key: key,
+      fit: fit,
+      alignment: alignment,
+      width: width,
+      height: height,
+      shrinkOnError: backgroundSlot,
+    );
+    return backgroundSlot ? image : _withArtImageTransform(id, image);
   }
 
-  /// Owner b101: "graphics select karke andar adjust nahi ho raha" —
-  /// pehle Crop X/Y/× poore component ko hilata tha, asli picture ko
-  /// nahi. Ab `:Art` slots ke liye zoom/nudge/flip seedha image par
-  /// lagta hai, isliye frame wahin rehta hai aur photo andar move
-  /// karti hai (Figma-style crop).
+  /// Applies front/art image FX (zoom, shift, directional crop, flip, rotate,
+  /// opacity, blur, feather fade, tint) directly on `:Art`, `Portrait`, and
+  /// `PromoGfx` slots so the surrounding card frame stays steady.
   Widget _withArtImageTransform(String id, Widget image) {
-    if (!id.endsWith(':Art')) return image;
+    if (!id.endsWith(':Art') && id != 'Portrait' && id != 'PromoGfx') {
+      return image;
+    }
     final ov = overrideFor(id);
     if (ov.imgScale == 1.0 &&
         ov.imgDx == 0.0 &&
         ov.imgDy == 0.0 &&
         !ov.imgFlipH &&
-        !ov.imgFlipV) {
+        !ov.imgFlipV &&
+        ov.imgOpacity >= 0.999 &&
+        ov.imgBlur <= 0.05 &&
+        ov.imgRotationDeg.abs() <= 0.05 &&
+        ov.imgFeatherFade <= 0.01 &&
+        ov.imgTintColorValue == null &&
+        ov.cropTop <= 0.001 &&
+        ov.cropBottom <= 0.001 &&
+        ov.cropLeft <= 0.001 &&
+        ov.cropRight <= 0.001) {
       return image;
     }
-    return Transform.translate(
-      offset: Offset(ov.imgDx, ov.imgDy),
-      child: Transform.scale(
-        scaleX: ov.imgScale * (ov.imgFlipH ? -1.0 : 1.0),
-        scaleY: ov.imgScale * (ov.imgFlipV ? -1.0 : 1.0),
-        child: image,
-      ),
+    return applyStudioImageFx(
+      child: image,
+      scale: ov.imgScale,
+      dx: ov.imgDx,
+      dy: ov.imgDy,
+      opacity: ov.imgOpacity,
+      blur: ov.imgBlur,
+      rotationDeg: ov.imgRotationDeg,
+      flipH: ov.imgFlipH,
+      flipV: ov.imgFlipV,
+      cropTop: ov.cropTop,
+      cropBottom: ov.cropBottom,
+      cropLeft: ov.cropLeft,
+      cropRight: ov.cropRight,
+      tintColorValue: ov.imgTintColorValue,
+      featherFade: ov.imgFeatherFade,
     );
   }
 
@@ -1684,7 +1694,8 @@ class LayoutDebugController extends ChangeNotifier {
         id == 'UpdatesBell') {
       return 'icon';
     }
-    if (ov.imageSource != null && ov.imageSource!.isNotEmpty) {
+    if (ov.extraImages.isNotEmpty ||
+        (ov.imageSource != null && ov.imageSource!.isNotEmpty)) {
       return 'image';
     }
     return 'box';
@@ -1692,46 +1703,42 @@ class LayoutDebugController extends ChangeNotifier {
 
   /// Generic FRONT image layer. Container/shell ke andar (child ke
   /// peeche) paint hota hai, isliye text readable rehta hai; fit/zoom/
-  /// nudge studio ke Crop controls se aata hai.
+  /// nudge/crop/blur/fade studio ke Img/Anim controls se aata hai.
   Widget buildImageLayer(String id, {double radius = 0.0}) {
     final ov = overrideFor(id);
     final src = ov.imageSource;
     if (src == null || src.isEmpty) return const SizedBox.shrink();
-    Widget img = buildResolvedImage(
+    final raw = buildResolvedImage(
       id,
       '',
-      fit: _imageFitForMode(ov.imgFitMode),
+      fit: studioImageFitForMode(ov.imgFitMode),
       alignment: Alignment.center,
     );
-    if (ov.bgOpacity != 1.0) {
-      img = Opacity(opacity: ov.bgOpacity.clamp(0.05, 1.0), child: img);
-    }
-    if (ov.imgScale != 1.0 || ov.imgDx != 0.0 || ov.imgDy != 0.0) {
-      img = Transform.translate(
-        offset: Offset(ov.imgDx, ov.imgDy),
-        child: Transform.scale(scale: ov.imgScale, child: img),
-      );
-    }
+    final img = (id.endsWith(':Art') || id == 'Portrait' || id == 'PromoGfx')
+        ? raw
+        : applyStudioImageFx(
+            child: raw,
+            scale: ov.imgScale,
+            dx: ov.imgDx,
+            dy: ov.imgDy,
+            opacity: (ov.imgOpacity * ov.bgOpacity).clamp(0.02, 1.0),
+            blur: ov.imgBlur,
+            rotationDeg: ov.imgRotationDeg,
+            flipH: ov.imgFlipH,
+            flipV: ov.imgFlipV,
+            cropTop: ov.cropTop,
+            cropBottom: ov.cropBottom,
+            cropLeft: ov.cropLeft,
+            cropRight: ov.cropRight,
+            tintColorValue: ov.imgTintColorValue,
+            featherFade: ov.imgFeatherFade,
+          );
     final child = IgnorePointer(child: img);
     return Positioned.fill(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: child,
-      ),
+      child: (ov.clipContent ?? true) && radius > 0
+          ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: child)
+          : child,
     );
-  }
-
-  BoxFit _imageFitForMode(int mode) {
-    switch (mode) {
-      case 1:
-        return BoxFit.cover;
-      case 2:
-        return BoxFit.contain;
-      case 3:
-        return BoxFit.fill;
-      default:
-        return BoxFit.contain;
-    }
   }
 
   /// Owner b101: on-screen lock chip ka single entry point.
@@ -1740,28 +1747,38 @@ class LayoutDebugController extends ChangeNotifier {
     updateElement(id, ov.copyWith(locked: !ov.locked));
   }
 
-  /// Owner b86: one shared background-image layer for EVERY component —
-  /// zoom/nudge the picture while it stays INSIDE the frame by default.
-  /// `bgInside: false` is the explicit opt-in for overflow ("bahar flow").
-  /// Must be used as a Positioned child of a Stack.
+  /// Owner b86 + b139: shared background-image layer for EVERY component
+  /// (including self-rendering shells like `CheckIn` & `Freeze`) — supports
+  /// zoom, shift, fade/opacity, feather fade, real Gaussian blur, directional
+  /// crop, flip, rotation, tint, clip/overflow, and loop/entrance animations.
   Widget buildBgLayer(String id, {double radius = 0.0}) {
     final ov = overrideFor(id);
     if (effectiveBgImage(id) == null) return const SizedBox.shrink();
-    Widget img = buildResolvedImage(
+    final raw = buildResolvedImage(
       id,
       '',
       fit: resolvedBgFit(id),
       backgroundSlot: true,
     );
-    if (ov.bgOpacity != 1.0) {
-      img = Opacity(opacity: ov.bgOpacity.clamp(0.0, 1.0), child: img);
-    }
-    if (ov.bgScale != 1.0 || ov.bgDx != 0.0 || ov.bgDy != 0.0) {
-      img = Transform.translate(
-        offset: Offset(ov.bgDx, ov.bgDy),
-        child: Transform.scale(scale: ov.bgScale, child: img),
-      );
-    }
+    final img = applyStudioImageFx(
+      child: raw,
+      scale: ov.bgScale,
+      dx: ov.bgDx,
+      dy: ov.bgDy,
+      opacity: ov.bgOpacity,
+      blur: ov.bgBlur,
+      rotationDeg: ov.bgRotationDeg,
+      flipH: ov.bgFlipH,
+      flipV: ov.bgFlipV,
+      cropTop: ov.bgCropTop,
+      cropBottom: ov.bgCropBottom,
+      cropLeft: ov.bgCropLeft,
+      cropRight: ov.bgCropRight,
+      tintColorValue: ov.bgTintColorValue,
+      featherFade: ov.bgFeatherFade,
+      animType: ov.bgAnimType,
+      animSpeed: ov.bgAnimSpeed,
+    );
     final child = IgnorePointer(child: img);
     if (ov.bgInside && radius > 0) {
       return Positioned.fill(
@@ -1772,6 +1789,69 @@ class LayoutDebugController extends ChangeNotifier {
       );
     }
     return Positioned.fill(child: child);
+  }
+
+  /// Renders independent multi-image layers (`extraImages`) attached to [id],
+  /// filtered by [aboveContent] (behind component text vs floating over content).
+  List<Widget> buildExtraImageLayers(
+    String id, {
+    required bool aboveContent,
+    double radius = 0.0,
+  }) {
+    final layers = overrideFor(id).extraImages;
+    if (layers.isEmpty) return const [];
+    final out = <Widget>[];
+    for (final layer in layers) {
+      if (layer.hidden ||
+          layer.aboveContent != aboveContent ||
+          layer.source.isEmpty) {
+        continue;
+      }
+      final raw = buildStudioRawImage(
+        source: layer.source,
+        fit: studioImageFitForMode(layer.fitMode),
+        alignment: Alignment.center,
+        shrinkOnError: true,
+      );
+      final fx = applyStudioImageFx(
+        child: raw,
+        scale: layer.scale,
+        dx: layer.dx,
+        dy: layer.dy,
+        opacity: layer.opacity,
+        blur: layer.blur,
+        rotationDeg: layer.rotationDeg,
+        flipH: layer.flipH,
+        flipV: layer.flipV,
+        cropTop: layer.cropTop,
+        cropBottom: layer.cropBottom,
+        cropLeft: layer.cropLeft,
+        cropRight: layer.cropRight,
+        tintColorValue: layer.tintColorValue,
+        featherFade: layer.featherFade,
+        borderWidth: layer.borderWidth,
+        borderColorValue: layer.borderColorValue,
+        borderRadius: layer.borderRadius,
+        animType: layer.animType,
+        animSpeed: layer.animSpeed,
+        pressScale: layer.pressScale,
+      );
+      final interactive = layer.pressScale < 0.999
+          ? fx
+          : IgnorePointer(child: fx);
+      out.add(
+        Positioned.fill(
+          key: ValueKey('studio-layer-$id-${layer.id}'),
+          child: layer.clipInside && radius > 0
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: interactive,
+                )
+              : interactive,
+        ),
+      );
+    }
+    return out;
   }
 
   void toggleEnabled() {
@@ -1863,6 +1943,10 @@ class LayoutDebugController extends ChangeNotifier {
         !_layersPanelOpen) {
       return;
     }
+    if (_selectedId != id) {
+      _selectedLayerId = null;
+      _assetsAddAsLayer = false;
+    }
     _selectedId = id;
     _selectedSize = id == null ? null : _measuredSizes[id];
     if (id != null) {
@@ -1879,6 +1963,66 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     notifyListeners();
+  }
+
+  /// Selects a specific image slot inside the selected element:
+  /// `'__front__'`, `'__bg__'`, or an extra `StudioImageLayer.id`.
+  void selectLayerId(String? layerId) {
+    if (_selectedLayerId == layerId) return;
+    _selectedLayerId = layerId;
+    notifyListeners();
+  }
+
+  /// Resolves which image slot the Img FX editor should target for [id]:
+  /// returns a `StudioImageLayer.id`, `'__bg__'`, or `'__front__'`.
+  String resolveActiveImageSlot(String id) {
+    final ov = overrideFor(id);
+    if (_selectedLayerId != null) {
+      if (_selectedLayerId == '__bg__' || _selectedLayerId == '__front__') {
+        return _selectedLayerId!;
+      }
+      if (ov.extraImages.any((l) => l.id == _selectedLayerId)) {
+        return _selectedLayerId!;
+      }
+    }
+    if (ov.extraImages.isNotEmpty) return ov.extraImages.last.id;
+    if ((ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
+        id.endsWith(':Art') ||
+        id == 'Portrait' ||
+        id == 'PromoGfx') {
+      return '__front__';
+    }
+    if (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty) {
+      return '__bg__';
+    }
+    return isContainerTarget(id) ? '__bg__' : '__front__';
+  }
+
+  void setAssetAddLayerMode(bool enabled, {bool? aboveContent}) {
+    _assetsAddAsLayer = enabled;
+    if (aboveContent != null) _assetsNewLayerAbove = aboveContent;
+    notifyListeners();
+  }
+
+  void openAssetsForNewLayer({bool aboveContent = true}) {
+    _assetsAddAsLayer = true;
+    _assetsNewLayerAbove = aboveContent;
+    _closeOtherDrawers();
+    _assetsTrayOpen = true;
+    notifyListeners();
+  }
+
+  void requestInspectorTab(int tabIndex) {
+    _requestedInspectorTab = tabIndex;
+    _closeOtherDrawers();
+    _panelExpanded = true;
+    notifyListeners();
+  }
+
+  int? consumeRequestedTab() {
+    final t = _requestedInspectorTab;
+    _requestedInspectorTab = null;
+    return t;
   }
 
   /// Collects every tagged element under a finger instead of letting the
@@ -3240,6 +3384,7 @@ class LayoutDebugController extends ChangeNotifier {
         hidden: false,
       ),
     );
+    _selectedLayerId = '__front__';
     _syncArtImage(id, sourcePath, null);
   }
 
@@ -3253,7 +3398,76 @@ class LayoutDebugController extends ChangeNotifier {
     }
     final cur = overrideFor(id);
     updateElement(id, cur.copyWith(bgImageSource: sourcePath, hidden: false));
+    _selectedLayerId = '__bg__';
     _syncArtImage(id, null, sourcePath);
+  }
+
+  /// Appends an independent image layer inside [id] without removing existing
+  /// background/foreground art, so components can host 2+ layered visuals
+  /// (e.g., Freeze background + floating dumbbell/bottle cutouts above or behind text).
+  StudioImageLayer addImageLayer(
+    String id,
+    String sourcePath, {
+    bool aboveContent = true,
+  }) {
+    final cur = overrideFor(id);
+    final seq = cur.extraImages.length + 1;
+    final layer = StudioImageLayer(
+      id: 'L${DateTime.now().microsecondsSinceEpoch}_$seq',
+      source: sourcePath,
+      aboveContent: aboveContent,
+    );
+    updateElement(
+      id,
+      cur.copyWith(extraImages: [...cur.extraImages, layer], hidden: false),
+    );
+    _selectedLayerId = layer.id;
+    _requestedInspectorTab = 4; // Focus Img/Anim FX controls immediately
+    notifyListeners();
+    return layer;
+  }
+
+  void updateImageLayer(String id, String layerId, StudioImageLayer next) {
+    final cur = overrideFor(id);
+    final updated = [
+      for (final l in cur.extraImages)
+        if (l.id == layerId) next else l,
+    ];
+    updateElement(id, cur.copyWith(extraImages: updated));
+  }
+
+  void removeImageLayer(String id, String layerId) {
+    final cur = overrideFor(id);
+    final remaining = cur.extraImages.where((l) => l.id != layerId).toList();
+    updateElement(id, cur.copyWith(extraImages: remaining));
+    if (_selectedLayerId == layerId) {
+      _selectedLayerId = remaining.isNotEmpty ? remaining.last.id : null;
+      notifyListeners();
+    }
+  }
+
+  void toggleImageLayerOrder(String id, String layerId) {
+    final cur = overrideFor(id);
+    final idx = cur.extraImages.indexWhere((l) => l.id == layerId);
+    if (idx < 0) return;
+    final layer = cur.extraImages[idx];
+    updateImageLayer(
+      id,
+      layerId,
+      layer.copyWith(aboveContent: !layer.aboveContent),
+    );
+  }
+
+  void moveImageLayerIndex(String id, String layerId, int delta) {
+    final cur = overrideFor(id);
+    final idx = cur.extraImages.indexWhere((l) => l.id == layerId);
+    if (idx < 0) return;
+    final nextIdx = (idx + delta).clamp(0, cur.extraImages.length - 1);
+    if (nextIdx == idx) return;
+    final copy = [...cur.extraImages];
+    final item = copy.removeAt(idx);
+    copy.insert(nextIdx, item);
+    updateElement(id, cur.copyWith(extraImages: copy));
   }
 
   void removeImageFromElement(String id) {

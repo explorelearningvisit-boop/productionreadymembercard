@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'owner_asset_library.dart';
 import 'studio_controller.dart';
+import 'studio_image_fx.dart';
 import 'studio_models.dart';
 
 /// Optional pinch-to-zoom & pan canvas wrapper when `Zoom` is toggled ON in Studio mode.
@@ -191,11 +192,19 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ov.imageSource != null &&
         ov.imageSource!.isNotEmpty &&
         !ctrl.rendersOwnImage(widget.label);
+    final hasExtraBehind = ov.extraImages.any(
+      (l) => !l.hidden && !l.aboveContent && l.source.isNotEmpty,
+    );
+    final hasExtraAbove = ov.extraImages.any(
+      (l) => !l.hidden && l.aboveContent && l.source.isNotEmpty,
+    );
+    final hasExtraLayers = hasExtraBehind || hasExtraAbove;
     final hasVisibleBgColor =
         (ov.bgColorValue != null && Color(ov.bgColorValue!).a > 0) ||
         (ov.bgGradientValue != null && Color(ov.bgGradientValue!).a > 0);
     if (hasBgImg ||
         hasFrontImg ||
+        hasExtraLayers ||
         hasVisibleBgColor ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
@@ -249,7 +258,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 )
               : null,
         ),
-        child: (hasBgImg || hasFrontImg)
+        child: (hasBgImg || hasFrontImg || hasExtraLayers)
             ? Stack(
                 fit: StackFit.passthrough,
                 clipBehavior: (ov.clipContent ?? false)
@@ -259,7 +268,19 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                   if (hasBgImg) ctrl.buildBgLayer(widget.label, radius: r),
                   if (hasFrontImg)
                     ctrl.buildImageLayer(widget.label, radius: r),
+                  if (hasExtraBehind)
+                    ...ctrl.buildExtraImageLayers(
+                      widget.label,
+                      aboveContent: false,
+                      radius: r,
+                    ),
                   out,
+                  if (hasExtraAbove)
+                    ...ctrl.buildExtraImageLayers(
+                      widget.label,
+                      aboveContent: true,
+                      radius: r,
+                    ),
                 ],
               )
             : out,
@@ -320,6 +341,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
 
     if (!widget.label.endsWith(':Art') &&
+        widget.label != 'Portrait' &&
+        widget.label != 'PromoGfx' &&
         (ov.imgScale != 1.0 ||
             ov.imgDx != 0 ||
             ov.imgDy != 0 ||
@@ -410,7 +433,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
     if (ov.animType != DebugAnimType.none) {
-      out = _StudioAnimWrapper(
+      out = StudioAnimWrapper(
         animType: ov.animType,
         speed: ov.animSpeed,
         child: out,
@@ -1309,119 +1332,6 @@ class _CropBoxRender extends RenderProxyBox {
   @override
   double computeMaxIntrinsicHeight(double width) =>
       child!.getMaxIntrinsicHeight(width) * (1 - _top - _bottom);
-}
-
-class _StudioAnimWrapper extends StatefulWidget {
-  const _StudioAnimWrapper({
-    required this.animType,
-    required this.speed,
-    required this.child,
-  });
-
-  final DebugAnimType animType;
-  final double speed;
-  final Widget child;
-
-  @override
-  State<_StudioAnimWrapper> createState() => _StudioAnimWrapperState();
-}
-
-class _ShimmerTransform extends GradientTransform {
-  const _ShimmerTransform(this.t);
-
-  final double t;
-
-  @override
-  Matrix4? transform(Rect bounds, {TextDirection? textDirection}) {
-    return Matrix4.translationValues(bounds.width * (t * 2.2 - 1.1), 0, 0);
-  }
-}
-
-class _StudioAnimWrapperState extends State<_StudioAnimWrapper>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: _durationForSpeed(widget.speed),
-    )..repeat(reverse: true);
-  }
-
-  Duration _durationForSpeed(double speed) =>
-      Duration(milliseconds: (1200 / speed).round().clamp(250, 4000));
-
-  @override
-  void didUpdateWidget(covariant _StudioAnimWrapper oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.speed != widget.speed) {
-      _controller.duration = _durationForSpeed(widget.speed);
-      _controller.repeat(reverse: true);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        final v = Curves.easeInOut.transform(_controller.value);
-        switch (widget.animType) {
-          case DebugAnimType.none:
-            return child!;
-          case DebugAnimType.pulse:
-            return Transform.scale(scale: 0.94 + 0.12 * v, child: child);
-          case DebugAnimType.floatY:
-            return Transform.translate(
-              offset: Offset(0, -6.0 + 12.0 * v),
-              child: child,
-            );
-          case DebugAnimType.slideX:
-            return Transform.translate(
-              offset: Offset(-8.0 + 16.0 * v, 0),
-              child: child,
-            );
-          case DebugAnimType.popScale:
-            return Transform.scale(
-              scale: 0.85 + 0.25 * math.sin(v * math.pi),
-              child: child,
-            );
-          case DebugAnimType.fade:
-            return Opacity(opacity: 0.45 + 0.55 * v, child: child);
-          case DebugAnimType.swing:
-            return Transform.rotate(angle: (v - 0.5) * 0.09, child: child);
-          case DebugAnimType.breathe:
-            return Opacity(
-              opacity: 0.72 + 0.28 * v,
-              child: Transform.scale(scale: 1.0 + 0.035 * v, child: child),
-            );
-          case DebugAnimType.shimmer:
-            return ShaderMask(
-              blendMode: BlendMode.srcATop,
-              shaderCallback: (bounds) => LinearGradient(
-                colors: const [
-                  Color(0x00FFFFFF),
-                  Color(0x66FFFFFF),
-                  Color(0x00FFFFFF),
-                ],
-                stops: const [0.2, 0.5, 0.8],
-                transform: _ShimmerTransform(v),
-              ).createShader(bounds),
-              child: child,
-            );
-        }
-      },
-    );
-  }
 }
 
 /// Paints Figma-style faded vertical column bands, horizontal row bands,
@@ -4059,6 +3969,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           : null;
                       final mode = selected == null
                           ? ''
+                          : ctrl.assetsAddAsLayer
+                          ? ' · +Layer (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
                           : (ctrl.isContainerTarget(selected) ||
                                 (_applyAsBg && !selected.endsWith(':Art')))
                           ? ' · BG'
@@ -4114,11 +4026,33 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           ),
                           if (selected != null) ...[
                             _TabChip(
-                              label: _applyAsBg ? 'As BG' : 'As Img',
-                              active: _applyAsBg,
-                              onTap: () =>
-                                  setState(() => _applyAsBg = !_applyAsBg),
+                              label: '+Layer',
+                              active: ctrl.assetsAddAsLayer,
+                              onTap: () => ctrl.setAssetAddLayerMode(
+                                !ctrl.assetsAddAsLayer,
+                              ),
                             ),
+                            if (ctrl.assetsAddAsLayer) ...[
+                              const SizedBox(width: 4),
+                              _TabChip(
+                                label: ctrl.assetsNewLayerAbove
+                                    ? 'Above'
+                                    : 'Behind',
+                                active: ctrl.assetsNewLayerAbove,
+                                onTap: () => ctrl.setAssetAddLayerMode(
+                                  true,
+                                  aboveContent: !ctrl.assetsNewLayerAbove,
+                                ),
+                              ),
+                            ] else ...[
+                              const SizedBox(width: 4),
+                              _TabChip(
+                                label: _applyAsBg ? 'As BG' : 'As Img',
+                                active: _applyAsBg,
+                                onTap: () =>
+                                    setState(() => _applyAsBg = !_applyAsBg),
+                              ),
+                            ],
                             const SizedBox(width: 4),
                             TextButton(
                               // Owner b92: Remove ab dono slots saaf
@@ -4391,29 +4325,43 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           borderRadius: BorderRadius.circular(10),
                           onTap: () {
                             if (selected != null) {
-                              // Owner b98: parent/container target par
-                              // image background ban kar integrate hota
-                              // hai (controller routing ke hisaab se).
-                              final asBgEff =
-                                  ctrl.isContainerTarget(selected) ||
-                                  (_applyAsBg && !selected.endsWith(':Art'));
                               if (selected ==
                                   LayoutDebugController.canvasBgId) {
                                 // Owner b73: background itself selected —
                                 // asset tap sets the dashboard bg image
                                 // (invisible override otherwise).
                                 ctrl.setDashboardBgImagePath(src);
-                              } else if (asBgEff) {
-                                ctrl.applyBgImageToElement(selected, src);
+                              } else if (ctrl.assetsAddAsLayer) {
+                                ctrl.addImageLayer(
+                                  selected,
+                                  src,
+                                  aboveContent: ctrl.assetsNewLayerAbove,
+                                );
                               } else {
-                                ctrl.applyImageToElement(selected, src);
+                                // Owner b98: parent/container target par
+                                // image background ban kar integrate hota
+                                // hai (controller routing ke hisaab se).
+                                final asBgEff =
+                                    ctrl.isContainerTarget(selected) ||
+                                    (_applyAsBg && !selected.endsWith(':Art'));
+                                if (asBgEff) {
+                                  ctrl.applyBgImageToElement(selected, src);
+                                } else {
+                                  ctrl.applyImageToElement(selected, src);
+                                }
                               }
-                              // Owner b72: wrong-tile accidents are one
-                              // tap away from gone (multi-step undo
-                              // exists, this makes it discoverable).
-                              // Owner b129: purana toast pehle hide —
-                              // queue jam hone se "lagi" banner hat hi
-                              // nahi raha tha. Ab sirf 2 second.
+                              final isLayerAdd =
+                                  selected !=
+                                      LayoutDebugController.canvasBgId &&
+                                  ctrl.assetsAddAsLayer;
+                              final isBgApplied =
+                                  !isLayerAdd &&
+                                  (ctrl.isContainerTarget(selected) ||
+                                      (_applyAsBg &&
+                                          !selected.endsWith(':Art')));
+                              final msg = isLayerAdd
+                                  ? 'Layer ${ctrl.overrideFor(selected).extraImages.length} $selected par add hui (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
+                                  : 'Image $selected ke ${isBgApplied ? 'background' : 'front'} par lagi';
                               ScaffoldMessenger.of(context)
                                 ..hideCurrentSnackBar()
                                 ..showSnackBar(
@@ -4427,15 +4375,15 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                                   150)
                                               .clamp(160.0, 520.0),
                                     ),
-                                    content: Text(
-                                      'Image $selected ke ${asBgEff ? 'background' : 'front'} par lagi',
-                                    ),
+                                    content: Text(msg),
                                     duration: const Duration(
                                       milliseconds: 1400,
                                     ),
                                     action: SnackBarAction(
-                                      label: 'Undo',
-                                      onPressed: ctrl.undo,
+                                      label: isLayerAdd ? 'Edit FX' : 'Undo',
+                                      onPressed: isLayerAdd
+                                          ? () => ctrl.requestInspectorTab(4)
+                                          : ctrl.undo,
                                     ),
                                   ),
                                 );
@@ -4542,6 +4490,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     String id,
     List<String> targets, {
     required bool asBackground,
+    StudioImageLayer? activeLayer,
   }) {
     final bundled = ctrl.bundledAssets.isNotEmpty
         ? ctrl.bundledAssets
@@ -4562,7 +4511,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         Row(
           children: [
             Text(
-              asBackground ? 'Quick BG Assets' : 'Quick Asset Pack',
+              activeLayer != null
+                  ? 'Swap Active Layer Graphic'
+                  : asBackground
+                  ? 'Quick BG Assets'
+                  : 'Quick Asset Pack',
               style: const TextStyle(
                 color: Colors.white70,
                 fontSize: 10,
@@ -4570,6 +4523,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const Spacer(),
+            _TabChip(
+              label: '+ Add Layer',
+              active: false,
+              onTap: () => ctrl.openAssetsForNewLayer(aboveContent: true),
+            ),
+            const SizedBox(width: 4),
             _TabChip(
               label: 'Browse All',
               active: false,
@@ -4592,6 +4551,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 onTap: () {
                   if (id == LayoutDebugController.canvasBgId) {
                     ctrl.setDashboardBgImagePath(src);
+                    return;
+                  }
+                  if (activeLayer != null) {
+                    ctrl.updateImageLayer(
+                      id,
+                      activeLayer.id,
+                      activeLayer.copyWith(source: src),
+                    );
                     return;
                   }
                   for (final t in targets) {
@@ -4629,6 +4596,379 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildQuickZoomAndNudgeBar({
+    required double scale,
+    required double dx,
+    required double dy,
+    required ValueChanged<double> onScale,
+    required ValueChanged<double> onDx,
+    required ValueChanged<double> onDy,
+    required VoidCallback onResetTransform,
+  }) {
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _ActionChip(
+          label: 'Zoom -',
+          color: const Color(0xFF38BDF8),
+          onTap: () => onScale((scale - 0.15).clamp(0.2, 4.0)),
+        ),
+        _ActionChip(
+          label: 'Zoom +',
+          color: const Color(0xFF22C55E),
+          onTap: () => onScale((scale + 0.15).clamp(0.2, 4.0)),
+        ),
+        _TabChip(
+          label: '◀',
+          active: false,
+          onTap: () => onDx((dx - 4.0).clamp(-240.0, 240.0)),
+        ),
+        _TabChip(
+          label: '▲',
+          active: false,
+          onTap: () => onDy((dy - 4.0).clamp(-240.0, 240.0)),
+        ),
+        _TabChip(
+          label: '▼',
+          active: false,
+          onTap: () => onDy((dy + 4.0).clamp(-240.0, 240.0)),
+        ),
+        _TabChip(
+          label: '▶',
+          active: false,
+          onTap: () => onDx((dx + 4.0).clamp(-240.0, 240.0)),
+        ),
+        _ActionChip(
+          label: 'Reset Img',
+          color: const Color(0xFFF59E0B),
+          onTap: onResetTransform,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImageSlotFxEditor({
+    required double scale,
+    required double dx,
+    required double dy,
+    required double opacity,
+    required double featherFade,
+    required double blur,
+    required double cropTop,
+    required double cropBottom,
+    required double cropLeft,
+    required double cropRight,
+    required double rotationDeg,
+    required bool flipH,
+    required bool flipV,
+    required int? tintColorValue,
+    required DebugAnimType animType,
+    required double animSpeed,
+    required ValueChanged<double> onScale,
+    required ValueChanged<double> onDx,
+    required ValueChanged<double> onDy,
+    required ValueChanged<double> onOpacity,
+    required ValueChanged<double> onFeatherFade,
+    required ValueChanged<double> onBlur,
+    required ValueChanged<double> onCropTop,
+    required ValueChanged<double> onCropBottom,
+    required ValueChanged<double> onCropLeft,
+    required ValueChanged<double> onCropRight,
+    required ValueChanged<double> onRotation,
+    required VoidCallback onToggleFlipH,
+    required VoidCallback onToggleFlipV,
+    required ValueChanged<int?> onTint,
+    required ValueChanged<DebugAnimType> onAnimType,
+    required ValueChanged<double> onAnimSpeed,
+    required VoidCallback onResetTransform,
+    String prefix = '',
+  }) {
+    final p = prefix.isEmpty ? '' : '$prefix ';
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildQuickZoomAndNudgeBar(
+          scale: scale,
+          dx: dx,
+          dy: dy,
+          onScale: onScale,
+          onDx: onDx,
+          onDy: onDy,
+          onResetTransform: onResetTransform,
+        ),
+        const SizedBox(height: 4),
+        _SliderRow(
+          label: '${p}Zoom',
+          valueText: '${scale.toStringAsFixed(2)}x',
+          value: scale,
+          min: 0.2,
+          max: 4.0,
+          onChanged: onScale,
+        ),
+        _SliderRow(
+          label: '${p}X',
+          valueText: '${dx.toStringAsFixed(0)}dp',
+          value: dx,
+          min: -240,
+          max: 240,
+          onChanged: onDx,
+        ),
+        _SliderRow(
+          label: '${p}Y',
+          valueText: '${dy.toStringAsFixed(0)}dp',
+          value: dy,
+          min: -240,
+          max: 240,
+          onChanged: onDy,
+        ),
+        _SliderRow(
+          label: '${p}Fade',
+          valueText: '${(opacity * 100).round()}%',
+          value: opacity,
+          min: 0.05,
+          max: 1.0,
+          onChanged: onOpacity,
+        ),
+        _SliderRow(
+          label: '${p}EdgeFade',
+          valueText: '${(featherFade * 100).round()}%',
+          value: featherFade,
+          min: 0.0,
+          max: 1.0,
+          onChanged: onFeatherFade,
+        ),
+        _SliderRow(
+          label: '${p}Blur',
+          valueText: '${blur.toStringAsFixed(1)}dp',
+          value: blur,
+          min: 0.0,
+          max: 20.0,
+          onChanged: onBlur,
+        ),
+        _SliderRow(
+          label: '${p}Rot',
+          valueText: '${rotationDeg.toStringAsFixed(0)}°',
+          value: rotationDeg,
+          min: -180.0,
+          max: 180.0,
+          onChanged: onRotation,
+        ),
+        _SliderRow(
+          label: '${p}CutTop',
+          valueText: '${(cropTop * 100).round()}%',
+          value: cropTop,
+          min: 0.0,
+          max: 0.8,
+          onChanged: onCropTop,
+        ),
+        _SliderRow(
+          label: '${p}CutBot',
+          valueText: '${(cropBottom * 100).round()}%',
+          value: cropBottom,
+          min: 0.0,
+          max: 0.8,
+          onChanged: onCropBottom,
+        ),
+        _SliderRow(
+          label: '${p}CutLeft',
+          valueText: '${(cropLeft * 100).round()}%',
+          value: cropLeft,
+          min: 0.0,
+          max: 0.8,
+          onChanged: onCropLeft,
+        ),
+        _SliderRow(
+          label: '${p}CutRight',
+          valueText: '${(cropRight * 100).round()}%',
+          value: cropRight,
+          min: 0.0,
+          max: 0.8,
+          onChanged: onCropRight,
+        ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            _TabChip(label: 'Flip H', active: flipH, onTap: onToggleFlipH),
+            _TabChip(label: 'Flip V', active: flipV, onTap: onToggleFlipV),
+          ],
+        ),
+        const SizedBox(height: 4),
+        _ColorSwatchRow(
+          label: '${p}Tint',
+          selected: tintColorValue,
+          onSelect: onTint,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final anim in DebugAnimType.values)
+              _TabChip(
+                label: anim.name,
+                active: animType == anim,
+                onTap: () => onAnimType(anim),
+              ),
+          ],
+        ),
+        _SliderRow(
+          label: '${p}Spd',
+          valueText: '${animSpeed.toStringAsFixed(2)}x',
+          value: animSpeed,
+          min: 0.25,
+          max: 3.0,
+          onChanged: onAnimSpeed,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBgFxForTargets(
+    LayoutDebugController ctrl,
+    ElementOverride ov,
+    List<String> targets, {
+    String prefix = 'BG',
+  }) {
+    return _buildImageSlotFxEditor(
+      prefix: prefix,
+      scale: ov.bgScale,
+      dx: ov.bgDx,
+      dy: ov.bgDy,
+      opacity: ov.bgOpacity,
+      featherFade: ov.bgFeatherFade,
+      blur: ov.bgBlur,
+      cropTop: ov.bgCropTop,
+      cropBottom: ov.bgCropBottom,
+      cropLeft: ov.bgCropLeft,
+      cropRight: ov.bgCropRight,
+      rotationDeg: ov.bgRotationDeg,
+      flipH: ov.bgFlipH,
+      flipV: ov.bgFlipV,
+      tintColorValue: ov.bgTintColorValue,
+      animType: ov.bgAnimType,
+      animSpeed: ov.bgAnimSpeed,
+      onScale: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgScale: v));
+        }
+      },
+      onDx: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgDx: v));
+        }
+      },
+      onDy: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgDy: v));
+        }
+      },
+      onOpacity: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgOpacity: v));
+        }
+      },
+      onFeatherFade: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgFeatherFade: v));
+        }
+      },
+      onBlur: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgBlur: v));
+        }
+      },
+      onCropTop: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgCropTop: v));
+        }
+      },
+      onCropBottom: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgCropBottom: v));
+        }
+      },
+      onCropLeft: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgCropLeft: v));
+        }
+      },
+      onCropRight: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgCropRight: v));
+        }
+      },
+      onRotation: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgRotationDeg: v));
+        }
+      },
+      onToggleFlipH: () {
+        for (final t in targets) {
+          final tov = ctrl.overrideFor(t);
+          ctrl.updateElement(t, tov.copyWith(bgFlipH: !tov.bgFlipH));
+        }
+      },
+      onToggleFlipV: () {
+        for (final t in targets) {
+          final tov = ctrl.overrideFor(t);
+          ctrl.updateElement(t, tov.copyWith(bgFlipV: !tov.bgFlipV));
+        }
+      },
+      onTint: (c) {
+        for (final t in targets) {
+          final tov = ctrl.overrideFor(t);
+          ctrl.updateElement(
+            t,
+            c == null
+                ? tov.copyWith(clearBgTint: true)
+                : tov.copyWith(bgTintColorValue: c),
+          );
+        }
+      },
+      onAnimType: (anim) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgAnimType: anim));
+        }
+      },
+      onAnimSpeed: (v) {
+        for (final t in targets) {
+          ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(bgAnimSpeed: v));
+        }
+      },
+      onResetTransform: () {
+        for (final t in targets) {
+          ctrl.updateElement(
+            t,
+            ctrl
+                .overrideFor(t)
+                .copyWith(
+                  bgScale: 1.0,
+                  bgDx: 0.0,
+                  bgDy: 0.0,
+                  bgOpacity: 1.0,
+                  bgBlur: 0.0,
+                  bgRotationDeg: 0.0,
+                  bgFlipH: false,
+                  bgFlipV: false,
+                  bgCropTop: 0.0,
+                  bgCropBottom: 0.0,
+                  bgCropLeft: 0.0,
+                  bgCropRight: 0.0,
+                  clearBgTint: true,
+                  bgFeatherFade: 0.0,
+                  bgAnimType: DebugAnimType.none,
+                  bgAnimSpeed: 1.0,
+                ),
+          );
+        }
+      },
     );
   }
 
@@ -5016,7 +5356,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     final selectedId = ctrl.selectedId;
-    if (selectedId != null && selectedId != _autoRoutedId) {
+    final requestedTab = ctrl.consumeRequestedTab();
+    if (requestedTab != null) {
+      _tabIndex = requestedTab;
+      _autoRoutedId = selectedId;
+    } else if (selectedId != null && selectedId != _autoRoutedId) {
       _autoRoutedId = selectedId;
       _tabIndex = _tabForKind(ctrl.targetKindFor(selectedId));
     } else if (selectedId == null) {
@@ -6205,21 +6549,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                 ],
               ),
-              _SliderRow(
-                label: 'BG Img Op',
-                valueText: '${(ov.bgOpacity * 100).round()}%',
-                value: ov.bgOpacity,
-                min: 0.1,
-                max: 1.0,
-                onChanged: (v) {
-                  for (final t in targets) {
-                    ctrl.updateElement(
-                      t,
-                      ctrl.overrideFor(t).copyWith(bgOpacity: v),
-                    );
-                  }
-                },
-              ),
               Wrap(
                 spacing: 6,
                 runSpacing: 4,
@@ -6248,53 +6577,23 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       }
                     },
                   ),
+                  _ActionChip(
+                    label: '+ Add Layer',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.openAssetsForNewLayer(aboveContent: true),
+                  ),
+                  _ActionChip(
+                    label: 'Img FX',
+                    color: const Color(0xFF38BDF8),
+                    onTap: () {
+                      ctrl.selectLayerId('__bg__');
+                      setState(() => _tabIndex = 4);
+                    },
+                  ),
                 ],
               ),
-              _SliderRow(
-                label: 'BG Scale',
-                valueText: '${ov.bgScale.toStringAsFixed(2)}x',
-                value: ov.bgScale,
-                min: 0.3,
-                max: 4.0,
-                onChanged: (v) {
-                  for (final t in targets) {
-                    ctrl.updateElement(
-                      t,
-                      ctrl.overrideFor(t).copyWith(bgScale: v),
-                    );
-                  }
-                },
-              ),
-              _SliderRow(
-                label: 'BG X',
-                valueText: '${ov.bgDx.toStringAsFixed(0)}dp',
-                value: ov.bgDx,
-                min: -240,
-                max: 240,
-                onChanged: (v) {
-                  for (final t in targets) {
-                    ctrl.updateElement(
-                      t,
-                      ctrl.overrideFor(t).copyWith(bgDx: v),
-                    );
-                  }
-                },
-              ),
-              _SliderRow(
-                label: 'BG Y',
-                valueText: '${ov.bgDy.toStringAsFixed(0)}dp',
-                value: ov.bgDy,
-                min: -240,
-                max: 240,
-                onChanged: (v) {
-                  for (final t in targets) {
-                    ctrl.updateElement(
-                      t,
-                      ctrl.overrideFor(t).copyWith(bgDy: v),
-                    );
-                  }
-                },
-              ),
+              const SizedBox(height: 4),
+              _buildBgFxForTargets(ctrl, ov, targets),
             ],
             const SizedBox(height: 4),
             _ActionChip(
@@ -6403,6 +6702,19 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             : '--';
         final elParent = ctrl.componentParentOf(id) ?? 'Root';
         final hasBg = ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty;
+        final hasFront =
+            (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
+            id.endsWith(':Art') ||
+            id == 'Portrait' ||
+            id == 'PromoGfx';
+        final activeSlot = ctrl.resolveActiveImageSlot(id);
+        StudioImageLayer? activeLayer;
+        for (final l in ov.extraImages) {
+          if (l.id == activeSlot) {
+            activeLayer = l;
+            break;
+          }
+        }
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -6417,8 +6729,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
               child: Text(
                 elSz == null
-                    ? 'Layer: $elParent · Fit: Cover/Contain selectable below'
-                    : '${elSz.width.toStringAsFixed(0)}×${elSz.height.toStringAsFixed(0)} dp · Ratio $elRatio:1 · Layer: $elParent',
+                    ? 'Layer: $elParent · Multi-Image Stack (${ov.extraImages.length} extra)'
+                    : '${elSz.width.toStringAsFixed(0)}×${elSz.height.toStringAsFixed(0)} dp · Ratio $elRatio:1 · Layers: ${ov.extraImages.length}',
                 style: const TextStyle(
                   color: Color(0xFF93C5FD),
                   fontSize: 10,
@@ -6427,40 +6739,395 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 5),
-            _buildInlineAssetStrip(
-              ctrl,
-              id,
-              targets,
-              asBackground:
-                  ctrl.isContainerTarget(id) || (hasBg && !id.endsWith(':Art')),
-            ),
-            const SizedBox(height: 5),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
                   const Text(
-                    'Img Fit ',
+                    'Slot ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  if (hasBg || ctrl.isContainerTarget(id))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: hasBg ? 'BG Img*' : 'BG Slot',
+                        active: activeSlot == '__bg__',
+                        onTap: () => ctrl.selectLayerId('__bg__'),
+                      ),
+                    ),
+                  if (hasFront || !ctrl.isContainerTarget(id))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label: hasFront ? 'Front*' : 'Front',
+                        active: activeSlot == '__front__',
+                        onTap: () => ctrl.selectLayerId('__front__'),
+                      ),
+                    ),
+                  for (var i = 0; i < ov.extraImages.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label:
+                            'L${i + 1} ${ov.extraImages[i].aboveContent ? '↑' : '↓'}',
+                        active: activeLayer?.id == ov.extraImages[i].id,
+                        onTap: () => ctrl.selectLayerId(ov.extraImages[i].id),
+                      ),
+                    ),
+                  _ActionChip(
+                    label: '+ Add Layer',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.openAssetsForNewLayer(aboveContent: true),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            _buildInlineAssetStrip(
+              ctrl,
+              id,
+              targets,
+              asBackground: activeSlot == '__bg__',
+              activeLayer: activeLayer,
+            ),
+            const SizedBox(height: 5),
+            if (activeLayer != null) ...[
+              Builder(
+                builder: (_) {
+                  final layer = activeLayer!;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          _TabChip(
+                            label: layer.aboveContent
+                                ? 'Above Text'
+                                : 'Behind Text',
+                            active: layer.aboveContent,
+                            onTap: () =>
+                                ctrl.toggleImageLayerOrder(id, layer.id),
+                          ),
+                          _TabChip(
+                            label: layer.clipInside ? 'Inside' : 'Overflow',
+                            active: layer.clipInside,
+                            onTap: () => ctrl.updateImageLayer(
+                              id,
+                              layer.id,
+                              layer.copyWith(clipInside: !layer.clipInside),
+                            ),
+                          ),
+                          _TabChip(
+                            label: layer.hidden ? 'Show Layer' : 'Hide Layer',
+                            active: layer.hidden,
+                            onTap: () => ctrl.updateImageLayer(
+                              id,
+                              layer.id,
+                              layer.copyWith(hidden: !layer.hidden),
+                            ),
+                          ),
+                          _ActionChip(
+                            label: 'Z ↑',
+                            color: const Color(0xFF38BDF8),
+                            onTap: () =>
+                                ctrl.moveImageLayerIndex(id, layer.id, 1),
+                          ),
+                          _ActionChip(
+                            label: 'Z ↓',
+                            color: const Color(0xFF64748B),
+                            onTap: () =>
+                                ctrl.moveImageLayerIndex(id, layer.id, -1),
+                          ),
+                          _ActionChip(
+                            label: 'Delete Layer',
+                            color: const Color(0xFFF87171),
+                            onTap: () => ctrl.removeImageLayer(id, layer.id),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            const Text(
+                              'Fit ',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 10,
+                              ),
+                            ),
+                            for (final entry in const [
+                              (0, 'Auto'),
+                              (1, 'Cover'),
+                              (2, 'Contain'),
+                              (3, 'Stretch'),
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: _TabChip(
+                                  label: entry.$2,
+                                  active: layer.fitMode == entry.$1,
+                                  onTap: () => ctrl.updateImageLayer(
+                                    id,
+                                    layer.id,
+                                    layer.copyWith(fitMode: entry.$1),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      _buildImageSlotFxEditor(
+                        scale: layer.scale,
+                        dx: layer.dx,
+                        dy: layer.dy,
+                        opacity: layer.opacity,
+                        featherFade: layer.featherFade,
+                        blur: layer.blur,
+                        cropTop: layer.cropTop,
+                        cropBottom: layer.cropBottom,
+                        cropLeft: layer.cropLeft,
+                        cropRight: layer.cropRight,
+                        rotationDeg: layer.rotationDeg,
+                        flipH: layer.flipH,
+                        flipV: layer.flipV,
+                        tintColorValue: layer.tintColorValue,
+                        animType: layer.animType,
+                        animSpeed: layer.animSpeed,
+                        onScale: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(scale: v),
+                        ),
+                        onDx: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(dx: v),
+                        ),
+                        onDy: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(dy: v),
+                        ),
+                        onOpacity: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(opacity: v),
+                        ),
+                        onFeatherFade: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(featherFade: v),
+                        ),
+                        onBlur: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(blur: v),
+                        ),
+                        onCropTop: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(cropTop: v),
+                        ),
+                        onCropBottom: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(cropBottom: v),
+                        ),
+                        onCropLeft: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(cropLeft: v),
+                        ),
+                        onCropRight: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(cropRight: v),
+                        ),
+                        onRotation: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(rotationDeg: v),
+                        ),
+                        onToggleFlipH: () => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(flipH: !layer.flipH),
+                        ),
+                        onToggleFlipV: () => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(flipV: !layer.flipV),
+                        ),
+                        onTint: (c) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          c == null
+                              ? layer.copyWith(clearTint: true)
+                              : layer.copyWith(tintColorValue: c),
+                        ),
+                        onAnimType: (anim) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(animType: anim),
+                        ),
+                        onAnimSpeed: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(animSpeed: v),
+                        ),
+                        onResetTransform: () => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(
+                            dx: 0.0,
+                            dy: 0.0,
+                            scale: 1.0,
+                            opacity: 1.0,
+                            blur: 0.0,
+                            rotationDeg: 0.0,
+                            flipH: false,
+                            flipV: false,
+                            cropTop: 0.0,
+                            cropBottom: 0.0,
+                            cropLeft: 0.0,
+                            cropRight: 0.0,
+                            clearTint: true,
+                            featherFade: 0.0,
+                            animType: DebugAnimType.none,
+                            animSpeed: 1.0,
+                          ),
+                        ),
+                      ),
+                      _SliderRow(
+                        label: 'L.Border',
+                        valueText: '${layer.borderWidth.toStringAsFixed(1)}dp',
+                        value: layer.borderWidth,
+                        min: 0.0,
+                        max: 8.0,
+                        onChanged: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(borderWidth: v),
+                        ),
+                      ),
+                      _SliderRow(
+                        label: 'L.Radius',
+                        valueText: '${layer.borderRadius.toStringAsFixed(0)}dp',
+                        value: layer.borderRadius,
+                        min: 0.0,
+                        max: 36.0,
+                        onChanged: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(borderRadius: v),
+                        ),
+                      ),
+                      _ColorSwatchRow(
+                        label: 'L.BdrClr',
+                        selected: layer.borderColorValue,
+                        onSelect: (c) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          c == null
+                              ? layer.copyWith(clearBorderColor: true)
+                              : layer.copyWith(borderColorValue: c),
+                        ),
+                      ),
+                      _SliderRow(
+                        label: 'L.Press',
+                        valueText: layer.pressScale >= 0.999
+                            ? 'off'
+                            : '${(layer.pressScale * 100).round()}%',
+                        value: layer.pressScale,
+                        min: 0.8,
+                        max: 1.0,
+                        onChanged: (v) => ctrl.updateImageLayer(
+                          id,
+                          layer.id,
+                          layer.copyWith(pressScale: v),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ] else if (activeSlot == '__bg__') ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _TabChip(
+                    label: 'BG Inside',
+                    active: ov.bgInside,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(bgInside: true),
+                        );
+                      }
+                    },
+                  ),
+                  _TabChip(
+                    label: 'BG Overflow',
+                    active: !ov.bgInside,
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(bgInside: false),
+                        );
+                      }
+                    },
+                  ),
+                  _ActionChip(
+                    label: 'Upload BG',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.pickAndUploadImage(asBackground: true),
+                  ),
+                  if (hasBg)
+                    _ActionChip(
+                      label: 'Clear BG Img',
+                      color: const Color(0xFFF87171),
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.removeBgImageFromElement(t);
+                        }
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Text(
+                    'BG Fit ',
                     style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
                   for (final entry in const [
-                    (0, 'Auto'),
-                    (1, 'Cover'),
-                    (2, 'Contain'),
-                    (3, 'Stretch'),
+                    (0, 'Cov'),
+                    (1, 'Con'),
+                    (2, 'Str'),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(right: 4),
                       child: _TabChip(
                         label: entry.$2,
-                        active: ov.imgFitMode == entry.$1,
+                        active: ov.bgImageFit == entry.$1,
                         onTap: () {
                           for (final t in targets) {
                             ctrl.updateElement(
                               t,
                               ctrl
                                   .overrideFor(t)
-                                  .copyWith(imgFitMode: entry.$1),
+                                  .copyWith(bgImageFit: entry.$1),
                             );
                           }
                         },
@@ -6468,290 +7135,309 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                 ],
               ),
-            ),
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                _ActionChip(
-                  label: 'Upload PNG/ZIP',
-                  color: const Color(0xFF22C55E),
-                  onTap: () => ctrl.pickAndUploadImage(),
-                ),
-                _ActionChip(
-                  label: 'Asset Pack',
-                  color: const Color(0xFF38BDF8),
-                  onTap: ctrl.toggleAssetsTray,
-                ),
-                _ActionChip(
-                  label: ov.hidden ? 'Show Element' : 'Hide Element',
-                  color: const Color(0xFFF59E0B),
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl
-                            .overrideFor(t)
-                            .copyWith(hidden: !ctrl.overrideFor(t).hidden),
-                      );
-                    }
-                  },
-                ),
-                _ActionChip(
-                  label: 'Remove Img',
-                  color: const Color(0xFFF87171),
-                  onTap: () => ctrl.removeImageFromElement(id),
-                ),
-                _ActionChip(
-                  label: 'Bring Front',
-                  color: const Color(0xFF2563EB),
-                  onTap: () => ctrl.bringToFront(id),
-                ),
-                _ActionChip(
-                  label: 'Send Back',
-                  color: const Color(0xFF64748B),
-                  onTap: () => ctrl.sendToBack(id),
-                ),
-                _ActionChip(
-                  label: 'Remove BG',
-                  color: const Color(0xFFA855F7),
-                  onTap: () => ctrl.removeBackgroundFromElement(id),
-                ),
-                _ActionChip(
-                  label: 'Enhance',
-                  color: const Color(0xFF22C55E),
-                  onTap: () => ctrl.enhanceImageOnElement(id),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  const Text(
-                    'Link ',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
-                  ),
-                  for (final module in const [
-                    null,
-                    'attendance',
-                    'workout',
-                    'payment',
-                    'body',
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _TabChip(
-                        label: module ?? 'None',
-                        active: ov.tapModule == module,
-                        onTap: () => ctrl.updateElement(
-                          id,
-                          module == null
-                              ? ov.copyWith(clearTapModule: true)
-                              : ov.copyWith(tapModule: module),
+              const SizedBox(height: 4),
+              _buildBgFxForTargets(ctrl, ov, targets),
+            ] else ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Img Fit ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final entry in const [
+                      (0, 'Auto'),
+                      (1, 'Cover'),
+                      (2, 'Contain'),
+                      (3, 'Stretch'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: entry.$2,
+                          active: ov.imgFitMode == entry.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl
+                                    .overrideFor(t)
+                                    .copyWith(imgFitMode: entry.$1),
+                              );
+                            }
+                          },
                         ),
                       ),
-                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  _ActionChip(
+                    label: 'Upload PNG/ZIP',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.pickAndUploadImage(),
+                  ),
+                  _ActionChip(
+                    label: 'Asset Pack',
+                    color: const Color(0xFF38BDF8),
+                    onTap: ctrl.toggleAssetsTray,
+                  ),
+                  _ActionChip(
+                    label: ov.hidden ? 'Show Element' : 'Hide Element',
+                    color: const Color(0xFFF59E0B),
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl
+                              .overrideFor(t)
+                              .copyWith(hidden: !ctrl.overrideFor(t).hidden),
+                        );
+                      }
+                    },
+                  ),
+                  _ActionChip(
+                    label: 'Remove Img',
+                    color: const Color(0xFFF87171),
+                    onTap: () => ctrl.removeImageFromElement(id),
+                  ),
+                  _ActionChip(
+                    label: 'Bring Front',
+                    color: const Color(0xFF2563EB),
+                    onTap: () => ctrl.bringToFront(id),
+                  ),
+                  _ActionChip(
+                    label: 'Send Back',
+                    color: const Color(0xFF64748B),
+                    onTap: () => ctrl.sendToBack(id),
+                  ),
+                  _ActionChip(
+                    label: 'Remove BG',
+                    color: const Color(0xFFA855F7),
+                    onTap: () => ctrl.removeBackgroundFromElement(id),
+                  ),
+                  _ActionChip(
+                    label: 'Enhance',
+                    color: const Color(0xFF22C55E),
+                    onTap: () => ctrl.enhanceImageOnElement(id),
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final anim in DebugAnimType.values)
-                  _TabChip(
-                    label: anim.name,
-                    active: ov.animType == anim,
-                    onTap: () {
-                      for (final t in targets) {
-                        ctrl.updateElement(
-                          t,
-                          ctrl.overrideFor(t).copyWith(animType: anim),
-                        );
-                      }
-                    },
-                  ),
-              ],
-            ),
-            _SliderRow(
-              label: 'Anim Spd',
-              valueText: '${ov.animSpeed.toStringAsFixed(2)}x',
-              value: ov.animSpeed,
-              min: 0.25,
-              max: 3.0,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(animSpeed: v),
-                  );
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Crop ×',
-              valueText: '${ov.imgScale.toStringAsFixed(2)}x',
-              value: ov.imgScale,
-              min: 0.3,
-              max: 3.0,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(imgScale: v),
-                  );
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Crop X',
-              valueText: '${ov.imgDx.toStringAsFixed(0)}dp',
-              value: ov.imgDx,
-              min: -200,
-              max: 200,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDx: v));
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Crop Y',
-              valueText: '${ov.imgDy.toStringAsFixed(0)}dp',
-              value: ov.imgDy,
-              min: -200,
-              max: 200,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(imgDy: v));
-                }
-              },
-            ),
-            // Owner b70: directional cut — kaatna hai to jis side se
-            // chaaho utna kaato, nahi kaatna to sab 0% (poori photo).
-            _SliderRow(
-              label: 'Cut Top',
-              valueText: '${(ov.cropTop * 100).toStringAsFixed(0)}%',
-              value: ov.cropTop,
-              min: 0.0,
-              max: 0.8,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(cropTop: v),
-                  );
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Cut Bot',
-              valueText: '${(ov.cropBottom * 100).toStringAsFixed(0)}%',
-              value: ov.cropBottom,
-              min: 0.0,
-              max: 0.8,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(cropBottom: v),
-                  );
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Cut Left',
-              valueText: '${(ov.cropLeft * 100).toStringAsFixed(0)}%',
-              value: ov.cropLeft,
-              min: 0.0,
-              max: 0.8,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(cropLeft: v),
-                  );
-                }
-              },
-            ),
-            _SliderRow(
-              label: 'Cut Right',
-              valueText: '${(ov.cropRight * 100).toStringAsFixed(0)}%',
-              value: ov.cropRight,
-              min: 0.0,
-              max: 0.8,
-              onChanged: (v) {
-                for (final t in targets) {
-                  ctrl.updateElement(
-                    t,
-                    ctrl.overrideFor(t).copyWith(cropRight: v),
-                  );
-                }
-              },
-            ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                _TabChip(
-                  label: 'Flip H',
-                  active: ov.imgFlipH,
-                  onTap: () {
-                    for (final t in targets) {
-                      final tov = ctrl.overrideFor(t);
-                      ctrl.updateElement(
-                        t,
-                        tov.copyWith(imgFlipH: !tov.imgFlipH),
-                      );
-                    }
-                  },
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Link ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final module in const [
+                      null,
+                      'attendance',
+                      'workout',
+                      'payment',
+                      'body',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: module ?? 'None',
+                          active: ov.tapModule == module,
+                          onTap: () => ctrl.updateElement(
+                            id,
+                            module == null
+                                ? ov.copyWith(clearTapModule: true)
+                                : ov.copyWith(tapModule: module),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                _TabChip(
-                  label: 'Flip V',
-                  active: ov.imgFlipV,
-                  onTap: () {
-                    for (final t in targets) {
-                      final tov = ctrl.overrideFor(t);
-                      ctrl.updateElement(
-                        t,
-                        tov.copyWith(imgFlipV: !tov.imgFlipV),
-                      );
-                    }
-                  },
-                ),
-              ],
-            ),
-            // Owner b71: fit switch — Auto dikhata hai poori photo
-            // (contain) jab image aap lagate ho; Cover = fill+cut,
-            // Contain = hamesha poora, Fill = stretch.
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final entry in const [
-                  (0, 'Fit Auto'),
-                  (1, 'Fit Cover'),
-                  (2, 'Fit Full'),
-                  (3, 'Fit Stretch'),
-                ])
-                  _TabChip(
-                    label: entry.$2,
-                    active: ov.imgFitMode == entry.$1,
-                    onTap: () {
-                      for (final t in targets) {
-                        ctrl.updateElement(
-                          t,
-                          ctrl.overrideFor(t).copyWith(imgFitMode: entry.$1),
-                        );
-                      }
-                    },
-                  ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 6),
+              _buildImageSlotFxEditor(
+                scale: ov.imgScale,
+                dx: ov.imgDx,
+                dy: ov.imgDy,
+                opacity: ov.imgOpacity,
+                featherFade: ov.imgFeatherFade,
+                blur: ov.imgBlur,
+                cropTop: ov.cropTop,
+                cropBottom: ov.cropBottom,
+                cropLeft: ov.cropLeft,
+                cropRight: ov.cropRight,
+                rotationDeg: ov.imgRotationDeg,
+                flipH: ov.imgFlipH,
+                flipV: ov.imgFlipV,
+                tintColorValue: ov.imgTintColorValue,
+                animType: ov.animType,
+                animSpeed: ov.animSpeed,
+                onScale: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgScale: v),
+                    );
+                  }
+                },
+                onDx: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgDx: v),
+                    );
+                  }
+                },
+                onDy: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgDy: v),
+                    );
+                  }
+                },
+                onOpacity: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgOpacity: v),
+                    );
+                  }
+                },
+                onFeatherFade: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgFeatherFade: v),
+                    );
+                  }
+                },
+                onBlur: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgBlur: v),
+                    );
+                  }
+                },
+                onCropTop: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(cropTop: v),
+                    );
+                  }
+                },
+                onCropBottom: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(cropBottom: v),
+                    );
+                  }
+                },
+                onCropLeft: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(cropLeft: v),
+                    );
+                  }
+                },
+                onCropRight: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(cropRight: v),
+                    );
+                  }
+                },
+                onRotation: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(imgRotationDeg: v),
+                    );
+                  }
+                },
+                onToggleFlipH: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(imgFlipH: !tov.imgFlipH),
+                    );
+                  }
+                },
+                onToggleFlipV: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(imgFlipV: !tov.imgFlipV),
+                    );
+                  }
+                },
+                onTint: (c) {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      c == null
+                          ? tov.copyWith(clearImgTint: true)
+                          : tov.copyWith(imgTintColorValue: c),
+                    );
+                  }
+                },
+                onAnimType: (anim) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(animType: anim),
+                    );
+                  }
+                },
+                onAnimSpeed: (v) {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(animSpeed: v),
+                    );
+                  }
+                },
+                onResetTransform: () {
+                  for (final t in targets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl
+                          .overrideFor(t)
+                          .copyWith(
+                            imgScale: 1.0,
+                            imgDx: 0.0,
+                            imgDy: 0.0,
+                            imgOpacity: 1.0,
+                            imgBlur: 0.0,
+                            imgRotationDeg: 0.0,
+                            imgFlipH: false,
+                            imgFlipV: false,
+                            cropTop: 0.0,
+                            cropBottom: 0.0,
+                            cropLeft: 0.0,
+                            cropRight: 0.0,
+                            clearImgTint: true,
+                            imgFeatherFade: 0.0,
+                          ),
+                    );
+                  }
+                },
+              ),
+            ],
             // Owner b73: one-tap effect presets (shadow/glow values +
             // entrance animation combos), multi-apply like everything.
             Wrap(

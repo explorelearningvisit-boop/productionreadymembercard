@@ -725,9 +725,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           onTap: onTapActivity,
                           child: Builder(
                             builder: (context) {
+                              final clipCheckIn =
+                                  checkInOv.clipContent ?? checkInOv.bgInside;
                               return Container(
                                 key: const ValueKey('checkin-art-shell'),
-                                clipBehavior: Clip.antiAlias,
+                                clipBehavior: clipCheckIn
+                                    ? Clip.antiAlias
+                                    : Clip.none,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
                                   color: Colors.transparent,
@@ -773,22 +777,15 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    if (checkInCustomImg != null)
-                                      Positioned.fill(
-                                        child: IgnorePointer(
-                                          child: ClipRRect(
-                                            borderRadius: radius,
-                                            child: dbg.buildResolvedImage(
-                                              'CheckIn',
-                                              checkInCustomImg,
-                                              fit: checkInBg != null
-                                                  ? dbg.resolvedBgFit('CheckIn')
-                                                  : BoxFit.cover,
-                                              alignment: Alignment.center,
-                                              backgroundSlot: checkInBg != null,
-                                            ),
-                                          ),
-                                        ),
+                                    if (checkInBg != null)
+                                      dbg.buildBgLayer(
+                                        'CheckIn',
+                                        radius: baseRadius,
+                                      )
+                                    else if (checkInCustomImg != null)
+                                      dbg.buildImageLayer(
+                                        'CheckIn',
+                                        radius: baseRadius,
                                       ),
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(
@@ -1185,9 +1182,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           onTap: onTapFreeze,
                           child: Builder(
                             builder: (context) {
+                              final clipFreeze =
+                                  freezeOv.clipContent ?? freezeOv.bgInside;
                               return Container(
                                 key: const ValueKey('freeze-art-shell'),
-                                clipBehavior: Clip.antiAlias,
+                                clipBehavior: clipFreeze
+                                    ? Clip.antiAlias
+                                    : Clip.none,
                                 padding: EdgeInsets.zero,
                                 decoration: BoxDecoration(
                                   color: Colors.transparent,
@@ -1233,22 +1234,15 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    if (freezeCustomImg != null)
-                                      Positioned.fill(
-                                        child: IgnorePointer(
-                                          child: ClipRRect(
-                                            borderRadius: radius,
-                                            child: dbg.buildResolvedImage(
-                                              'Freeze',
-                                              freezeCustomImg,
-                                              fit: freezeBg != null
-                                                  ? dbg.resolvedBgFit('Freeze')
-                                                  : BoxFit.cover,
-                                              alignment: Alignment.center,
-                                              backgroundSlot: freezeBg != null,
-                                            ),
-                                          ),
-                                        ),
+                                    if (freezeBg != null)
+                                      dbg.buildBgLayer(
+                                        'Freeze',
+                                        radius: compact ? 14.0 : 17.0,
+                                      )
+                                    else if (freezeCustomImg != null)
+                                      dbg.buildImageLayer(
+                                        'Freeze',
+                                        radius: compact ? 14.0 : 17.0,
                                       ),
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(

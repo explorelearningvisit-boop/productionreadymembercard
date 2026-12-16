@@ -5,5 +5,6 @@ library;
 
 export 'poster_theme_painters.dart';
 export 'studio_controller.dart';
+export 'studio_image_fx.dart';
 export 'studio_models.dart';
 export 'studio_widgets.dart';

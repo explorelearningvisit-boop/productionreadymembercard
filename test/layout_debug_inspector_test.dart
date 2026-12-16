@@ -1389,4 +1389,153 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b139 CheckIn and Freeze BG images render live zoom/shift/blur/crop/fade FX and Box/BG quick Zoom buttons work',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.selectElement('CheckIn', openPanel: true);
+      ctrl.applyBgImageToElement(
+        'CheckIn',
+        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Box/BG now surfaces Zoom +/- + BG Crop/Blur/Fade + Img FX right away.
+      expect(find.text('Zoom +'), findsOneWidget);
+      expect(find.text('Zoom -'), findsOneWidget);
+      expect(find.text('Img FX'), findsOneWidget);
+
+      await tester.tap(find.text('Zoom +'));
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn').bgScale, closeTo(1.15, 0.01));
+
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl
+            .overrideFor('CheckIn')
+            .copyWith(
+              bgDx: 14.0,
+              bgDy: -8.0,
+              bgOpacity: 0.72,
+              bgBlur: 4.5,
+              bgCropLeft: 0.2,
+              bgFeatherFade: 0.5,
+              bgInside: false,
+              bgFlipH: true,
+            ),
+      );
+      await tester.pump();
+
+      final shell = tester.widget<Container>(
+        find.byKey(const ValueKey('checkin-art-shell')),
+      );
+      expect(shell.clipBehavior, Clip.none);
+      expect(find.byType(ImageFiltered), findsWidgets);
+      expect(
+        find.byWidgetPredicate((w) => w is ClipRect && w.clipper != null),
+        findsWidgets,
+      );
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b139 multi-image layer stack per component adds, edits Above/Behind, swaps, deletes, and serializes cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.selectElement('Freeze', openPanel: true);
+      ctrl.applyBgImageToElement(
+        'Freeze',
+        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+      );
+      final l1 = ctrl.addImageLayer(
+        'Freeze',
+        'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+        aboveContent: true,
+      );
+      final l2 = ctrl.addImageLayer(
+        'Freeze',
+        'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+        aboveContent: false,
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(ctrl.overrideFor('Freeze').extraImages.length, 2);
+      expect(ctrl.effectiveBgImage('Freeze'), contains('04_purple_shaker'));
+      expect(
+        find.byKey(ValueKey('studio-layer-Freeze-${l1.id}')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(ValueKey('studio-layer-Freeze-${l2.id}')),
+        findsOneWidget,
+      );
+      expect(find.text('L1 ↑'), findsOneWidget);
+      expect(find.text('L2 ↓'), findsOneWidget);
+
+      // Update FX on Layer 1 without mutating Freeze's BG image.
+      ctrl.updateImageLayer(
+        'Freeze',
+        l1.id,
+        l1.copyWith(
+          scale: 1.45,
+          opacity: 0.85,
+          blur: 2.0,
+          cropRight: 0.15,
+          featherFade: 0.4,
+          animType: DebugAnimType.zoomIn,
+        ),
+      );
+      ctrl.toggleImageLayerOrder('Freeze', l1.id);
+      await tester.pump();
+
+      final roundTripped = ElementOverride.fromJson(
+        ctrl.overrideFor('Freeze').toJson(),
+      );
+      expect(roundTripped.extraImages.length, 2);
+      expect(roundTripped.extraImages.first.aboveContent, isFalse);
+      expect(roundTripped.extraImages.first.scale, closeTo(1.45, 0.01));
+      expect(roundTripped.extraImages.first.blur, closeTo(2.0, 0.05));
+      expect(roundTripped.extraImages.first.cropRight, closeTo(0.15, 0.01));
+      expect(roundTripped.extraImages.first.animType, DebugAnimType.zoomIn);
+
+      ctrl.removeImageLayer('Freeze', l1.id);
+      await tester.pump();
+      expect(ctrl.overrideFor('Freeze').extraImages.length, 1);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

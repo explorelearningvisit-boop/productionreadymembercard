@@ -6,11 +6,237 @@ enum DebugAnimType {
   pulse,
   floatY,
   slideX,
+  slideUp,
   popScale,
+  zoomIn,
+  zoomOut,
   fade,
   swing,
   breathe,
   shimmer,
+  rotateSlow,
+  glow,
+}
+
+/// Independent image layer attached inside any component (behind or above text/content),
+/// allowing multi-graphic compositions per component with isolated zoom, crop, fade,
+/// blur, flip, rotation, border, tint, hover/press feedback, and animations.
+class StudioImageLayer {
+  const StudioImageLayer({
+    required this.id,
+    required this.source,
+    this.aboveContent = true,
+    this.dx = 0.0,
+    this.dy = 0.0,
+    this.scale = 1.0,
+    this.opacity = 1.0,
+    this.blur = 0.0,
+    this.rotationDeg = 0.0,
+    this.flipH = false,
+    this.flipV = false,
+    this.fitMode = 2,
+    this.cropTop = 0.0,
+    this.cropBottom = 0.0,
+    this.cropLeft = 0.0,
+    this.cropRight = 0.0,
+    this.clipInside = true,
+    this.tintColorValue,
+    this.featherFade = 0.0,
+    this.borderWidth = 0.0,
+    this.borderColorValue,
+    this.borderRadius = 0.0,
+    this.animType = DebugAnimType.none,
+    this.animSpeed = 1.0,
+    this.pressScale = 1.0,
+    this.hidden = false,
+  });
+
+  final String id;
+  final String source;
+  final bool aboveContent;
+  final double dx;
+  final double dy;
+  final double scale;
+  final double opacity;
+  final double blur;
+  final double rotationDeg;
+  final bool flipH;
+  final bool flipV;
+  final int fitMode; // 0=auto, 1=cover, 2=contain, 3=fill
+  final double cropTop;
+  final double cropBottom;
+  final double cropLeft;
+  final double cropRight;
+  final bool clipInside;
+  final int? tintColorValue;
+  final double featherFade;
+  final double borderWidth;
+  final int? borderColorValue;
+  final double borderRadius;
+  final DebugAnimType animType;
+  final double animSpeed;
+  final double pressScale;
+  final bool hidden;
+
+  StudioImageLayer copyWith({
+    String? id,
+    String? source,
+    bool? aboveContent,
+    double? dx,
+    double? dy,
+    double? scale,
+    double? opacity,
+    double? blur,
+    double? rotationDeg,
+    bool? flipH,
+    bool? flipV,
+    int? fitMode,
+    double? cropTop,
+    double? cropBottom,
+    double? cropLeft,
+    double? cropRight,
+    bool? clipInside,
+    int? tintColorValue,
+    bool clearTint = false,
+    double? featherFade,
+    double? borderWidth,
+    int? borderColorValue,
+    bool clearBorderColor = false,
+    double? borderRadius,
+    DebugAnimType? animType,
+    double? animSpeed,
+    double? pressScale,
+    bool? hidden,
+  }) {
+    return StudioImageLayer(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      aboveContent: aboveContent ?? this.aboveContent,
+      dx: dx ?? this.dx,
+      dy: dy ?? this.dy,
+      scale: scale ?? this.scale,
+      opacity: opacity ?? this.opacity,
+      blur: blur ?? this.blur,
+      rotationDeg: rotationDeg ?? this.rotationDeg,
+      flipH: flipH ?? this.flipH,
+      flipV: flipV ?? this.flipV,
+      fitMode: fitMode ?? this.fitMode,
+      cropTop: cropTop ?? this.cropTop,
+      cropBottom: cropBottom ?? this.cropBottom,
+      cropLeft: cropLeft ?? this.cropLeft,
+      cropRight: cropRight ?? this.cropRight,
+      clipInside: clipInside ?? this.clipInside,
+      tintColorValue: clearTint
+          ? null
+          : (tintColorValue ?? this.tintColorValue),
+      featherFade: featherFade ?? this.featherFade,
+      borderWidth: borderWidth ?? this.borderWidth,
+      borderColorValue: clearBorderColor
+          ? null
+          : (borderColorValue ?? this.borderColorValue),
+      borderRadius: borderRadius ?? this.borderRadius,
+      animType: animType ?? this.animType,
+      animSpeed: animSpeed ?? this.animSpeed,
+      pressScale: pressScale ?? this.pressScale,
+      hidden: hidden ?? this.hidden,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'source': source,
+    if (!aboveContent) 'aboveContent': false,
+    if (dx != 0.0) 'dx': double.parse(dx.toStringAsFixed(1)),
+    if (dy != 0.0) 'dy': double.parse(dy.toStringAsFixed(1)),
+    if (scale != 1.0) 'scale': double.parse(scale.toStringAsFixed(2)),
+    if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
+    if (blur != 0.0) 'blur': double.parse(blur.toStringAsFixed(1)),
+    if (rotationDeg != 0.0)
+      'rotationDeg': double.parse(rotationDeg.toStringAsFixed(1)),
+    if (flipH) 'flipH': true,
+    if (flipV) 'flipV': true,
+    if (fitMode != 2) 'fitMode': fitMode,
+    if (cropTop != 0.0) 'cropTop': double.parse(cropTop.toStringAsFixed(2)),
+    if (cropBottom != 0.0)
+      'cropBottom': double.parse(cropBottom.toStringAsFixed(2)),
+    if (cropLeft != 0.0) 'cropLeft': double.parse(cropLeft.toStringAsFixed(2)),
+    if (cropRight != 0.0)
+      'cropRight': double.parse(cropRight.toStringAsFixed(2)),
+    if (!clipInside) 'clipInside': false,
+    if (tintColorValue != null) 'tintColorValue': tintColorValue,
+    if (featherFade != 0.0)
+      'featherFade': double.parse(featherFade.toStringAsFixed(2)),
+    if (borderWidth != 0.0)
+      'borderWidth': double.parse(borderWidth.toStringAsFixed(1)),
+    if (borderColorValue != null) 'borderColorValue': borderColorValue,
+    if (borderRadius != 0.0)
+      'borderRadius': double.parse(borderRadius.toStringAsFixed(1)),
+    if (animType != DebugAnimType.none) 'animType': animType.name,
+    if (animSpeed != 1.0)
+      'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
+    if (pressScale != 1.0)
+      'pressScale': double.parse(pressScale.toStringAsFixed(2)),
+    if (hidden) 'hidden': true,
+  };
+
+  factory StudioImageLayer.fromJson(Map<String, dynamic> json) {
+    final animName = json['animType'] as String?;
+    return StudioImageLayer(
+      id: (json['id'] as String?) ?? 'layer',
+      source: (json['source'] as String?) ?? '',
+      aboveContent: (json['aboveContent'] as bool?) ?? true,
+      dx: ((json['dx'] as num?)?.toDouble() ?? 0.0).clamp(-320.0, 320.0),
+      dy: ((json['dy'] as num?)?.toDouble() ?? 0.0).clamp(-320.0, 320.0),
+      scale: ((json['scale'] as num?)?.toDouble() ?? 1.0).clamp(0.15, 5.0),
+      opacity: ((json['opacity'] as num?)?.toDouble() ?? 1.0).clamp(0.02, 1.0),
+      blur: ((json['blur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 24.0),
+      rotationDeg: ((json['rotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
+        -360.0,
+        360.0,
+      ),
+      flipH: json['flipH'] == true,
+      flipV: json['flipV'] == true,
+      fitMode: ((json['fitMode'] as num?)?.toInt() ?? 2).clamp(0, 3),
+      cropTop: ((json['cropTop'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 0.9),
+      cropBottom: ((json['cropBottom'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      cropLeft: ((json['cropLeft'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 0.9),
+      cropRight: ((json['cropRight'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      clipInside: (json['clipInside'] as bool?) ?? true,
+      tintColorValue: json['tintColorValue'] as int?,
+      featherFade: ((json['featherFade'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      borderWidth: ((json['borderWidth'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        10.0,
+      ),
+      borderColorValue: json['borderColorValue'] as int?,
+      borderRadius: ((json['borderRadius'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        36.0,
+      ),
+      animType: DebugAnimType.values.firstWhere(
+        (e) => e.name == animName,
+        orElse: () => DebugAnimType.none,
+      ),
+      animSpeed: ((json['animSpeed'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.25,
+        3.0,
+      ),
+      pressScale: ((json['pressScale'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.5,
+        1.0,
+      ),
+      hidden: json['hidden'] == true,
+    );
+  }
 }
 
 /// Compile-time constant icon catalog so `--tree-shake-icons` works cleanly in release APK.
@@ -136,6 +362,18 @@ class ElementOverride {
     this.bgDx = 0.0,
     this.bgDy = 0.0,
     this.bgInside = true,
+    this.bgBlur = 0.0,
+    this.bgRotationDeg = 0.0,
+    this.bgFlipH = false,
+    this.bgFlipV = false,
+    this.bgCropTop = 0.0,
+    this.bgCropBottom = 0.0,
+    this.bgCropLeft = 0.0,
+    this.bgCropRight = 0.0,
+    this.bgTintColorValue,
+    this.bgFeatherFade = 0.0,
+    this.bgAnimType = DebugAnimType.none,
+    this.bgAnimSpeed = 1.0,
     this.iconName,
     this.animType = DebugAnimType.none,
     this.animSpeed = 1.0,
@@ -154,6 +392,12 @@ class ElementOverride {
     this.imgFitMode = 0,
     this.imgDx = 0.0,
     this.imgDy = 0.0,
+    this.imgOpacity = 1.0,
+    this.imgBlur = 0.0,
+    this.imgRotationDeg = 0.0,
+    this.imgFeatherFade = 0.0,
+    this.imgTintColorValue,
+    this.extraImages = const [],
     this.tapModule,
     this.fontFamily,
   });
@@ -230,6 +474,18 @@ class ElementOverride {
   final double bgDx;
   final double bgDy;
   final bool bgInside;
+  final double bgBlur;
+  final double bgRotationDeg;
+  final bool bgFlipH;
+  final bool bgFlipV;
+  final double bgCropTop;
+  final double bgCropBottom;
+  final double bgCropLeft;
+  final double bgCropRight;
+  final int? bgTintColorValue;
+  final double bgFeatherFade;
+  final DebugAnimType bgAnimType;
+  final double bgAnimSpeed;
   final String? iconName; // key in kStudioIcons
   final DebugAnimType animType;
   final double animSpeed;
@@ -267,6 +523,15 @@ class ElementOverride {
   /// photo visible, bundled art cover=fill), 1=cover (fill+crop),
   /// 2=contain (whole photo, letterboxed), 3=fill (stretch).
   final int imgFitMode;
+  final double imgOpacity;
+  final double imgBlur;
+  final double imgRotationDeg;
+  final double imgFeatherFade;
+  final int? imgTintColorValue;
+
+  /// Multiple independent extra image layers mounted on this component
+  /// (each with isolated position, zoom, crop, fade, blur, border, and animation).
+  final List<StudioImageLayer> extraImages;
 
   /// Prototype link: dashboard module name this element navigates to
   /// when tapped in Tap (preview) mode. Null = no link.
@@ -313,6 +578,18 @@ class ElementOverride {
       bgDx == 0.0 &&
       bgDy == 0.0 &&
       bgInside &&
+      bgBlur == 0.0 &&
+      bgRotationDeg == 0.0 &&
+      !bgFlipH &&
+      !bgFlipV &&
+      bgCropTop == 0.0 &&
+      bgCropBottom == 0.0 &&
+      bgCropLeft == 0.0 &&
+      bgCropRight == 0.0 &&
+      bgTintColorValue == null &&
+      bgFeatherFade == 0.0 &&
+      bgAnimType == DebugAnimType.none &&
+      bgAnimSpeed == 1.0 &&
       iconName == null &&
       animType == DebugAnimType.none &&
       animSpeed == 1.0 &&
@@ -331,6 +608,12 @@ class ElementOverride {
       imgFitMode == 0 &&
       imgDx == 0.0 &&
       imgDy == 0.0 &&
+      imgOpacity == 1.0 &&
+      imgBlur == 0.0 &&
+      imgRotationDeg == 0.0 &&
+      imgFeatherFade == 0.0 &&
+      imgTintColorValue == null &&
+      extraImages.isEmpty &&
       tapModule == null &&
       fontFamily == null;
 
@@ -444,6 +727,19 @@ class ElementOverride {
     double? bgDx,
     double? bgDy,
     bool? bgInside,
+    double? bgBlur,
+    double? bgRotationDeg,
+    bool? bgFlipH,
+    bool? bgFlipV,
+    double? bgCropTop,
+    double? bgCropBottom,
+    double? bgCropLeft,
+    double? bgCropRight,
+    int? bgTintColorValue,
+    bool clearBgTint = false,
+    double? bgFeatherFade,
+    DebugAnimType? bgAnimType,
+    double? bgAnimSpeed,
     String? iconName,
     bool clearIconName = false,
     DebugAnimType? animType,
@@ -464,6 +760,13 @@ class ElementOverride {
     int? imgFitMode,
     double? imgDx,
     double? imgDy,
+    double? imgOpacity,
+    double? imgBlur,
+    double? imgRotationDeg,
+    double? imgFeatherFade,
+    int? imgTintColorValue,
+    bool clearImgTint = false,
+    List<StudioImageLayer>? extraImages,
     String? tapModule,
     bool clearTapModule = false,
     String? fontFamily,
@@ -522,6 +825,20 @@ class ElementOverride {
       bgDx: bgDx ?? this.bgDx,
       bgDy: bgDy ?? this.bgDy,
       bgInside: bgInside ?? this.bgInside,
+      bgBlur: bgBlur ?? this.bgBlur,
+      bgRotationDeg: bgRotationDeg ?? this.bgRotationDeg,
+      bgFlipH: bgFlipH ?? this.bgFlipH,
+      bgFlipV: bgFlipV ?? this.bgFlipV,
+      bgCropTop: bgCropTop ?? this.bgCropTop,
+      bgCropBottom: bgCropBottom ?? this.bgCropBottom,
+      bgCropLeft: bgCropLeft ?? this.bgCropLeft,
+      bgCropRight: bgCropRight ?? this.bgCropRight,
+      bgTintColorValue: clearBgTint
+          ? null
+          : (bgTintColorValue ?? this.bgTintColorValue),
+      bgFeatherFade: bgFeatherFade ?? this.bgFeatherFade,
+      bgAnimType: bgAnimType ?? this.bgAnimType,
+      bgAnimSpeed: bgAnimSpeed ?? this.bgAnimSpeed,
       iconName: clearIconName ? null : (iconName ?? this.iconName),
       animType: animType ?? this.animType,
       animSpeed: animSpeed ?? this.animSpeed,
@@ -542,6 +859,14 @@ class ElementOverride {
       imgFitMode: imgFitMode ?? this.imgFitMode,
       imgDx: imgDx ?? this.imgDx,
       imgDy: imgDy ?? this.imgDy,
+      imgOpacity: imgOpacity ?? this.imgOpacity,
+      imgBlur: imgBlur ?? this.imgBlur,
+      imgRotationDeg: imgRotationDeg ?? this.imgRotationDeg,
+      imgFeatherFade: imgFeatherFade ?? this.imgFeatherFade,
+      imgTintColorValue: clearImgTint
+          ? null
+          : (imgTintColorValue ?? this.imgTintColorValue),
+      extraImages: extraImages ?? this.extraImages,
       tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
       fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
     );
@@ -595,6 +920,24 @@ class ElementOverride {
     if (bgDx != 0) 'bgDx': double.parse(bgDx.toStringAsFixed(1)),
     if (bgDy != 0) 'bgDy': double.parse(bgDy.toStringAsFixed(1)),
     if (!bgInside) 'bgInside': false,
+    if (bgBlur != 0) 'bgBlur': double.parse(bgBlur.toStringAsFixed(1)),
+    if (bgRotationDeg != 0)
+      'bgRotationDeg': double.parse(bgRotationDeg.toStringAsFixed(1)),
+    if (bgFlipH) 'bgFlipH': true,
+    if (bgFlipV) 'bgFlipV': true,
+    if (bgCropTop != 0) 'bgCropTop': double.parse(bgCropTop.toStringAsFixed(2)),
+    if (bgCropBottom != 0)
+      'bgCropBottom': double.parse(bgCropBottom.toStringAsFixed(2)),
+    if (bgCropLeft != 0)
+      'bgCropLeft': double.parse(bgCropLeft.toStringAsFixed(2)),
+    if (bgCropRight != 0)
+      'bgCropRight': double.parse(bgCropRight.toStringAsFixed(2)),
+    if (bgTintColorValue != null) 'bgTintColorValue': bgTintColorValue,
+    if (bgFeatherFade != 0)
+      'bgFeatherFade': double.parse(bgFeatherFade.toStringAsFixed(2)),
+    if (bgAnimType != DebugAnimType.none) 'bgAnimType': bgAnimType.name,
+    if (bgAnimSpeed != 1.0)
+      'bgAnimSpeed': double.parse(bgAnimSpeed.toStringAsFixed(2)),
     if (iconName != null) 'iconName': iconName,
     if (animType != DebugAnimType.none) 'animType': animType.name,
     if (animSpeed != 1.0)
@@ -618,12 +961,24 @@ class ElementOverride {
     if (imgFitMode != 0) 'imgFitMode': imgFitMode,
     if (imgDx != 0) 'imgDx': double.parse(imgDx.toStringAsFixed(1)),
     if (imgDy != 0) 'imgDy': double.parse(imgDy.toStringAsFixed(1)),
+    if (imgOpacity != 1.0)
+      'imgOpacity': double.parse(imgOpacity.toStringAsFixed(2)),
+    if (imgBlur != 0) 'imgBlur': double.parse(imgBlur.toStringAsFixed(1)),
+    if (imgRotationDeg != 0)
+      'imgRotationDeg': double.parse(imgRotationDeg.toStringAsFixed(1)),
+    if (imgFeatherFade != 0)
+      'imgFeatherFade': double.parse(imgFeatherFade.toStringAsFixed(2)),
+    if (imgTintColorValue != null) 'imgTintColorValue': imgTintColorValue,
+    if (extraImages.isNotEmpty)
+      'extraImages': [for (final l in extraImages) l.toJson()],
     if (tapModule != null) 'tapModule': tapModule,
     if (fontFamily != null) 'fontFamily': fontFamily,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
     final animName = json['animType'] as String?;
+    final bgAnimName = json['bgAnimType'] as String?;
+    final rawLayers = json['extraImages'];
     return ElementOverride(
       dx: (json['dx'] as num?)?.toDouble() ?? 0.0,
       dy: (json['dy'] as num?)?.toDouble() ?? 0.0,
@@ -661,6 +1016,42 @@ class ElementOverride {
       bgDx: ((json['bgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       bgDy: ((json['bgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       bgInside: (json['bgInside'] as bool?) ?? true,
+      bgBlur: ((json['bgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 24.0),
+      bgRotationDeg: ((json['bgRotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
+        -360.0,
+        360.0,
+      ),
+      bgFlipH: json['bgFlipH'] == true,
+      bgFlipV: json['bgFlipV'] == true,
+      bgCropTop: ((json['bgCropTop'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      bgCropBottom: ((json['bgCropBottom'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      bgCropLeft: ((json['bgCropLeft'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      bgCropRight: ((json['bgCropRight'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.9,
+      ),
+      bgTintColorValue: json['bgTintColorValue'] as int?,
+      bgFeatherFade: ((json['bgFeatherFade'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      bgAnimType: DebugAnimType.values.firstWhere(
+        (e) => e.name == bgAnimName,
+        orElse: () => DebugAnimType.none,
+      ),
+      bgAnimSpeed: ((json['bgAnimSpeed'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.25,
+        3.0,
+      ),
       iconName: json['iconName'] as String?,
       animType: DebugAnimType.values.firstWhere(
         (e) => e.name == animName,
@@ -697,6 +1088,25 @@ class ElementOverride {
       imgFitMode: ((json['imgFitMode'] as num?)?.toInt() ?? 0).clamp(0, 3),
       imgDx: ((json['imgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       imgDy: ((json['imgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
+      imgOpacity: ((json['imgOpacity'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.02,
+        1.0,
+      ),
+      imgBlur: ((json['imgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 24.0),
+      imgRotationDeg: ((json['imgRotationDeg'] as num?)?.toDouble() ?? 0.0)
+          .clamp(-360.0, 360.0),
+      imgFeatherFade: ((json['imgFeatherFade'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 1.0),
+      imgTintColorValue: json['imgTintColorValue'] as int?,
+      extraImages: rawLayers is List
+          ? [
+              for (final item in rawLayers)
+                if (item is Map<String, dynamic>)
+                  StudioImageLayer.fromJson(item)
+                else if (item is Map)
+                  StudioImageLayer.fromJson(Map<String, dynamic>.from(item)),
+            ]
+          : const [],
       tapModule: json['tapModule'] as String?,
       fontFamily: json['fontFamily'] as String?,
     );
