@@ -1591,7 +1591,9 @@ void main() {
       expect(ctrl.overrideFor('CheckIn:Icon').iconName, 'dumbbell');
 
       // 5. Blinkit Emerald poster theme applies cleanly without overflow.
-      await ctrl.applyDesignTheme('Blinkit Emerald');
+      ctrl.applyDesignTheme(
+        kBuiltinDesignThemes.firstWhere((t) => t.name == 'Blinkit Emerald'),
+      );
       await tester.pump();
       expect(ctrl.effectiveDesignTheme.name, 'Blinkit Emerald');
 

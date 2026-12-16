@@ -114,17 +114,6 @@ class PosterBackdropPainter extends CustomPainter {
           w * 0.42,
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
-      case PosterStyleKind.blinkitEmerald:
-        final emeraldGlow = Path()
-          ..moveTo(0, h * 0.65)
-          ..quadraticBezierTo(w * 0.50, h * 0.42, w, h * 0.72)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(
-          emeraldGlow,
-          Paint()..color = secondary.withValues(alpha: 0.14),
-        );
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
@@ -236,17 +225,6 @@ class PosterPassCardPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(w * 0.50, h * 0.14),
           w * 0.42,
-          Paint()..color = secondary.withValues(alpha: 0.14),
-        );
-      case PosterStyleKind.blinkitEmerald:
-        final emeraldGlow = Path()
-          ..moveTo(0, h * 0.65)
-          ..quadraticBezierTo(w * 0.50, h * 0.42, w, h * 0.72)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(
-          emeraldGlow,
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.pastelClay:
