@@ -1708,10 +1708,10 @@ void main() {
       );
 
       final exported = ctrl.exportJson();
-      expect(exported, contains('"uiCloudScallop":true'));
-      expect(exported, contains('"uiDiagonalMarquee":true'));
-      expect(exported, contains('"uiSquadBentoKpi":true'));
-      expect(exported, contains('"uiLimePillCta":true'));
+      expect(exported, contains('"uiCloudScallop": true'));
+      expect(exported, contains('"uiDiagonalMarquee": true'));
+      expect(exported, contains('"uiSquadBentoKpi": true'));
+      expect(exported, contains('"uiLimePillCta": true'));
 
       ctrl.savePage('ux-test');
       ctrl.resetUiUxFeatures();
