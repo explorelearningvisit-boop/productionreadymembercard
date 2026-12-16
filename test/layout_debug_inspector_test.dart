@@ -1611,10 +1611,14 @@ void main() {
   testWidgets(
     'b141 auto-opens Img/Anim on BG image apply + KPI blended box + glass chrome',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-      await tester.pumpWidget(const MaterialApp(home: MemberDashboardScreen()));
+      await tester.pumpWidget(const BadGymApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
 
