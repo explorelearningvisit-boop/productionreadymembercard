@@ -1419,6 +1419,8 @@ void main() {
       expect(find.text('Zoom -'), findsOneWidget);
       expect(find.text('Img FX'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Zoom +'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Zoom +'));
       await tester.pump();
       expect(ctrl.overrideFor('CheckIn').bgScale, closeTo(1.15, 0.01));

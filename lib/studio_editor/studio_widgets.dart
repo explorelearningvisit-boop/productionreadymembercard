@@ -4510,19 +4510,23 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
       children: [
         Row(
           children: [
-            Text(
-              activeLayer != null
-                  ? 'Swap Active Layer Graphic'
-                  : asBackground
-                  ? 'Quick BG Assets'
-                  : 'Quick Asset Pack',
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
+            Expanded(
+              child: Text(
+                activeLayer != null
+                    ? 'Swap Active Layer Graphic'
+                    : asBackground
+                    ? 'Quick BG Assets'
+                    : 'Quick Asset Pack',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-            const Spacer(),
+            const SizedBox(width: 4),
             _TabChip(
               label: '+ Add Layer',
               active: false,
