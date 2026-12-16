@@ -7,6 +7,7 @@ import '../data/sample_member.dart';
 import '../theme/member_theme.dart';
 import 'layout_debug_inspector.dart';
 import 'spring_motion.dart';
+import 'ui_ux_feature_widgets.dart';
 
 /// Double-bevel champagne-gold metallic outer container matching the Member Pass
 /// card architecture. Optionally renders a top-right pill when [showTopUpdatesPill]
@@ -801,10 +802,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ),
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(
-                                        right: -2,
-                                        bottom: 0,
-                                        top: 2,
-                                        width: h * 0.85,
+                                        right: dbg.uiBoundaryOverflow ? -6 : -2,
+                                        bottom: dbg.uiBoundaryOverflow ? -2 : 0,
+                                        top: dbg.uiBoundaryOverflow ? -5 : 2,
+                                        width:
+                                            h *
+                                            (dbg.uiBoundaryOverflow
+                                                ? 0.96
+                                                : 0.85),
                                         child: IgnorePointer(
                                           child: DebugBoundsTag(
                                             label: 'CheckIn:Art',
@@ -2236,31 +2241,42 @@ class MemberIdentityCard extends StatelessWidget {
                                                                             .scaleDown,
                                                                         alignment:
                                                                             Alignment.centerLeft,
-                                                                        child: Text(
-                                                                          dbg.effectiveText(
-                                                                            'Info',
-                                                                            member.name,
-                                                                          ),
-                                                                          maxLines:
-                                                                              1,
-                                                                          style: TextStyle(
-                                                                            color:
-                                                                                dbg.overrideFor('Info').textColorValue != null
-                                                                                ? Color(dbg.overrideFor('Info').textColorValue!)
-                                                                                : cardInk,
-                                                                            fontSize:
-                                                                                nameFontSize,
-                                                                            height:
-                                                                                1.04,
-                                                                            letterSpacing:
-                                                                                -0.5,
-                                                                            fontFamily:
-                                                                                dbg.overrideFor('Info').fontFamily ?? 'PlusJakartaSans',
-                                                                            fontWeight:
-                                                                                dbg.overrideFor('Info').resolvedFontWeight ??
-                                                                                FontWeight.w900,
-                                                                          ),
-                                                                        ),
+                                                                        child:
+                                                                            dbg.uiTwoToneHeaders
+                                                                            ? Text.rich(
+                                                                                buildTwoToneTextSpan(
+                                                                                  text: dbg.effectiveText('Info', member.name),
+                                                                                  baseStyle: TextStyle(
+                                                                                    color: dbg.overrideFor('Info').textColorValue != null
+                                                                                        ? Color(dbg.overrideFor('Info').textColorValue!)
+                                                                                        : cardInk,
+                                                                                    fontSize: nameFontSize,
+                                                                                    height: 1.04,
+                                                                                    letterSpacing: -0.5,
+                                                                                    fontFamily: dbg.overrideFor('Info').fontFamily ?? 'PlusJakartaSans',
+                                                                                    fontWeight: dbg.overrideFor('Info').resolvedFontWeight ?? FontWeight.w900,
+                                                                                  ),
+                                                                                  highlightColor: Color(cardTheme.accentPrimary),
+                                                                                ),
+                                                                                maxLines: 1,
+                                                                              )
+                                                                            : Text(
+                                                                                dbg.effectiveText(
+                                                                                  'Info',
+                                                                                  member.name,
+                                                                                ),
+                                                                                maxLines: 1,
+                                                                                style: TextStyle(
+                                                                                  color: dbg.overrideFor('Info').textColorValue != null
+                                                                                      ? Color(dbg.overrideFor('Info').textColorValue!)
+                                                                                      : cardInk,
+                                                                                  fontSize: nameFontSize,
+                                                                                  height: 1.04,
+                                                                                  letterSpacing: -0.5,
+                                                                                  fontFamily: dbg.overrideFor('Info').fontFamily ?? 'PlusJakartaSans',
+                                                                                  fontWeight: dbg.overrideFor('Info').resolvedFontWeight ?? FontWeight.w900,
+                                                                                ),
+                                                                              ),
                                                                       ),
                                                                     ),
                                                                     if (onTapUpdates !=

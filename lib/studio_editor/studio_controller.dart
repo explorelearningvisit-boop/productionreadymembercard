@@ -53,6 +53,7 @@ class LayoutDebugController extends ChangeNotifier {
   Offset _lassoOrigin = Offset.zero;
   bool _lassoActive = false;
   bool _pagesPanelOpen = false;
+  bool _featuresPanelOpen = false;
   final Map<String, String> _pages = {};
 
   /// Floating panel chrome (owner b59): every studio panel (inspector +
@@ -81,6 +82,13 @@ class LayoutDebugController extends ChangeNotifier {
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
   bool _showBottomPromoBanner = false;
+  bool _uiCloudScallop = false;
+  bool _uiBoundaryOverflow = false;
+  bool _uiSquadBentoKpi = false;
+  bool _uiDiagonalMarquee = false;
+  bool _uiLimePillCta = false;
+  bool _uiTwoToneHeaders = false;
+  bool _uiRadialCallouts = false;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
@@ -923,6 +931,122 @@ class LayoutDebugController extends ChangeNotifier {
   String? get dashboardFontFamily => _dashboardFontFamily;
   String? get activeDesignThemeName => _activeDesignThemeName;
   bool get quickThemeTrayOpen => _quickThemeTrayOpen;
+  bool get featuresPanelOpen => _featuresPanelOpen;
+  bool get uiCloudScallop => _uiCloudScallop;
+  bool get uiBoundaryOverflow => _uiBoundaryOverflow;
+  bool get uiSquadBentoKpi => _uiSquadBentoKpi;
+  bool get uiDiagonalMarquee => _uiDiagonalMarquee;
+  bool get uiLimePillCta => _uiLimePillCta;
+  bool get uiTwoToneHeaders => _uiTwoToneHeaders;
+  bool get uiRadialCallouts => _uiRadialCallouts;
+
+  bool get anyUiUxFeatureActive =>
+      _uiCloudScallop ||
+      _uiBoundaryOverflow ||
+      _uiSquadBentoKpi ||
+      _uiDiagonalMarquee ||
+      _uiLimePillCta ||
+      _uiTwoToneHeaders ||
+      _uiRadialCallouts;
+
+  void setUiUxFeature(String key, bool value) {
+    _recordUndo();
+    switch (key) {
+      case 'cloudScallop':
+        _uiCloudScallop = value;
+      case 'boundaryOverflow':
+        _uiBoundaryOverflow = value;
+      case 'squadBentoKpi':
+        _uiSquadBentoKpi = value;
+      case 'diagonalMarquee':
+        _uiDiagonalMarquee = value;
+      case 'limePillCta':
+        _uiLimePillCta = value;
+      case 'twoToneHeaders':
+        _uiTwoToneHeaders = value;
+      case 'radialCallouts':
+        _uiRadialCallouts = value;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyHappiLoopFullPreset() {
+    final theme = kBuiltinDesignThemes.firstWhere(
+      (t) => t.name == 'HappiLoop Squad',
+      orElse: () => kBuiltinDesignThemes.first,
+    );
+    _recordUndo();
+    _activeDesignThemeName = theme.name;
+    if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
+      _activeTokenSetName = theme.tokenSetName;
+    }
+    _dashboardBgColor = theme.canvasTop;
+    _dashboardBgGradient = theme.canvasBottom;
+    _dashboardFrameColor = theme.frameColor;
+    _dashboardFontFamily = theme.fontFamily;
+    _radiusDelta = theme.radiusDelta;
+    _borderWidthDelta = theme.borderWidthDelta;
+    _uiCloudScallop = true;
+    _uiBoundaryOverflow = true;
+    _uiSquadBentoKpi = true;
+    _uiDiagonalMarquee = true;
+    _uiLimePillCta = true;
+    _uiTwoToneHeaders = true;
+    _uiRadialCallouts = true;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyPurelyStudioPreset() {
+    final theme = kBuiltinDesignThemes.firstWhere(
+      (t) => t.name == 'Purely Yogurt',
+      orElse: () => kBuiltinDesignThemes.first,
+    );
+    _recordUndo();
+    _activeDesignThemeName = theme.name;
+    if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
+      _activeTokenSetName = theme.tokenSetName;
+    }
+    _dashboardBgColor = theme.canvasTop;
+    _dashboardBgGradient = theme.canvasBottom;
+    _dashboardFrameColor = theme.frameColor;
+    _dashboardFontFamily = theme.fontFamily;
+    _radiusDelta = theme.radiusDelta;
+    _borderWidthDelta = theme.borderWidthDelta;
+    _uiCloudScallop = false;
+    _uiBoundaryOverflow = true;
+    _uiSquadBentoKpi = true;
+    _uiDiagonalMarquee = false;
+    _uiLimePillCta = false;
+    _uiTwoToneHeaders = true;
+    _uiRadialCallouts = false;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void resetUiUxFeatures() {
+    if (!anyUiUxFeatureActive) return;
+    _recordUndo();
+    _uiCloudScallop = false;
+    _uiBoundaryOverflow = false;
+    _uiSquadBentoKpi = false;
+    _uiDiagonalMarquee = false;
+    _uiLimePillCta = false;
+    _uiTwoToneHeaders = false;
+    _uiRadialCallouts = false;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void toggleFeaturesPanel() {
+    _featuresPanelOpen = !_featuresPanelOpen;
+    if (_featuresPanelOpen) {
+      _closeOtherDrawers();
+      _featuresPanelOpen = true;
+    }
+    notifyListeners();
+  }
 
   /// Active visual language driving the entire dashboard canvas, pass card,
   /// KPI arches/pedestals, rail, and workspace — defaults to Açaí Berry Split
@@ -944,6 +1068,7 @@ class LayoutDebugController extends ChangeNotifier {
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
       _pagesPanelOpen = false;
+      _featuresPanelOpen = false;
     }
     notifyListeners();
   }
@@ -1371,6 +1496,13 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
     _showBottomPromoBanner =
         (decoded['showBottomPromoBanner'] as bool?) ?? false;
+    _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? false;
+    _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? false;
+    _uiSquadBentoKpi = (decoded['uiSquadBentoKpi'] as bool?) ?? false;
+    _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
+    _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
+    _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
+    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
@@ -1897,6 +2029,7 @@ class LayoutDebugController extends ChangeNotifier {
     _layersPanelOpen = false;
     _shapesPanelOpen = false;
     _pagesPanelOpen = false;
+    _featuresPanelOpen = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
 
@@ -3736,6 +3869,7 @@ class LayoutDebugController extends ChangeNotifier {
         _kpiHeightDelta != 0.0 ||
         _railWidthDelta != 0.0 ||
         _showBottomPromoBanner ||
+        anyUiUxFeatureActive ||
         _dashboardBgColor != null ||
         _dashboardBgGradient != null ||
         _dashboardFrameColor != null ||
@@ -3758,6 +3892,13 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     _showBottomPromoBanner = false;
+    _uiCloudScallop = false;
+    _uiBoundaryOverflow = false;
+    _uiSquadBentoKpi = false;
+    _uiDiagonalMarquee = false;
+    _uiLimePillCta = false;
+    _uiTwoToneHeaders = false;
+    _uiRadialCallouts = false;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
     _dashboardFrameColor = null;
@@ -3958,6 +4099,13 @@ class LayoutDebugController extends ChangeNotifier {
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
       if (_showBottomPromoBanner)
         'showBottomPromoBanner': _showBottomPromoBanner,
+      if (_uiCloudScallop) 'uiCloudScallop': _uiCloudScallop,
+      if (_uiBoundaryOverflow) 'uiBoundaryOverflow': _uiBoundaryOverflow,
+      if (_uiSquadBentoKpi) 'uiSquadBentoKpi': _uiSquadBentoKpi,
+      if (_uiDiagonalMarquee) 'uiDiagonalMarquee': _uiDiagonalMarquee,
+      if (_uiLimePillCta) 'uiLimePillCta': _uiLimePillCta,
+      if (_uiTwoToneHeaders) 'uiTwoToneHeaders': _uiTwoToneHeaders,
+      if (_uiRadialCallouts) 'uiRadialCallouts': _uiRadialCallouts,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,

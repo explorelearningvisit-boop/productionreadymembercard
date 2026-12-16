@@ -1912,6 +1912,8 @@ class DebugInspectorOverlay extends StatelessWidget {
               floatingPanel(_StudioInspectorPanel(ctrl: ctrl)),
             if (ctrl.pagesPanelOpen)
               floatingPanel(_PagesDrawerPanel(ctrl: ctrl)),
+            if (ctrl.featuresPanelOpen)
+              floatingPanel(_FeaturesDrawerPanel(ctrl: ctrl)),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -2083,6 +2085,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                               label: 'Pages',
                               active: ctrl.pagesPanelOpen,
                               onTap: ctrl.togglePagesPanel,
+                            ),
+                            const SizedBox(width: 3),
+                            _MiniPill(
+                              label: 'Features',
+                              active: ctrl.featuresPanelOpen,
+                              onTap: ctrl.toggleFeaturesPanel,
                             ),
                             const SizedBox(width: 3),
                             _MiniPill(
@@ -8246,6 +8254,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _buildReferenceThemesStrip(ctrl),
+        const SizedBox(height: 6),
+        _UiUxFeaturesStrip(ctrl: ctrl),
         const SizedBox(height: 5),
         Row(
           children: [
@@ -8906,6 +8916,7 @@ class _QuickThemeTray extends StatefulWidget {
 class _QuickThemeTrayState extends State<_QuickThemeTray> {
   String? _targetId;
   String _applyMode = 'all';
+  int _trayTab = 0; // 0 = Themes, 1 = UI/UX Features
 
   static const _targetPresets = <(String?, String)>[
     (null, 'Whole App'),
@@ -9030,179 +9041,378 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                 ],
               ),
               const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    const Text(
-                      'Target ',
-                      style: TextStyle(color: Colors.white70, fontSize: 10),
-                    ),
-                    for (final item in targetChips)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: _TabChip(
-                          label: item.$2,
-                          active: _targetId == item.$1,
-                          onTap: () => setState(() => _targetId = item.$1),
-                        ),
-                      ),
-                  ],
-                ),
+              Row(
+                children: [
+                  _TabChip(
+                    key: const ValueKey('quick-theme-tab-themes'),
+                    label: 'Themes (${kBuiltinDesignThemes.length})',
+                    active: _trayTab == 0,
+                    onTap: () => setState(() => _trayTab = 0),
+                  ),
+                  const SizedBox(width: 6),
+                  _TabChip(
+                    key: const ValueKey('quick-theme-tab-features'),
+                    label: 'Features (UI/UX)',
+                    active: _trayTab == 1,
+                    onTap: () => setState(() => _trayTab = 1),
+                  ),
+                ],
               ),
-              if (_targetId != null) ...[
-                const SizedBox(height: 5),
+              const SizedBox(height: 6),
+              if (_trayTab == 1)
+                _UiUxFeaturesStrip(ctrl: ctrl)
+              else ...[
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
                       const Text(
-                        'Apply ',
+                        'Target ',
                         style: TextStyle(color: Colors.white70, fontSize: 10),
                       ),
-                      for (final m in _modePresets)
+                      for (final item in targetChips)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: _TabChip(
-                            label: m.$2,
-                            active: _applyMode == m.$1,
-                            onTap: () => setState(() => _applyMode = m.$1),
+                            label: item.$2,
+                            active: _targetId == item.$1,
+                            onTap: () => setState(() => _targetId = item.$1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_targetId != null) ...[
+                  const SizedBox(height: 5),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        const Text(
+                          'Apply ',
+                          style: TextStyle(color: Colors.white70, fontSize: 10),
+                        ),
+                        for (final m in _modePresets)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              label: m.$2,
+                              active: _applyMode == m.$1,
+                              onTap: () => setState(() => _applyMode = m.$1),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 56,
+                  child: ListView.separated(
+                    key: const ValueKey('quick-theme-list'),
+                    scrollDirection: Axis.horizontal,
+                    itemCount: kBuiltinDesignThemes.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 7),
+                    itemBuilder: (_, idx) {
+                      final t = kBuiltinDesignThemes[idx];
+                      final selected =
+                          _targetId == null && activeTheme.name == t.name;
+                      return InkWell(
+                        key: ValueKey('quick-theme-${t.name}'),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          if (_targetId == null) {
+                            ctrl.applyDesignTheme(t);
+                          } else {
+                            ctrl.applyThemeToTarget(
+                              _targetId!,
+                              t,
+                              mode: _applyMode,
+                            );
+                          }
+                        },
+                        child: Container(
+                          width: 112,
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color(t.canvasTop),
+                                Color(t.accentPrimary).withValues(alpha: 0.25),
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            color: const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: selected
+                                  ? const Color(0xFF22C55E)
+                                  : Color(t.cardBorder).withValues(alpha: 0.65),
+                              width: selected ? 2.0 : 1.0,
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Row(
+                                children: [
+                                  for (final hex in [
+                                    t.canvasTop,
+                                    t.accentPrimary,
+                                    t.accentSecondary,
+                                  ])
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      margin: const EdgeInsets.only(right: 3),
+                                      decoration: BoxDecoration(
+                                        color: Color(hex),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: Colors.white70,
+                                          width: 0.7,
+                                        ),
+                                      ),
+                                    ),
+                                  const Spacer(),
+                                  if (selected)
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 13,
+                                      color: Color(0xFF22C55E),
+                                    ),
+                                ],
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 4,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xCC0F172A),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  t.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Font ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final choice in kStudioFontChoices)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _TabChip(
+                            label: choice.$2,
+                            active: currentFont == choice.$1,
+                            onTap: () =>
+                                ctrl.applyFontToTarget(_targetId, choice.$1),
                           ),
                         ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 56,
-                child: ListView.separated(
-                  key: const ValueKey('quick-theme-list'),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: kBuiltinDesignThemes.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 7),
-                  itemBuilder: (_, idx) {
-                    final t = kBuiltinDesignThemes[idx];
-                    final selected =
-                        _targetId == null && activeTheme.name == t.name;
-                    return InkWell(
-                      key: ValueKey('quick-theme-${t.name}'),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        if (_targetId == null) {
-                          ctrl.applyDesignTheme(t);
-                        } else {
-                          ctrl.applyThemeToTarget(
-                            _targetId!,
-                            t,
-                            mode: _applyMode,
-                          );
-                        }
-                      },
-                      child: Container(
-                        width: 112,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              Color(t.canvasTop),
-                              Color(t.accentPrimary).withValues(alpha: 0.25),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          color: const Color(0xFF1E293B),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: selected
-                                ? const Color(0xFF22C55E)
-                                : Color(t.cardBorder).withValues(alpha: 0.65),
-                            width: selected ? 2.0 : 1.0,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                for (final hex in [
-                                  t.canvasTop,
-                                  t.accentPrimary,
-                                  t.accentSecondary,
-                                ])
-                                  Container(
-                                    width: 10,
-                                    height: 10,
-                                    margin: const EdgeInsets.only(right: 3),
-                                    decoration: BoxDecoration(
-                                      color: Color(hex),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.white70,
-                                        width: 0.7,
-                                      ),
-                                    ),
-                                  ),
-                                const Spacer(),
-                                if (selected)
-                                  const Icon(
-                                    Icons.check_circle_rounded,
-                                    size: 13,
-                                    color: Color(0xFF22C55E),
-                                  ),
-                              ],
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xCC0F172A),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                t.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared UI/UX Features strip wired into Quick Theme tray, Studio Global tab,
+/// and the dedicated `Features` Studio drawer.
+class _UiUxFeaturesStrip extends StatelessWidget {
+  const _UiUxFeaturesStrip({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final featureToggles = <(String, String, bool, String)>[
+      ('cloudScallop', 'Cloud Scallop', ctrl.uiCloudScallop, 'Wavy cloud seam'),
+      (
+        'boundaryOverflow',
+        '3D Break',
+        ctrl.uiBoundaryOverflow,
+        'Hero cuts bounds',
+      ),
+      (
+        'squadBentoKpi',
+        'Squad Bento',
+        ctrl.uiSquadBentoKpi,
+        '4-color solid KPIs',
+      ),
+      (
+        'diagonalMarquee',
+        'Marquee Strip',
+        ctrl.uiDiagonalMarquee,
+        'Crossed ticker',
+      ),
+      ('limePillCta', 'Lime Pill CTA', ctrl.uiLimePillCta, 'Neon lime arrow'),
+      (
+        'twoToneHeaders',
+        'Two-Tone H1',
+        ctrl.uiTwoToneHeaders,
+        'Split accent title',
+      ),
+      (
+        'radialCallouts',
+        'Radial Callouts',
+        ctrl.uiRadialCallouts,
+        '4-point benefit',
+      ),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Text(
+              'UI/UX Features',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
               ),
-              const SizedBox(height: 6),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    const Text(
-                      'Font ',
-                      style: TextStyle(color: Colors.white70, fontSize: 10),
-                    ),
-                    for (final choice in kStudioFontChoices)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: _TabChip(
-                          label: choice.$2,
-                          active: currentFont == choice.$1,
-                          onTap: () =>
-                              ctrl.applyFontToTarget(_targetId, choice.$1),
-                        ),
-                      ),
-                  ],
-                ),
+            ),
+            const Spacer(),
+            if (ctrl.anyUiUxFeatureActive)
+              _HeaderBtn(
+                label: 'Reset UX',
+                color: const Color(0xFFF87171),
+                onTap: ctrl.resetUiUxFeatures,
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ActionChip(
+                key: const ValueKey('feature-preset-happiloop'),
+                label: 'HappiLoop Full UX',
+                color: const Color(0xFF7C3AED),
+                onTap: ctrl.applyHappiLoopFullPreset,
+              ),
+              const SizedBox(width: 5),
+              _ActionChip(
+                key: const ValueKey('feature-preset-purely'),
+                label: 'Purely Clean 3D',
+                color: const Color(0xFF16A34A),
+                onTap: ctrl.applyPurelyStudioPreset,
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final f in featureToggles)
+              _TabChip(
+                key: ValueKey('feature-toggle-${f.$1}'),
+                label: f.$2,
+                active: f.$3,
+                onTap: () => ctrl.setUiUxFeature(f.$1, !f.$3),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _FeaturesDrawerPanel extends StatelessWidget {
+  const _FeaturesDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 280),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFFB6E62E).withValues(alpha: 0.72),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PanelGripHandle(ctrl: ctrl),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'UI/UX Features Lab',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _HeaderBtn(
+                      label: 'Done',
+                      color: const Color(0xFF22C55E),
+                      onTap: ctrl.toggleFeaturesPanel,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Purely Yogurt + HappiLoop UI/UX systems: tap a 1-click recipe or toggle individual visual mechanics.',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 6),
+                _UiUxFeaturesStrip(ctrl: ctrl),
+              ],
+            ),
           ),
         ),
       ),

@@ -81,8 +81,15 @@ class CampaignFooterLabel extends StatelessWidget {
     final offerText = studioId != null
         ? dbg.effectiveText(studioId!, campaign.offer)
         : campaign.offer;
-    final (btnGrad, circleColor, circleIconColor, defaultTextColor) =
-        _advertiserPalette(campaign);
+    final isLimeCta = dbg.uiLimePillCta;
+    final (btnGrad, circleColor, circleIconColor, defaultTextColor) = isLimeCta
+        ? (
+            const [Color(0xFFC4F033), Color(0xFFA5D91A)],
+            const Color(0xFF141126),
+            const Color(0xFFC4F033),
+            const Color(0xFF141126),
+          )
+        : _advertiserPalette(campaign);
     final offerLabel = Text(
       offerText,
       maxLines: 1,
@@ -95,7 +102,9 @@ class CampaignFooterLabel extends StatelessWidget {
         height: 1.0,
         fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
         letterSpacing: -0.15,
-        shadows: const [Shadow(color: Color(0x55000000), blurRadius: 2)],
+        shadows: isLimeCta
+            ? null
+            : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
       ),
     );
     final pillHeight = compact ? 21.0 : 23.0;
@@ -158,9 +167,11 @@ class CampaignFooterLabel extends StatelessWidget {
               ],
             ),
             child: Icon(
-              Icons.chevron_right_rounded,
+              isLimeCta
+                  ? Icons.arrow_outward_rounded
+                  : Icons.chevron_right_rounded,
               color: circleIconColor,
-              size: circleSize * 0.84,
+              size: circleSize * (isLimeCta ? 0.68 : 0.84),
             ),
           ),
         ],

@@ -17,6 +17,7 @@ import '../widgets/dashboard_primitives.dart';
 import '../widgets/layout_debug_inspector.dart';
 import '../widgets/member_pass_widgets.dart';
 import '../widgets/sponsored_campaign.dart';
+import '../widgets/ui_ux_feature_widgets.dart';
 import 'activity_center_screen.dart';
 
 class MemberDashboardScreen extends StatefulWidget {
@@ -300,6 +301,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               child: CustomPaint(
                                 painter: PosterBackdropPainter(
                                   theme: activeTheme,
+                                  showCloudScallop: dbg.uiCloudScallop,
                                 ),
                               ),
                             ),
@@ -599,6 +601,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                       ),
                     ),
+                    if (dbg.uiDiagonalMarquee) ...[
+                      SizedBox(height: sectionGap),
+                      DiagonalMarqueeStrip(
+                        accentColor: Color(activeTheme.accentPrimary),
+                        compact: tightHome,
+                      ),
+                    ],
                     if (dbg.showBottomPromoBanner) ...[
                       SizedBox(height: sectionGap),
                       SizedBox(
@@ -1021,31 +1030,45 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                   ),
                   const SizedBox(width: 5.5),
                   Expanded(
-                    child: AnimatedSwitcher(
-                      duration: MediaQuery.of(context).disableAnimations
-                          ? Duration.zero
-                          : const Duration(milliseconds: 220),
-                      switchInCurve: Curves.easeOutCubic,
-                      switchOutCurve: Curves.easeInCubic,
-                      child: DebugBoundsTag(
-                        label: 'Workspace',
-                        radius: 18,
-                        color: const Color(0xFF0EA5E9),
-                        child: AttendancePanel(
-                          key: ValueKey(
-                            'detail-${_activeModule.name}-$_selectedSubmenu',
+                    child: Column(
+                      children: [
+                        if (dbg.uiRadialCallouts) ...[
+                          RadialBenefitHaloBar(
+                            accentColor: Color(theme.accentPrimary),
+                            secondaryColor: Color(theme.accentSecondary),
+                            compact: tight,
                           ),
-                          module: _activeModule,
-                          sectionIndex: _selectedSubmenu,
-                          member: _member,
-                          onToggleShowcase: () =>
-                              setState(() => _detailsExpanded = false),
-                          onViewPlan: () => _showMemberPassSheet(
-                            context,
-                            MemberPlanPalette.forPlan(_member.plan),
+                          const SizedBox(height: 4),
+                        ],
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: MediaQuery.of(context).disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 220),
+                            switchInCurve: Curves.easeOutCubic,
+                            switchOutCurve: Curves.easeInCubic,
+                            child: DebugBoundsTag(
+                              label: 'Workspace',
+                              radius: 18,
+                              color: const Color(0xFF0EA5E9),
+                              child: AttendancePanel(
+                                key: ValueKey(
+                                  'detail-${_activeModule.name}-$_selectedSubmenu',
+                                ),
+                                module: _activeModule,
+                                sectionIndex: _selectedSubmenu,
+                                member: _member,
+                                onToggleShowcase: () =>
+                                    setState(() => _detailsExpanded = false),
+                                onViewPlan: () => _showMemberPassSheet(
+                                  context,
+                                  MemberPlanPalette.forPlan(_member.plan),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],

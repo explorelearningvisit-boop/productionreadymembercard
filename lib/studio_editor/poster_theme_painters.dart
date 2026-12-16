@@ -5,9 +5,13 @@ import 'studio_models.dart';
 /// Paints the full-screen dual-tone Poster / S-Curve / Wave backdrop behind the
 /// dashboard chrome, cloning the geometry of the reference poster collection.
 class PosterBackdropPainter extends CustomPainter {
-  const PosterBackdropPainter({required this.theme});
+  const PosterBackdropPainter({
+    required this.theme,
+    this.showCloudScallop = false,
+  });
 
   final StudioDesignTheme theme;
+  final bool showCloudScallop;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -140,12 +144,81 @@ class PosterBackdropPainter extends CustomPainter {
           w * 0.34,
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
+      case PosterStyleKind.happiLoop:
+        // Royal indigo top field with playful scalloped cloud band in the
+        // middle & clean contrast footer rhythm.
+        final midBand = Path()..moveTo(0, h * 0.34);
+        const bumps = 9;
+        final seg = w / bumps;
+        for (var i = 0; i < bumps; i++) {
+          final x0 = i * seg;
+          midBand.quadraticBezierTo(
+            x0 + seg * 0.5,
+            h * 0.295,
+            x0 + seg,
+            h * 0.34,
+          );
+        }
+        midBand
+          ..lineTo(w, h * 0.72)
+          ..quadraticBezierTo(w * 0.5, h * 0.76, 0, h * 0.72)
+          ..close();
+        canvas.drawPath(
+          midBand,
+          Paint()..color = const Color(0xFFF5F4F0).withValues(alpha: 0.22),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.86, h * 0.14),
+          w * 0.26,
+          Paint()..color = secondary.withValues(alpha: 0.14),
+        );
+      case PosterStyleKind.purelyClean:
+        // Studio luminous floor glow with 4 soft fruit-family ambient orbs.
+        canvas.drawCircle(
+          Offset(w * 0.85, h * 0.12),
+          w * 0.28,
+          Paint()..color = const Color(0xFFE62B34).withValues(alpha: 0.06),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.15, h * 0.36),
+          w * 0.28,
+          Paint()..color = const Color(0xFF7C3AED).withValues(alpha: 0.06),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.82, h * 0.56),
+          w * 0.28,
+          Paint()..color = const Color(0xFFFFB400).withValues(alpha: 0.07),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.20, h * 0.84),
+          w * 0.32,
+          Paint()..color = const Color(0xFF56B828).withValues(alpha: 0.07),
+        );
+    }
+
+    if (showCloudScallop && theme.styleKind != PosterStyleKind.happiLoop) {
+      final cloud = Path()..moveTo(0, h * 0.36);
+      const bumps = 9;
+      final seg = w / bumps;
+      for (var i = 0; i < bumps; i++) {
+        final x0 = i * seg;
+        cloud.quadraticBezierTo(x0 + seg * 0.5, h * 0.315, x0 + seg, h * 0.36);
+      }
+      cloud
+        ..lineTo(w, h * 0.54)
+        ..quadraticBezierTo(w * 0.5, h * 0.58, 0, h * 0.54)
+        ..close();
+      canvas.drawPath(
+        cloud,
+        Paint()..color = Colors.white.withValues(alpha: 0.36),
+      );
     }
   }
 
   @override
   bool shouldRepaint(covariant PosterBackdropPainter oldDelegate) =>
-      oldDelegate.theme.name != theme.name;
+      oldDelegate.theme.name != theme.name ||
+      oldDelegate.showCloudScallop != showCloudScallop;
 }
 
 /// Paints the interior S-curve, arch, or dual-tone split inside the Member
@@ -237,6 +310,31 @@ class PosterPassCardPainter extends CustomPainter {
           Offset(w * 0.50, h * 0.14),
           w * 0.42,
           Paint()..color = secondary.withValues(alpha: 0.14),
+        );
+      case PosterStyleKind.happiLoop:
+        // Scalloped corner cloud stickers + lime highlight arc.
+        canvas.drawCircle(
+          Offset(w * 0.90, h * 0.18),
+          h * 0.24,
+          Paint()..color = secondary.withValues(alpha: 0.16),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.10, h * 0.85),
+          h * 0.20,
+          Paint()..color = primary.withValues(alpha: 0.12),
+        );
+      case PosterStyleKind.purelyClean:
+        // Purely Yogurt clean splash wave along the lower edge.
+        final splashWave = Path()
+          ..moveTo(0, h * 0.78)
+          ..quadraticBezierTo(w * 0.34, h * 0.62, w * 0.68, h * 0.82)
+          ..quadraticBezierTo(w * 0.86, h * 0.90, w, h * 0.74)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          splashWave,
+          Paint()..color = primary.withValues(alpha: 0.10),
         );
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:

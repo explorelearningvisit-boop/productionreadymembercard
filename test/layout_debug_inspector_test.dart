@@ -1649,4 +1649,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b142 HappiLoop + Purely Yogurt themes & UI/UX Features drawer + JSON persist',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Open Quick Theme tray & confirm new themes + Features tab exist.
+      await tester.tap(find.byKey(const ValueKey('quick-theme-button')));
+      await tester.pump();
+
+      expect(
+        kBuiltinDesignThemes.any((t) => t.name == 'HappiLoop Squad'),
+        isTrue,
+      );
+      expect(
+        kBuiltinDesignThemes.any((t) => t.name == 'Purely Yogurt'),
+        isTrue,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('quick-theme-tab-features')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('feature-preset-happiloop')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('feature-preset-purely')),
+        findsOneWidget,
+      );
+
+      // 2. Apply HappiLoop Full UX & verify live UI/UX widgets + persistence.
+      await tester.tap(find.byKey(const ValueKey('feature-preset-happiloop')));
+      await tester.pump();
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.name, 'HappiLoop Squad');
+      expect(ctrl.uiCloudScallop, isTrue);
+      expect(ctrl.uiDiagonalMarquee, isTrue);
+      expect(ctrl.uiRadialCallouts, isTrue);
+      expect(ctrl.uiLimePillCta, isTrue);
+      expect(
+        find.byKey(const ValueKey('uiux-diagonal-marquee')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('uiux-radial-callouts')),
+        findsOneWidget,
+      );
+
+      final roundTripped = LayoutDebugController.fromJsonString(
+        ctrl.toJsonString(),
+      );
+      expect(roundTripped.uiCloudScallop, isTrue);
+      expect(roundTripped.uiDiagonalMarquee, isTrue);
+      expect(roundTripped.uiSquadBentoKpi, isTrue);
+      expect(roundTripped.uiLimePillCta, isTrue);
+
+      // 3. Apply Purely Clean 3D preset.
+      await tester.tap(find.byKey(const ValueKey('feature-preset-purely')));
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
+      expect(ctrl.uiBoundaryOverflow, isTrue);
+      expect(ctrl.uiDiagonalMarquee, isFalse);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
