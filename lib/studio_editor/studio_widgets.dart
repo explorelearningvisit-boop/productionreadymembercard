@@ -4745,7 +4745,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         ),
         const SizedBox(height: 4),
         SizedBox(
-          height: compact ? 42 : 52,
+          height: compact ? 36 : 52,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: quickAssets.length,
@@ -5786,12 +5786,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           width: ctrl.panelSize?.width,
           height: ctrl.panelSize?.height,
           constraints: ctrl.panelSize == null
-              ? BoxConstraints(
-                  maxHeight: (MediaQuery.sizeOf(context).height * 0.48).clamp(
-                    290.0,
-                    385.0,
-                  ),
-                )
+              ? const BoxConstraints(maxHeight: 300)
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(

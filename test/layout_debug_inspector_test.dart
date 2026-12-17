@@ -1210,11 +1210,16 @@ void main() {
         find.byKey(const ValueKey('quick-theme-list')),
         const Offset(-120, 0),
       );
+      await tester.ensureVisible(rubyFinder);
+      await tester.pumpAndSettle();
       await tester.tap(rubyFinder);
       await tester.pump();
       expect(ctrl.overrideFor('Info').bgColorValue, ruby.cardSurfaceTop);
-      // Global theme stays Emerald Pearl while Info took Strawberry Arch BG!
-      expect(ctrl.effectiveDesignTheme.styleKind, PosterStyleKind.emeraldPearl);
+      // Global theme stays default while Info took Strawberry Arch BG!
+      expect(
+        ctrl.effectiveDesignTheme.styleKind,
+        kBuiltinDesignThemes.first.styleKind,
+      );
       expect(ctrl.effectiveDesignTheme.name, kBuiltinDesignThemes.first.name);
 
       // Apply font per-component cleanly and reset target styling cleanly.
