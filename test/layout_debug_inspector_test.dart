@@ -2217,8 +2217,14 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('pro-tools-panel')), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('figma-corner-leaf')));
-      await tester.tap(find.byKey(const ValueKey('figma-blend-3')));
+      final leafFinder = find.byKey(const ValueKey('figma-corner-leaf'));
+      await tester.ensureVisible(leafFinder);
+      await tester.pump();
+      await tester.tap(leafFinder);
+      final blendFinder = find.byKey(const ValueKey('figma-blend-3'));
+      await tester.ensureVisible(blendFinder);
+      await tester.pump();
+      await tester.tap(blendFinder);
       ctrl.updateElement(
         'CheckIn',
         ctrl.overrideFor('CheckIn').copyWith(paddingDelta: 6.0),

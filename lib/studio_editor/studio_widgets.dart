@@ -10764,42 +10764,39 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       }
                     },
                   ),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        const Text(
-                          'Blend ',
-                          style: TextStyle(color: Colors.white70, fontSize: 10),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Blend ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final bm in const [
+                        (0, 'Normal'),
+                        (1, 'Multiply'),
+                        (2, 'Screen'),
+                        (3, 'Overlay'),
+                        (4, 'SoftLight'),
+                        (5, 'Darken'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('figma-blend-${bm.$1}'),
+                          label: bm.$2,
+                          active: ov.blendModeIndex == bm.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl
+                                    .overrideFor(t)
+                                    .copyWith(blendModeIndex: bm.$1),
+                              );
+                            }
+                          },
                         ),
-                        for (final bm in const [
-                          (0, 'Normal'),
-                          (1, 'Multiply'),
-                          (2, 'Screen'),
-                          (3, 'Overlay'),
-                          (4, 'SoftLight'),
-                          (5, 'Darken'),
-                        ])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 4),
-                            child: _TabChip(
-                              key: ValueKey('figma-blend-${bm.$1}'),
-                              label: bm.$2,
-                              active: ov.blendModeIndex == bm.$1,
-                              onTap: () {
-                                for (final t in targets) {
-                                  ctrl.updateElement(
-                                    t,
-                                    ctrl
-                                        .overrideFor(t)
-                                        .copyWith(blendModeIndex: bm.$1),
-                                  );
-                                }
-                              },
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
                 ] else if (_suiteTab == 1) ...[
                   const Text(
