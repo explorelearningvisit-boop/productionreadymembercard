@@ -2250,4 +2250,66 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b151 Stage 2 Framer Pro tools: motionCurveIndex, hoverLift, animDelayMs stagger & JSON serialize',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final framerTab = find.byKey(const ValueKey('pro-suite-tab-1'));
+      await tester.ensureVisible(framerTab);
+      await tester.tap(framerTab);
+      await tester.pump();
+
+      final curveFinder = find.byKey(const ValueKey('framer-curve-4'));
+      await tester.ensureVisible(curveFinder);
+      await tester.pump();
+      await tester.tap(curveFinder);
+
+      final delayFinder = find.byKey(const ValueKey('framer-delay-240'));
+      await tester.ensureVisible(delayFinder);
+      await tester.pump();
+      await tester.tap(delayFinder);
+
+      ctrl.applyFramerMotionPreset(const ['CheckIn'], 'Spring Pop');
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(hoverLift: 6.0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.motionCurveIndex, 4);
+      expect(ov.animDelayMs, 240);
+      expect(ov.hoverLift, closeTo(6.0, 0.01));
+      expect(find.byType(MouseRegion), findsWidgets);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"motionCurveIndex": 4'));
+      expect(exported, contains('"animDelayMs": 240'));
+      expect(exported, contains('"hoverLift": 6.0'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

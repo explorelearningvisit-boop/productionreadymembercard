@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -5,6 +6,23 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'studio_models.dart';
+
+/// Maps Stage 2 motion curve index to a deterministic Flutter [Curve].
+/// `0=EaseInOut`, `1=Linear`, `2=Bouncy`, `3=Snappy`, `4=Elastic`.
+Curve resolveStudioCurve(int curveIndex) {
+  switch (curveIndex) {
+    case 1:
+      return Curves.linear;
+    case 2:
+      return Curves.easeOutBack;
+    case 3:
+      return Curves.fastOutSlowIn;
+    case 4:
+      return Curves.elasticOut;
+    default:
+      return Curves.easeInOut;
+  }
+}
 
 /// Resolves BoxFit from Studio's 4-mode fit selector (`0=Auto`, `1=Cover`, `2=Contain`, `3=Stretch`).
 BoxFit studioImageFitForMode(int mode, {BoxFit autoFallback = BoxFit.contain}) {
@@ -175,11 +193,15 @@ class StudioAnimWrapper extends StatefulWidget {
     super.key,
     required this.animType,
     required this.speed,
+    this.curveIndex = 0,
+    this.delayMs = 0,
     required this.child,
   });
 
   final DebugAnimType animType;
   final double speed;
+  final int curveIndex;
+  final int delayMs;
   final Widget child;
 
   @override
@@ -189,6 +211,7 @@ class StudioAnimWrapper extends StatefulWidget {
 class _StudioAnimWrapperState extends State<StudioAnimWrapper>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  Timer? _delayTimer;
 
   @override
   void initState() {
@@ -197,7 +220,20 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
       vsync: this,
       duration: _durationForSpeed(widget.speed),
     );
-    _startForType();
+    _scheduleStart();
+  }
+
+  void _scheduleStart() {
+    _delayTimer?.cancel();
+    if (widget.delayMs > 0) {
+      _controller.stop();
+      _controller.value = 0.0;
+      _delayTimer = Timer(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) _startForType();
+      });
+    } else {
+      _startForType();
+    }
   }
 
   void _startForType() {
@@ -217,26 +253,31 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
   void didUpdateWidget(covariant StudioAnimWrapper oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.speed != widget.speed ||
-        oldWidget.animType != widget.animType) {
+        oldWidget.animType != widget.animType ||
+        oldWidget.delayMs != widget.delayMs) {
       _controller.duration = _durationForSpeed(widget.speed);
-      _startForType();
+      _scheduleStart();
     }
   }
 
   @override
   void dispose() {
+    _delayTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return widget.child;
+    }
     return AnimatedBuilder(
       animation: _controller,
       child: widget.child,
       builder: (context, child) {
         final raw = _controller.value;
-        final v = Curves.easeInOut.transform(raw);
+        final v = resolveStudioCurve(widget.curveIndex).transform(raw);
         switch (widget.animType) {
           case DebugAnimType.none:
             return child!;
@@ -255,7 +296,10 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
           case DebugAnimType.slideUp:
             return Transform.translate(
               offset: Offset(0, 10.0 * (1.0 - v)),
-              child: Opacity(opacity: 0.65 + 0.35 * v, child: child),
+              child: Opacity(
+                opacity: (0.65 + 0.35 * v).clamp(0.0, 1.0),
+                child: child,
+              ),
             );
           case DebugAnimType.popScale:
             return Transform.scale(
@@ -267,12 +311,15 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
           case DebugAnimType.zoomOut:
             return Transform.scale(scale: 1.12 - 0.16 * v, child: child);
           case DebugAnimType.fade:
-            return Opacity(opacity: 0.45 + 0.55 * v, child: child);
+            return Opacity(
+              opacity: (0.45 + 0.55 * v).clamp(0.0, 1.0),
+              child: child,
+            );
           case DebugAnimType.swing:
             return Transform.rotate(angle: (v - 0.5) * 0.09, child: child);
           case DebugAnimType.breathe:
             return Opacity(
-              opacity: 0.72 + 0.28 * v,
+              opacity: (0.72 + 0.28 * v).clamp(0.0, 1.0),
               child: Transform.scale(scale: 1.0 + 0.035 * v, child: child),
             );
           case DebugAnimType.shimmer:
@@ -296,9 +343,10 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
               decoration: BoxDecoration(
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.45 * v),
-                    blurRadius: 8.0 + 16.0 * v,
-                    spreadRadius: 1.0 + 2.0 * v,
+                    color: const Color(0xFF38BDF8)
+                        .withValues(alpha: (0.45 * v).clamp(0.0, 1.0)),
+                    blurRadius: (8.0 + 16.0 * v).clamp(0.0, 48.0),
+                    spreadRadius: (1.0 + 2.0 * v).clamp(0.0, 8.0),
                   ),
                 ],
               ),

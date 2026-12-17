@@ -388,6 +388,9 @@ class ElementOverride {
     this.iconName,
     this.animType = DebugAnimType.none,
     this.animSpeed = 1.0,
+    this.motionCurveIndex = 0,
+    this.animDelayMs = 0,
+    this.hoverLift = 0.0,
     this.rotationDeg = 0.0,
     this.tiltXDeg = 0.0,
     this.tiltYDeg = 0.0,
@@ -517,6 +520,13 @@ class ElementOverride {
   final String? iconName; // key in kStudioIcons
   final DebugAnimType animType;
   final double animSpeed;
+
+  /// Stage 2 Framer motion physics: spring/easing curve (0=Ease, 1=Linear,
+  /// 2=Bouncy, 3=Snappy, 4=Elastic), stagger entrance delay in ms, and
+  /// interactive hover/press elevation lift (0..12dp).
+  final int motionCurveIndex;
+  final int animDelayMs;
+  final double hoverLift;
   final double rotationDeg;
 
   /// Spline-style 3D perspective pitch/yaw angles (degrees) and camera depth.
@@ -637,6 +647,9 @@ class ElementOverride {
       iconName == null &&
       animType == DebugAnimType.none &&
       animSpeed == 1.0 &&
+      motionCurveIndex == 0 &&
+      animDelayMs == 0 &&
+      hoverLift == 0.0 &&
       rotationDeg == 0.0 &&
       tiltXDeg == 0.0 &&
       tiltYDeg == 0.0 &&
@@ -730,6 +743,9 @@ class ElementOverride {
     opacity: source.opacity,
     animType: source.animType,
     animSpeed: source.animSpeed,
+    motionCurveIndex: source.motionCurveIndex,
+    animDelayMs: source.animDelayMs,
+    hoverLift: source.hoverLift,
     rotationDeg: source.rotationDeg,
     tiltXDeg: source.tiltXDeg,
     tiltYDeg: source.tiltYDeg,
@@ -826,6 +842,9 @@ class ElementOverride {
     bool clearIconName = false,
     DebugAnimType? animType,
     double? animSpeed,
+    int? motionCurveIndex,
+    int? animDelayMs,
+    double? hoverLift,
     double? rotationDeg,
     double? tiltXDeg,
     double? tiltYDeg,
@@ -942,6 +961,9 @@ class ElementOverride {
       iconName: clearIconName ? null : (iconName ?? this.iconName),
       animType: animType ?? this.animType,
       animSpeed: animSpeed ?? this.animSpeed,
+      motionCurveIndex: motionCurveIndex ?? this.motionCurveIndex,
+      animDelayMs: animDelayMs ?? this.animDelayMs,
+      hoverLift: hoverLift ?? this.hoverLift,
       rotationDeg: rotationDeg ?? this.rotationDeg,
       tiltXDeg: tiltXDeg ?? this.tiltXDeg,
       tiltYDeg: tiltYDeg ?? this.tiltYDeg,
@@ -1058,6 +1080,10 @@ class ElementOverride {
     if (animType != DebugAnimType.none) 'animType': animType.name,
     if (animSpeed != 1.0)
       'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
+    if (motionCurveIndex != 0) 'motionCurveIndex': motionCurveIndex,
+    if (animDelayMs != 0) 'animDelayMs': animDelayMs,
+    if (hoverLift != 0.0)
+      'hoverLift': double.parse(hoverLift.toStringAsFixed(1)),
     if (rotationDeg != 0)
       'rotationDeg': double.parse(rotationDeg.toStringAsFixed(1)),
     if (tiltXDeg != 0) 'tiltXDeg': double.parse(tiltXDeg.toStringAsFixed(1)),
@@ -1196,6 +1222,13 @@ class ElementOverride {
         orElse: () => DebugAnimType.none,
       ),
       animSpeed: (json['animSpeed'] as num?)?.toDouble() ?? 1.0,
+      motionCurveIndex: ((json['motionCurveIndex'] as num?)?.toInt() ?? 0)
+          .clamp(0, 4),
+      animDelayMs: ((json['animDelayMs'] as num?)?.toInt() ?? 0).clamp(0, 600),
+      hoverLift: ((json['hoverLift'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        12.0,
+      ),
       rotationDeg: ((json['rotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
         -360.0,
         360.0,

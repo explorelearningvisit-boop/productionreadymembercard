@@ -70,6 +70,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   final GlobalKey _lockPillKey = GlobalKey();
   Size? _size;
   bool _pressed = false;
+  bool _hovered = false;
 
   @override
   void initState() {
@@ -139,28 +140,72 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
   }
 
-  /// Mobile press feedback (the Figma/Framer hover state on a touch
-  /// screen): gently shrinks the element while the finger is down. A
-  /// translucent Listener observes pointers without entering the gesture
-  /// arena, so child buttons/drag targets still receive their taps.
+  /// Mobile press + Desktop/Tablet hover feedback: drives [pressScale],
+  /// [hoverLift], and [motionCurveIndex] using a translucent [Listener] +
+  /// [MouseRegion] without competing in the gesture arena.
   Widget _withPressFeedback(Widget child, ElementOverride ov) {
-    if (ov.pressScale >= 0.999) return child;
-    return Listener(
-      behavior: HitTestBehavior.translucent,
-      onPointerDown: (_) {
-        if (mounted && !_pressed) setState(() => _pressed = true);
-      },
-      onPointerUp: (_) {
-        if (mounted && _pressed) setState(() => _pressed = false);
-      },
-      onPointerCancel: (_) {
-        if (mounted && _pressed) setState(() => _pressed = false);
-      },
-      child: AnimatedScale(
+    final hasScale = ov.pressScale < 0.999;
+    final hasLift = ov.hoverLift > 0.05;
+    if (!hasScale && !hasLift) return child;
+    final active = _pressed || _hovered;
+    final curve = resolveStudioCurve(ov.motionCurveIndex);
+    final liftY = _pressed
+        ? -(ov.hoverLift * 0.5)
+        : (_hovered ? -ov.hoverLift : 0.0);
+    Widget inner = child;
+    if (hasLift) {
+      inner = AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        decoration: active
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(ov.borderRadius ?? 14),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.28),
+                    blurRadius: ov.hoverLift * 1.8,
+                    offset: Offset(0, ov.hoverLift * 0.6),
+                  ),
+                ],
+              )
+            : null,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(end: liftY),
+          duration: const Duration(milliseconds: 220),
+          curve: curve,
+          builder: (_, dy, c) =>
+              Transform.translate(offset: Offset(0.0, dy), child: c),
+          child: inner,
+        ),
+      );
+    }
+    if (hasScale) {
+      inner = AnimatedScale(
         scale: _pressed ? ov.pressScale : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOut,
-        child: child,
+        duration: const Duration(milliseconds: 140),
+        curve: curve,
+        child: inner,
+      );
+    }
+    return MouseRegion(
+      onEnter: (_) {
+        if (mounted && !_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (mounted && _hovered) setState(() => _hovered = false);
+      },
+      child: Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (_) {
+          if (mounted && !_pressed) setState(() => _pressed = true);
+        },
+        onPointerUp: (_) {
+          if (mounted && _pressed) setState(() => _pressed = false);
+        },
+        onPointerCancel: (_) {
+          if (mounted && _pressed) setState(() => _pressed = false);
+        },
+        child: inner,
       ),
     );
   }
@@ -471,6 +516,8 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = StudioAnimWrapper(
         animType: ov.animType,
         speed: ov.animSpeed,
+        curveIndex: ov.motionCurveIndex,
+        delayMs: ov.animDelayMs,
         child: out,
       );
     }
@@ -10853,6 +10900,91 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                     onChanged: (v) =>
                         ctrl.updateElement(selId, ov.copyWith(blur: v)),
                   ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Stage 2 · Spring Curves, Hover/Tap Lift & Stagger Delay',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Curve ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final cv in const [
+                        (0, 'Ease'),
+                        (1, 'Linear'),
+                        (2, 'Bouncy'),
+                        (3, 'Snappy'),
+                        (4, 'Elastic'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('framer-curve-${cv.$1}'),
+                          label: cv.$2,
+                          active: ov.motionCurveIndex == cv.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl
+                                    .overrideFor(t)
+                                    .copyWith(motionCurveIndex: cv.$1),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    key: const ValueKey('framer-hover-lift-slider'),
+                    label: 'Hover/Tap Lift',
+                    valueText: '${ov.hoverLift.toStringAsFixed(0)}dp',
+                    value: ov.hoverLift,
+                    min: 0.0,
+                    max: 12.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(hoverLift: v),
+                        );
+                      }
+                    },
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Stagger ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final dMs in const [0, 120, 240, 400])
+                        _TabChip(
+                          key: ValueKey('framer-delay-$dMs'),
+                          label: '${dMs}ms',
+                          active: ov.animDelayMs == dMs,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl.overrideFor(t).copyWith(animDelayMs: dMs),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
                   Wrap(
                     spacing: 4,
                     runSpacing: 4,
