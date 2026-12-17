@@ -1901,7 +1901,7 @@ void main() {
         final rect = ctrl.rectFor(textId);
         if (rect != null) {
           ctrl.beginCanvasGesture(rect.center);
-          ctrl.updateCanvasGesture(const Offset(12, 6));
+          ctrl.canvasGestureUpdate(const Offset(12, 6), 1.0, 1);
           ctrl.endCanvasGesture();
           await tester.pump();
           expect(ctrl.overrideFor(textId).dx, closeTo(12.0, 0.5));
