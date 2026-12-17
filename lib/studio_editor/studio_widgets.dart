@@ -10597,12 +10597,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       _ActionChip(
                         label: 'Bring Front',
                         color: const Color(0xFF22C55E),
-                        onTap: () => ctrl.setZOrder(selId, 1),
+                        onTap: () => ctrl.setZLayer(selId, 1),
                       ),
                       _ActionChip(
                         label: 'Send Back',
                         color: const Color(0xFF64748B),
-                        onTap: () => ctrl.setZOrder(selId, -1),
+                        onTap: () => ctrl.setZLayer(selId, -1),
                       ),
                       _ActionChip(
                         label: ov.locked ? 'Unlock' : 'Lock',
@@ -10789,12 +10789,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       _ActionChip(
                         label: 'Copy Style',
                         color: const Color(0xFF38BDF8),
-                        onTap: () => ctrl.copyStyleFrom(selId),
+                        onTap: () => ctrl.copyStyle(selId),
                       ),
                       _ActionChip(
                         label: 'Paste Style',
                         color: const Color(0xFF22C55E),
-                        onTap: () => ctrl.pasteStyleTo(selId),
+                        onTap: () => ctrl.pasteStyle(selId),
                       ),
                       _ActionChip(
                         label: '+Layer Above',

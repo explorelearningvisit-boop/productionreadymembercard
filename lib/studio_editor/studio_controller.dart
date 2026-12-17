@@ -3138,7 +3138,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (rect == null) continue;
       final cur = overrideFor(id);
       if (cur.locked) continue;
-      final pad = 12.0;
+      const pad = 12.0;
       var nextDx = cur.dx;
       var nextDy = cur.dy;
       switch (edge) {
