@@ -11387,46 +11387,49 @@ class _SplineGimbalPad extends StatelessWidget {
     const r = _size / 2;
     final px = (yawDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
     final py = (-pitchDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
-    return GestureDetector(
-      onPanStart: (d) => _updateFromLocal(d.localPosition),
-      onPanUpdate: (d) => _updateFromLocal(d.localPosition),
-      onDoubleTap: () => onOrbit(0.0, 0.0),
-      child: Tooltip(
-        message: 'Drag to orbit 3D camera • Double-tap reset',
-        child: Container(
-          width: _size,
-          height: _size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: const RadialGradient(
-              colors: [Color(0xFF1E293B), Color(0xFF090F1E)],
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: (e) => _updateFromLocal(e.localPosition),
+      onPointerMove: (e) => _updateFromLocal(e.localPosition),
+      child: GestureDetector(
+        onDoubleTap: () => onOrbit(0.0, 0.0),
+        child: Tooltip(
+          message: 'Drag to orbit 3D camera • Double-tap reset',
+          child: Container(
+            width: _size,
+            height: _size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const RadialGradient(
+                colors: [Color(0xFF1E293B), Color(0xFF090F1E)],
+              ),
+              border: Border.all(
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+                width: 1.4,
+              ),
             ),
-            border: Border.all(
-              color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
-              width: 1.4,
-            ),
-          ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(width: _size - 16, height: 1, color: Colors.white12),
-              Container(width: 1, height: _size - 16, color: Colors.white12),
-              Transform.translate(
-                offset: Offset(px, py),
-                child: Container(
-                  width: 14,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF38BDF8),
-                    border: Border.all(color: Colors.white, width: 1.4),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0xAA38BDF8), blurRadius: 8),
-                    ],
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(width: _size - 16, height: 1, color: Colors.white12),
+                Container(width: 1, height: _size - 16, color: Colors.white12),
+                Transform.translate(
+                  offset: Offset(px, py),
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: const Color(0xFF38BDF8),
+                      border: Border.all(color: Colors.white, width: 1.4),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0xAA38BDF8), blurRadius: 8),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
