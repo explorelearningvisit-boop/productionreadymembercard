@@ -621,10 +621,14 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final hasFreezeCustomArt =
             !freezeArtOv.hidden && (freezeArtOv.imageSource ?? '').isNotEmpty;
         final cardBaseBg = Color(activeTheme.cardSurfaceTop);
-        Color effectiveGradientTop(LinearGradient g) =>
-            Color.alphaBlend(g.colors.first, cardBaseBg);
+        double effectiveGradientLum(LinearGradient g) {
+          final first = Color.alphaBlend(g.colors.first, cardBaseBg);
+          final last = Color.alphaBlend(g.colors.last, cardBaseBg);
+          return (first.computeLuminance() + last.computeLuminance()) * 0.5;
+        }
+
         final leftLight = checkInGradient != null
-            ? effectiveGradientTop(checkInGradient).computeLuminance() > 0.52
+            ? effectiveGradientLum(checkInGradient) > 0.52
             : checkInCustomImg == null &&
                   (isClassicPearl || cardBaseBg.computeLuminance() > 0.52);
         final leftFg = isUrgentAlert
@@ -636,7 +640,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
             : Colors.white;
         final freezeDarkBg =
             freezeGradient != null &&
-            effectiveGradientTop(freezeGradient).computeLuminance() < 0.48;
+            effectiveGradientLum(freezeGradient) < 0.48;
         final rightDarkText =
             !isUrgentAlert &&
             !showSharedShell &&
@@ -645,9 +649,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                 ? false
                 : (!freezeDarkBg &&
                       (freezeGradient != null
-                          ? effectiveGradientTop(freezeGradient)
-                                    .computeLuminance() >
-                                0.52
+                          ? effectiveGradientLum(freezeGradient) > 0.52
                           : isClassicPearl ||
                                 activeTheme.topRightPillDarkText ||
                                 cardBaseBg.computeLuminance() > 0.52)));
@@ -1438,13 +1440,16 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 )
                                                                 .resolvedFontWeight ??
                                                             FontWeight.w900,
-                                                        shadows: useArtShell
+                                                        shadows:
+                                                            useArtShell &&
+                                                                !rightDarkText
                                                             ? const [
                                                                 Shadow(
                                                                   color: Color(
-                                                                    0x00000000,
+                                                                    0x99021A44,
                                                                   ),
-                                                                  blurRadius: 2,
+                                                                  blurRadius:
+                                                                      2.5,
                                                                   offset:
                                                                       Offset(
                                                                         0,
@@ -1517,13 +1522,16 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 )
                                                                 .resolvedFontWeight ??
                                                             FontWeight.w800,
-                                                        shadows: useArtShell
+                                                        shadows:
+                                                            useArtShell &&
+                                                                !rightDarkText
                                                             ? const [
                                                                 Shadow(
                                                                   color: Color(
-                                                                    0x00000000,
+                                                                    0x99021A44,
                                                                   ),
-                                                                  blurRadius: 2,
+                                                                  blurRadius:
+                                                                      2.5,
                                                                   offset:
                                                                       Offset(
                                                                         0,
@@ -4702,7 +4710,15 @@ class MembershipProgressCard extends StatelessWidget {
                                                 Color(0xFF00C853),
                                                 Color(0xFF009624),
                                               ]
-                                            : [accentStart, accentEnd],
+                                            : [
+                                                accentStart,
+                                                primaryAccent,
+                                                Color.lerp(
+                                                  primaryAccent,
+                                                  Colors.black,
+                                                  0.16,
+                                                )!,
+                                              ],
                                         begin: Alignment.centerLeft,
                                         end: Alignment.centerRight,
                                       ),

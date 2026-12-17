@@ -283,6 +283,7 @@ class LayoutDebugController extends ChangeNotifier {
     if (_panelOffset == Offset.zero && _panelSize == null) return;
     _panelOffset = Offset.zero;
     _panelSize = null;
+    _previewWidth = 0;
     notifyListeners();
   }
 
@@ -309,6 +310,88 @@ class LayoutDebugController extends ChangeNotifier {
       _ => 0,
     };
     notifyListeners();
+  }
+
+  /// Sets an explicit responsive viewport preview width (`0` = auto).
+  void setPreviewWidth(double width) {
+    final next = width <= 0 ? 0.0 : width.clamp(280.0, 960.0);
+    if ((_previewWidth - next).abs() < 0.5) return;
+    _previewWidth = next;
+    notifyListeners();
+  }
+
+  /// Stage 4 Visual Prototype Flow Inspector: returns all components with active `tapModule` routes.
+  List<MapEntry<String, String>> get prototypeFlows {
+    final out = <MapEntry<String, String>>[];
+    for (final entry in _overrides.entries) {
+      final link = entry.value.tapModule;
+      if (link != null && link.isNotEmpty) {
+        out.add(MapEntry(entry.key, link));
+      }
+    }
+    out.sort((a, b) => a.key.compareTo(b.key));
+    return out;
+  }
+
+  /// Stage 4 1-Tap Master Component Peer Sync: propagates visual styling,
+  /// corner radii, blends, motion curves, 3D tilt, and frost across sibling components.
+  List<String> syncStyleToPeerGroup(String sourceId) {
+    const kpiPeers = ['AttendKPI', 'WorkoutKPI', 'PaymentKPI', 'BodyKPI'];
+    const stripPeers = ['CheckIn', 'Freeze'];
+    List<String> peers;
+    if (kpiPeers.contains(sourceId)) {
+      peers = kpiPeers;
+    } else if (stripPeers.contains(sourceId)) {
+      peers = stripPeers;
+    } else if (sourceId.contains(':')) {
+      final colonIdx = sourceId.indexOf(':');
+      final prefix = sourceId.substring(0, colonIdx);
+      final suffix = sourceId.substring(colonIdx);
+      if (kpiPeers.contains(prefix)) {
+        peers = [for (final k in kpiPeers) '$k$suffix'];
+      } else if (stripPeers.contains(prefix)) {
+        peers = [for (final s in stripPeers) '$s$suffix'];
+      } else {
+        peers = [sourceId];
+      }
+    } else {
+      peers = [sourceId];
+    }
+    final srcOv = overrideFor(sourceId);
+    _recordUndo();
+    for (final p in peers) {
+      if (p == sourceId) continue;
+      _setOverrideDirect(p, overrideFor(p).applyStyleFrom(srcOv));
+    }
+    savePersisted();
+    notifyListeners();
+    return peers;
+  }
+
+  /// Stage 4 WCAG 2.1 contrast check `(fg, bg)` & ratio for [id].
+  double contrastRatioForElement(String id) {
+    final ov = overrideFor(id);
+    final theme = effectiveDesignTheme;
+    final bg = ov.bgColorValue != null
+        ? Color(ov.bgColorValue!)
+        : Color(theme.cardSurfaceTop);
+    final fg = ov.textColorValue != null
+        ? Color(ov.textColorValue!)
+        : (bg.computeLuminance() > 0.48
+              ? const Color(0xFF0F172A)
+              : Colors.white);
+    return studioContrastRatio(fg, bg);
+  }
+
+  /// Automatically sets high-contrast foreground text (`#0F172A` or `#FFFFFF`) on [id].
+  void autoFixWcagContrast(String id) {
+    final ov = overrideFor(id);
+    final theme = effectiveDesignTheme;
+    final bg = ov.bgColorValue != null
+        ? Color(ov.bgColorValue!)
+        : Color(theme.cardSurfaceTop);
+    final best = studioBestContrastInk(bg);
+    updateElement(id, ov.copyWith(textColorValue: best.toARGB32()));
   }
 
   /// Saves the current spec as a named page (branch).
@@ -4308,6 +4391,7 @@ class LayoutDebugController extends ChangeNotifier {
     _customTokenSets.clear();
     _panelOffset = Offset.zero;
     _panelSize = null;
+    _previewWidth = 0;
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _nudgeStep = 1.0;
     _penPointIndex = 0;

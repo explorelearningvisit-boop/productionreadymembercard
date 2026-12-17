@@ -2372,4 +2372,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b153 Stage 4 Adobe XD Pro tools: Sync Peers, WCAG Contrast Guard, Prototype Flow Map, Viewport 680 & UI polish',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.kpiColors.toSet().length, 4);
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('AttendKPI', openPanel: false);
+      ctrl.updateElement(
+        'AttendKPI',
+        ctrl
+            .overrideFor('AttendKPI')
+            .copyWith(
+              borderRadius: 22.0,
+              frostBlur: 8.0,
+              bgColorValue: 0xFFFFFFFF,
+              textColorValue: 0xFFE2E8F0,
+              tapModule: 'attendance',
+            ),
+      );
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final xdTab = find.byKey(const ValueKey('pro-suite-tab-3'));
+      await tester.ensureVisible(xdTab);
+      await tester.tap(xdTab);
+      await tester.pump();
+
+      expect(ctrl.contrastRatioForElement('AttendKPI'), lessThan(4.5));
+      expect(find.textContaining('Low !'), findsOneWidget);
+
+      final fixFinder = find.byKey(const ValueKey('xd-wcag-fix'));
+      await tester.ensureVisible(fixFinder);
+      await tester.pump();
+      await tester.tap(fixFinder);
+      await tester.pump();
+      expect(
+        ctrl.contrastRatioForElement('AttendKPI'),
+        greaterThanOrEqualTo(4.5),
+      );
+      expect(find.textContaining('AA ✓'), findsOneWidget);
+
+      final syncFinder = find.byKey(const ValueKey('xd-sync-peers'));
+      await tester.ensureVisible(syncFinder);
+      await tester.pump();
+      await tester.tap(syncFinder);
+      await tester.pump();
+      expect(ctrl.overrideFor('WorkoutKPI').borderRadius, 22.0);
+      expect(ctrl.overrideFor('BodyKPI').frostBlur, closeTo(8.0, 0.01));
+
+      expect(find.text('AttendKPI → attendance'), findsOneWidget);
+
+      final vp680Finder = find.byKey(const ValueKey('xd-vp-680'));
+      await tester.ensureVisible(vp680Finder);
+      await tester.pump();
+      await tester.tap(vp680Finder);
+      await tester.pump();
+      expect(ctrl.previewWidth, closeTo(680.0, 0.5));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

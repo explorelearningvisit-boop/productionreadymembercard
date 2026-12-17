@@ -321,8 +321,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 height: 240,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: const Color(0xFFFFC93C)
-                                      .withOpacity(0.16),
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      Color(activeTheme.accentSecondary)
+                                          .withValues(alpha: 0.16),
+                                      Colors.transparent,
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

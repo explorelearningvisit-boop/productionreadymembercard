@@ -11319,6 +11319,126 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Stage 4 · Peer Sync, WCAG Contrast Guard, Prototype Flow & Device Frame',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Builder(
+                    builder: (_) {
+                      final ratio = ctrl.contrastRatioForElement(selId);
+                      final passAa = ratio >= 4.5;
+                      final flows = ctrl.prototypeFlows;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _ActionChip(
+                                key: const ValueKey('xd-sync-peers'),
+                                label: 'Sync Peers',
+                                color: const Color(0xFF06B6D4),
+                                onTap: () => ctrl.syncStyleToPeerGroup(selId),
+                              ),
+                              Container(
+                                key: const ValueKey('xd-wcag-badge'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: passAa
+                                      ? const Color(0x3310B981)
+                                      : const Color(0x33EF4444),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: passAa
+                                        ? const Color(0xFF10B981)
+                                        : const Color(0xFFEF4444),
+                                  ),
+                                ),
+                                child: Text(
+                                  'WCAG ${ratio.toStringAsFixed(1)}:1 ${passAa ? 'AA ✓' : 'Low !'}',
+                                  style: TextStyle(
+                                    color: passAa
+                                        ? const Color(0xFF6EE7B7)
+                                        : const Color(0xFFFCA5A5),
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                              _ActionChip(
+                                key: const ValueKey('xd-wcag-fix'),
+                                label: 'Auto Contrast',
+                                color: const Color(0xFF22C55E),
+                                onTap: () => ctrl.autoFixWcagContrast(selId),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 5),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text(
+                                'Viewport ',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              for (final vp in const [
+                                (0.0, 'Auto'),
+                                (320.0, '320'),
+                                (360.0, '360'),
+                                (680.0, 'Tablet 680'),
+                              ])
+                                _TabChip(
+                                  key: ValueKey('xd-vp-${vp.$1.toInt()}'),
+                                  label: vp.$2,
+                                  active: (ctrl.previewWidth - vp.$1).abs() < 1,
+                                  onTap: () => ctrl.setPreviewWidth(vp.$1),
+                                ),
+                            ],
+                          ),
+                          if (flows.isNotEmpty) ...[
+                            const SizedBox(height: 5),
+                            Wrap(
+                              spacing: 4,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const Text(
+                                  'Flow Map ',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                                for (final f in flows)
+                                  _ActionChip(
+                                    label: '${f.key} → ${f.value}',
+                                    color: const Color(0xFF8B5CF6),
+                                    onTap: () =>
+                                        ctrl.onPrototypeNavigate?.call(f.value),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ],
             ),

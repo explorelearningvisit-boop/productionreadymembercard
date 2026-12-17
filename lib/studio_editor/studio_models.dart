@@ -1,5 +1,24 @@
 import 'package:flutter/material.dart';
 
+/// Computes WCAG 2.1 contrast ratio (`1.0..21.0`) between two opaque/blended colors.
+double studioContrastRatio(Color fg, Color bg) {
+  final effectiveFg = fg.a < 0.99 ? Color.alphaBlend(fg, bg) : fg;
+  final l1 = effectiveFg.computeLuminance();
+  final l2 = bg.computeLuminance();
+  final hi = l1 > l2 ? l1 : l2;
+  final lo = l1 > l2 ? l2 : l1;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Returns dark slate `#0F172A` or pure white `#FFFFFF`, whichever gives higher WCAG contrast against [bg].
+Color studioBestContrastInk(Color bg) {
+  const darkInk = Color(0xFF0F172A);
+  const lightInk = Color(0xFFFFFFFF);
+  return studioContrastRatio(darkInk, bg) >= studioContrastRatio(lightInk, bg)
+      ? darkInk
+      : lightInk;
+}
+
 /// Animation preset available per element in the visual debug studio.
 enum DebugAnimType {
   none,
@@ -1974,7 +1993,7 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     topLeftPillColors: [0xFF065F46, 0xFF047857],
     topRightPillColors: [0xFF1E3A8A, 0xFF1D4ED8],
     topRightPillDarkText: false,
-    kpiColors: [0xFFE8F2FF, 0xFFE8F2FF, 0xFFE8F2FF, 0xFFE8F2FF],
+    kpiColors: [0xFFFFEBF0, 0xFFEDE9FE, 0xFFFFF4DA, 0xFFE8FBF1],
     pedestalColor: 0xFF0F1E3D,
     railTop: 0xFF221342,
     railBottom: 0xFF140B29,
