@@ -10944,7 +10944,6 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                     ],
                   ),
                   _SliderRow(
-                    key: const ValueKey('framer-hover-lift-slider'),
                     label: 'Hover/Tap Lift',
                     valueText: '${ov.hoverLift.toStringAsFixed(0)}dp',
                     value: ov.hoverLift,
