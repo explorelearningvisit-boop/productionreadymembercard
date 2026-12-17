@@ -54,6 +54,10 @@ class LayoutDebugController extends ChangeNotifier {
   bool _lassoActive = false;
   bool _pagesPanelOpen = false;
   bool _featuresPanelOpen = false;
+  bool _proToolsPanelOpen = false;
+  bool _toolBarHidden = false;
+  bool _snapToGrid = false;
+  bool _keepAssetsDrawerOpen = true;
   final Map<String, String> _pages = {};
 
   /// Floating panel chrome (owner b59): every studio panel (inspector +
@@ -484,22 +488,26 @@ class LayoutDebugController extends ChangeNotifier {
     }
     final polygon = [for (final pt in _lassoPoints) pt + _lassoOrigin];
     _lassoPoints.clear();
-    final candidates = <String>[
-      for (final entry in _measuredRects.entries)
-        if (entry.key != 'Workspace' &&
-            entry.key != 'Rail' &&
-            entry.key != 'KPIStats' &&
-            entry.key != 'TopActionRow' &&
-            // Owner b72 repair: backdrop layers (full-tile rects like
-            // `:Wave`) must not participate — their rect equals the
-            // tile's, which mutual-containment-dropped BOTH from the
-            // outermost filter and zeroed the lasso.
-            !entry.key.endsWith(':Wave') &&
-            !overrideFor(entry.key).hidden &&
-            !overrideFor(entry.key).locked &&
-            pointInPolygon(entry.value.center, polygon))
-          entry.key,
-    ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+    final candidates =
+        <String>[
+          for (final entry in _measuredRects.entries)
+            if (entry.key != 'Workspace' &&
+                entry.key != 'Rail' &&
+                entry.key != 'KPIStats' &&
+                entry.key != 'TopActionRow' &&
+                // Owner b72 repair: backdrop layers (full-tile rects like
+                // `:Wave`) must not participate — their rect equals the
+                // tile's, which mutual-containment-dropped BOTH from the
+                // outermost filter and zeroed the lasso.
+                !entry.key.endsWith(':Wave') &&
+                !overrideFor(entry.key).hidden &&
+                !overrideFor(entry.key).locked &&
+                pointInPolygon(entry.value.center, polygon))
+              entry.key,
+        ]..sort((a, b) {
+          final za = overrideFor(a).zLayer.compareTo(overrideFor(b).zLayer);
+          return za != 0 ? za : _orderOf(a).compareTo(_orderOf(b));
+        });
     // Outermost only: drop anything fully contained in another candidate
     // (tiles keep their `:Value`/`:Trend` children out of the selection).
     // Owner b72 repair: equal-size rects (e.g. a full-tile `:Wave`
@@ -608,8 +616,37 @@ class LayoutDebugController extends ChangeNotifier {
   /// the way of whatever component is being edited.
   Offset _toolBarOffset = Offset.zero;
   Offset get toolBarOffset => _toolBarOffset;
+  bool get toolBarHidden => _toolBarHidden;
+  bool get snapToGrid => _snapToGrid;
+  bool get proToolsPanelOpen => _proToolsPanelOpen;
+  bool get keepAssetsDrawerOpen => _keepAssetsDrawerOpen;
+
   void moveToolBarBy(Offset delta) {
     _toolBarOffset += delta;
+    notifyListeners();
+  }
+
+  void toggleToolBarHidden() {
+    _toolBarHidden = !_toolBarHidden;
+    notifyListeners();
+  }
+
+  void toggleSnapToGrid() {
+    _snapToGrid = !_snapToGrid;
+    notifyListeners();
+  }
+
+  void setKeepAssetsDrawerOpen(bool value) {
+    _keepAssetsDrawerOpen = value;
+    notifyListeners();
+  }
+
+  void toggleProToolsPanel() {
+    _proToolsPanelOpen = !_proToolsPanelOpen;
+    if (_proToolsPanelOpen) {
+      _closeOtherDrawers();
+      _proToolsPanelOpen = true;
+    }
     notifyListeners();
   }
 
@@ -1982,6 +2019,7 @@ class LayoutDebugController extends ChangeNotifier {
     'PayKPI',
     'Body',
     'Portrait',
+    'Portrait:Plate',
     'PerfAd',
     'PromoGfx',
     'Spark',
@@ -2216,6 +2254,8 @@ class LayoutDebugController extends ChangeNotifier {
       _panelExpanded = false;
       _assetsTrayOpen = false;
       _layersPanelOpen = false;
+      _proToolsPanelOpen = false;
+      _toolBarHidden = false;
       _canvasZoomEnabled = false;
     }
     notifyListeners();
@@ -2253,6 +2293,7 @@ class LayoutDebugController extends ChangeNotifier {
     _shapesPanelOpen = false;
     _pagesPanelOpen = false;
     _featuresPanelOpen = false;
+    _proToolsPanelOpen = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
 
@@ -2466,26 +2507,33 @@ class LayoutDebugController extends ChangeNotifier {
     bool noHits,
   })
   _resolveChain(Offset position) {
-    final hits = <String>[
-      for (final entry in _measuredRects.entries)
-        // Owner b84: the KPI parent is a GROUP, not a tap target —
-        // taps must keep drilling into PayKPI/Attendance exactly as
-        // before. Select it from the Layers drawer to drag all four.
-        if (entry.key != 'KPIStats')
-          // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
-          // small tiles/texts were landing just outside the measured
-          // rect. Art layers also paint overflow (scaled/cropped
-          // photos spill past the slot), so their hit area grows with
-          // the slot — tapping the spilled photo still selects it.
-          if (entry.value
-              .inflate(
-                entry.key.endsWith(':Art')
-                    ? (3.0 + entry.value.shortestSide * 0.25).clamp(3.0, 30.0)
-                    : 3.0,
-              )
-              .contains(position))
-            entry.key,
-    ]..sort((a, b) => _orderOf(a).compareTo(_orderOf(b)));
+    final hits =
+        <String>[
+          for (final entry in _measuredRects.entries)
+            // Owner b84: the KPI parent is a GROUP, not a tap target —
+            // taps must keep drilling into PayKPI/Attendance exactly as
+            // before. Select it from the Layers drawer to drag all four.
+            if (entry.key != 'KPIStats')
+              // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
+              // small tiles/texts were landing just outside the measured
+              // rect. Art layers also paint overflow (scaled/cropped
+              // photos spill past the slot), so their hit area grows with
+              // the slot — tapping the spilled photo still selects it.
+              if (entry.value
+                  .inflate(
+                    entry.key.endsWith(':Art')
+                        ? (3.0 + entry.value.shortestSide * 0.25).clamp(
+                            3.0,
+                            30.0,
+                          )
+                        : 3.0,
+                  )
+                  .contains(position))
+                entry.key,
+        ]..sort((a, b) {
+          final za = overrideFor(a).zLayer.compareTo(overrideFor(b).zLayer);
+          return za != 0 ? za : _orderOf(a).compareTo(_orderOf(b));
+        });
     if (hits.isEmpty) {
       return (
         editable: const [],
@@ -2679,7 +2727,11 @@ class LayoutDebugController extends ChangeNotifier {
             innermost.endsWith(':CTA') ||
             innermost.endsWith(':Badge') ||
             innermost.endsWith(':Left') ||
-            innermost.endsWith(':Sub'))) {
+            innermost.endsWith(':Sub') ||
+            innermost == 'Portrait:Art' ||
+            innermost == 'Portrait:Plate' ||
+            innermost == 'PromoGfx' ||
+            innermost.startsWith('shape_'))) {
       target = innermost;
     }
     final pendingSrc = _pendingAssetSrc;
@@ -2969,8 +3021,12 @@ class LayoutDebugController extends ChangeNotifier {
         step = Offset(adjX, adjY);
       }
     }
-    final newDx = (cur.dx + step.dx).clamp(-600.0, 600.0);
-    final newDy = (cur.dy + step.dy).clamp(-900.0, 900.0);
+    var newDx = (cur.dx + step.dx).clamp(-600.0, 600.0);
+    var newDy = (cur.dy + step.dy).clamp(-900.0, 900.0);
+    if (_snapToGrid && pinchScale == null) {
+      newDx = (newDx / 8.0).round() * 8.0;
+      newDy = (newDy / 8.0).round() * 8.0;
+    }
     updateElement(
       id,
       cur.copyWith(
@@ -3070,6 +3126,64 @@ class LayoutDebugController extends ChangeNotifier {
         ),
       );
     }
+  }
+
+  /// Figma Smart Alignment across 6 anchors (`left`, `centerH`, `right`,
+  /// `top`, `centerV`, `bottom`) inside the canvas viewport.
+  void alignElementToCanvas(List<String> targets, String edge) {
+    if (_viewport.width <= 0 || _viewport.height <= 0) return;
+    _recordUndo();
+    for (final id in targets) {
+      final rect = _measuredRects[id];
+      if (rect == null) continue;
+      final cur = overrideFor(id);
+      if (cur.locked) continue;
+      final pad = 12.0;
+      var nextDx = cur.dx;
+      var nextDy = cur.dy;
+      switch (edge) {
+        case 'left':
+          nextDx = (cur.dx + pad - rect.left).clamp(-600.0, 600.0);
+        case 'centerH':
+          nextDx = (cur.dx + _viewport.width / 2 - rect.center.dx).clamp(
+            -600.0,
+            600.0,
+          );
+        case 'right':
+          nextDx = (cur.dx + (_viewport.width - pad) - rect.right).clamp(
+            -600.0,
+            600.0,
+          );
+        case 'top':
+          nextDy = (cur.dy + pad - rect.top).clamp(-900.0, 900.0);
+        case 'centerV':
+          nextDy = (cur.dy + _viewport.height / 2 - rect.center.dy).clamp(
+            -900.0,
+            900.0,
+          );
+        case 'bottom':
+          nextDy = (cur.dy + (_viewport.height - pad) - rect.bottom).clamp(
+            -900.0,
+            900.0,
+          );
+      }
+      _setOverrideDirect(id, cur.copyWith(dx: nextDx, dy: nextDy));
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Unlocks every locked element at once so no visual layer stays trapped.
+  void unlockAllElements() {
+    _recordUndo();
+    for (final key in _overrides.keys.toList()) {
+      final cur = _overrides[key]!;
+      if (cur.locked) {
+        _setOverrideDirect(key, cur.copyWith(locked: false));
+      }
+    }
+    savePersisted();
+    notifyListeners();
   }
 
   static bool isTextLeafId(String id) {

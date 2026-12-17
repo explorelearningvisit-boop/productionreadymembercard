@@ -2058,4 +2058,75 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b148 Portrait:Art frontmost selection, Unlock banner, HideBar/Drag, Pin Assets & Pro Tools (Figma/Framer/Spline/XD)',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      // 1. Portrait frontmost graphic (`Portrait:Art`) selects cleanly on tap above plate/card.
+      final artRect = ctrl.rectFor('Portrait:Art');
+      expect(artRect, isNotNull);
+      ctrl.selectAtPosition(artRect!.center);
+      await tester.pump();
+      expect(ctrl.selectedId, 'Portrait:Art');
+
+      // 2. Locked element exposes prominent Unlock banner inside Move/Size tab & unlocks cleanly.
+      ctrl.toggleElementLock('Portrait:Art');
+      ctrl.requestInspectorTab(0);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('unlock-element-banner')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('unlock-element-banner')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Portrait:Art').locked, isFalse);
+
+      // 3. Figma Align & Snap 8px grid work cleanly.
+      ctrl.toggleSnapToGrid();
+      expect(ctrl.snapToGrid, isTrue);
+      ctrl.alignElementToCanvas(['Portrait:Art'], 'centerH');
+      await tester.pump();
+
+      // 4. Pro Studio (Figma, Framer, Spline 3D, Adobe XD) opens and switches suites cleanly.
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('pro-tools-panel')), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.byKey(ValueKey('pro-suite-tab-$i')));
+        await tester.pump();
+      }
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      // 5. Toolbar HideBar / Show Tools toggle works cleanly.
+      ctrl.toggleToolBarHidden();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('restore-toolbar-button')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('restore-toolbar-button')));
+      await tester.pump();
+      expect(ctrl.toolBarHidden, isFalse);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

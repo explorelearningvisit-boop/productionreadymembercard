@@ -1633,7 +1633,9 @@ class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
       },
       onPointerMove: (event) {
         if (event.pointer != _pointerId) return;
-        widget.ctrl.moveToolBarBy(event.position - _lastPosition);
+        final d = event.position - _lastPosition;
+        // Toolbar is positioned via `bottom:`, so dragging up (-dy) increases bottom inset.
+        widget.ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
         _lastPosition = event.position;
       },
       onPointerUp: (event) {
@@ -1642,15 +1644,30 @@ class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
       onPointerCancel: (_) => _pointerId = null,
       child: Container(
         width: double.infinity,
-        height: 16,
+        height: 22,
         alignment: Alignment.center,
-        child: Container(
-          width: 44,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Colors.white30,
-            borderRadius: BorderRadius.circular(99),
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white38,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Text(
+              'Drag Bar',
+              style: TextStyle(
+                color: Colors.white54,
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1973,6 +1990,8 @@ class DebugInspectorOverlay extends StatelessWidget {
               floatingPanel(_PagesDrawerPanel(ctrl: ctrl)),
             if (ctrl.featuresPanelOpen)
               floatingPanel(_FeaturesDrawerPanel(ctrl: ctrl)),
+            if (ctrl.proToolsPanelOpen)
+              floatingPanel(_ProToolsDrawerPanel(ctrl: ctrl)),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -2028,279 +2047,330 @@ class DebugInspectorOverlay extends StatelessWidget {
                   ),
                 ),
               ),
-            Positioned(
-              left: (8 + ctrl.toolBarOffset.dx).clamp(
-                0.0,
-                math.max(0.0, screen.width * 0.5),
-              ),
-              // Owner b102: bar ko upar uthane se KPI row ka tap
-              // intercept ho raha tha (locked widget test) — 4dp hi
-              // rakho; tune button 20dp tall hai aur uiautomator se
-              // tappable hai.
-              bottom: (4 + ctrl.toolBarOffset.dy).clamp(
-                4.0,
-                math.max(4.0, screen.height * 0.5),
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: math.max(0.0, screen.width - 16),
-                ),
-                // Owner b74: all pills packed in ONE bordered
-                // container with a drag grip on top — drag it anywhere
-                // on screen out of the editing area (like panels).
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.72),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF334155)),
+            if (ctrl.enabled && ctrl.toolBarHidden)
+              Positioned(
+                right: 10,
+                bottom: 8,
+                child: InkWell(
+                  key: const ValueKey('restore-toolbar-button'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: ctrl.toggleToolBarHidden,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0xFF22C55E)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.tune_rounded,
+                          size: 13,
+                          color: Color(0xFFBFE33A),
+                        ),
+                        SizedBox(width: 4),
+                        Text(
+                          'Show Tools',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      // Grip only while the studio is on — when DBG is
-                      // off the bar must stay a slim single pill row or
-                      // it covers the rail's bottom icon (real taps +
-                      // widget tests hit it).
-                      if (ctrl.enabled) _ToolBarGripHandle(ctrl: ctrl),
-                      Wrap(
-                        alignment: WrapAlignment.end,
-                        spacing: 3,
-                        runSpacing: 4,
-                        children: [
-                          if (ctrl.enabled) ...[
-                            _MiniPill(
-                              // Owner b67: the old label read "Edit" in BOTH
-                              // states, so tapping it to "enter edit" actually
-                              // switched editing OFF — the recurring "select
-                              // hi nahi hota" report. State is now explicit.
-                              label: ctrl.editMode ? 'Editing ✓' : 'Edit',
-                              active: ctrl.editMode,
-                              onTap: ctrl.toggleEditMode,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.showGrid ? 'Grid' : 'NoGrid',
-                              active: ctrl.showGrid,
-                              onTap: ctrl.toggleGrid,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Box',
-                              active: ctrl.showBounds,
-                              onTap: ctrl.toggleBounds,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
-                              active: ctrl.showAllTags,
-                              onTap: ctrl.toggleShowAllTags,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.canvasZoomEnabled
-                                  ? 'Zoom:ON'
-                                  : 'Zoom',
-                              active: ctrl.canvasZoomEnabled,
-                              onTap: ctrl.toggleCanvasZoom,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.previewWidth == 0
-                                  ? 'W:Auto'
-                                  : 'W:${ctrl.previewWidth.toInt()}',
-                              active: ctrl.previewWidth > 0,
-                              onTap: ctrl.cyclePreviewWidth,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Layers',
-                              active: ctrl.layersPanelOpen,
-                              onTap: ctrl.toggleLayersPanel,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Assets',
-                              active: ctrl.assetsTrayOpen,
-                              onTap: ctrl.toggleAssetsTray,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Shapes',
-                              active: ctrl.shapesPanelOpen,
-                              onTap: ctrl.toggleShapesPanel,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.multiMode
-                                  ? 'Multi:${ctrl.multiSelectedIds.length}'
-                                  : 'Multi',
-                              active: ctrl.multiMode,
-                              onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Pages',
-                              active: ctrl.pagesPanelOpen,
-                              onTap: ctrl.togglePagesPanel,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Features',
-                              active: ctrl.featuresPanelOpen,
-                              onTap: ctrl.toggleFeaturesPanel,
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Undo',
-                              active: ctrl.canUndo,
-                              onTap: () {
-                                if (ctrl.canUndo) ctrl.undo();
-                              },
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: 'Redo',
-                              active: ctrl.canRedo,
-                              onTap: () {
-                                if (ctrl.canRedo) ctrl.redo();
-                              },
-                            ),
-                            const SizedBox(width: 3),
-                            _MiniPill(
-                              label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                              active: ctrl.panelExpanded,
-                              onTap: ctrl.togglePanel,
-                            ),
-                            const SizedBox(width: 3),
-                          ],
-                          // 1-tap Theme & Visual Language switcher pill cleanly
-                          // positioned on the bottom-right next to Studio toggle.
-                          if (!ctrl.enabled) ...[
+                ),
+              )
+            else
+              Positioned(
+                left: (8 + ctrl.toolBarOffset.dx).clamp(
+                  0.0,
+                  math.max(0.0, screen.width - 140),
+                ),
+                bottom: (4 + ctrl.toolBarOffset.dy).clamp(
+                  4.0,
+                  math.max(4.0, screen.height - 96),
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: math.max(0.0, screen.width - 16),
+                  ),
+                  // Owner b74: all pills packed in ONE bordered
+                  // container with a drag grip on top — drag it anywhere
+                  // on screen out of the editing area (like panels).
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.72),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFF334155)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        // Grip only while the studio is on — when DBG is
+                        // off the bar must stay a slim single pill row or
+                        // it covers the rail's bottom icon (real taps +
+                        // widget tests hit it).
+                        if (ctrl.enabled) _ToolBarGripHandle(ctrl: ctrl),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 3,
+                          runSpacing: 4,
+                          children: [
+                            if (ctrl.enabled) ...[
+                              _MiniPill(
+                                // Owner b67: the old label read "Edit" in BOTH
+                                // states, so tapping it to "enter edit" actually
+                                // switched editing OFF — the recurring "select
+                                // hi nahi hota" report. State is now explicit.
+                                label: ctrl.editMode ? 'Editing ✓' : 'Edit',
+                                active: ctrl.editMode,
+                                onTap: ctrl.toggleEditMode,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                                active: ctrl.showGrid,
+                                onTap: ctrl.toggleGrid,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Box',
+                                active: ctrl.showBounds,
+                                onTap: ctrl.toggleBounds,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.showAllTags
+                                    ? 'Tags:All'
+                                    : 'Tags:Sel',
+                                active: ctrl.showAllTags,
+                                onTap: ctrl.toggleShowAllTags,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.canvasZoomEnabled
+                                    ? 'Zoom:ON'
+                                    : 'Zoom',
+                                active: ctrl.canvasZoomEnabled,
+                                onTap: ctrl.toggleCanvasZoom,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.previewWidth == 0
+                                    ? 'W:Auto'
+                                    : 'W:${ctrl.previewWidth.toInt()}',
+                                active: ctrl.previewWidth > 0,
+                                onTap: ctrl.cyclePreviewWidth,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Layers',
+                                active: ctrl.layersPanelOpen,
+                                onTap: ctrl.toggleLayersPanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Assets',
+                                active: ctrl.assetsTrayOpen,
+                                onTap: ctrl.toggleAssetsTray,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Shapes',
+                                active: ctrl.shapesPanelOpen,
+                                onTap: ctrl.toggleShapesPanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.multiMode
+                                    ? 'Multi:${ctrl.multiSelectedIds.length}'
+                                    : 'Multi',
+                                active: ctrl.multiMode,
+                                onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Pages',
+                                active: ctrl.pagesPanelOpen,
+                                onTap: ctrl.togglePagesPanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Features',
+                                active: ctrl.featuresPanelOpen,
+                                onTap: ctrl.toggleFeaturesPanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Pro',
+                                active: ctrl.proToolsPanelOpen,
+                                onTap: ctrl.toggleProToolsPanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Undo',
+                                active: ctrl.canUndo,
+                                onTap: () {
+                                  if (ctrl.canUndo) ctrl.undo();
+                                },
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'Redo',
+                                active: ctrl.canRedo,
+                                onTap: () {
+                                  if (ctrl.canRedo) ctrl.redo();
+                                },
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                                active: ctrl.panelExpanded,
+                                onTap: ctrl.togglePanel,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                label: 'HideBar',
+                                active: false,
+                                onTap: ctrl.toggleToolBarHidden,
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                            // 1-tap Theme & Visual Language switcher pill cleanly
+                            // positioned on the bottom-right next to Studio toggle.
+                            if (!ctrl.enabled) ...[
+                              Semantics(
+                                label: 'Theme switcher',
+                                button: true,
+                                child: InkWell(
+                                  key: const ValueKey('quick-theme-button'),
+                                  onTap: ctrl.toggleQuickThemeTray,
+                                  borderRadius: BorderRadius.circular(999),
+                                  child: Container(
+                                    height: 20,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: ctrl.quickThemeTrayOpen
+                                          ? Color(
+                                              ctrl
+                                                  .effectiveDesignTheme
+                                                  .accentPrimary,
+                                            )
+                                          : const Color(0xFF0F172A)
+                                                .withValues(alpha: 0.72),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: Color(
+                                          ctrl
+                                              .effectiveDesignTheme
+                                              .accentSecondary,
+                                        ),
+                                        width: 0.9,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            gradient: LinearGradient(
+                                              colors: [
+                                                Color(
+                                                  ctrl
+                                                      .effectiveDesignTheme
+                                                      .canvasTop,
+                                                ),
+                                                Color(
+                                                  ctrl
+                                                      .effectiveDesignTheme
+                                                      .accentPrimary,
+                                                ),
+                                              ],
+                                            ),
+                                            border: Border.all(
+                                              color: Colors.white70,
+                                              width: 0.6,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Text(
+                                          'Theme',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 9.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                            ],
+                            // Owner b94: "DBG" text pill HATA diya — ab
+                            // ek chhota tune-icon button hai (dashboard
+                            // par test-label nahi dikhta, studio entry
+                            // wahi hai). ON state mein lime ring.
                             Semantics(
-                              label: 'Theme switcher',
+                              label: 'Studio toggle',
                               button: true,
                               child: InkWell(
-                                key: const ValueKey('quick-theme-button'),
-                                onTap: ctrl.toggleQuickThemeTray,
+                                key: const ValueKey('studio-toggle-button'),
+                                onTap: ctrl.toggleEnabled,
                                 borderRadius: BorderRadius.circular(999),
                                 child: Container(
+                                  // 20dp: purane pill jitna slim taaki
+                                  // bottom bar rail ke last item ki tap
+                                  // clearance na khaye (widget-test hit).
+                                  width: 20,
                                   height: 20,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                  ),
                                   decoration: BoxDecoration(
-                                    color: ctrl.quickThemeTrayOpen
-                                        ? Color(
-                                            ctrl
-                                                .effectiveDesignTheme
-                                                .accentPrimary,
-                                          )
+                                    color: ctrl.enabled
+                                        ? const Color(0xFF0F172A)
+                                              .withValues(alpha: 0.92)
                                         : const Color(0xFF0F172A)
-                                              .withValues(alpha: 0.72),
-                                    borderRadius: BorderRadius.circular(999),
+                                              .withValues(alpha: 0.55),
+                                    shape: BoxShape.circle,
                                     border: Border.all(
-                                      color: Color(
-                                        ctrl
-                                            .effectiveDesignTheme
-                                            .accentSecondary,
-                                      ),
+                                      color: ctrl.enabled
+                                          ? const Color(0xFF22C55E)
+                                          : Colors.white54,
                                       width: 0.9,
                                     ),
                                   ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Container(
-                                        width: 8,
-                                        height: 8,
-                                        decoration: BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          gradient: LinearGradient(
-                                            colors: [
-                                              Color(
-                                                ctrl
-                                                    .effectiveDesignTheme
-                                                    .canvasTop,
-                                              ),
-                                              Color(
-                                                ctrl
-                                                    .effectiveDesignTheme
-                                                    .accentPrimary,
-                                              ),
-                                            ],
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white70,
-                                            width: 0.6,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 4),
-                                      const Text(
-                                        'Theme',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                          ],
-                          // Owner b94: "DBG" text pill HATA diya — ab
-                          // ek chhota tune-icon button hai (dashboard
-                          // par test-label nahi dikhta, studio entry
-                          // wahi hai). ON state mein lime ring.
-                          Semantics(
-                            label: 'Studio toggle',
-                            button: true,
-                            child: InkWell(
-                              key: const ValueKey('studio-toggle-button'),
-                              onTap: ctrl.toggleEnabled,
-                              borderRadius: BorderRadius.circular(999),
-                              child: Container(
-                                // 20dp: purane pill jitna slim taaki
-                                // bottom bar rail ke last item ki tap
-                                // clearance na khaye (widget-test hit).
-                                width: 20,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: ctrl.enabled
-                                      ? const Color(0xFF0F172A)
-                                            .withValues(alpha: 0.92)
-                                      : const Color(0xFF0F172A)
-                                            .withValues(alpha: 0.55),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
+                                  child: Icon(
+                                    Icons.tune_rounded,
+                                    size: 12,
                                     color: ctrl.enabled
-                                        ? const Color(0xFF22C55E)
-                                        : Colors.white54,
-                                    width: 0.9,
+                                        ? const Color(0xFFBFE33A)
+                                        : Colors.white70,
                                   ),
-                                ),
-                                child: Icon(
-                                  Icons.tune_rounded,
-                                  size: 12,
-                                  color: ctrl.enabled
-                                      ? const Color(0xFFBFE33A)
-                                      : Colors.white70,
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
           ],
         );
       },
@@ -4158,6 +4228,14 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ),
                             if (selected != null) ...[
                               _TabChip(
+                                label: 'Pin Tray',
+                                active: ctrl.keepAssetsDrawerOpen,
+                                onTap: () => ctrl.setKeepAssetsDrawerOpen(
+                                  !ctrl.keepAssetsDrawerOpen,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              _TabChip(
                                 label: '+Layer',
                                 active: ctrl.assetsAddAsLayer,
                                 onTap: () => ctrl.setAssetAddLayerMode(
@@ -4383,6 +4461,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
               const SizedBox(height: 4),
               Flexible(
                 child: GridView.builder(
+                  key: const PageStorageKey('asset-drawer-grid'),
                   shrinkWrap: true,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 4,
@@ -4494,7 +4573,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                   }
                                 }
                                 if (selected !=
-                                    LayoutDebugController.canvasBgId) {
+                                        LayoutDebugController.canvasBgId &&
+                                    !ctrl.keepAssetsDrawerOpen) {
                                   ctrl.requestInspectorTab(4);
                                 }
                                 final isLayerAdd =
@@ -4794,6 +4874,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         SizedBox(
           height: compact ? 36 : 52,
           child: ListView.separated(
+            key: PageStorageKey('inline-asset-strip-$asBackground-$id'),
             scrollDirection: Axis.horizontal,
             itemCount: quickAssets.length,
             separatorBuilder: (_, __) => const SizedBox(width: 5),
@@ -4824,9 +4905,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   }
                   if (_tabIndex != 4) {
                     setState(() => _tabIndex = 4);
-                  }
-                  if (_bodyScrollController.hasClients) {
-                    _bodyScrollController.jumpTo(0.0);
                   }
                 },
                 child: Container(
@@ -8513,6 +8591,86 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (ov.locked) ...[
+              InkWell(
+                key: const ValueKey('unlock-element-banner'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => ctrl.toggleElementLock(id),
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFF59E0B)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_open_rounded,
+                        size: 14,
+                        color: Color(0xFFFDE047),
+                      ),
+                      SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Element LOCKED hai — Move/Size ke liye yahan tap karke UNLOCK karo',
+                          style: TextStyle(
+                            color: Color(0xFFFEF08A),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Figma Align ',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  for (final al in const [
+                    ('left', '←L'),
+                    ('centerH', '↔C'),
+                    ('right', 'R→'),
+                    ('top', '↑T'),
+                    ('centerV', '↕M'),
+                    ('bottom', 'B↓'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _ActionChip(
+                        key: ValueKey('figma-align-${al.$1}'),
+                        label: al.$2,
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.alignElementToCanvas(targets, al.$1),
+                      ),
+                    ),
+                  _TabChip(
+                    key: const ValueKey('figma-snap-grid'),
+                    label: ctrl.snapToGrid ? 'Snap 8✓' : 'Snap 8',
+                    active: ctrl.snapToGrid,
+                    onTap: ctrl.toggleSnapToGrid,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             if (shape != null) ...[
               _ColorSwatchRow(
                 label: 'Fill',
@@ -10295,6 +10453,363 @@ class _FeaturesDrawerPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 _UiUxFeaturesStrip(ctrl: ctrl),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Complete Pro Design Suite Hub combining **Figma**, **Framer**, **Spline 3D**,
+/// and **Adobe XD** tools in a simple, 1-tap interface for any user.
+class _ProToolsDrawerPanel extends StatefulWidget {
+  const _ProToolsDrawerPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_ProToolsDrawerPanel> createState() => _ProToolsDrawerPanelState();
+}
+
+class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
+  int _suiteTab = 0; // 0=Figma, 1=Framer, 2=Spline 3D, 3=Adobe XD
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final selId = ctrl.selectedId ?? 'Portrait:Art';
+    final targets = ctrl.multiMode && ctrl.multiSelectedIds.isNotEmpty
+        ? ctrl.multiSelectedIds
+        : [selId];
+    final ov = ctrl.overrideFor(selId);
+
+    return Material(
+      key: const ValueKey('pro-tools-panel'),
+      color: const Color(0xFF090D16).withValues(alpha: 0.28),
+      borderRadius: BorderRadius.circular(14),
+      elevation: 0,
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(
+          shadows: [
+            Shadow(
+              color: Color(0xE6000000),
+              blurRadius: 4,
+              offset: Offset(0, 1),
+            ),
+          ],
+        ),
+        child: Container(
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 310),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+            ),
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _PanelGripHandle(ctrl: ctrl),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Pro Studio · $selId',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _HeaderBtn(
+                      label: 'Unlock All',
+                      color: const Color(0xFFFACC15),
+                      onTap: ctrl.unlockAllElements,
+                    ),
+                    _HeaderBtn(
+                      label: 'Done',
+                      color: const Color(0xFF22C55E),
+                      onTap: ctrl.toggleProToolsPanel,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final suite in const [
+                        (0, 'Figma'),
+                        (1, 'Framer'),
+                        (2, 'Spline 3D'),
+                        (3, 'Adobe XD'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: _TabChip(
+                            key: ValueKey('pro-suite-tab-${suite.$1}'),
+                            label: suite.$2,
+                            active: _suiteTab == suite.$1,
+                            onTap: () => setState(() => _suiteTab = suite.$1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 7),
+                if (_suiteTab == 0) ...[
+                  const Text(
+                    'Figma: Alignment, Snap Grid, Constraints, Layers & Vector Shapes',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final al in const [
+                        ('left', 'Align Left'),
+                        ('centerH', 'Center H'),
+                        ('right', 'Align Right'),
+                        ('top', 'Align Top'),
+                        ('centerV', 'Center V'),
+                        ('bottom', 'Align Bottom'),
+                      ])
+                        _ActionChip(
+                          label: al.$2,
+                          color: const Color(0xFF38BDF8),
+                          onTap: () =>
+                              ctrl.alignElementToCanvas(targets, al.$1),
+                        ),
+                      _TabChip(
+                        label: ctrl.snapToGrid ? 'Snap 8px ✓' : 'Snap 8px',
+                        active: ctrl.snapToGrid,
+                        onTap: ctrl.toggleSnapToGrid,
+                      ),
+                      _ActionChip(
+                        label: 'Bring Front',
+                        color: const Color(0xFF22C55E),
+                        onTap: () => ctrl.setZOrder(selId, 1),
+                      ),
+                      _ActionChip(
+                        label: 'Send Back',
+                        color: const Color(0xFF64748B),
+                        onTap: () => ctrl.setZOrder(selId, -1),
+                      ),
+                      _ActionChip(
+                        label: ov.locked ? 'Unlock' : 'Lock',
+                        color: const Color(0xFFF59E0B),
+                        onTap: () => ctrl.toggleElementLock(selId),
+                      ),
+                      _ActionChip(
+                        label: '+Rect',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.addPresetComponent('rect'),
+                      ),
+                      _ActionChip(
+                        label: '+Circle',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.addPresetComponent('ellipse'),
+                      ),
+                      _ActionChip(
+                        label: '+Star',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.addPresetComponent('star'),
+                      ),
+                      _ActionChip(
+                        label: '+Arrow',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.addPresetComponent('arrow'),
+                      ),
+                      _ActionChip(
+                        label: '+Text',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.addPresetComponent('text'),
+                      ),
+                    ],
+                  ),
+                ] else if (_suiteTab == 1) ...[
+                  const Text(
+                    'Framer: Spring Physics, Hover/Tap Squeeze, Glass Blur & Screen Links',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final mp in const [
+                        ('Spring Pop', Color(0xFF22C55E)),
+                        ('Float 3D', Color(0xFF38BDF8)),
+                        ('Breathe', Color(0xFFF59E0B)),
+                        ('Glow Pulse', Color(0xFFEC4899)),
+                        ('Stop Anim', Color(0xFF64748B)),
+                      ])
+                        _ActionChip(
+                          label: mp.$1,
+                          color: mp.$2,
+                          onTap: () =>
+                              ctrl.applyFramerMotionPreset(targets, mp.$1),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  _SliderRow(
+                    label: 'Speed',
+                    valueText: '${ov.animSpeed.toStringAsFixed(1)}x',
+                    value: ov.animSpeed,
+                    min: 0.25,
+                    max: 3.0,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(animSpeed: v)),
+                  ),
+                  _SliderRow(
+                    label: 'Tap Squeeze',
+                    valueText: '${ov.pressScale.toStringAsFixed(2)}x',
+                    value: ov.pressScale,
+                    min: 0.80,
+                    max: 1.0,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(pressScale: v)),
+                  ),
+                  _SliderRow(
+                    label: 'Glass Blur',
+                    valueText: '${ov.blur.toStringAsFixed(0)}dp',
+                    value: ov.blur,
+                    min: 0.0,
+                    max: 20.0,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(blur: v)),
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final mod in const [
+                        (null, 'Link: None'),
+                        ('overview', '→ Overview'),
+                        ('attendance', '→ Attend'),
+                        ('workouts', '→ Workouts'),
+                        ('payments', '→ Payments'),
+                        ('nutrition', '→ Store'),
+                      ])
+                        _TabChip(
+                          label: mod.$2,
+                          active: ov.tapModule == mod.$1,
+                          onTap: () => ctrl.updateElement(
+                            selId,
+                            mod.$1 == null
+                                ? ov.copyWith(clearTapModule: true)
+                                : ov.copyWith(tapModule: mod.$1),
+                          ),
+                        ),
+                    ],
+                  ),
+                ] else if (_suiteTab == 2) ...[
+                  const Text(
+                    'Spline 3D: Live 3D Pitch/Yaw Camera, Isometric Depth & Lighting',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final p3d in const [
+                        ('Flat', Color(0xFF64748B)),
+                        ('3D Card', Color(0xFF38BDF8)),
+                        ('Iso Left', Color(0xFF818CF8)),
+                        ('Iso Right', Color(0xFFA855F7)),
+                        ('Hero Depth', Color(0xFF10B981)),
+                      ])
+                        _ActionChip(
+                          label: p3d.$1,
+                          color: p3d.$2,
+                          onTap: () => ctrl.apply3DPreset(targets, p3d.$1),
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    label: '3D Pitch X',
+                    valueText: '${ov.tiltXDeg.toStringAsFixed(0)}°',
+                    value: ov.tiltXDeg,
+                    min: -35,
+                    max: 35,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(tiltXDeg: v)),
+                  ),
+                  _SliderRow(
+                    label: '3D Yaw Y',
+                    valueText: '${ov.tiltYDeg.toStringAsFixed(0)}°',
+                    value: ov.tiltYDeg,
+                    min: -35,
+                    max: 35,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(tiltYDeg: v)),
+                  ),
+                  _SliderRow(
+                    label: '3D Shadow',
+                    valueText: '${ov.shadowBlur.toStringAsFixed(0)}dp',
+                    value: ov.shadowBlur,
+                    min: 0,
+                    max: 48,
+                    onChanged: (v) =>
+                        ctrl.updateElement(selId, ov.copyWith(shadowBlur: v)),
+                  ),
+                ] else ...[
+                  const Text(
+                    'Adobe XD: Style Tokens, Repeat Grid, Multi-Layer Art & Snapshot Pages',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final sv in const [
+                        ('Glass', Color(0xFF0EA5E9)),
+                        ('Matte Dark', Color(0xFF334155)),
+                        ('Outline', Color(0xFF10B981)),
+                        ('Soft 3D', Color(0xFF6366F1)),
+                      ])
+                        _ActionChip(
+                          label: sv.$1,
+                          color: sv.$2,
+                          onTap: () =>
+                              ctrl.applyQuickStyleVariant(targets, sv.$1),
+                        ),
+                      _ActionChip(
+                        label: 'Copy Style',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.copyStyleFrom(selId),
+                      ),
+                      _ActionChip(
+                        label: 'Paste Style',
+                        color: const Color(0xFF22C55E),
+                        onTap: () => ctrl.pasteStyleTo(selId),
+                      ),
+                      _ActionChip(
+                        label: '+Layer Above',
+                        color: const Color(0xFFA855F7),
+                        onTap: () =>
+                            ctrl.openAssetsForNewLayer(aboveContent: true),
+                      ),
+                      _ActionChip(
+                        label: 'Clean Cache',
+                        color: const Color(0xFFF59E0B),
+                        onTap: ctrl.resetElementOverridesKeepTheme,
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

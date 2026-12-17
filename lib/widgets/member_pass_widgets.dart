@@ -2157,26 +2157,35 @@ class MemberIdentityCard extends StatelessWidget {
                                               ),
                                             ),
                                             Positioned.fill(
-                                              child: Container(
-                                                decoration: BoxDecoration(
-                                                  borderRadius:
-                                                      BorderRadius.circular(16),
-                                                  boxShadow: const [
-                                                    BoxShadow(
-                                                      color: Color(0x1A12251B),
-                                                      blurRadius: 4,
-                                                      offset: Offset(0, 1.5),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: Image.asset(
-                                                  'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                                  key: const ValueKey(
-                                                    'member-gold-photo-backplate',
+                                              child: DebugBoundsTag(
+                                                label: 'Portrait:Plate',
+                                                radius: 16,
+                                                isGraphic: true,
+                                                color: const Color(0xFFEAB308),
+                                                child: Container(
+                                                  decoration: BoxDecoration(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          16,
+                                                        ),
+                                                    boxShadow: const [
+                                                      BoxShadow(
+                                                        color: Color(
+                                                          0x1A12251B,
+                                                        ),
+                                                        blurRadius: 4,
+                                                        offset: Offset(0, 1.5),
+                                                      ),
+                                                    ],
                                                   ),
-                                                  fit: BoxFit.contain,
-                                                  filterQuality:
-                                                      FilterQuality.high,
+                                                  child: dbg.buildResolvedImage(
+                                                    'Portrait:Plate',
+                                                    'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                                    key: const ValueKey(
+                                                      'member-gold-photo-backplate',
+                                                    ),
+                                                    fit: BoxFit.contain,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -2185,21 +2194,36 @@ class MemberIdentityCard extends StatelessWidget {
                                               right: 3.0,
                                               bottom: 3.0,
                                               top: -4,
-                                              child: ClipRRect(
-                                                borderRadius:
-                                                    const BorderRadius.vertical(
-                                                      bottom: Radius.circular(
-                                                        13.5,
+                                              child: DebugBoundsTag(
+                                                label: 'Portrait:Art',
+                                                radius: 14,
+                                                isGraphic: true,
+                                                color: const Color(0xFF22C55E),
+                                                child: ClipRRect(
+                                                  borderRadius:
+                                                      const BorderRadius.vertical(
+                                                        bottom: Radius.circular(
+                                                          13.5,
+                                                        ),
                                                       ),
+                                                  child: Transform.translate(
+                                                    offset: const Offset(
+                                                      0,
+                                                      2.0,
                                                     ),
-                                                child: Transform.translate(
-                                                  offset: const Offset(0, 2.0),
-                                                  child: dbg.buildResolvedImage(
-                                                    'Portrait',
-                                                    'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                                    fit: BoxFit.contain,
-                                                    alignment:
-                                                        Alignment.bottomCenter,
+                                                    child: dbg
+                                                        .buildResolvedImage(
+                                                          'Portrait:Art',
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Portrait',
+                                                                  )
+                                                                  .imageSource ??
+                                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                          fit: BoxFit.contain,
+                                                          alignment: Alignment
+                                                              .bottomCenter,
+                                                        ),
                                                   ),
                                                 ),
                                               ),
