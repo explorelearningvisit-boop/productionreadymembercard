@@ -2193,4 +2193,55 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b150 Stage 1 Figma Pro tools: per-corner radius (rTL..rBL), live paddingDelta, BlendMode compositor & JSON serialize',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('pro-tools-panel')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('figma-corner-leaf')));
+      await tester.tap(find.byKey(const ValueKey('figma-blend-3')));
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(paddingDelta: 6.0),
+      );
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.rTL, 24.0);
+      expect(ov.rTR, 4.0);
+      expect(ov.rBR, 24.0);
+      expect(ov.rBL, 4.0);
+      expect(ov.blendModeIndex, 3);
+      expect(ov.paddingDelta, closeTo(6.0, 0.01));
+      expect(find.byType(ColorFiltered), findsWidgets);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"rTL": 24.0'));
+      expect(exported, contains('"blendModeIndex": 3'));
+      expect(exported, contains('"paddingDelta": 6.0'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

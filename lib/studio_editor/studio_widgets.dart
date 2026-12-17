@@ -200,16 +200,35 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final hasVisibleBgColor =
         (ov.bgColorValue != null && Color(ov.bgColorValue!).a > 0) ||
         (ov.bgGradientValue != null && Color(ov.bgGradientValue!).a > 0);
+    final hasCornerRadii =
+        ov.rTL != null || ov.rTR != null || ov.rBR != null || ov.rBL != null;
+    if (ov.paddingDelta > 0.05) {
+      out = Padding(
+        padding: EdgeInsets.all(ov.paddingDelta.clamp(0.0, 24.0)),
+        child: out,
+      );
+    }
     if (hasBgImg ||
         hasFrontImg ||
         hasExtraLayers ||
         hasVisibleBgColor ||
         ov.borderColorValue != null ||
         ov.borderWidth != null ||
-        ov.borderRadius != null) {
+        ov.borderRadius != null ||
+        hasCornerRadii) {
       final r = ov.borderRadius ?? widget.radius ?? 0.0;
+      final effectiveBorderRadius = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? r),
+              topRight: Radius.circular(ov.rTR ?? r),
+              bottomRight: Radius.circular(ov.rBR ?? r),
+              bottomLeft: Radius.circular(ov.rBL ?? r),
+            )
+          : (r > 0 ? BorderRadius.circular(r) : null);
       out = Container(
-        clipBehavior: (ov.clipContent ?? false) ? Clip.antiAlias : Clip.none,
+        clipBehavior: (ov.clipContent ?? hasCornerRadii)
+            ? Clip.antiAlias
+            : Clip.none,
         decoration: BoxDecoration(
           // Owner b68: the tint/gradient is NO LONGER painted here —
           // most components carry their own opaque decoration, so a
@@ -217,7 +236,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // nahi hota" on the Info card etc.). It now paints as an
           // overlay ABOVE the child (below), so every component's
           // background visibly responds. Border stays here.
-          borderRadius: r > 0 ? BorderRadius.circular(r) : null,
+          borderRadius: effectiveBorderRadius,
           border:
               (ov.borderColorValue != null ||
                   ov.borderWidth != null ||
@@ -504,6 +523,25 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final effectiveOpacity = ov.opacity * (ov.zLayer == -1 ? 0.82 : 1.0);
     if (effectiveOpacity < 0.99) {
       out = Opacity(opacity: effectiveOpacity.clamp(0.05, 1.0), child: out);
+    }
+    if (ov.blendModeIndex > 0) {
+      const blendModes = <BlendMode>[
+        BlendMode.srcOver,
+        BlendMode.multiply,
+        BlendMode.screen,
+        BlendMode.overlay,
+        BlendMode.softLight,
+        BlendMode.darken,
+      ];
+      final mode =
+          blendModes[ov.blendModeIndex.clamp(0, blendModes.length - 1)];
+      final tintCol = Color(
+        ov.imgTintColorValue ?? ov.bgColorValue ?? 0x386366F1,
+      );
+      out = ColorFiltered(
+        colorFilter: ColorFilter.mode(tintCol, mode),
+        child: out,
+      );
     }
     return out;
   }
@@ -10639,6 +10677,129 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         onTap: () => ctrl.addPresetComponent('text'),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Stage 1 · Per-Corner Radius, Live Padding & Layer Blend Modes',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      _ActionChip(
+                        key: const ValueKey('figma-corner-leaf'),
+                        label: 'Leaf 24/4',
+                        color: const Color(0xFF10B981),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(
+                                    rTL: 24.0,
+                                    rTR: 4.0,
+                                    rBR: 24.0,
+                                    rBL: 4.0,
+                                  ),
+                            );
+                          }
+                        },
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('figma-corner-top-pill'),
+                        label: 'Top Pill',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(
+                                    rTL: 24.0,
+                                    rTR: 24.0,
+                                    rBR: 6.0,
+                                    rBL: 6.0,
+                                  ),
+                            );
+                          }
+                        },
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('figma-corner-reset'),
+                        label: 'Uniform R',
+                        color: const Color(0xFF64748B),
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(clearCornerRadii: true),
+                            );
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                  _SliderRow(
+                    label: 'Padding',
+                    valueText: '${ov.paddingDelta.toStringAsFixed(0)}dp',
+                    value: ov.paddingDelta,
+                    min: 0.0,
+                    max: 24.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(paddingDelta: v),
+                        );
+                      }
+                    },
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        const Text(
+                          'Blend ',
+                          style: TextStyle(color: Colors.white70, fontSize: 10),
+                        ),
+                        for (final bm in const [
+                          (0, 'Normal'),
+                          (1, 'Multiply'),
+                          (2, 'Screen'),
+                          (3, 'Overlay'),
+                          (4, 'SoftLight'),
+                          (5, 'Darken'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: _TabChip(
+                              key: ValueKey('figma-blend-${bm.$1}'),
+                              label: bm.$2,
+                              active: ov.blendModeIndex == bm.$1,
+                              onTap: () {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl
+                                        .overrideFor(t)
+                                        .copyWith(blendModeIndex: bm.$1),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ] else if (_suiteTab == 1) ...[
                   const Text(

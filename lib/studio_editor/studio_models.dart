@@ -354,6 +354,12 @@ class ElementOverride {
     this.borderBottom,
     this.borderLeft,
     this.borderRadius,
+    this.rTL,
+    this.rTR,
+    this.rBR,
+    this.rBL,
+    this.paddingDelta = 0.0,
+    this.blendModeIndex = 0,
     this.opacity = 1.0,
     this.hidden = false,
     this.locked = false,
@@ -465,6 +471,15 @@ class ElementOverride {
   final double? borderBottom;
   final double? borderLeft;
   final double? borderRadius;
+
+  /// Stage 1 Figma per-corner radii (TL, TR, BR, BL), live inner padding, and
+  /// hardware BlendMode index (0=Normal, 1=Multiply, 2=Screen, 3=Overlay, 4=SoftLight, 5=Darken).
+  final double? rTL;
+  final double? rTR;
+  final double? rBR;
+  final double? rBL;
+  final double paddingDelta;
+  final int blendModeIndex;
   final double opacity;
   final bool hidden;
   final bool locked;
@@ -588,6 +603,12 @@ class ElementOverride {
       borderBottom == null &&
       borderLeft == null &&
       borderRadius == null &&
+      rTL == null &&
+      rTR == null &&
+      rBR == null &&
+      rBL == null &&
+      paddingDelta == 0.0 &&
+      blendModeIndex == 0 &&
       opacity == 1.0 &&
       !hidden &&
       !locked &&
@@ -695,6 +716,17 @@ class ElementOverride {
         source.borderLeft == null,
     borderRadius: source.borderRadius,
     clearBorderRadius: source.borderRadius == null,
+    rTL: source.rTL,
+    rTR: source.rTR,
+    rBR: source.rBR,
+    rBL: source.rBL,
+    clearCornerRadii:
+        source.rTL == null &&
+        source.rTR == null &&
+        source.rBR == null &&
+        source.rBL == null,
+    paddingDelta: source.paddingDelta,
+    blendModeIndex: source.blendModeIndex,
     opacity: source.opacity,
     animType: source.animType,
     animSpeed: source.animSpeed,
@@ -754,6 +786,13 @@ class ElementOverride {
     bool clearBorderWidth = false,
     double? borderRadius,
     bool clearBorderRadius = false,
+    double? rTL,
+    double? rTR,
+    double? rBR,
+    double? rBL,
+    bool clearCornerRadii = false,
+    double? paddingDelta,
+    int? blendModeIndex,
     double? opacity,
     bool? hidden,
     bool? locked,
@@ -865,6 +904,12 @@ class ElementOverride {
       borderRadius: clearBorderRadius
           ? null
           : (borderRadius ?? this.borderRadius),
+      rTL: clearCornerRadii ? null : (rTL ?? this.rTL),
+      rTR: clearCornerRadii ? null : (rTR ?? this.rTR),
+      rBR: clearCornerRadii ? null : (rBR ?? this.rBR),
+      rBL: clearCornerRadii ? null : (rBL ?? this.rBL),
+      paddingDelta: paddingDelta ?? this.paddingDelta,
+      blendModeIndex: blendModeIndex ?? this.blendModeIndex,
       opacity: opacity ?? this.opacity,
       hidden: hidden ?? this.hidden,
       locked: locked ?? this.locked,
@@ -970,6 +1015,13 @@ class ElementOverride {
       'borderLeft': double.parse(borderLeft!.toStringAsFixed(1)),
     if (borderRadius != null)
       'borderRadius': double.parse(borderRadius!.toStringAsFixed(1)),
+    if (rTL != null) 'rTL': double.parse(rTL!.toStringAsFixed(1)),
+    if (rTR != null) 'rTR': double.parse(rTR!.toStringAsFixed(1)),
+    if (rBR != null) 'rBR': double.parse(rBR!.toStringAsFixed(1)),
+    if (rBL != null) 'rBL': double.parse(rBL!.toStringAsFixed(1)),
+    if (paddingDelta != 0.0)
+      'paddingDelta': double.parse(paddingDelta.toStringAsFixed(1)),
+    if (blendModeIndex != 0) 'blendModeIndex': blendModeIndex,
     if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
     if (hidden) 'hidden': true,
     if (locked) 'locked': true,
@@ -1077,6 +1129,18 @@ class ElementOverride {
       borderBottom: (json['borderBottom'] as num?)?.toDouble(),
       borderLeft: (json['borderLeft'] as num?)?.toDouble(),
       borderRadius: (json['borderRadius'] as num?)?.toDouble(),
+      rTL: (json['rTL'] as num?)?.toDouble(),
+      rTR: (json['rTR'] as num?)?.toDouble(),
+      rBR: (json['rBR'] as num?)?.toDouble(),
+      rBL: (json['rBL'] as num?)?.toDouble(),
+      paddingDelta: ((json['paddingDelta'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        24.0,
+      ),
+      blendModeIndex: ((json['blendModeIndex'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        5,
+      ),
       opacity: (json['opacity'] as num?)?.toDouble() ?? 1.0,
       hidden: (json['hidden'] as bool?) ?? false,
       locked: (json['locked'] as bool?) ?? false,
