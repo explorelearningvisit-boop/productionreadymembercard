@@ -6408,6 +6408,44 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
             ),
             const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Quick ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final preset in const [
+                    (0xFFFFFFFF, 'White'),
+                    (0xFFF5F4F0, 'Cloud'),
+                    (0xFF141126, 'Ink'),
+                    (0xFFC4F033, 'Lime'),
+                    (0xFFFACC15, 'Gold'),
+                    (0xFFA855F7, 'Violet'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('text-quick-${preset.$2}'),
+                        label: preset.$2,
+                        active: targetOv.textColorValue == preset.$1,
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(textColorValue: preset.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             _SliderRow(
               label: 'Font Δ',
               valueText: '${targetOv.fontSizeDelta.toStringAsFixed(1)}dp',
@@ -6449,44 +6487,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               ctrl
                                   .overrideFor(t)
                                   .copyWith(fontWeightLevel: entry.$1),
-                            );
-                          }
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  const Text(
-                    'Quick ',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
-                  ),
-                  for (final preset in const [
-                    (0xFFFFFFFF, 'White'),
-                    (0xFFF5F4F0, 'Cloud'),
-                    (0xFF141126, 'Ink'),
-                    (0xFFC4F033, 'Lime'),
-                    (0xFFFACC15, 'Gold'),
-                    (0xFFA855F7, 'Violet'),
-                  ])
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _TabChip(
-                        key: ValueKey('text-quick-${preset.$2}'),
-                        label: preset.$2,
-                        active: targetOv.textColorValue == preset.$1,
-                        onTap: () {
-                          for (final t in textTargets) {
-                            ctrl.updateElement(
-                              t,
-                              ctrl
-                                  .overrideFor(t)
-                                  .copyWith(textColorValue: preset.$1),
                             );
                           }
                         },
