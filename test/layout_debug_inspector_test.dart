@@ -1096,8 +1096,15 @@ void main() {
       expect(ctrl.rectFor('Freeze:Art'), isNotNull);
       expect(ctrl.rectFor('CheckIn:Icon'), isNotNull);
       expect(ctrl.rectFor('Freeze:Icon'), isNotNull);
-      // Default Emerald Pearl theme registers PassFrame:Gloss initially.
+      // Applying Classic Emerald Pearl registers PassFrame:Gloss.
+      final emeraldPreview = kBuiltinDesignThemes.firstWhere(
+        (t) => t.styleKind == PosterStyleKind.emeraldPearl,
+      );
+      ctrl.applyDesignTheme(emeraldPreview);
+      await tester.pump();
       expect(ctrl.rectFor('PassFrame:Gloss'), isNotNull);
+      ctrl.resetDesignTheme();
+      await tester.pump();
 
       // Tapping Freeze:Art center records all overlapping layers at that tap.
       final freezeArtPos = ctrl.rectFor('Freeze:Art')!.center;
@@ -1777,6 +1784,78 @@ void main() {
       );
       expect(find.byIcon(Icons.arrow_outward_rounded), findsWidgets);
       expect(find.byIcon(Icons.bolt_rounded), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b144 HappiLoop Squad default, Attend:Art unlocks/renders 13_blinkit, pinned Quick Dock, Info:Name White text & soft KPI boxes',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.name, 'HappiLoop Squad');
+
+      // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.updateElement(
+        'Attend:Art',
+        ctrl.overrideFor('Attend:Art').copyWith(locked: true, cropTop: 0.9),
+      );
+      ctrl.selectElement('Attend:Art', openPanel: true);
+      ctrl.applyImageToElement(
+        'Attend:Art',
+        'assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png',
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(ctrl.overrideFor('Attend:Art').locked, isFalse);
+      expect(ctrl.overrideFor('Attend:Art').cropTop, 0.0);
+      expect(
+        find.byKey(
+          const ValueKey(
+            'asset-assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('studio-pinned-image-quick-dock')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Q-Zoom+'));
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend:Art').imgScale, closeTo(1.15, 0.01));
+
+      // 2. Selecting Info:Name routes cleanly to Text tab + White quick pill works.
+      ctrl.selectElement('Info:Name', openPanel: true);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('text-quick-White')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('text-quick-White')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Info:Name').textColorValue, 0xFFFFFFFF);
+
+      // 3. All 4 soft-white neumorphic KPI boxes render cleanly.
+      for (final tag in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
+        expect(find.byKey(ValueKey('kpi-data-box-$tag')), findsOneWidget);
+      }
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
       expect(tester.takeException(), isNull);
     },
   );

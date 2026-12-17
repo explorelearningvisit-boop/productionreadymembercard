@@ -60,13 +60,21 @@ Widget buildStudioRawImage({
   }
   return Image.asset(
     source,
-    key: key,
+    key: key ?? ValueKey('asset-$source'),
     fit: fit,
     alignment: alignment,
     width: width,
     height: height,
     filterQuality: FilterQuality.high,
-    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+    errorBuilder: (_, __, ___) => shrinkOnError
+        ? const SizedBox.shrink()
+        : const Center(
+            child: Icon(
+              Icons.broken_image_outlined,
+              size: 18,
+              color: Color(0x99F87171),
+            ),
+          ),
   );
 }
 

@@ -751,8 +751,8 @@ class DashboardMetricTile extends StatelessWidget {
                                       borderRadius: radius,
                                       child: BackdropFilter(
                                         filter: ui.ImageFilter.blur(
-                                          sigmaX: 7,
-                                          sigmaY: 7,
+                                          sigmaX: 10,
+                                          sigmaY: 10,
                                         ),
                                         child: const SizedBox.expand(),
                                       ),
@@ -978,42 +978,38 @@ class DashboardMetricTile extends StatelessWidget {
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
                                           colors: [
+                                            const Color(0xF2FFFFFF),
                                             Color.lerp(
                                               Colors.white,
                                               color,
-                                              isClassicPearl ? 0.24 : 0.30,
-                                            )!.withValues(alpha: 0.90),
-                                            Colors.white.withValues(
-                                              alpha: 0.78,
-                                            ),
-                                            Color.lerp(
-                                              Colors.white,
-                                              color,
-                                              isClassicPearl ? 0.10 : 0.14,
+                                              0.08,
                                             )!.withValues(alpha: 0.86),
+                                            const Color(0xECFFFFFF),
                                           ],
-                                          begin: Alignment.topCenter,
-                                          end: Alignment.bottomCenter,
+                                          begin: Alignment.topLeft,
+                                          end: Alignment.bottomRight,
                                         ),
-                                        borderRadius: BorderRadius.circular(10),
+                                        borderRadius: BorderRadius.circular(11),
                                         border: Border.all(
-                                          color: color.withValues(
-                                            alpha: selected ? 0.85 : 0.62,
-                                          ),
-                                          width: selected ? 1.55 : 1.25,
+                                          color: selected
+                                              ? color.withValues(alpha: 0.72)
+                                              : Colors.white.withValues(
+                                                  alpha: 0.90,
+                                                ),
+                                          width: selected ? 1.4 : 1.0,
                                         ),
                                         boxShadow: [
                                           BoxShadow(
                                             color: color.withValues(
-                                              alpha: 0.18,
+                                              alpha: 0.14,
                                             ),
-                                            blurRadius: 6,
-                                            offset: const Offset(0, 2),
+                                            blurRadius: 7,
+                                            offset: const Offset(0, 2.5),
                                           ),
                                           const BoxShadow(
-                                            color: Color(0x99FFFFFF),
-                                            blurRadius: 2,
-                                            offset: Offset(0, -0.5),
+                                            color: Color(0xD8FFFFFF),
+                                            blurRadius: 4,
+                                            offset: Offset(-1.5, -1.5),
                                           ),
                                         ],
                                       ),

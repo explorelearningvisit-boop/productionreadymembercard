@@ -2442,7 +2442,17 @@ class LayoutDebugController extends ChangeNotifier {
     if (editable.length > 1 &&
         target != 'CheckIn' &&
         target != 'Freeze' &&
-        (innermost.endsWith(':Title') || innermost.endsWith(':Time'))) {
+        (innermost.endsWith(':Name') ||
+            innermost.endsWith(':Title') ||
+            innermost.endsWith(':Time') ||
+            innermost.endsWith(':Val') ||
+            innermost.endsWith(':Pct') ||
+            innermost.endsWith(':Offer') ||
+            innermost.endsWith(':OfferLead') ||
+            innermost.endsWith(':OfferVal') ||
+            innermost.endsWith(':Badge') ||
+            innermost.endsWith(':Left') ||
+            innermost.endsWith(':Sub'))) {
       target = innermost;
     }
     final pendingSrc = _pendingAssetSrc;
@@ -2839,7 +2849,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// so typing in the Text tab updates a visible value (e.g. `PayKPI:Val`)
   /// instead of an invisible container override.
   String textTargetFor(String id) {
-    for (final suffix in const [':Val', ':Label', ':Title', ':Text']) {
+    for (final suffix in const [':Name', ':Val', ':Label', ':Title', ':Text']) {
       final candidate = '$id$suffix';
       if (_registeredIds.contains(candidate)) return candidate;
     }
@@ -3508,14 +3518,24 @@ class LayoutDebugController extends ChangeNotifier {
       return;
     }
     final cur = overrideFor(id);
-    // Owner b92: REPLACE matlab replace — purana background bhi saaf,
-    // taaki do images double-layer mein dikhein hi nahi (camel bug).
+    // Owner b92 + b144: REPLACE cleanly resets invisible occlusion (lock,
+    // near-zero opacity, full crop) and forces the newly chosen image to show
+    // visibly right away.
+    final clearVerticalCrop = cur.cropTop + cur.cropBottom >= 0.85;
+    final clearHorizontalCrop = cur.cropLeft + cur.cropRight >= 0.85;
     updateElement(
       id,
       cur.copyWith(
         imageSource: sourcePath,
         clearBgImageSource: true,
         hidden: false,
+        locked: false,
+        opacity: cur.opacity < 0.2 ? 1.0 : cur.opacity,
+        imgOpacity: cur.imgOpacity < 0.2 ? 1.0 : cur.imgOpacity,
+        cropTop: clearVerticalCrop ? 0.0 : cur.cropTop,
+        cropBottom: clearVerticalCrop ? 0.0 : cur.cropBottom,
+        cropLeft: clearHorizontalCrop ? 0.0 : cur.cropLeft,
+        cropRight: clearHorizontalCrop ? 0.0 : cur.cropRight,
       ),
     );
     _selectedLayerId = '__front__';
@@ -4031,16 +4051,31 @@ class LayoutDebugController extends ChangeNotifier {
       await _channel.invokeMethod<void>('saveOverrides', {
         'json': exportJson(),
       });
+      _lastSavedAt = DateTime.now();
     } catch (_) {}
+  }
+
+  DateTime? _lastSavedAt;
+  String? get lastSavedLabel {
+    final t = _lastSavedAt;
+    if (t == null) return null;
+    final hh = t.hour.toString().padLeft(2, '0');
+    final mm = t.minute.toString().padLeft(2, '0');
+    return 'Saved $hh:$mm';
   }
 
   Future<String?> saveSpecToDownloads() async {
     try {
+      await savePersisted();
       final spec = exportFullCodeSpecJson();
       final saved = await _channel.invokeMethod<String>('saveSpecToDownloads', {
         'fileName': 'BADGYM_STUDIO_SPEC.json',
         'json': spec,
       });
+      if (saved != null) {
+        _lastSavedAt = DateTime.now();
+        notifyListeners();
+      }
       return saved;
     } catch (_) {
       return null;
@@ -4066,7 +4101,15 @@ class LayoutDebugController extends ChangeNotifier {
   Future<void> loadPersisted() async {
     try {
       await refreshUploadedImages();
-      final raw = await _channel.invokeMethod<String>('loadOverrides');
+      var raw = await _channel.invokeMethod<String>('loadOverrides');
+      if (raw == null || raw.trim().length <= 2) {
+        try {
+          final bundled = await rootBundle.loadString(
+            'assets/studio_default_design.json',
+          );
+          if (bundled.trim().length > 2) raw = bundled;
+        } catch (_) {}
+      }
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _applySpecMap(decoded, restorePages: true);

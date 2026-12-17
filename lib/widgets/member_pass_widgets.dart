@@ -132,7 +132,7 @@ class GoldMemberPassFrame extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(frameRadius),
               child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                 child: Stack(
                   fit: StackFit.passthrough,
                   children: [
@@ -2257,47 +2257,67 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           .center,
                                                                   children: [
                                                                     Expanded(
-                                                                      child: FittedBox(
-                                                                        fit: BoxFit
-                                                                            .scaleDown,
-                                                                        alignment:
-                                                                            Alignment.centerLeft,
-                                                                        child:
-                                                                            dbg.uiTwoToneHeaders
-                                                                            ? Text.rich(
-                                                                                buildTwoToneTextSpan(
-                                                                                  text: dbg.effectiveText('Info', member.name),
-                                                                                  baseStyle: TextStyle(
-                                                                                    color: dbg.overrideFor('Info').textColorValue != null
-                                                                                        ? Color(dbg.overrideFor('Info').textColorValue!)
-                                                                                        : cardInk,
-                                                                                    fontSize: nameFontSize,
-                                                                                    height: 1.04,
-                                                                                    letterSpacing: -0.5,
-                                                                                    fontFamily: dbg.overrideFor('Info').fontFamily ?? 'PlusJakartaSans',
-                                                                                    fontWeight: dbg.overrideFor('Info').resolvedFontWeight ?? FontWeight.w900,
-                                                                                  ),
-                                                                                  highlightColor: Color(cardTheme.accentPrimary),
-                                                                                ),
-                                                                                maxLines: 1,
-                                                                              )
-                                                                            : Text(
-                                                                                dbg.effectiveText(
-                                                                                  'Info',
-                                                                                  member.name,
-                                                                                ),
-                                                                                maxLines: 1,
-                                                                                style: TextStyle(
-                                                                                  color: dbg.overrideFor('Info').textColorValue != null
-                                                                                      ? Color(dbg.overrideFor('Info').textColorValue!)
-                                                                                      : cardInk,
-                                                                                  fontSize: nameFontSize,
-                                                                                  height: 1.04,
-                                                                                  letterSpacing: -0.5,
-                                                                                  fontFamily: dbg.overrideFor('Info').fontFamily ?? 'PlusJakartaSans',
-                                                                                  fontWeight: dbg.overrideFor('Info').resolvedFontWeight ?? FontWeight.w900,
-                                                                                ),
+                                                                      child: DebugBoundsTag(
+                                                                        label: 'Info:Name',
+                                                                        fontSize:
+                                                                            nameFontSize,
+                                                                        color: const Color(
+                                                                          0xFF4F46E5,
+                                                                        ),
+                                                                        child: Builder(
+                                                                          builder: (context) {
+                                                                            final nameLayerOv = dbg.overrideFor(
+                                                                              'Info:Name',
+                                                                            );
+                                                                            final nameText = dbg.effectiveText(
+                                                                              'Info:Name',
+                                                                              dbg.effectiveText(
+                                                                                'Info',
+                                                                                member.name,
                                                                               ),
+                                                                            );
+                                                                            final nameColor =
+                                                                                nameLayerOv.textColorValue != null
+                                                                                ? Color(nameLayerOv.textColorValue!)
+                                                                                : nameOv.textColorValue != null
+                                                                                ? Color(nameOv.textColorValue!)
+                                                                                : cardInk;
+                                                                            final effSize = (nameFontSize + nameLayerOv.fontSizeDelta).clamp(
+                                                                              10.0,
+                                                                              48.0,
+                                                                            );
+                                                                            final effFont =
+                                                                                nameLayerOv.fontFamily ??
+                                                                                nameOv.fontFamily ??
+                                                                                'PlusJakartaSans';
+                                                                            final effWeight =
+                                                                                nameLayerOv.resolvedFontWeight ??
+                                                                                nameOv.resolvedFontWeight ??
+                                                                                FontWeight.w900;
+                                                                            final baseNameStyle = TextStyle(
+                                                                              color: nameColor,
+                                                                              fontSize: effSize,
+                                                                              height: 1.04,
+                                                                              letterSpacing: -0.5,
+                                                                              fontFamily: effFont,
+                                                                              fontWeight: effWeight,
+                                                                            );
+                                                                            return FittedBox(
+                                                                              fit: BoxFit.scaleDown,
+                                                                              alignment: Alignment.centerLeft,
+                                                                              child: dbg.uiTwoToneHeaders
+                                                                                  ? Text.rich(
+                                                                                      buildTwoToneTextSpan(
+                                                                                        text: nameText,
+                                                                                        baseStyle: baseNameStyle,
+                                                                                        highlightColor: Color(cardTheme.accentPrimary),
+                                                                                      ),
+                                                                                      maxLines: 1,
+                                                                                    )
+                                                                                  : Text(nameText, maxLines: 1, style: baseNameStyle),
+                                                                            );
+                                                                          },
+                                                                        ),
                                                                       ),
                                                                     ),
                                                                     if (onTapUpdates !=

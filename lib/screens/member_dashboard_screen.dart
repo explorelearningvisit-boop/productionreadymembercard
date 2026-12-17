@@ -1220,13 +1220,29 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           MainAxisAlignment.center,
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(
-                                          dbg.effectiveIcon(
-                                            itemId,
-                                            items[i].icon,
+                                        Container(
+                                          width: iconSize + 9,
+                                          height: iconSize + 9,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: _selectedSubmenu == i
+                                                ? activeColor.withValues(
+                                                    alpha: 0.14,
+                                                  )
+                                                : Colors.white.withValues(
+                                                    alpha: isLightRail
+                                                        ? 0.45
+                                                        : 0.12,
+                                                  ),
                                           ),
-                                          color: itemColor,
-                                          size: iconSize,
+                                          child: Icon(
+                                            dbg.effectiveIcon(
+                                              itemId,
+                                              items[i].icon,
+                                            ),
+                                            color: itemColor,
+                                            size: iconSize,
+                                          ),
                                         ),
                                         const SizedBox(height: 1.5),
                                         Text(

@@ -1784,7 +1784,19 @@ class DebugInspectorOverlay extends StatelessWidget {
           final decorated = Stack(
             clipBehavior: Clip.none,
             children: [
-              child,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xBD090F1E),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: child,
+                  ),
+                ),
+              ),
               Positioned(
                 right: 0,
                 bottom: 0,
@@ -4543,6 +4555,106 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                   },
                 ),
               ),
+              if (selected != null &&
+                  selected != LayoutDebugController.canvasBgId) ...[
+                const SizedBox(height: 5),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _ActionChip(
+                        label: 'Zoom -',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgScale: (ov.imgScale - 0.15).clamp(0.2, 4.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        label: 'Zoom +',
+                        color: const Color(0xFF22C55E),
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgScale: (ov.imgScale + 0.15).clamp(0.2, 4.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        label: '◀',
+                        active: false,
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgDx: (ov.imgDx - 4.0).clamp(-240.0, 240.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      _TabChip(
+                        label: '▲',
+                        active: false,
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgDy: (ov.imgDy - 4.0).clamp(-240.0, 240.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      _TabChip(
+                        label: '▼',
+                        active: false,
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgDy: (ov.imgDy + 4.0).clamp(-240.0, 240.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 3),
+                      _TabChip(
+                        label: '▶',
+                        active: false,
+                        onTap: () {
+                          final ov = ctrl.overrideFor(selected);
+                          ctrl.updateElement(
+                            selected,
+                            ov.copyWith(
+                              imgDx: (ov.imgDx + 4.0).clamp(-240.0, 240.0),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        label: 'Edit FX',
+                        color: const Color(0xFF0EA5E9),
+                        onTap: () => ctrl.requestInspectorTab(4),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -4581,6 +4693,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     List<String> targets, {
     required bool asBackground,
     StudioImageLayer? activeLayer,
+    bool compact = false,
   }) {
     final bundled = ctrl.bundledAssets.isNotEmpty
         ? ctrl.bundledAssets
@@ -4632,7 +4745,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         ),
         const SizedBox(height: 4),
         SizedBox(
-          height: 52,
+          height: compact ? 42 : 52,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: quickAssets.length,
@@ -4670,7 +4783,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   }
                 },
                 child: Container(
-                  width: 52,
+                  width: compact ? 42 : 52,
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     color: Colors.white10,
@@ -4747,6 +4860,175 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           label: 'Reset Img',
           color: const Color(0xFFF59E0B),
           onTap: onResetTransform,
+        ),
+      ],
+    );
+  }
+
+  /// Sticky non-scrolling bar pinned at top of `Img/Anim`: keeps the asset pack
+  /// thumbnails + quick Zoom/Shift/Save controls visible even while scrolling
+  /// advanced FX sliders below.
+  Widget _buildPinnedImageQuickDock(
+    LayoutDebugController ctrl,
+    String id,
+    ElementOverride ov,
+  ) {
+    final targets = ctrl.multiSelectedIds.contains(id)
+        ? ctrl.multiSelectedIds.toList()
+        : <String>[id];
+    final activeSlot = ctrl.resolveActiveImageSlot(id);
+    StudioImageLayer? activeLayer;
+    for (final l in ov.extraImages) {
+      if (l.id == activeSlot) {
+        activeLayer = l;
+        break;
+      }
+    }
+    final isBg = activeSlot == '__bg__';
+    final double curScale = activeLayer != null
+        ? activeLayer.scale
+        : isBg
+        ? ov.bgScale
+        : ov.imgScale;
+    final double curDx = activeLayer != null
+        ? activeLayer.dx
+        : isBg
+        ? ov.bgDx
+        : ov.imgDx;
+    final double curDy = activeLayer != null
+        ? activeLayer.dy
+        : isBg
+        ? ov.bgDy
+        : ov.imgDy;
+
+    void patchScale(double next) {
+      if (activeLayer != null) {
+        ctrl.updateImageLayer(
+          id,
+          activeLayer.id,
+          activeLayer.copyWith(scale: next),
+        );
+        return;
+      }
+      for (final t in targets) {
+        final tov = ctrl.overrideFor(t);
+        ctrl.updateElement(
+          t,
+          isBg ? tov.copyWith(bgScale: next) : tov.copyWith(imgScale: next),
+        );
+      }
+    }
+
+    void patchDx(double next) {
+      if (activeLayer != null) {
+        ctrl.updateImageLayer(
+          id,
+          activeLayer.id,
+          activeLayer.copyWith(dx: next),
+        );
+        return;
+      }
+      for (final t in targets) {
+        final tov = ctrl.overrideFor(t);
+        ctrl.updateElement(
+          t,
+          isBg ? tov.copyWith(bgDx: next) : tov.copyWith(imgDx: next),
+        );
+      }
+    }
+
+    void patchDy(double next) {
+      if (activeLayer != null) {
+        ctrl.updateImageLayer(
+          id,
+          activeLayer.id,
+          activeLayer.copyWith(dy: next),
+        );
+        return;
+      }
+      for (final t in targets) {
+        final tov = ctrl.overrideFor(t);
+        ctrl.updateElement(
+          t,
+          isBg ? tov.copyWith(bgDy: next) : tov.copyWith(imgDy: next),
+        );
+      }
+    }
+
+    return Column(
+      key: const ValueKey('studio-pinned-image-quick-dock'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildInlineAssetStrip(
+          ctrl,
+          id,
+          targets,
+          asBackground: isBg,
+          activeLayer: activeLayer,
+          compact: true,
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ActionChip(
+                label: 'Q-Zoom-',
+                color: const Color(0xFF38BDF8),
+                onTap: () => patchScale((curScale - 0.15).clamp(0.2, 4.0)),
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
+                label: 'Q-Zoom+',
+                color: const Color(0xFF22C55E),
+                onTap: () => patchScale((curScale + 0.15).clamp(0.2, 4.0)),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: '◀',
+                active: false,
+                onTap: () => patchDx((curDx - 4.0).clamp(-240.0, 240.0)),
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: '▲',
+                active: false,
+                onTap: () => patchDy((curDy - 4.0).clamp(-240.0, 240.0)),
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: '▼',
+                active: false,
+                onTap: () => patchDy((curDy + 4.0).clamp(-240.0, 240.0)),
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: '▶',
+                active: false,
+                onTap: () => patchDx((curDx + 4.0).clamp(-240.0, 240.0)),
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
+                label: ctrl.lastSavedLabel ?? 'Save ✓',
+                color: const Color(0xFF16A34A),
+                onTap: () async {
+                  final path = await ctrl.saveSpecToDownloads();
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          path == null ? 'Saved locally' : 'Saved ✓ $path',
+                        ),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                },
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -5504,7 +5786,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           width: ctrl.panelSize?.width,
           height: ctrl.panelSize?.height,
           constraints: ctrl.panelSize == null
-              ? const BoxConstraints(maxHeight: 300)
+              ? BoxConstraints(
+                  maxHeight: (MediaQuery.sizeOf(context).height * 0.48).clamp(
+                    290.0,
+                    385.0,
+                  ),
+                )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
@@ -5570,7 +5857,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               },
                             ),
                             _HeaderBtn(
-                              label: 'Save',
+                              label: ctrl.lastSavedLabel != null
+                                  ? 'Save ✓'
+                                  : 'Save',
                               color: const Color(0xFF22C55E),
                               onTap: () async {
                                 final path = await ctrl.saveSpecToDownloads();
@@ -5730,6 +6019,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ),
                 ),
                 const SizedBox(height: 4),
+              ],
+              if (selectedId != null && _tabIndex == 4) ...[
+                _buildPinnedImageQuickDock(ctrl, selectedId, ov),
+                const Divider(height: 8, color: Colors.white12),
               ],
               Flexible(
                 child: SingleChildScrollView(
@@ -6153,6 +6446,44 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                               ctrl
                                   .overrideFor(t)
                                   .copyWith(fontWeightLevel: entry.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Quick ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final preset in const [
+                    (0xFFFFFFFF, 'White'),
+                    (0xFFF5F4F0, 'Cloud'),
+                    (0xFF141126, 'Ink'),
+                    (0xFFC4F033, 'Lime'),
+                    (0xFFFACC15, 'Gold'),
+                    (0xFFA855F7, 'Violet'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('text-quick-${preset.$2}'),
+                        label: preset.$2,
+                        active: targetOv.textColorValue == preset.$1,
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(textColorValue: preset.$1),
                             );
                           }
                         },
@@ -7746,14 +8077,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                 }
               },
-            ),
-            const SizedBox(height: 6),
-            _buildInlineAssetStrip(
-              ctrl,
-              id,
-              targets,
-              asBackground: activeSlot == '__bg__',
-              activeLayer: activeLayer,
             ),
           ],
         );
