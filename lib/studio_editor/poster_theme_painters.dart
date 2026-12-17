@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'studio_models.dart';
@@ -195,58 +193,29 @@ class PosterBackdropPainter extends CustomPainter {
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.purelyClean:
-        // HappiLoop Royal Indigo backdrop scalloped cloud mid-band + 4 floating
-        // scalloped sticker seals (#FF6D3B, #5CAEFF, #CB9BF7, #BBE92B) fused
-        // with Purely Yogurt ambient flavor halos + creamy bottom wave.
+        // Soft atmospheric mid-band glow on Royal Indigo (no distracting polygon seals).
         final cloudBand = Path()..moveTo(0, h * 0.29);
         const cloudBumps = 7;
         for (int i = 0; i < cloudBumps; i++) {
           final xMid = w * ((i + 0.5) / cloudBumps);
           final x1 = w * ((i + 1) / cloudBumps);
-          cloudBand.quadraticBezierTo(xMid, h * 0.258, x1, h * 0.29);
+          cloudBand.quadraticBezierTo(xMid, h * 0.268, x1, h * 0.29);
         }
         cloudBand.lineTo(w, h * 0.62);
         for (int i = cloudBumps - 1; i >= 0; i--) {
           final xMid = w * ((i + 0.5) / cloudBumps);
           final x0 = w * (i / cloudBumps);
-          cloudBand.quadraticBezierTo(xMid, h * 0.652, x0, h * 0.62);
+          cloudBand.quadraticBezierTo(xMid, h * 0.642, x0, h * 0.62);
         }
         cloudBand.close();
         canvas.drawPath(
           cloudBand,
-          Paint()..color = const Color(0xFFF5F4F0).withValues(alpha: 0.14),
+          Paint()..color = const Color(0xFFF5F4F0).withValues(alpha: 0.06),
         );
-        const seals = <({double x, double y, double r, Color c})>[
-          (x: 0.12, y: 0.085, r: 16, c: Color(0xFFFF6D3B)),
-          (x: 0.88, y: 0.135, r: 15, c: Color(0xFF5CAEFF)),
-          (x: 0.84, y: 0.52, r: 14, c: Color(0xFFCB9BF7)),
-          (x: 0.14, y: 0.69, r: 16, c: Color(0xFFBBE92B)),
-        ];
-        for (final s in seals) {
-          final center = Offset(w * s.x, h * s.y);
-          final dotPath = Path();
-          const lobes = 10;
-          for (int i = 0; i < lobes * 2; i++) {
-            final ang = (i * math.pi) / lobes;
-            final rad = i.isEven ? s.r : s.r * 0.78;
-            final px = center.dx + math.cos(ang) * rad;
-            final py = center.dy + math.sin(ang) * rad;
-            if (i == 0) {
-              dotPath.moveTo(px, py);
-            } else {
-              dotPath.lineTo(px, py);
-            }
-          }
-          dotPath.close();
-          canvas.drawPath(
-            dotPath,
-            Paint()..color = s.c.withValues(alpha: 0.24),
-          );
-        }
         canvas.drawCircle(
           Offset(w * 0.85, h * 0.11),
           w * 0.28,
-          Paint()..color = const Color(0xFFE11D38).withValues(alpha: 0.08),
+          Paint()..color = const Color(0xFFE11D38).withValues(alpha: 0.06),
         );
         canvas.drawCircle(
           Offset(w * 0.14, h * 0.34),

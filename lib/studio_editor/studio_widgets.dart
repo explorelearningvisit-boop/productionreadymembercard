@@ -459,6 +459,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     if (ov.rotationDeg != 0.0) {
       out = Transform.rotate(angle: ov.rotationDeg * math.pi / 180, child: out);
     }
+    if (ov.tiltXDeg != 0.0 || ov.tiltYDeg != 0.0) {
+      final m = Matrix4.identity()
+        ..setEntry(3, 2, ov.perspectiveDepth)
+        ..rotateX(ov.tiltXDeg * math.pi / 180)
+        ..rotateY(ov.tiltYDeg * math.pi / 180);
+      out = Transform(alignment: Alignment.center, transform: m, child: out);
+    }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
     }
@@ -6134,6 +6141,11 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                                 color: const Color(0xFFF59E0B),
                                 onTap: () => ctrl.resetElement(selectedId),
                               ),
+                            _HeaderBtn(
+                              label: 'Fresh',
+                              color: const Color(0xFF10B981),
+                              onTap: ctrl.resetElementOverridesKeepTheme,
+                            ),
                             if (selectedId != null)
                               _HeaderBtn(
                                 label: ov.hidden ? 'Restore' : 'Delete',
@@ -8899,6 +8911,111 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   color: const Color(0xFF94A3B8),
                   onTap: () => ctrl.stepNudge(id, 1, 0),
                 ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Spline 3D Perspective · Tilt X / Y + 1-Tap 3D Presets',
+                style: TextStyle(
+                  color: Color(0xFF7DD3FC),
+                  fontSize: 9.8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            _SliderRow(
+              label: '3D Tilt X',
+              valueText: '${ov.tiltXDeg.toStringAsFixed(0)}°',
+              value: ov.tiltXDeg,
+              min: -35,
+              max: 35,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(tiltXDeg: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: '3D Tilt Y',
+              valueText: '${ov.tiltYDeg.toStringAsFixed(0)}°',
+              value: ov.tiltYDeg,
+              min: -35,
+              max: 35,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(tiltYDeg: v),
+                  );
+                }
+              },
+            ),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final preset in const [
+                  ('Flat', Color(0xFF64748B)),
+                  ('3D Card', Color(0xFF38BDF8)),
+                  ('Iso Left', Color(0xFF818CF8)),
+                  ('Iso Right', Color(0xFFA855F7)),
+                  ('Hero Depth', Color(0xFF10B981)),
+                ])
+                  _ActionChip(
+                    key: ValueKey('spline-3d-${preset.$1}'),
+                    label: preset.$1,
+                    color: preset.$2,
+                    onTap: () => ctrl.apply3DPreset(targets, preset.$1),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Framer Motion + Adobe XD Quick Style Variants',
+                style: TextStyle(
+                  color: Color(0xFFC4B5FD),
+                  fontSize: 9.8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final mp in const [
+                  ('Spring Pop', Color(0xFF22C55E)),
+                  ('Float 3D', Color(0xFF38BDF8)),
+                  ('Breathe', Color(0xFFF59E0B)),
+                  ('Glow Pulse', Color(0xFFEC4899)),
+                  ('Stop Anim', Color(0xFF64748B)),
+                ])
+                  _ActionChip(
+                    key: ValueKey('framer-motion-${mp.$1}'),
+                    label: mp.$1,
+                    color: mp.$2,
+                    onTap: () => ctrl.applyFramerMotionPreset(targets, mp.$1),
+                  ),
+                for (final sv in const [
+                  ('Glass', Color(0xFF0EA5E9)),
+                  ('Matte Dark', Color(0xFF334155)),
+                  ('Outline', Color(0xFF10B981)),
+                  ('Soft 3D', Color(0xFF6366F1)),
+                ])
+                  _ActionChip(
+                    key: ValueKey('xd-variant-${sv.$1}'),
+                    label: sv.$1,
+                    color: sv.$2,
+                    onTap: () => ctrl.applyQuickStyleVariant(targets, sv.$1),
+                  ),
                 if (shape != null) ...[
                   _ActionChip(
                     label: 'Square 1:1',
@@ -9794,6 +9911,13 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                     label: 'Features (UI/UX)',
                     active: _trayTab == 1,
                     onTap: () => setState(() => _trayTab = 1),
+                  ),
+                  const SizedBox(width: 6),
+                  _ActionChip(
+                    key: const ValueKey('quick-theme-fresh-reset'),
+                    label: 'Clean Cache',
+                    color: const Color(0xFF10B981),
+                    onTap: ctrl.resetElementOverridesKeepTheme,
                   ),
                 ],
               ),

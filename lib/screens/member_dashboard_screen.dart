@@ -60,7 +60,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       if (!mounted) return;
       final view = WidgetsBinding.instance.platformDispatcher.views.first;
       final logicalHeight = view.physicalSize.height / view.devicePixelRatio;
-      if (logicalHeight < 580) {
+      if (logicalHeight < 500) {
         setState(() => _detailsExpanded = false);
       }
     });
@@ -826,32 +826,23 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           child: dbg.uiAdvertiserStage
               ? Container(
                   key: const ValueKey('kpi-advertiser-stage'),
-                  padding: const EdgeInsets.all(3.5),
+                  padding: const EdgeInsets.all(3.0),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFFEF08A),
-                        Color(0xFFD9F99D),
-                        Color(0xFFE0F2FE),
-                      ],
+                      colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(17),
                     border: Border.all(
-                      color: const Color(0xFFFACC15).withValues(alpha: 0.72),
-                      width: 1.2,
+                      color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
+                      width: 1.0,
                     ),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x22F59E0B),
+                        color: Color(0x140F172A),
                         blurRadius: 10,
                         offset: Offset(0, 3),
-                      ),
-                      BoxShadow(
-                        color: Color(0xCCFFFFFF),
-                        blurRadius: 6,
-                        offset: Offset(-2, -2),
                       ),
                     ],
                   ),

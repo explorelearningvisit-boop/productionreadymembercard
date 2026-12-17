@@ -1994,4 +1994,68 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b147 Feature-as-Theme presets + Spline 3D tilt, Framer motion & XD variants render cleanly',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+
+      // 1. All 4 new Unslop / Pro Tool themes switch cleanly with matching UX flags.
+      for (final name in const [
+        'Porcelain Minimal',
+        'Obsidian Fitness Dark',
+        'Spline 3D Bento',
+        'Framer Motion Glass',
+      ]) {
+        final theme = kBuiltinDesignThemes.firstWhere((t) => t.name == name);
+        ctrl.applyDesignTheme(theme);
+        await tester.pump();
+        expect(ctrl.effectiveDesignTheme.name, name);
+        expect(tester.takeException(), isNull);
+      }
+      ctrl.applyDesignTheme(
+        kBuiltinDesignThemes.firstWhere((t) => t.name == 'Porcelain Minimal'),
+      );
+      await tester.pump();
+      expect(ctrl.uiCloudScallop, isFalse);
+      expect(ctrl.uiAdvertiserStage, isFalse);
+      expect(ctrl.uiPurelyFlavorCaps, isFalse);
+
+      // 2. Spline 3D, Framer Motion, and Adobe XD style variants mutate & serialize cleanly.
+      ctrl.selectElement('CheckIn', openPanel: true);
+      await tester.pump();
+      ctrl.apply3DPreset(['CheckIn'], '3D Card');
+      ctrl.applyFramerMotionPreset(['CheckIn'], 'Spring Pop');
+      ctrl.applyQuickStyleVariant(['CheckIn'], 'Glass');
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.tiltXDeg, closeTo(8.0, 0.01));
+      expect(ov.tiltYDeg, closeTo(-10.0, 0.01));
+      expect(ov.animType, DebugAnimType.popScale);
+      expect(ov.pressScale, closeTo(0.92, 0.01));
+      expect(ctrl.exportJson(), contains('"tiltXDeg": 8.0'));
+
+      // 3. Low bgStrength on CheckIn/Freeze never crashes contrast logic.
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(bgStrength: 0.1),
+      );
+      await tester.pump();
+      ctrl.resetElementOverridesKeepTheme();
+      expect(ctrl.overrideFor('CheckIn').isDefault, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

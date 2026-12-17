@@ -620,12 +620,13 @@ class SplitTopActionRowStrip extends StatelessWidget {
             !checkInArtOv.hidden && (checkInArtOv.imageSource ?? '').isNotEmpty;
         final hasFreezeCustomArt =
             !freezeArtOv.hidden && (freezeArtOv.imageSource ?? '').isNotEmpty;
+        final cardBaseBg = Color(activeTheme.cardSurfaceTop);
+        Color effectiveGradientTop(LinearGradient g) =>
+            Color.alphaBlend(g.colors.first, cardBaseBg);
         final leftLight = checkInGradient != null
-            ? checkInGradient.colors.first.computeLuminance() > 0.55
+            ? effectiveGradientTop(checkInGradient).computeLuminance() > 0.52
             : checkInCustomImg == null &&
-                  (isClassicPearl ||
-                      Color(activeTheme.cardSurfaceTop).computeLuminance() >
-                          0.55);
+                  (isClassicPearl || cardBaseBg.computeLuminance() > 0.52);
         final leftFg = isUrgentAlert
             ? Colors.white
             : showSharedShell && checkInGradient == null
@@ -635,14 +636,21 @@ class SplitTopActionRowStrip extends StatelessWidget {
             : Colors.white;
         final freezeDarkBg =
             freezeGradient != null &&
-            freezeGradient.colors.last.computeLuminance() < 0.42;
+            effectiveGradientTop(freezeGradient).computeLuminance() < 0.48;
         final rightDarkText =
             !isUrgentAlert &&
             !showSharedShell &&
             !freezeDarkBg &&
             (freezeGradient == null && freezeCustomImg != null
                 ? false
-                : (isClassicPearl || activeTheme.topRightPillDarkText));
+                : (!freezeDarkBg &&
+                      (freezeGradient != null
+                          ? effectiveGradientTop(freezeGradient)
+                                    .computeLuminance() >
+                                0.52
+                          : isClassicPearl ||
+                                activeTheme.topRightPillDarkText ||
+                                cardBaseBg.computeLuminance() > 0.52)));
         final rightFg = isUrgentAlert
             ? const Color(0xFFFF6B6B)
             : rightDarkText

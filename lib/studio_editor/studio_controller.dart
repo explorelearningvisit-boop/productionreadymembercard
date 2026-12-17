@@ -1125,6 +1125,203 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+
+    // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
+    // so changing themes transforms the full experience with zero visual clutter.
+    if (theme.name == 'Purely Yogurt') {
+      _uiCloudScallop = true;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = true;
+      _uiRadialCallouts = true;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = true;
+      _uiPurelyFlavorCaps = true;
+    } else if (theme.name == 'HappiLoop Squad' ||
+        theme.name == 'HappiLoop Cloud') {
+      _uiCloudScallop = true;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = true;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = true;
+      _uiTwoToneHeaders = true;
+      _uiRadialCallouts = true;
+      _uiPurelyGlass = false;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+    } else if (theme.name == 'Spline 3D Bento') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+    } else if (theme.name == 'Framer Motion Glass') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = false;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = true;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+    } else {
+      // Minimal, Porcelain, Obsidian, Emerald Pearl, Blinkit, Cobalt, etc.
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = false;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass =
+          theme.name == 'Porcelain Minimal' || theme.name == 'Emerald Pearl';
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Spline 3D 1-tap perspective preset helper.
+  void apply3DPreset(List<String> targets, String preset) {
+    _recordUndo();
+    for (final id in targets) {
+      final cur = overrideFor(id);
+      final next = switch (preset) {
+        '3D Card' => cur.copyWith(
+          tiltXDeg: 8.0,
+          tiltYDeg: -10.0,
+          shadowBlur: 18.0,
+        ),
+        'Iso Left' => cur.copyWith(
+          tiltXDeg: 10.0,
+          tiltYDeg: -18.0,
+          shadowBlur: 20.0,
+        ),
+        'Iso Right' => cur.copyWith(
+          tiltXDeg: 10.0,
+          tiltYDeg: 18.0,
+          shadowBlur: 20.0,
+        ),
+        'Hero Depth' => cur.copyWith(
+          tiltXDeg: -6.0,
+          tiltYDeg: 12.0,
+          perspectiveDepth: 0.0024,
+          shadowBlur: 24.0,
+        ),
+        _ => cur.copyWith(
+          tiltXDeg: 0.0,
+          tiltYDeg: 0.0,
+          perspectiveDepth: 0.0016,
+        ),
+      };
+      _setOverrideDirect(id, next);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Framer-style interactive motion + press feedback preset helper.
+  void applyFramerMotionPreset(List<String> targets, String preset) {
+    _recordUndo();
+    for (final id in targets) {
+      final cur = overrideFor(id);
+      final next = switch (preset) {
+        'Spring Pop' => cur.copyWith(
+          animType: DebugAnimType.popScale,
+          animSpeed: 1.25,
+          pressScale: 0.92,
+        ),
+        'Float 3D' => cur.copyWith(
+          animType: DebugAnimType.floatY,
+          animSpeed: 1.0,
+          pressScale: 0.95,
+        ),
+        'Breathe' => cur.copyWith(
+          animType: DebugAnimType.breathe,
+          animSpeed: 0.9,
+          pressScale: 0.96,
+        ),
+        'Glow Pulse' => cur.copyWith(
+          animType: DebugAnimType.glow,
+          animSpeed: 1.1,
+          pressScale: 0.94,
+        ),
+        _ => cur.copyWith(
+          animType: DebugAnimType.none,
+          animSpeed: 1.0,
+          pressScale: 1.0,
+        ),
+      };
+      _setOverrideDirect(id, next);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Adobe XD / Figma 1-tap style token variant helper (Glass / Matte / Outline / Soft 3D).
+  void applyQuickStyleVariant(List<String> targets, String variant) {
+    _recordUndo();
+    for (final id in targets) {
+      final cur = overrideFor(id);
+      final next = switch (variant) {
+        'Glass' => cur.copyWith(
+          bgColorValue: 0xCCFFFFFF,
+          clearBgGradient: true,
+          borderColorValue: 0x66FFFFFF,
+          borderWidth: 1.0,
+          borderRadius: 16.0,
+          shadowBlur: 12.0,
+          neumorph: false,
+        ),
+        'Matte Dark' => cur.copyWith(
+          bgColorValue: 0xFF1E293B,
+          bgGradientValue: 0xFF0F172A,
+          borderColorValue: 0xFF334155,
+          borderWidth: 1.0,
+          borderRadius: 14.0,
+          neumorph: false,
+        ),
+        'Outline' => cur.copyWith(
+          clearBgColor: true,
+          clearBgGradient: true,
+          borderColorValue: 0xFF10B981,
+          borderWidth: 1.5,
+          borderRadius: 14.0,
+          shadowBlur: 0.0,
+          neumorph: false,
+        ),
+        _ => cur.copyWith(
+          bgColorValue: 0xFFECF0F3,
+          clearBgGradient: true,
+          borderWidth: 0.0,
+          borderRadius: 20.0,
+          shadowBlur: 18.0,
+          neumorph: true,
+        ),
+      };
+      _setOverrideDirect(id, next);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Clears stale per-element overrides while keeping the active Design Theme.
+  void resetElementOverridesKeepTheme() {
+    _recordUndo();
+    _overrides.clear();
+    _shapes.clear();
+    _selectedId = null;
+    _multiSelected.clear();
     savePersisted();
     notifyListeners();
   }
