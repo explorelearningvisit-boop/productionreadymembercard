@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Mandatory pre-install cleanup + safe single-APK installer for BAD GYM.
+# Usage:
+#   bash tool/clean_install_apk.sh --clean-only
+#   bash tool/clean_install_apk.sh /path/to/new-release.apk
+set -euo pipefail
+
+PKG_ID="com.badgym.bad_gym_member_intelligence"
+DOWNLOAD_ROOT="/sdcard/Download"
+APP_DIR="$DOWNLOAD_ROOT/BADGYM_APP"
+LATEST_APK="$APP_DIR/bad-gym-latest.apk"
+LATEST_SHA="$LATEST_APK.sha256"
+TMP_ROOT="${TMPDIR:-/tmp}"
+
+clean_stale_storage() {
+  echo "[cleanup] Purging stale temp APKs, artifact zips & build caches..."
+  rm -rf build/qa build/app/outputs 2>/dev/null || true
+
+  rm -rf \
+    "$TMP_ROOT"/gh-artifact.*.zip \
+    "$TMP_ROOT"/opencode/apk* \
+    "$TMP_ROOT"/opencode/v*.png \
+    "$TMP_ROOT"/opencode/s*.png \
+    "$TMP_ROOT"/tmp.* \
+    "$TMP_ROOT"/pulsevault_audit.* 2>/dev/null || true
+
+  if [ -d "$DOWNLOAD_ROOT" ]; then
+    find "$DOWNLOAD_ROOT" -maxdepth 2 \
+      \( -iname "*bad*gym*.apk" -o -iname "*bad*gym*.apk.sha256" -o -iname "app-arm64*.apk" \) \
+      ! -path "$APP_DIR/*" \
+      -delete 2>/dev/null || true
+
+    find "$DOWNLOAD_ROOT" -maxdepth 1 -type d -iname "bad-gym-*" \
+      -exec rm -rf {} + 2>/dev/null || true
+  fi
+  echo "[cleanup] Done. Free space:"
+  df -h /data "$DOWNLOAD_ROOT" 2>/dev/null | awk 'NR==1 || NF{print "  " $0}' | head -n 4
+}
+
+run_priv_pm() {
+  local cmd="$1"
+  if command -v rish >/dev/null 2>&1 && rish -c "id" >/dev/null 2>&1; then
+    rish -c "$cmd"
+    return $?
+  fi
+  if command -v su >/dev/null 2>&1 && su -c "id" >/dev/null 2>&1; then
+    su -c "$cmd"
+    return $?
+  fi
+  return 127
+}
+
+if [ "${1:-}" = "--clean-only" ] || [ $# -eq 0 ]; then
+  clean_stale_storage
+  exit 0
+fi
+
+NEW_APK="$1"
+if [ ! -f "$NEW_APK" ]; then
+  echo "Error: APK not found at $NEW_APK" >&2
+  exit 1
+fi
+
+# 1. Always purge stale files/caches BEFORE staging the new APK.
+clean_stale_storage
+
+# 2. Remove previous staged APK before copying the new one.
+mkdir -p "$APP_DIR"
+SRC_REAL="$(realpath "$NEW_APK")"
+DEST_REAL="$(realpath -m "$LATEST_APK")"
+if [ "$SRC_REAL" != "$DEST_REAL" ]; then
+  rm -f "$LATEST_APK" "$LATEST_SHA"
+  cp -f "$NEW_APK" "$LATEST_APK"
+  rm -f "$NEW_APK"
+fi
+(cd "$APP_DIR" && sha256sum "$(basename "$LATEST_APK")" > "$(basename "$LATEST_SHA")")
+echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'))"
+
+# 3. Uninstall previously installed app if Shizuku (rish) or root (su) is active,
+#    then install the new build cleanly. (Do not run destructive adb uninstall
+#    unless rish/su is available, to avoid MIUI INSTALL_FAILED_USER_RESTRICTED.)
+if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
+  echo "[uninstall] Removing prior installed $PKG_ID before clean install..."
+  run_priv_pm "pm uninstall $PKG_ID" || true
+fi
+
+if run_priv_pm "pm install -r \"$LATEST_APK\"" >/dev/null 2>&1; then
+  echo "[install] Installed cleanly via Shizuku/root:"
+  run_priv_pm "dumpsys package $PKG_ID | grep -E 'versionCode|versionName' | head -n 4" || true
+else
+  echo "[install] Shizuku (rish)/su inactive; launching Android package installer via termux-open..."
+  termux-open "$LATEST_APK"
+fi

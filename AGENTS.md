@@ -61,3 +61,22 @@ accent, 3D cut-outs confined to their own art zones. This supersedes the
 "never use a black/dark dashboard canvas" line above from this date onward.
 Keep the member pass, payment, KPI and promo hierarchy and the existing widget
 test contracts; only chrome, composition and art placement change.
+
+## Mandatory pre-install cleanup & storage hygiene (Owner directive — 2026-12-17)
+Before downloading, staging, or installing any new APK/build (regardless of which
+AI model/tool is running):
+1. Always delete previously downloaded/stale BAD GYM `.apk`/`.sha256` files,
+   old CI artifact `.zip` archives (`$TMPDIR/gh-artifact.*.zip`,
+   `$TMPDIR/opencode/apk*`), stale temp/backup folders, and `build/` outputs
+   FIRST so phone storage never fills up. Preserve user asset packs
+   (`/sdcard/Download/BADGYM_ASSETS_INBOX/` and user `.png`/`.zip` packs) and
+   `BADGYM_STUDIO_SPEC.json`.
+2. Keep only ONE latest verified APK in `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`
+   (with `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk.sha256`), deleting the
+   prior APK before copying the new one.
+3. If Shizuku (`rish`) or root (`su`) is running, uninstall the prior installed
+   `com.badgym.bad_gym_member_intelligence` first (`pm uninstall`) before
+   installing the new APK; otherwise open `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`
+   via `termux-open` without running destructive `adb uninstall`.
+4. Always run the shared script `bash tool/clean_install_apk.sh --clean-only`
+   (or `bash tool/clean_install_apk.sh <new.apk>`) so every AI stays consistent.
