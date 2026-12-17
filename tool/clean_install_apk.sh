@@ -60,39 +60,46 @@ if [ "${1:-}" = "--stage-only" ]; then
   shift
 fi
 
-if [ "${1:-}" = "--clean-only" ] || [ $# -eq 0 ]; then
+if [ "${1:-}" = "--retry-install" ]; then
+  if [ ! -f "$LATEST_APK" ]; then
+    echo "Error: staged APK not found at $LATEST_APK" >&2
+    exit 1
+  fi
+  echo "[retry-install] Retrying installation of $LATEST_APK..."
+elif [ "${1:-}" = "--clean-only" ] || [ $# -eq 0 ]; then
   clean_stale_storage
   exit 0
 fi
 
-NEW_APK="$1"
-if [ ! -f "$NEW_APK" ]; then
-  echo "Error: APK not found at $NEW_APK" >&2
-  exit 1
-fi
+if [ "${1:-}" != "--retry-install" ]; then
+  NEW_APK="$1"
+  if [ ! -f "$NEW_APK" ]; then
+    echo "Error: APK not found at $NEW_APK" >&2
+    exit 1
+  fi
 
-# 1. Preserve incoming APK inside $APP_DIR before cleaning $TMP_ROOT/tmp.*
-mkdir -p "$APP_DIR"
-SRC_REAL="$(realpath "$NEW_APK")"
-DEST_REAL="$(realpath -m "$LATEST_APK")"
-INCOMING_APK="$APP_DIR/.incoming.apk"
-if [ "$SRC_REAL" != "$DEST_REAL" ]; then
-  cp -f "$NEW_APK" "$INCOMING_APK"
-  rm -f "$NEW_APK"
-fi
+  # 1. Preserve incoming APK inside $APP_DIR before cleaning $TMP_ROOT/tmp.*
+  mkdir -p "$APP_DIR"
+  SRC_REAL="$(realpath "$NEW_APK")"
+  DEST_REAL="$(realpath -m "$LATEST_APK")"
+  INCOMING_APK="$APP_DIR/.incoming.apk"
+  if [ "$SRC_REAL" != "$DEST_REAL" ]; then
+    cp -f "$NEW_APK" "$INCOMING_APK"
+    rm -f "$NEW_APK"
+  fi
 
-# 2. Always recreate common folder if needed + purge stale files BEFORE swapping in new APK.
-clean_stale_storage
+  # 2. Always recreate common folder if needed + purge stale files BEFORE swapping in new APK.
+  clean_stale_storage
 
-# 3. Remove previous staged APK and activate the new one cleanly.
-if [ -f "$INCOMING_APK" ]; then
-  rm -f "$LATEST_APK" "$LATEST_SHA" "$BUILD_INFO"
-  mv -f "$INCOMING_APK" "$LATEST_APK"
-fi
-(cd "$APP_DIR" && sha256sum "$(basename "$LATEST_APK")" > "$(basename "$LATEST_SHA")")
-APP_VER="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | awk '{print $2}' || echo 'unknown')"
-HEAD_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
-cat > "$BUILD_INFO" <<EOF
+  # 3. Remove previous staged APK and activate the new one cleanly.
+  if [ -f "$INCOMING_APK" ]; then
+    rm -f "$LATEST_APK" "$LATEST_SHA" "$BUILD_INFO"
+    mv -f "$INCOMING_APK" "$LATEST_APK"
+  fi
+  (cd "$APP_DIR" && sha256sum "$(basename "$LATEST_APK")" > "$(basename "$LATEST_SHA")")
+  APP_VER="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | awk '{print $2}' || echo 'unknown')"
+  HEAD_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
+  cat > "$BUILD_INFO" <<EOF
 app_folder: $APP_DIR
 apk_file: $LATEST_APK
 version: $APP_VER
@@ -100,24 +107,42 @@ commit: $HEAD_SHA
 staged_at: $(date '+%Y-%m-%d %H:%M:%S %z')
 sha256: $(awk '{print $1}' "$LATEST_SHA")
 EOF
-echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
+  echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
+fi
 
 if [ "$STAGE_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-# 4. Uninstall previously installed app if Shizuku (rish) or root (su) is active,
-#    then install the new build cleanly. (Do not run destructive adb uninstall
-#    unless rish/su is available, to avoid MIUI INSTALL_FAILED_USER_RESTRICTED.)
-if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
-  echo "[uninstall] Removing prior installed $PKG_ID before clean install..."
-  run_priv_pm "pm uninstall $PKG_ID" || true
-fi
-
-if run_priv_pm "pm install -r \"$LATEST_APK\"" >/dev/null 2>&1; then
-  echo "[install] Installed cleanly via Shizuku/root:"
-  run_priv_pm "dumpsys package $PKG_ID | grep -E 'versionCode|versionName' | head -n 4" || true
+# 4. Install with automatic retry loop (first install attempt on this device often
+#    reports "App not installed" and succeeds on retry).
+EXPECTED_CODE="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | sed -n 's/.*+\([0-9]*\).*/\1/p')"
+if run_priv_pm "id" >/dev/null 2>&1; then
+  INSTALLED_OK=0
+  for attempt in 1 2 3 4 5; do
+    echo "[install] Attempt $attempt/5 via Shizuku/root..."
+    if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
+      echo "[uninstall] Removing prior $PKG_ID before attempt $attempt..."
+      run_priv_pm "pm uninstall $PKG_ID" >/dev/null 2>&1 || true
+      sleep 1
+    fi
+    if run_priv_pm "pm install -r -d \"$LATEST_APK\"" >/dev/null 2>&1 || run_priv_pm "pm install -r \"$LATEST_APK\"" >/dev/null 2>&1; then
+      VER_OUT="$(run_priv_pm "dumpsys package $PKG_ID | grep -E 'versionCode|versionName' | head -n 4" || true)"
+      if [ -z "$EXPECTED_CODE" ] || echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
+        echo "[install] Verified installed on attempt $attempt:"
+        echo "$VER_OUT"
+        INSTALLED_OK=1
+        break
+      fi
+    fi
+    sleep 2
+  done
+  if [ "$INSTALLED_OK" -ne 1 ]; then
+    echo "[install] Privileged retries exhausted; opening Android package installer as fallback..."
+    termux-open "$LATEST_APK"
+  fi
 else
-  echo "[install] Shizuku (rish)/su inactive; launching Android package installer via termux-open..."
+  echo "[install] Shizuku (rish)/su inactive; opening Android package installer via termux-open..."
+  echo "[note] If first prompt shows 'App not installed', run: bash tool/clean_install_apk.sh --retry-install"
   termux-open "$LATEST_APK"
 fi

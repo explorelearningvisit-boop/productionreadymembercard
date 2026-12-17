@@ -83,3 +83,13 @@ AI model/tool is running):
    via `termux-open` without running destructive `adb uninstall`.
 4. Always run the shared script `bash tool/clean_install_apk.sh --clean-only`
    (or `bash tool/clean_install_apk.sh <new.apk>`) so every AI stays consistent.
+5. Mandatory install-retry rule (Owner directive — 2026-12-17):
+   On this phone, the FIRST install attempt after downloading an APK often shows
+   "App not installed", and succeeds on retry. NEVER stop after a single failed
+   attempt:
+   - If `rish` (Shizuku) or `su` is running, automatically retry `pm uninstall`
+     + `pm install -r` and verify matching `versionCode` via `dumpsys package`
+     until the new build is confirmed installed.
+   - If `rish`/`su` is inactive (`termux-open` flow), keep retrying via
+     `bash tool/clean_install_apk.sh --retry-install` whenever the user reports
+     "App not installed" until installation succeeds.
