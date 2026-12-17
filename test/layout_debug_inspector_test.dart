@@ -2312,4 +2312,64 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b152 Stage 3 Spline 3D Pro tools: 2D gimbal orbit, depthZ, frostBlur, specularSheen & JSON serialize',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final splineTab = find.byKey(const ValueKey('pro-suite-tab-2'));
+      await tester.ensureVisible(splineTab);
+      await tester.tap(splineTab);
+      await tester.pump();
+
+      final gimbalFinder = find.byKey(const ValueKey('spline-gimbal-pad'));
+      await tester.ensureVisible(gimbalFinder);
+      await tester.pump();
+      await tester.drag(gimbalFinder, const Offset(18, -14));
+      await tester.pump();
+
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl
+            .overrideFor('CheckIn')
+            .copyWith(depthZ: 45.0, specularSheen: 0.75, frostBlur: 10.0),
+      );
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.tiltXDeg, greaterThan(0.0));
+      expect(ov.tiltYDeg, greaterThan(0.0));
+      expect(ov.depthZ, closeTo(45.0, 0.01));
+      expect(ov.specularSheen, closeTo(0.75, 0.01));
+      expect(ov.frostBlur, closeTo(10.0, 0.01));
+      expect(find.byType(BackdropFilter), findsWidgets);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"depthZ": 45.0'));
+      expect(exported, contains('"specularSheen": 0.75'));
+      expect(exported, contains('"frostBlur": 10.0'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -540,15 +540,107 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
+    if (ov.frostBlur > 0.1) {
+      final baseR = ov.borderRadius ?? widget.radius ?? 14.0;
+      final frostRadius = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? baseR),
+              topRight: Radius.circular(ov.rTR ?? baseR),
+              bottomRight: Radius.circular(ov.rBR ?? baseR),
+              bottomLeft: Radius.circular(ov.rBL ?? baseR),
+            )
+          : BorderRadius.circular(baseR);
+      out = ClipRRect(
+        borderRadius: frostRadius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: ov.frostBlur,
+            sigmaY: ov.frostBlur,
+          ),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: frostRadius,
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.24),
+                width: 0.8,
+              ),
+              color: Colors.white.withValues(alpha: 0.06),
+            ),
+            child: out,
+          ),
+        ),
+      );
+    }
+    if (ov.specularSheen > 0.01) {
+      final lx = (-ov.tiltYDeg / 35.0).clamp(-1.0, 1.0);
+      final ly = (-ov.tiltXDeg / 35.0).clamp(-1.0, 1.0);
+      final baseR = ov.borderRadius ?? widget.radius ?? 14.0;
+      final sheenRadius = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? baseR),
+              topRight: Radius.circular(ov.rTR ?? baseR),
+              bottomRight: Radius.circular(ov.rBR ?? baseR),
+              bottomLeft: Radius.circular(ov.rBL ?? baseR),
+            )
+          : BorderRadius.circular(baseR);
+      out = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          out,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: sheenRadius,
+                  gradient: LinearGradient(
+                    begin: Alignment(lx - 0.8, ly - 0.8),
+                    end: Alignment(lx + 0.8, ly + 0.8),
+                    colors: [
+                      Colors.white.withValues(
+                        alpha: (0.48 * ov.specularSheen).clamp(0.0, 0.7),
+                      ),
+                      Colors.transparent,
+                      Colors.white.withValues(
+                        alpha: (0.14 * ov.specularSheen).clamp(0.0, 0.35),
+                      ),
+                    ],
+                    stops: const [0.0, 0.45, 1.0],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     if (ov.rotationDeg != 0.0) {
       out = Transform.rotate(angle: ov.rotationDeg * math.pi / 180, child: out);
     }
-    if (ov.tiltXDeg != 0.0 || ov.tiltYDeg != 0.0) {
+    if (ov.tiltXDeg != 0.0 || ov.tiltYDeg != 0.0 || ov.depthZ != 0.0) {
+      final zScaleFactor = (1.0 + ov.depthZ / 420.0).clamp(0.65, 1.45);
       final m = Matrix4.identity()
         ..setEntry(3, 2, ov.perspectiveDepth)
         ..rotateX(ov.tiltXDeg * math.pi / 180)
-        ..rotateY(ov.tiltYDeg * math.pi / 180);
+        ..rotateY(ov.tiltYDeg * math.pi / 180)
+        ..setEntry(0, 0, zScaleFactor)
+        ..setEntry(1, 1, zScaleFactor);
       out = Transform(alignment: Alignment.center, transform: m, child: out);
+      if (ov.depthZ > 4.0) {
+        out = DecoratedBox(
+          decoration: BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(
+                  alpha: (ov.depthZ / 260.0).clamp(0.08, 0.45),
+                ),
+                blurRadius: (ov.depthZ * 0.25).clamp(4.0, 28.0),
+                offset: Offset(0, (ov.depthZ * 0.14).clamp(2.0, 18.0)),
+              ),
+            ],
+          ),
+          child: out,
+        );
+      }
     }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
@@ -2069,6 +2161,26 @@ class DebugInspectorOverlay extends StatelessWidget {
                 child: IgnorePointer(
                   child: CustomPaint(painter: _LassoPainter(ctrl.lassoPoints)),
                 ),
+              ),
+            if (ctrl.isCanvasDragging && ctrl.draggingElementId != null)
+              Builder(
+                builder: (_) {
+                  final r = ctrl.rectFor(ctrl.draggingElementId!);
+                  if (r == null) return const SizedBox.shrink();
+                  final snapX = (r.center.dx - screen.width / 2).abs() <= 6.0;
+                  final snapY = (r.center.dy - screen.height / 2).abs() <= 6.0;
+                  if (!snapX && !snapY) return const SizedBox.shrink();
+                  return Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _SmartCenterGuidesPainter(
+                          snapCenterX: snapX,
+                          snapCenterY: snapY,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             if (ctrl.enabled && !ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
@@ -11059,6 +11171,109 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                     onChanged: (v) =>
                         ctrl.updateElement(selId, ov.copyWith(shadowBlur: v)),
                   ),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Stage 3 · 2D Orbit Gimbal, Z-Depth, Glass Frost & Specular Sheen',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _SplineGimbalPad(
+                        key: const ValueKey('spline-gimbal-pad'),
+                        pitchDeg: ov.tiltXDeg,
+                        yawDeg: ov.tiltYDeg,
+                        onOrbit: (pitch, yaw) {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(tiltXDeg: pitch, tiltYDeg: yaw),
+                            );
+                          }
+                        },
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _SliderRow(
+                              label: 'Z-Depth',
+                              valueText: '${ov.depthZ.toStringAsFixed(0)}dp',
+                              value: ov.depthZ,
+                              min: -120,
+                              max: 120,
+                              onChanged: (v) {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl.overrideFor(t).copyWith(depthZ: v),
+                                  );
+                                }
+                              },
+                            ),
+                            _SliderRow(
+                              label: 'Z-Roll',
+                              valueText:
+                                  '${ov.rotationDeg.toStringAsFixed(0)}°',
+                              value: ov.rotationDeg,
+                              min: -180,
+                              max: 180,
+                              onChanged: (v) {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl
+                                        .overrideFor(t)
+                                        .copyWith(rotationDeg: v),
+                                  );
+                                }
+                              },
+                            ),
+                            _SliderRow(
+                              label: 'Glass Frost',
+                              valueText: '${ov.frostBlur.toStringAsFixed(0)}dp',
+                              value: ov.frostBlur,
+                              min: 0,
+                              max: 24,
+                              onChanged: (v) {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl.overrideFor(t).copyWith(frostBlur: v),
+                                  );
+                                }
+                              },
+                            ),
+                            _SliderRow(
+                              label: 'Light Sheen',
+                              valueText: '${(ov.specularSheen * 100).round()}%',
+                              value: ov.specularSheen,
+                              min: 0.0,
+                              max: 1.0,
+                              onChanged: (v) {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl
+                                        .overrideFor(t)
+                                        .copyWith(specularSheen: v),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ] else ...[
                   const Text(
                     'Adobe XD: Style Tokens, Repeat Grid, Multi-Layer Art & Snapshot Pages',
@@ -11107,6 +11322,111 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                 ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stage 3 Smart Canvas Center Guides rendered while dragging near viewport X/Y midlines.
+class _SmartCenterGuidesPainter extends CustomPainter {
+  const _SmartCenterGuidesPainter({
+    required this.snapCenterX,
+    required this.snapCenterY,
+  });
+
+  final bool snapCenterX;
+  final bool snapCenterY;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF06B6D4).withValues(alpha: 0.85)
+      ..strokeWidth = 1.2;
+    if (snapCenterX) {
+      final cx = size.width / 2;
+      canvas.drawLine(Offset(cx, 0), Offset(cx, size.height), paint);
+    }
+    if (snapCenterY) {
+      final cy = size.height / 2;
+      canvas.drawLine(Offset(0, cy), Offset(size.width, cy), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SmartCenterGuidesPainter oldDelegate) =>
+      oldDelegate.snapCenterX != snapCenterX ||
+      oldDelegate.snapCenterY != snapCenterY;
+}
+
+/// Stage 3 Spline 2D Orbital Gimbal Trackpad: touch or drag to orbit 3D Pitch/Yaw.
+class _SplineGimbalPad extends StatelessWidget {
+  const _SplineGimbalPad({
+    super.key,
+    required this.pitchDeg,
+    required this.yawDeg,
+    required this.onOrbit,
+  });
+
+  final double pitchDeg;
+  final double yawDeg;
+  final void Function(double pitchDeg, double yawDeg) onOrbit;
+
+  static const double _size = 86.0;
+
+  void _updateFromLocal(Offset localPos) {
+    final r = _size / 2;
+    final nx = ((localPos.dx - r) / r).clamp(-1.0, 1.0);
+    final ny = ((localPos.dy - r) / r).clamp(-1.0, 1.0);
+    onOrbit(-ny * 35.0, nx * 35.0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = _size / 2;
+    final px = (yawDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
+    final py = (-pitchDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
+    return GestureDetector(
+      onPanStart: (d) => _updateFromLocal(d.localPosition),
+      onPanUpdate: (d) => _updateFromLocal(d.localPosition),
+      onDoubleTap: () => onOrbit(0.0, 0.0),
+      child: Tooltip(
+        message: 'Drag to orbit 3D camera • Double-tap reset',
+        child: Container(
+          width: _size,
+          height: _size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const RadialGradient(
+              colors: [Color(0xFF1E293B), Color(0xFF090F1E)],
+            ),
+            border: Border.all(
+              color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+              width: 1.4,
+            ),
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(width: _size - 16, height: 1, color: Colors.white12),
+              Container(width: 1, height: _size - 16, color: Colors.white12),
+              Transform.translate(
+                offset: Offset(px, py),
+                child: Container(
+                  width: 14,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF38BDF8),
+                    border: Border.all(color: Colors.white, width: 1.4),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0xAA38BDF8), blurRadius: 8),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

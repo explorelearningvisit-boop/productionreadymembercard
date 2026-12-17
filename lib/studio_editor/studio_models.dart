@@ -395,6 +395,9 @@ class ElementOverride {
     this.tiltXDeg = 0.0,
     this.tiltYDeg = 0.0,
     this.perspectiveDepth = 0.0016,
+    this.depthZ = 0.0,
+    this.specularSheen = 0.0,
+    this.frostBlur = 0.0,
     this.shadowBlur = 0.0,
     this.shadowColorValue,
     this.pressScale = 1.0,
@@ -533,6 +536,12 @@ class ElementOverride {
   final double tiltXDeg;
   final double tiltYDeg;
   final double perspectiveDepth;
+
+  /// Stage 3 Spline 3D materials & depth: Z-axis offset (-120..120),
+  /// dynamic directional specular catchlight (0..1), and BackdropFilter frost (0..24dp).
+  final double depthZ;
+  final double specularSheen;
+  final double frostBlur;
   final double shadowBlur;
   final int? shadowColorValue;
 
@@ -654,6 +663,9 @@ class ElementOverride {
       tiltXDeg == 0.0 &&
       tiltYDeg == 0.0 &&
       (perspectiveDepth - 0.0016).abs() < 0.0001 &&
+      depthZ == 0.0 &&
+      specularSheen == 0.0 &&
+      frostBlur == 0.0 &&
       shadowBlur == 0.0 &&
       shadowColorValue == null &&
       pressScale == 1.0 &&
@@ -750,6 +762,9 @@ class ElementOverride {
     tiltXDeg: source.tiltXDeg,
     tiltYDeg: source.tiltYDeg,
     perspectiveDepth: source.perspectiveDepth,
+    depthZ: source.depthZ,
+    specularSheen: source.specularSheen,
+    frostBlur: source.frostBlur,
     shadowBlur: source.shadowBlur,
     shadowColorValue: source.shadowColorValue,
     clearShadowColor: source.shadowColorValue == null,
@@ -849,6 +864,9 @@ class ElementOverride {
     double? tiltXDeg,
     double? tiltYDeg,
     double? perspectiveDepth,
+    double? depthZ,
+    double? specularSheen,
+    double? frostBlur,
     double? shadowBlur,
     int? shadowColorValue,
     bool clearShadowColor = false,
@@ -968,6 +986,9 @@ class ElementOverride {
       tiltXDeg: tiltXDeg ?? this.tiltXDeg,
       tiltYDeg: tiltYDeg ?? this.tiltYDeg,
       perspectiveDepth: perspectiveDepth ?? this.perspectiveDepth,
+      depthZ: depthZ ?? this.depthZ,
+      specularSheen: specularSheen ?? this.specularSheen,
+      frostBlur: frostBlur ?? this.frostBlur,
       shadowBlur: shadowBlur ?? this.shadowBlur,
       shadowColorValue: clearShadowColor
           ? null
@@ -1090,6 +1111,11 @@ class ElementOverride {
     if (tiltYDeg != 0) 'tiltYDeg': double.parse(tiltYDeg.toStringAsFixed(1)),
     if ((perspectiveDepth - 0.0016).abs() >= 0.0001)
       'perspectiveDepth': double.parse(perspectiveDepth.toStringAsFixed(4)),
+    if (depthZ != 0.0) 'depthZ': double.parse(depthZ.toStringAsFixed(1)),
+    if (specularSheen != 0.0)
+      'specularSheen': double.parse(specularSheen.toStringAsFixed(2)),
+    if (frostBlur != 0.0)
+      'frostBlur': double.parse(frostBlur.toStringAsFixed(1)),
     if (shadowBlur != 0)
       'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
     if (shadowColorValue != null) 'shadowColorValue': shadowColorValue,
@@ -1246,6 +1272,18 @@ class ElementOverride {
             0.0005,
             0.005,
           ),
+      depthZ: ((json['depthZ'] as num?)?.toDouble() ?? 0.0).clamp(
+        -120.0,
+        120.0,
+      ),
+      specularSheen: ((json['specularSheen'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      frostBlur: ((json['frostBlur'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        24.0,
+      ),
       shadowBlur: ((json['shadowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
         0.0,
         48.0,

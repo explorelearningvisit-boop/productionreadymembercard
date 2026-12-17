@@ -2862,6 +2862,9 @@ class LayoutDebugController extends ChangeNotifier {
   String? _gestureTargetId;
   double _pinchStartScale = 1.0;
 
+  bool get isCanvasDragging => _canvasDragActive;
+  String? get draggingElementId => _gestureTargetId;
+
   /// Starts a barrier gesture (move / corner-resize) for whichever element
   /// the preceding tap-down just selected. The target is locked for the
   /// whole gesture so a mid-drag selection change can never redirect it.
