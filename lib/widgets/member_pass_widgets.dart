@@ -4626,12 +4626,15 @@ class MembershipProgressCard extends StatelessWidget {
                               0.0,
                               (barW - knob).clamp(0.0, barW),
                             );
-                        final accentStart = isClassicPearl
-                            ? const Color(0xFF00E676)
-                            : Color(activeTheme.accentSecondary);
-                        final accentEnd = isClassicPearl
-                            ? const Color(0xFF009624)
+                        final primaryAccent = isClassicPearl
+                            ? const Color(0xFF00C853)
                             : Color(activeTheme.accentPrimary);
+                        final accentStart = Color.lerp(
+                          primaryAccent,
+                          Colors.white,
+                          0.26,
+                        )!;
+                        final accentEnd = primaryAccent;
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [

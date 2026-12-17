@@ -1967,12 +1967,8 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Applies front/art image FX (zoom, shift, directional crop, flip, rotate,
-  /// opacity, blur, feather fade, tint) directly on `:Art`, `Portrait`, and
-  /// `PromoGfx` slots so the surrounding card frame stays steady.
+  /// opacity, blur, feather fade, tint) on every rendered image slot.
   Widget _withArtImageTransform(String id, Widget image) {
-    if (!id.endsWith(':Art') && id != 'Portrait' && id != 'PromoGfx') {
-      return image;
-    }
     final ov = overrideFor(id);
     if (ov.imgScale == 1.0 &&
         ov.imgDx == 0.0 &&
@@ -4491,6 +4487,40 @@ class LayoutDebugController extends ChangeNotifier {
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _applySpecMap(decoded, restorePages: true);
+      // b149 migration: repair legacy unversioned phone specs that carried
+      // washed-out CheckIn/Freeze overlays or trapped locked Portrait layers.
+      if (decoded['specVersion'] == null) {
+        for (final key in const [
+          'CheckIn',
+          'CheckIn:Title',
+          'CheckIn:Time',
+          'Freeze',
+          'Freeze:Title',
+          'Freeze:Sub',
+          'Freeze:Date',
+        ]) {
+          _overrides.remove(key);
+        }
+        for (final key in const [
+          'Portrait',
+          'Portrait:Art',
+          'Portrait:Plate',
+        ]) {
+          final pov = _overrides[key];
+          if (pov != null &&
+              (pov.locked || pov.hidden || pov.imageSource == '')) {
+            _setOverrideDirect(
+              key,
+              pov.copyWith(
+                locked: false,
+                hidden: false,
+                clearImageSource: pov.imageSource == '',
+              ),
+            );
+          }
+        }
+        savePersisted();
+      }
       notifyListeners();
     } catch (_) {}
   }
@@ -4503,6 +4533,7 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
     return const JsonEncoder.withIndent('  ').convert({
+      'specVersion': 2,
       'fontScale': double.parse(_fontScale.toStringAsFixed(2)),
       'borderWidthDelta': double.parse(_borderWidthDelta.toStringAsFixed(1)),
       'radiusDelta': double.parse(_radiusDelta.toStringAsFixed(1)),

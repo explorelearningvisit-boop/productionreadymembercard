@@ -338,26 +338,44 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     }
 
-    if (!widget.label.endsWith(':Art') &&
-        widget.label != 'Portrait' &&
-        widget.label != 'PromoGfx' &&
-        (ov.imgScale != 1.0 ||
-            ov.imgDx != 0 ||
-            ov.imgDy != 0 ||
-            ov.imgFlipH ||
-            ov.imgFlipV)) {
+    final hasImgFx =
+        ov.imgScale != 1.0 ||
+        ov.imgDx != 0 ||
+        ov.imgDy != 0 ||
+        ov.imgFlipH ||
+        ov.imgFlipV ||
+        ov.imgOpacity < 0.999 ||
+        ov.imgBlur > 0.05 ||
+        ov.imgRotationDeg.abs() > 0.05 ||
+        ov.imgFeatherFade > 0.01 ||
+        ov.imgTintColorValue != null ||
+        ov.cropTop > 0.001 ||
+        ov.cropBottom > 0.001 ||
+        ov.cropLeft > 0.001 ||
+        ov.cropRight > 0.001;
+    if ((widget.label == 'Portrait' || !ctrl.rendersOwnImage(widget.label)) &&
+        hasImgFx) {
       out = ClipRRect(
         borderRadius: BorderRadius.circular(
           ov.borderRadius ?? widget.radius ?? 0,
         ),
         clipBehavior: Clip.antiAlias,
-        child: Transform.translate(
-          offset: Offset(ov.imgDx, ov.imgDy),
-          child: Transform.scale(
-            scaleX: ov.imgScale * (ov.imgFlipH ? -1.0 : 1.0),
-            scaleY: ov.imgScale * (ov.imgFlipV ? -1.0 : 1.0),
-            child: out,
-          ),
+        child: ctrl.applyStudioImageFx(
+          child: out,
+          scale: ov.imgScale,
+          dx: ov.imgDx,
+          dy: ov.imgDy,
+          opacity: ov.imgOpacity,
+          blur: ov.imgBlur,
+          rotationDeg: ov.imgRotationDeg,
+          flipH: ov.imgFlipH,
+          flipV: ov.imgFlipV,
+          cropTop: ov.cropTop,
+          cropBottom: ov.cropBottom,
+          cropLeft: ov.cropLeft,
+          cropRight: ov.cropRight,
+          tintColorValue: ov.imgTintColorValue,
+          featherFade: ov.imgFeatherFade,
         ),
       );
     }
@@ -6254,6 +6272,33 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ],
               ),
               const SizedBox(height: 3),
+              if (selectedId != null && ov.locked)
+                InkWell(
+                  key: const ValueKey('header-unlock-banner'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => ctrl.toggleElementLock(selectedId),
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: Text(
+                      '🔓 $selectedId LOCKED hai — Move/Edit ke liye yahan tap karke UNLOCK karo',
+                      style: const TextStyle(
+                        color: Color(0xFFFEF08A),
+                        fontSize: 9.8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(

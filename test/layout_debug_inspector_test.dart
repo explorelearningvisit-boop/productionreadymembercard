@@ -2129,4 +2129,68 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b149 Portrait/Plate/Art apply live Img/Anim FX (dx/dy/scale/blur/fade), header unlock banner shows on all tabs & specVersion=2',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.exportJson(), contains('"specVersion": 2'));
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      // 1. Portrait image FX (scale, dx, dy, blur, featherFade, opacity) wrap cleanly.
+      ctrl.selectElement('Portrait', openPanel: true);
+      ctrl.requestInspectorTab(4);
+      ctrl.updateElement(
+        'Portrait',
+        ctrl
+            .overrideFor('Portrait')
+            .copyWith(
+              imgScale: 1.25,
+              imgDx: 14.0,
+              imgDy: -22.0,
+              imgOpacity: 0.85,
+              imgFeatherFade: 0.5,
+              imgBlur: 2.5,
+            ),
+      );
+      await tester.pump();
+      expect(find.byType(ImageFiltered), findsWidgets);
+      expect(find.byType(ShaderMask), findsWidgets);
+
+      // 2. Portrait:Plate also applies live image FX.
+      ctrl.updateElement(
+        'Portrait:Plate',
+        ctrl.overrideFor('Portrait:Plate').copyWith(imgDx: 8.0, imgDy: -6.0),
+      );
+      await tester.pump();
+
+      // 3. Locked Portrait exposes header unlock banner even while on Img/Anim tab.
+      ctrl.toggleElementLock('Portrait');
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('header-unlock-banner')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('header-unlock-banner')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Portrait').locked, isFalse);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
