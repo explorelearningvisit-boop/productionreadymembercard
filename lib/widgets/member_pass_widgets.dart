@@ -2138,32 +2138,16 @@ class MemberIdentityCard extends StatelessWidget {
                                                               0x8816A34A,
                                                             ),
                                                         lobes: 14,
+                                                        cornerStickerColor:
+                                                            dbg.uiCloudScallop
+                                                            ? const Color(
+                                                                0xFFFF6D3B,
+                                                              )
+                                                            : null,
                                                       ),
                                                 ),
                                               ),
                                             ),
-                                            if (dbg.uiCloudScallop)
-                                              Positioned(
-                                                right: -4,
-                                                top: -4,
-                                                child: IgnorePointer(
-                                                  child: SizedBox(
-                                                    width: 14,
-                                                    height: 14,
-                                                    child: CustomPaint(
-                                                      painter:
-                                                          ScallopedBadgePainter(
-                                                            color: const Color(
-                                                              0xFFFF6D3B,
-                                                            ),
-                                                            strokeColor:
-                                                                Colors.white,
-                                                            lobes: 10,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
                                             Positioned.fill(
                                               child: Container(
                                                 decoration: BoxDecoration(

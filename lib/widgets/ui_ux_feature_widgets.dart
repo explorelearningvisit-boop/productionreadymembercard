@@ -332,11 +332,13 @@ class ScallopedBadgePainter extends CustomPainter {
     required this.color,
     this.strokeColor,
     this.lobes = 14,
+    this.cornerStickerColor,
   });
 
   final Color color;
   final Color? strokeColor;
   final int lobes;
+  final Color? cornerStickerColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -344,21 +346,7 @@ class ScallopedBadgePainter extends CustomPainter {
     final cy = size.height * 0.5;
     final outerR = math.min(cx, cy);
     final innerR = outerR * 0.89;
-    final path = Path();
-    for (var i = 0; i < lobes; i++) {
-      final a0 = (i * 2 * math.pi) / lobes;
-      final aMid = ((i + 0.5) * 2 * math.pi) / lobes;
-      final a1 = ((i + 1) * 2 * math.pi) / lobes;
-      final p0 = Offset(cx + innerR * math.cos(a0), cy + innerR * math.sin(a0));
-      final pCtrl = Offset(
-        cx + outerR * 1.04 * math.cos(aMid),
-        cy + outerR * 1.04 * math.sin(aMid),
-      );
-      final p1 = Offset(cx + innerR * math.cos(a1), cy + innerR * math.sin(a1));
-      if (i == 0) path.moveTo(p0.dx, p0.dy);
-      path.quadraticBezierTo(pCtrl.dx, pCtrl.dy, p1.dx, p1.dy);
-    }
-    path.close();
+    final path = _buildScallop(Offset(cx, cy), outerR, innerR, lobes);
     canvas.drawPath(path, Paint()..color = color);
     if (strokeColor != null) {
       canvas.drawPath(
@@ -369,13 +357,51 @@ class ScallopedBadgePainter extends CustomPainter {
           ..strokeWidth = 1.1,
       );
     }
+    if (cornerStickerColor != null) {
+      final sealCenter = Offset(size.width - 4, 4);
+      final sealPath = _buildScallop(sealCenter, 6.8, 5.4, 10);
+      canvas.drawPath(sealPath, Paint()..color = cornerStickerColor!);
+      canvas.drawPath(
+        sealPath,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.0,
+      );
+    }
+  }
+
+  Path _buildScallop(Offset c, double outerR, double innerR, int count) {
+    final path = Path();
+    for (var i = 0; i < count; i++) {
+      final a0 = (i * 2 * math.pi) / count;
+      final aMid = ((i + 0.5) * 2 * math.pi) / count;
+      final a1 = ((i + 1) * 2 * math.pi) / count;
+      final p0 = Offset(
+        c.dx + innerR * math.cos(a0),
+        c.dy + innerR * math.sin(a0),
+      );
+      final pCtrl = Offset(
+        c.dx + outerR * 1.04 * math.cos(aMid),
+        c.dy + outerR * 1.04 * math.sin(aMid),
+      );
+      final p1 = Offset(
+        c.dx + innerR * math.cos(a1),
+        c.dy + innerR * math.sin(a1),
+      );
+      if (i == 0) path.moveTo(p0.dx, p0.dy);
+      path.quadraticBezierTo(pCtrl.dx, pCtrl.dy, p1.dx, p1.dy);
+    }
+    path.close();
+    return path;
   }
 
   @override
   bool shouldRepaint(covariant ScallopedBadgePainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.strokeColor != strokeColor ||
-      oldDelegate.lobes != lobes;
+      oldDelegate.lobes != lobes ||
+      oldDelegate.cornerStickerColor != cornerStickerColor;
 }
 
 /// Purely Yogurt flowing curved gloss splash cradle + soft floor shadow behind
