@@ -11376,7 +11376,7 @@ class _SplineGimbalPad extends StatelessWidget {
   static const double _size = 86.0;
 
   void _updateFromLocal(Offset localPos) {
-    final r = _size / 2;
+    const r = _size / 2;
     final nx = ((localPos.dx - r) / r).clamp(-1.0, 1.0);
     final ny = ((localPos.dy - r) / r).clamp(-1.0, 1.0);
     onOrbit(-ny * 35.0, nx * 35.0);
@@ -11384,7 +11384,7 @@ class _SplineGimbalPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final r = _size / 2;
+    const r = _size / 2;
     final px = (yawDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
     final py = (-pitchDeg / 35.0).clamp(-1.0, 1.0) * (r - 10);
     return GestureDetector(
