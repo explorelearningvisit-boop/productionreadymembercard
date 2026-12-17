@@ -496,6 +496,46 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         // Owner b70: directional crop wraps inside the height clip —
         // crop cuts chosen sides, Height × then clips the remainder.
         Widget content = widget.child;
+        if (ov.textGradientValue != null) {
+          final startClr = Color(ov.textColorValue ?? 0xFF0F1E3D);
+          final endClr = Color(ov.textGradientValue!);
+          content = ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => LinearGradient(
+              colors: [startClr, endClr],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+            ).createShader(Rect.fromLTWH(0, 0, bounds.width, bounds.height)),
+            child: content,
+          );
+        }
+        if (ov.textBgColorValue != null || ov.textGlow) {
+          content = Container(
+            padding: ov.textBgColorValue != null
+                ? const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5)
+                : EdgeInsets.zero,
+            decoration: BoxDecoration(
+              color: ov.textBgColorValue != null
+                  ? Color(ov.textBgColorValue!)
+                  : null,
+              borderRadius: BorderRadius.circular(ov.borderRadius ?? 8),
+              boxShadow: ov.textGlow
+                  ? [
+                      BoxShadow(
+                        color: Color(
+                          ov.textColorValue ??
+                              ov.textBgColorValue ??
+                              0xFFFACC15,
+                        ).withValues(alpha: 0.72),
+                        blurRadius: 8,
+                        spreadRadius: 0.5,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: content,
+          );
+        }
         if (ov.cropTop > 0 ||
             ov.cropBottom > 0 ||
             ov.cropLeft > 0 ||
@@ -4865,6 +4905,199 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     );
   }
 
+  /// Sticky non-scrolling bar pinned at top of `Text` tab: lets the owner
+  /// shift any selected text (`Freeze:Sub`, `Freeze:Date`, `Info:Name`, etc.)
+  /// left/right/up/down, step font size `-`/`+`, toggle Bold, unlock, cycle
+  /// text animation, and save immediately without scrolling.
+  Widget _buildPinnedTextQuickDock(
+    LayoutDebugController ctrl,
+    String id,
+    ElementOverride ov,
+  ) {
+    final targetId = ctrl.textTargetFor(id);
+    final targets = ctrl.multiSelectedIds.contains(id)
+        ? ctrl.multiSelectedIds.toList()
+        : <String>[id];
+    final textTargets = <String>{
+      for (final t in targets) ctrl.textTargetFor(t),
+    };
+    final targetOv = ctrl.overrideFor(targetId);
+    final anyLocked = ov.locked || targetOv.locked;
+    final step = (ctrl.nudgeStep * 3).clamp(2.0, 24.0);
+    const animCycle = <DebugAnimType>[
+      DebugAnimType.none,
+      DebugAnimType.pulse,
+      DebugAnimType.floatY,
+      DebugAnimType.shimmer,
+      DebugAnimType.glow,
+      DebugAnimType.popScale,
+      DebugAnimType.swing,
+    ];
+    final nextAnim =
+        animCycle[(animCycle.indexOf(targetOv.animType) + 1) %
+            animCycle.length];
+
+    void nudgeText(double ddx, double ddy) {
+      for (final t in textTargets) {
+        final cur = ctrl.overrideFor(t);
+        ctrl.updateElement(
+          t,
+          cur.copyWith(
+            locked: false,
+            dx: (cur.dx + ddx).clamp(-600.0, 600.0),
+            dy: (cur.dy + ddy).clamp(-900.0, 900.0),
+          ),
+        );
+      }
+    }
+
+    return SizedBox(
+      key: const ValueKey('studio-pinned-text-quick-dock'),
+      height: 26,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            if (anyLocked) ...[
+              _ActionChip(
+                key: const ValueKey('text-quick-unlock'),
+                label: 'Unlock',
+                color: const Color(0xFFF59E0B),
+                onTap: () {
+                  ctrl.updateElement(id, ov.copyWith(locked: false));
+                  for (final t in textTargets) {
+                    ctrl.updateElement(
+                      t,
+                      ctrl.overrideFor(t).copyWith(locked: false),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+            ],
+            _TabChip(
+              key: const ValueKey('text-nudge-left'),
+              label: '◀',
+              active: false,
+              onTap: () => nudgeText(-step, 0),
+            ),
+            const SizedBox(width: 3),
+            _TabChip(
+              key: const ValueKey('text-nudge-up'),
+              label: '▲',
+              active: false,
+              onTap: () => nudgeText(0, -step),
+            ),
+            const SizedBox(width: 3),
+            _TabChip(
+              key: const ValueKey('text-nudge-down'),
+              label: '▼',
+              active: false,
+              onTap: () => nudgeText(0, step),
+            ),
+            const SizedBox(width: 3),
+            _TabChip(
+              key: const ValueKey('text-nudge-right'),
+              label: '▶',
+              active: false,
+              onTap: () => nudgeText(step, 0),
+            ),
+            const SizedBox(width: 4),
+            _ActionChip(
+              key: const ValueKey('text-size-minus'),
+              label: 'A-',
+              color: const Color(0xFF38BDF8),
+              onTap: () {
+                for (final t in textTargets) {
+                  final cur = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    cur.copyWith(
+                      fontSizeDelta: (cur.fontSizeDelta - 2.0).clamp(
+                        -10.0,
+                        48.0,
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+            const SizedBox(width: 3),
+            _ActionChip(
+              key: const ValueKey('text-size-plus'),
+              label: 'A+',
+              color: const Color(0xFF22C55E),
+              onTap: () {
+                for (final t in textTargets) {
+                  final cur = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    cur.copyWith(
+                      fontSizeDelta: (cur.fontSizeDelta + 2.0).clamp(
+                        -10.0,
+                        48.0,
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+            const SizedBox(width: 3),
+            _TabChip(
+              key: const ValueKey('text-bold-toggle'),
+              label: 'Bold',
+              active: targetOv.fontWeightLevel == 3,
+              onTap: () {
+                final nextLevel = targetOv.fontWeightLevel == 3 ? 0 : 3;
+                for (final t in textTargets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(fontWeightLevel: nextLevel),
+                  );
+                }
+              },
+            ),
+            const SizedBox(width: 3),
+            _ActionChip(
+              key: const ValueKey('text-anim-cycle'),
+              label: targetOv.animType == DebugAnimType.none
+                  ? 'Anim'
+                  : 'Anim:${targetOv.animType.name}',
+              color: const Color(0xFFA855F7),
+              onTap: () {
+                for (final t in textTargets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(animType: nextAnim),
+                  );
+                }
+              },
+            ),
+            const SizedBox(width: 4),
+            _ActionChip(
+              label: ctrl.lastSavedLabel ?? 'Save ✓',
+              color: const Color(0xFF16A34A),
+              onTap: () async {
+                final path = await ctrl.saveSpecToDownloads();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        path == null ? 'Saved locally' : 'Saved ✓ $path',
+                      ),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Sticky non-scrolling bar pinned at top of `Img/Anim`: keeps the asset pack
   /// thumbnails + quick Zoom/Shift/Save controls visible even while scrolling
   /// advanced FX sliders below.
@@ -5787,7 +6020,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           height: ctrl.panelSize?.height,
           constraints: ctrl.panelSize == null
               ? BoxConstraints(
-                  maxHeight: (_tabIndex == 4 && selectedId != null) ? 356 : 300,
+                  maxHeight:
+                      ((_tabIndex == 4 || _tabIndex == 1) && selectedId != null)
+                      ? 356
+                      : 300,
                 )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -5976,7 +6212,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 const SizedBox(height: 4),
               ],
               if (selectedId != null) ...[
-                if (_tabIndex != 4) ...[
+                if (_tabIndex != 4 && _tabIndex != 1) ...[
                   const SizedBox(height: 4),
                   _appliedSummary(ctrl, selectedId, ov),
                 ],
@@ -6019,6 +6255,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
                 const SizedBox(height: 4),
               ],
+              if (selectedId != null && _tabIndex == 1) ...[
+                _buildPinnedTextQuickDock(ctrl, selectedId, ov),
+                const Divider(height: 8, color: Colors.white12),
+              ],
               if (selectedId != null && _tabIndex == 4) ...[
                 _buildPinnedImageQuickDock(ctrl, selectedId, ov),
                 const Divider(height: 8, color: Colors.white12),
@@ -6032,7 +6272,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (_tabIndex == 4) ...[
+                            if (_tabIndex == 4 || _tabIndex == 1) ...[
                               _appliedSummary(ctrl, selectedId, ov),
                               const SizedBox(height: 6),
                             ],
@@ -6418,10 +6658,13 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ),
                   for (final preset in const [
                     (0xFFFFFFFF, 'White'),
+                    (0xFF0F1E3D, 'Navy'),
                     (0xFFF5F4F0, 'Cloud'),
                     (0xFF141126, 'Ink'),
+                    (0xFFFACC15, 'Yellow'),
                     (0xFFC4F033, 'Lime'),
-                    (0xFFFACC15, 'Gold'),
+                    (0xFFE11D38, 'Berry'),
+                    (0xFF65A30D, 'Leaf'),
                     (0xFFA855F7, 'Violet'),
                   ])
                     Padding(
@@ -6449,14 +6692,29 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             _SliderRow(
               label: 'Font Δ',
               valueText: '${targetOv.fontSizeDelta.toStringAsFixed(1)}dp',
-              value: targetOv.fontSizeDelta,
-              min: -6,
-              max: 16,
+              value: targetOv.fontSizeDelta.clamp(-10.0, 48.0),
+              min: -10,
+              max: 48,
               onChanged: (v) {
                 for (final t in textTargets) {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(fontSizeDelta: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Track Δ',
+              valueText: targetOv.letterSpacingDelta.toStringAsFixed(1),
+              value: targetOv.letterSpacingDelta.clamp(-1.5, 8.0),
+              min: -1.5,
+              max: 8.0,
+              onChanged: (v) {
+                for (final t in textTargets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(letterSpacingDelta: v),
                   );
                 }
               },
@@ -6492,6 +6750,35 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                         },
                       ),
                     ),
+                  _TabChip(
+                    key: const ValueKey('text-fx-upper'),
+                    label: 'UPPER',
+                    active: targetOv.textUpper,
+                    onTap: () {
+                      for (final t in textTargets) {
+                        final cur = ctrl.overrideFor(t);
+                        ctrl.updateElement(
+                          t,
+                          cur.copyWith(textUpper: !cur.textUpper),
+                        );
+                      }
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _TabChip(
+                    key: const ValueKey('text-fx-glow'),
+                    label: 'Glow',
+                    active: targetOv.textGlow,
+                    onTap: () {
+                      for (final t in textTargets) {
+                        final cur = ctrl.overrideFor(t);
+                        ctrl.updateElement(
+                          t,
+                          cur.copyWith(textGlow: !cur.textGlow),
+                        );
+                      }
+                    },
+                  ),
                 ],
               ),
             ),
@@ -6507,6 +6794,131 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     c == null
                         ? tov.copyWith(clearTextColor: true)
                         : tov.copyWith(textColorValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Txt BG ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: 'None',
+                      active: targetOv.textBgColorValue == null,
+                      onTap: () {
+                        for (final t in textTargets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl
+                                .overrideFor(t)
+                                .copyWith(clearTextBgColor: true),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  for (final bg in const [
+                    (0xFFFACC15, 'Yellow'),
+                    (0xFFC4F033, 'Lime'),
+                    (0xFFE11D38, 'Berry'),
+                    (0xFF28184B, 'Indigo'),
+                    (0xFF65A30D, 'Leaf'),
+                    (0xE6FFFFFF, 'Glass'),
+                    (0xB30F172A, 'Dark'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('text-bg-${bg.$2}'),
+                        label: bg.$2,
+                        active: targetOv.textBgColorValue == bg.$1,
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(textBgColorValue: bg.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'TxtGrad2',
+              selected: targetOv.textGradientValue,
+              onSelect: (c) {
+                for (final t in textTargets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearTextGradient: true)
+                        : tov.copyWith(textGradientValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'TxtAnim ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final entry in const [
+                    (DebugAnimType.none, 'None'),
+                    (DebugAnimType.pulse, 'Pulse'),
+                    (DebugAnimType.floatY, 'Float'),
+                    (DebugAnimType.popScale, 'Pop'),
+                    (DebugAnimType.shimmer, 'Shimmer'),
+                    (DebugAnimType.glow, 'Glow'),
+                    (DebugAnimType.swing, 'Swing'),
+                    (DebugAnimType.slideX, 'Slide'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('text-anim-${entry.$1.name}'),
+                        label: entry.$2,
+                        active: targetOv.animType == entry.$1,
+                        onTap: () {
+                          for (final t in textTargets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl.overrideFor(t).copyWith(animType: entry.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _SliderRow(
+              label: 'Anim Spd',
+              valueText: '${targetOv.animSpeed.toStringAsFixed(2)}x',
+              value: targetOv.animSpeed.clamp(0.25, 3.0),
+              min: 0.25,
+              max: 3.0,
+              onChanged: (v) {
+                for (final t in textTargets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(animSpeed: v),
                   );
                 }
               },
@@ -9580,6 +9992,24 @@ class _UiUxFeaturesStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final featureToggles = <(String, String, bool, String)>[
+      (
+        'purelyGlass',
+        'Purely Glass',
+        ctrl.uiPurelyGlass,
+        'Porcelain + Frost glass',
+      ),
+      (
+        'advertiserStage',
+        'Ad Yellow Stage',
+        ctrl.uiAdvertiserStage,
+        'Yellow/Green KPI ad stage',
+      ),
+      (
+        'purelyFlavorCaps',
+        'Flavor Caps',
+        ctrl.uiPurelyFlavorCaps,
+        'Strawberry/Berry/Leaf rims',
+      ),
       ('cloudScallop', 'Cloud Scallop', ctrl.uiCloudScallop, 'Wavy cloud seam'),
       (
         'boundaryOverflow',

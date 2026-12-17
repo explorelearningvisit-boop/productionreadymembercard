@@ -1808,7 +1808,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'HappiLoop Squad');
+      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
 
       // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
@@ -1858,6 +1858,102 @@ void main() {
       for (final tag in const ['Attend', 'Workout', 'PayKPI', 'Body']) {
         expect(find.byKey(ValueKey('kpi-data-box-$tag')), findsOneWidget);
       }
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b145 Freeze text drag moves dx/dy cleanly, Text Studio Pro quick dock & FX, Purely Yogurt default & KPI Advertiser Stage',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
+      expect(
+        find.byKey(const ValueKey('kpi-advertiser-stage')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      // 1. Freeze:Sub, Freeze:Date, Freeze:Days move cleanly by dx/dy even on compact height.
+      for (final textId in const ['Freeze:Sub', 'Freeze:Date', 'Freeze:Days']) {
+        ctrl.selectElement(textId, openPanel: true);
+        await tester.pump();
+        await tester.pump();
+        expect(
+          find.byKey(const ValueKey('studio-pinned-text-quick-dock')),
+          findsOneWidget,
+        );
+        final rect = ctrl.rectFor(textId);
+        if (rect != null) {
+          ctrl.beginCanvasGesture(rect.center);
+          ctrl.updateCanvasGesture(const Offset(12, 6));
+          ctrl.endCanvasGesture();
+          await tester.pump();
+          expect(ctrl.overrideFor(textId).dx, closeTo(12.0, 0.5));
+          expect(ctrl.overrideFor(textId).scale, 1.0);
+        }
+      }
+
+      // 2. Quick Text Dock A+, Bold, Anim, Txt BG Yellow, UPPER & Glow work cleanly.
+      ctrl.selectElement('Freeze:Date', openPanel: true);
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('text-size-plus')));
+      await tester.tap(find.byKey(const ValueKey('text-bold-toggle')));
+      await tester.tap(find.byKey(const ValueKey('text-anim-cycle')));
+      await tester.pump();
+
+      final dateOv = ctrl.overrideFor('Freeze:Date');
+      expect(dateOv.fontSizeDelta, closeTo(2.0, 0.01));
+      expect(dateOv.fontWeightLevel, 3);
+      expect(dateOv.animType, isNot(DebugAnimType.none));
+
+      ctrl.updateElement(
+        'Freeze:Days',
+        ctrl
+            .overrideFor('Freeze:Days')
+            .copyWith(
+              textBgColorValue: 0xFFFACC15,
+              textGradientValue: 0xFFE11D38,
+              textGlow: true,
+              textUpper: true,
+              letterSpacingDelta: 1.5,
+            ),
+      );
+      await tester.pump();
+      expect(ctrl.exportJson(), contains('"textBgColorValue":'));
+      expect(ctrl.exportJson(), contains('"textGradientValue":'));
+      expect(ctrl.exportJson(), contains('"textUpper": true'));
+
+      // 3. Features Lab exposes Purely Glass, Ad Yellow Stage, Flavor Caps toggles.
+      await tester.tap(find.text('Features'));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('feature-toggle-purelyGlass')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('feature-toggle-advertiserStage')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('feature-toggle-purelyFlavorCaps')),
+        findsOneWidget,
+      );
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));

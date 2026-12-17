@@ -340,6 +340,11 @@ class ElementOverride {
     this.fontWeightLevel,
     this.textOverride,
     this.textColorValue,
+    this.textBgColorValue,
+    this.textGradientValue,
+    this.letterSpacingDelta = 0.0,
+    this.textGlow = false,
+    this.textUpper = false,
     this.borderColorValue,
     this.bgColorValue,
     this.bgGradientValue,
@@ -435,6 +440,11 @@ class ElementOverride {
   final int? fontWeightLevel; // 0: w400, 1: w600, 2: w700, 3: w900
   final String? textOverride;
   final int? textColorValue;
+  final int? textBgColorValue;
+  final int? textGradientValue;
+  final double letterSpacingDelta;
+  final bool textGlow;
+  final bool textUpper;
   final int? borderColorValue;
   final int? bgColorValue;
 
@@ -556,6 +566,11 @@ class ElementOverride {
       fontWeightLevel == null &&
       textOverride == null &&
       textColorValue == null &&
+      textBgColorValue == null &&
+      textGradientValue == null &&
+      letterSpacingDelta == 0.0 &&
+      !textGlow &&
+      !textUpper &&
       borderColorValue == null &&
       bgColorValue == null &&
       bgGradientValue == null &&
@@ -643,6 +658,13 @@ class ElementOverride {
     clearFontWeight: source.fontWeightLevel == null,
     textColorValue: source.textColorValue,
     clearTextColor: source.textColorValue == null,
+    textBgColorValue: source.textBgColorValue,
+    clearTextBgColor: source.textBgColorValue == null,
+    textGradientValue: source.textGradientValue,
+    clearTextGradient: source.textGradientValue == null,
+    letterSpacingDelta: source.letterSpacingDelta,
+    textGlow: source.textGlow,
+    textUpper: source.textUpper,
     borderColorValue: source.borderColorValue,
     clearBorderColor: source.borderColorValue == null,
     bgColorValue: source.bgColorValue,
@@ -696,6 +718,13 @@ class ElementOverride {
     bool clearTextOverride = false,
     int? textColorValue,
     bool clearTextColor = false,
+    int? textBgColorValue,
+    bool clearTextBgColor = false,
+    int? textGradientValue,
+    bool clearTextGradient = false,
+    double? letterSpacingDelta,
+    bool? textGlow,
+    bool? textUpper,
     int? borderColorValue,
     bool clearBorderColor = false,
     int? bgColorValue,
@@ -793,6 +822,15 @@ class ElementOverride {
       textColorValue: clearTextColor
           ? null
           : (textColorValue ?? this.textColorValue),
+      textBgColorValue: clearTextBgColor
+          ? null
+          : (textBgColorValue ?? this.textBgColorValue),
+      textGradientValue: clearTextGradient
+          ? null
+          : (textGradientValue ?? this.textGradientValue),
+      letterSpacingDelta: letterSpacingDelta ?? this.letterSpacingDelta,
+      textGlow: textGlow ?? this.textGlow,
+      textUpper: textUpper ?? this.textUpper,
       borderColorValue: clearBorderColor
           ? null
           : (borderColorValue ?? this.borderColorValue),
@@ -891,6 +929,12 @@ class ElementOverride {
     if (fontWeightLevel != null) 'fontWeightLevel': fontWeightLevel,
     if (textOverride != null) 'textOverride': textOverride,
     if (textColorValue != null) 'textColorValue': textColorValue,
+    if (textBgColorValue != null) 'textBgColorValue': textBgColorValue,
+    if (textGradientValue != null) 'textGradientValue': textGradientValue,
+    if (letterSpacingDelta != 0.0)
+      'letterSpacingDelta': double.parse(letterSpacingDelta.toStringAsFixed(1)),
+    if (textGlow) 'textGlow': true,
+    if (textUpper) 'textUpper': true,
     if (borderColorValue != null) 'borderColorValue': borderColorValue,
     if (bgColorValue != null) 'bgColorValue': bgColorValue,
     if (bgGradientValue != null) 'bgGradientValue': bgGradientValue,
@@ -994,6 +1038,12 @@ class ElementOverride {
       fontWeightLevel: json['fontWeightLevel'] as int?,
       textOverride: json['textOverride'] as String?,
       textColorValue: json['textColorValue'] as int?,
+      textBgColorValue: json['textBgColorValue'] as int?,
+      textGradientValue: json['textGradientValue'] as int?,
+      letterSpacingDelta:
+          (json['letterSpacingDelta'] as num?)?.toDouble() ?? 0.0,
+      textGlow: json['textGlow'] == true,
+      textUpper: json['textUpper'] == true,
       borderColorValue: json['borderColorValue'] as int?,
       bgColorValue: json['bgColorValue'] as int?,
       bgGradientValue: json['bgGradientValue'] as int?,
@@ -1736,6 +1786,36 @@ class StudioDesignTheme {
 
 const kBuiltinDesignThemes = <StudioDesignTheme>[
   StudioDesignTheme(
+    name: 'Purely Yogurt',
+    subtitle: 'Porcelain White · Strawberry / Blueberry / Mango / Leaf Caps',
+    styleKind: PosterStyleKind.purelyClean,
+    tokenSetName: 'Emerald Pearl',
+    canvasTop: 0xFFFFFFFF,
+    canvasBottom: 0xFFF3F6FB,
+    accentPrimary: 0xFF65A30D,
+    accentSecondary: 0xFFE11D38,
+    accentBadge: 0xFFFACC15,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFF6F8FC,
+    cardBorder: 0xFFD9E4F2,
+    topLeftPillColors: [0xFF65A30D, 0xFF4D7C0F],
+    topRightPillColors: [0xFFE11D38, 0xFFBE123C],
+    topRightPillDarkText: false,
+    kpiColors: [0xFFE8F2FF, 0xFFE8F2FF, 0xFFE8F2FF, 0xFFE8F2FF],
+    pedestalColor: 0xFF0F1E3D,
+    railTop: 0xFF0F1E3D,
+    railBottom: 0xFF081226,
+    railPillTop: 0xFF84CC16,
+    railPillBottom: 0xFF65A30D,
+    railText: 0xFFF1F5F9,
+    railActiveText: 0xFF0F1E3D,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFFDCE5F2,
+    useNeumorph: true,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 2.0,
+  ),
+  StudioDesignTheme(
     name: 'HappiLoop Squad',
     subtitle: 'Royal Indigo #28184B · Cloud #F5F4F0 · Lime & Squad Bento',
     styleKind: PosterStyleKind.happiLoop,
@@ -2213,34 +2293,5 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     workspaceBorder: 0xFFD8CEEC,
     fontFamily: 'PlusJakartaSans',
     radiusDelta: 2.0,
-  ),
-  StudioDesignTheme(
-    name: 'Purely Yogurt',
-    subtitle: 'Studio White · Berry / Blueberry / Mango / Natural Family Tints',
-    styleKind: PosterStyleKind.purelyClean,
-    tokenSetName: 'Emerald Pearl',
-    canvasTop: 0xFFFFFFFF,
-    canvasBottom: 0xFFF6FAF7,
-    accentPrimary: 0xFF56B828,
-    accentSecondary: 0xFFE62B34,
-    accentBadge: 0xFFFFB400,
-    cardSurfaceTop: 0xFFFFFFFF,
-    cardSurfaceBottom: 0xFFF8F9FA,
-    cardBorder: 0xFFE2E8F0,
-    topLeftPillColors: [0xFF56B828, 0xFF3E9618],
-    topRightPillColors: [0xFFE62B34, 0xFFC41E27],
-    topRightPillDarkText: false,
-    kpiColors: [0xFFFFECEE, 0xFFF3EEFF, 0xFFFFF6E0, 0xFFECFCEB],
-    pedestalColor: 0xFF102A43,
-    railTop: 0xFF102A43,
-    railBottom: 0xFF0A1D30,
-    railPillTop: 0xFF56B828,
-    railPillBottom: 0xFF419B1B,
-    railText: 0xFFF1F5F9,
-    railActiveText: 0xFFFFFFFF,
-    workspaceSurface: 0xFFFFFFFF,
-    workspaceBorder: 0xFFE2E8F0,
-    fontFamily: 'PlusJakartaSans',
-    radiusDelta: 1.5,
   ),
 ];

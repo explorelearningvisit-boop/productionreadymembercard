@@ -89,6 +89,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiLimePillCta = false;
   bool _uiTwoToneHeaders = false;
   bool _uiRadialCallouts = false;
+  bool _uiPurelyGlass = true;
+  bool _uiAdvertiserStage = true;
+  bool _uiPurelyFlavorCaps = true;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
@@ -939,6 +942,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool get uiLimePillCta => _uiLimePillCta;
   bool get uiTwoToneHeaders => _uiTwoToneHeaders;
   bool get uiRadialCallouts => _uiRadialCallouts;
+  bool get uiPurelyGlass => _uiPurelyGlass;
+  bool get uiAdvertiserStage => _uiAdvertiserStage;
+  bool get uiPurelyFlavorCaps => _uiPurelyFlavorCaps;
 
   bool get anyUiUxFeatureActive =>
       _uiCloudScallop ||
@@ -947,7 +953,10 @@ class LayoutDebugController extends ChangeNotifier {
       _uiDiagonalMarquee ||
       _uiLimePillCta ||
       _uiTwoToneHeaders ||
-      _uiRadialCallouts;
+      _uiRadialCallouts ||
+      _uiPurelyGlass ||
+      _uiAdvertiserStage ||
+      _uiPurelyFlavorCaps;
 
   void setUiUxFeature(String key, bool value) {
     _recordUndo();
@@ -966,6 +975,12 @@ class LayoutDebugController extends ChangeNotifier {
         _uiTwoToneHeaders = value;
       case 'radialCallouts':
         _uiRadialCallouts = value;
+      case 'purelyGlass':
+        _uiPurelyGlass = value;
+      case 'advertiserStage':
+        _uiAdvertiserStage = value;
+      case 'purelyFlavorCaps':
+        _uiPurelyFlavorCaps = value;
     }
     savePersisted();
     notifyListeners();
@@ -1021,6 +1036,9 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = false;
     _uiTwoToneHeaders = true;
     _uiRadialCallouts = false;
+    _uiPurelyGlass = true;
+    _uiAdvertiserStage = true;
+    _uiPurelyFlavorCaps = true;
     savePersisted();
     notifyListeners();
   }
@@ -1035,6 +1053,12 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
     _uiRadialCallouts = false;
+    _uiPurelyGlass = true;
+    _uiAdvertiserStage = true;
+    _uiPurelyFlavorCaps = true;
+    _uiPurelyGlass = false;
+    _uiAdvertiserStage = false;
+    _uiPurelyFlavorCaps = false;
     savePersisted();
     notifyListeners();
   }
@@ -1503,6 +1527,9 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
     _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
     _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
+    _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
+    _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
+    _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? true;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
@@ -1631,8 +1658,10 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   String effectiveText(String id, String fallback) {
-    final custom = _overrides[id]?.textOverride;
-    return (custom != null && custom.isNotEmpty) ? custom : fallback;
+    final ov = _overrides[id];
+    final custom = ov?.textOverride;
+    final raw = (custom != null && custom.isNotEmpty) ? custom : fallback;
+    return (ov?.textUpper ?? false) ? raw.toUpperCase() : raw;
   }
 
   IconData effectiveIcon(String id, IconData fallback) {
@@ -2373,7 +2402,7 @@ class LayoutDebugController extends ChangeNotifier {
       for (final entry in _lockChipRects.entries) {
         final id = entry.key;
         if ((id == _selectedId || overrideFor(id).locked) &&
-            entry.value.inflate(8.0).contains(position)) {
+            entry.value.inflate(2.0).contains(position)) {
           _drillArmed = false;
           _longPressTimer?.cancel();
           toggleElementLock(id);
@@ -2445,11 +2474,15 @@ class LayoutDebugController extends ChangeNotifier {
         (innermost.endsWith(':Name') ||
             innermost.endsWith(':Title') ||
             innermost.endsWith(':Time') ||
+            innermost.endsWith(':Date') ||
+            innermost.endsWith(':Days') ||
             innermost.endsWith(':Val') ||
             innermost.endsWith(':Pct') ||
             innermost.endsWith(':Offer') ||
             innermost.endsWith(':OfferLead') ||
             innermost.endsWith(':OfferVal') ||
+            innermost.endsWith(':OfferSub') ||
+            innermost.endsWith(':CTA') ||
             innermost.endsWith(':Badge') ||
             innermost.endsWith(':Left') ||
             innermost.endsWith(':Sub'))) {
@@ -2608,38 +2641,38 @@ class LayoutDebugController extends ChangeNotifier {
     final rect = _measuredRects[id];
     if (rect == null) return;
 
-    // Owner b66: shrink the corner-grab zone (was up to 20dp on every
-    // edge — on 92dp-wide KPI tiles a plain move-drag near an edge was
-    // misread as a resize, the "slide nahi hota" report).
-    final grab = (rect.shortestSide * 0.28).clamp(8.0, 14.0);
-    final nearLeft = (position.dx - rect.left).abs() < grab;
-    final nearRight = (position.dx - rect.right).abs() < grab;
-    final nearTop = (position.dy - rect.top).abs() < grab;
-    final nearBottom = (position.dy - rect.bottom).abs() < grab;
-    if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
-      _resizeCornerX = nearLeft ? -1 : 1;
-      _resizeCornerY = nearTop ? -1 : 1;
-      _resizeBase = _measuredSizes[id] ?? rect.size;
-      if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
-      _gestureTargetId = id;
-      _pinchStartScale = overrideFor(id).scale;
-      _canvasDragActive = true;
-      beginEditTransaction();
-      return;
-    }
-    // Owner b77: edge-midpoint drags resize ONE axis only — grab the
-    // right edge to change width, the top edge to change height
-    // (content clips/reflows from that side, Figma-style).
-    if ((nearLeft || nearRight) != (nearTop || nearBottom)) {
-      _resizeCornerX = nearLeft && !nearRight ? -1 : (nearRight ? 1 : 0);
-      _resizeCornerY = nearTop && !nearBottom ? -1 : (nearBottom ? 1 : 0);
-      _resizeBase = _measuredSizes[id] ?? rect.size;
-      if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
-      _gestureTargetId = id;
-      _pinchStartScale = overrideFor(id).scale;
-      _canvasDragActive = true;
-      beginEditTransaction();
-      return;
+    final isCompactTextBox =
+        rect.height < 28.0 || rect.width < 44.0 || isTextLeafId(id);
+    // Small/text elements (e.g. Freeze:Date 78x10, Freeze:Sub) must slide cleanly
+    // on drag instead of misreading the whole 10dp box as a corner/edge resize.
+    if (!isCompactTextBox) {
+      final grab = (rect.shortestSide * 0.28).clamp(8.0, 14.0);
+      final nearLeft = (position.dx - rect.left).abs() < grab;
+      final nearRight = (position.dx - rect.right).abs() < grab;
+      final nearTop = (position.dy - rect.top).abs() < grab;
+      final nearBottom = (position.dy - rect.bottom).abs() < grab;
+      if ((nearLeft || nearRight) && (nearTop || nearBottom)) {
+        _resizeCornerX = nearLeft ? -1 : 1;
+        _resizeCornerY = nearTop ? -1 : 1;
+        _resizeBase = _measuredSizes[id] ?? rect.size;
+        if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
+        _gestureTargetId = id;
+        _pinchStartScale = overrideFor(id).scale;
+        _canvasDragActive = true;
+        beginEditTransaction();
+        return;
+      }
+      if ((nearLeft || nearRight) != (nearTop || nearBottom)) {
+        _resizeCornerX = nearLeft && !nearRight ? -1 : (nearRight ? 1 : 0);
+        _resizeCornerY = nearTop && !nearBottom ? -1 : (nearBottom ? 1 : 0);
+        _resizeBase = _measuredSizes[id] ?? rect.size;
+        if (_resizeBase.width <= 1 || _resizeBase.height <= 1) return;
+        _gestureTargetId = id;
+        _pinchStartScale = overrideFor(id).scale;
+        _canvasDragActive = true;
+        beginEditTransaction();
+        return;
+      }
     }
     if (!rect.inflate(4.0).contains(position)) return;
     _gestureTargetId = id;
@@ -2845,11 +2878,45 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  static bool isTextLeafId(String id) {
+    for (final s in const [
+      ':Title',
+      ':Time',
+      ':Sub',
+      ':Date',
+      ':Days',
+      ':Name',
+      ':Label',
+      ':Val',
+      ':Pct',
+      ':Offer',
+      ':OfferLead',
+      ':OfferVal',
+      ':OfferSub',
+      ':CTA',
+      ':Badge',
+      ':Left',
+      ':Text',
+    ]) {
+      if (id.endsWith(s)) return true;
+    }
+    return false;
+  }
+
   /// Resolves the layer that actually renders editable copy for a component,
   /// so typing in the Text tab updates a visible value (e.g. `PayKPI:Val`)
   /// instead of an invisible container override.
   String textTargetFor(String id) {
-    for (final suffix in const [':Name', ':Val', ':Label', ':Title', ':Text']) {
+    for (final suffix in const [
+      ':Name',
+      ':Val',
+      ':Label',
+      ':Title',
+      ':Sub',
+      ':Date',
+      ':Days',
+      ':Text',
+    ]) {
       final candidate = '$id$suffix';
       if (_registeredIds.contains(candidate)) return candidate;
     }
@@ -3919,6 +3986,9 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
     _uiRadialCallouts = false;
+    _uiPurelyGlass = true;
+    _uiAdvertiserStage = true;
+    _uiPurelyFlavorCaps = true;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
     _dashboardFrameColor = null;
@@ -4149,6 +4219,9 @@ class LayoutDebugController extends ChangeNotifier {
       if (_uiLimePillCta) 'uiLimePillCta': _uiLimePillCta,
       if (_uiTwoToneHeaders) 'uiTwoToneHeaders': _uiTwoToneHeaders,
       if (_uiRadialCallouts) 'uiRadialCallouts': _uiRadialCallouts,
+      if (!_uiPurelyGlass) 'uiPurelyGlass': _uiPurelyGlass,
+      if (!_uiAdvertiserStage) 'uiAdvertiserStage': _uiAdvertiserStage,
+      if (!_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,

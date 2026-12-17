@@ -173,10 +173,12 @@ class DashboardMetricTile extends StatelessWidget {
     final tileTint = Color(
       activeTheme.kpiColors[kpiIdx % activeTheme.kpiColors.length],
     );
+    // Squad 4-color solid mode activates only when Squad Bento toggle or
+    // HappiLoop theme is explicitly active; Purely Yogurt / default keeps
+    // Workout's clean frosted icy-porcelain glass aesthetic across all 4 KPIs.
     final squadMode =
         dbg.uiSquadBentoKpi ||
-        activeTheme.styleKind == PosterStyleKind.happiLoop ||
-        activeTheme.styleKind == PosterStyleKind.purelyClean;
+        activeTheme.styleKind == PosterStyleKind.happiLoop;
     final boundaryBreak = dbg.uiBoundaryOverflow;
     const squadColors = <Color>[
       Color(0xFFCB9BF7),
@@ -184,9 +186,7 @@ class DashboardMetricTile extends StatelessWidget {
       Color(0xFFFB7142),
       Color(0xFFBDE92F),
     ];
-    final squadTint =
-        (activeTheme.styleKind == PosterStyleKind.happiLoop ||
-            activeTheme.styleKind == PosterStyleKind.purelyClean)
+    final squadTint = activeTheme.styleKind == PosterStyleKind.happiLoop
         ? tileTint
         : squadColors[kpiIdx % squadColors.length];
     final reduceMotion =
@@ -194,6 +194,12 @@ class DashboardMetricTile extends StatelessWidget {
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final radius = BorderRadius.circular(radiusVal);
     final tileOv = dbg.overrideFor(tagId);
+    final isPurelyClean = activeTheme.styleKind == PosterStyleKind.purelyClean;
+    const workoutGlassColors = <Color>[
+      Color(0xFFFFFFFF),
+      Color(0xFFF3F8FF),
+      Color(0xFFE4EFFF),
+    ];
     final colors = tileOv.bgColorValue != null
         ? [
             Color(tileOv.bgColorValue!),
@@ -201,6 +207,8 @@ class DashboardMetricTile extends StatelessWidget {
           ]
         : squadMode
         ? [squadTint, Color.lerp(squadTint, Colors.white, 0.16)!]
+        : isPurelyClean
+        ? workoutGlassColors
         : isClassicPearl
         ? (gradientColors ??
               [
@@ -208,12 +216,11 @@ class DashboardMetricTile extends StatelessWidget {
                 const Color(0xFFFFFFFF),
                 Color.lerp(Colors.white, color, 0.22)!,
               ])
-        : [
-            Color.lerp(tileTint, color, 0.16)!,
-            Color.lerp(tileTint, Colors.white, 0.36)!,
-          ];
+        : workoutGlassColors;
     final activeGlowColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
+        : isPurelyClean
+        ? const Color(0xFF60A5FA)
         : isClassicPearl
         ? color
         : Color(activeTheme.accentPrimary);
@@ -221,6 +228,8 @@ class DashboardMetricTile extends StatelessWidget {
         ? Color(tileOv.borderColorValue!)
         : selected
         ? activeGlowColor
+        : isPurelyClean
+        ? const Color(0xFFBFD7FF)
         : isClassicPearl
         ? Color.lerp(const Color(0xFFD0DCEB), color, 0.68)!
         : Color.lerp(
@@ -297,9 +306,12 @@ class DashboardMetricTile extends StatelessWidget {
                     color: resolvedLblClr,
                     fontFamily: lblOv.fontFamily,
                     fontSize: ((compact ? 9.6 : 11.0) + lblOv.fontSizeDelta)
-                        .clamp(6.0, 22.0),
+                        .clamp(6.0, 72.0),
                     height: 1,
-                    letterSpacing: 0.25,
+                    letterSpacing: (0.25 + lblOv.letterSpacingDelta).clamp(
+                      -1.5,
+                      8.0,
+                    ),
                     fontWeight: lblOv.resolvedFontWeight ?? FontWeight.w800,
                   ),
                 ),
@@ -384,10 +396,13 @@ class DashboardMetricTile extends StatelessWidget {
             style: TextStyle(
               color: resolvedColor,
               fontFamily: unifiedFont,
-              fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 36.0),
+              fontSize: (baseValFont + valOv.fontSizeDelta).clamp(8.0, 72.0),
               height: 1,
               fontWeight: valOv.resolvedFontWeight ?? FontWeight.w800,
-              letterSpacing: -0.35,
+              letterSpacing: (-0.35 + valOv.letterSpacingDelta).clamp(
+                -2.0,
+                8.0,
+              ),
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[

@@ -689,145 +689,175 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             ) ??
             1) >
         0;
+    final dbg = LayoutDebugController.instance;
+    final rowContent = Row(
+      children: [
+        Expanded(
+          child: DashboardMetricTile(
+            key: const ValueKey('metric-attendance'),
+            label: 'Attendance',
+            displayLabel: 'Attendance',
+            headerIcon: Icons.calendar_month_rounded,
+            headerIconColor: const Color(0xFFE11D38),
+            compact: compact,
+            value: _member.attendance,
+            trend: _member.attendanceTrend,
+            trendColor: const Color(0xFF0A8F4A),
+            trendPillColor: const Color(0x1F00C853),
+            valueColor: const Color(0xFF311B7E),
+            labelColor: const Color(0xFF16233A),
+            shellTint: const Color(0x14000000),
+            note: 'Protein',
+            color: const Color(0xFFE11D38),
+            gradientColors: const [
+              Color(0xFFFFFFFF),
+              Color(0xFFF3F8FF),
+              Color(0xFFE4EFFF),
+            ],
+            asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+            campaign: DashboardCampaigns.protinexAttendance,
+            selectionColor: const Color(0xFF6D28D9),
+            selected: _activeModule == DashboardModule.attendance,
+            onTap: () => _selectModule(DashboardModule.attendance),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: DashboardMetricTile(
+            key: const ValueKey('metric-workout'),
+            label: 'Workout',
+            displayLabel: 'Workout',
+            headerIcon: Icons.fitness_center_rounded,
+            headerIconColor: const Color(0xFF6D28D9),
+            compact: compact,
+            value: _member.workout,
+            trend: _member.workoutTrend,
+            trendColor: const Color(0xFF0A8F4A),
+            trendPillColor: const Color(0x1F00C853),
+            valueColor: const Color(0xFF311B7E),
+            labelColor: const Color(0xFF16233A),
+            shellTint: const Color(0x14000000),
+            note: 'Creatine',
+            color: const Color(0xFF6D28D9),
+            gradientColors: const [
+              Color(0xFFFFFFFF),
+              Color(0xFFF3F8FF),
+              Color(0xFFE4EFFF),
+            ],
+            asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+            campaign: DashboardCampaigns.creatineWorkout,
+            selectionColor: const Color(0xFF6D28D9),
+            selected: _activeModule == DashboardModule.workout,
+            onTap: () => _selectModule(DashboardModule.workout),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: DashboardMetricTile(
+            key: const ValueKey('metric-payment'),
+            label: 'Payment',
+            displayLabel: 'Payment',
+            headerIcon: Icons.account_balance_wallet_rounded,
+            headerIconColor: const Color(0xFFF59E0B),
+            compact: compact,
+            value: paymentIsDue ? _member.paymentDue : 'Paid',
+            valueSuffix: paymentIsDue ? 'Due' : null,
+            trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
+            trendColor: paymentIsDue
+                ? const Color(0xFF0284C7)
+                : const Color(0xFF0A8F4A),
+            trendPillColor: paymentIsDue
+                ? const Color(0x1F0EA5E9)
+                : const Color(0x1F00C853),
+            note: 'SBI Card',
+            gradientColors: const [
+              Color(0xFFFFFFFF),
+              Color(0xFFF3F8FF),
+              Color(0xFFE4EFFF),
+            ],
+            valueColor: paymentIsDue
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF0A8F4A),
+            labelColor: const Color(0xFF16233A),
+            shellTint: const Color(0x14000000),
+            color: const Color(0xFFF59E0B),
+            asset: 'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+            campaign: DashboardCampaigns.sbiPayment,
+            selectionColor: const Color(0xFF6D28D9),
+            selected: _activeModule == DashboardModule.payment,
+            onTap: () => _selectModule(DashboardModule.payment),
+          ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: DashboardMetricTile(
+            key: const ValueKey('metric-body'),
+            label: 'Body',
+            displayLabel: 'Body',
+            headerIcon: Icons.monitor_weight_rounded,
+            headerIconColor: const Color(0xFF65A30D),
+            compact: compact,
+            value: _member.bodyWeight,
+            trend: _member.bodyTrend,
+            trendColor: const Color(0xFF0A8F4A),
+            trendPillColor: const Color(0x1F00C853),
+            valueColor: const Color(0xFF311B7E),
+            labelColor: const Color(0xFF16233A),
+            shellTint: const Color(0x14000000),
+            note: 'Fat Loss',
+            color: const Color(0xFF65A30D),
+            gradientColors: const [
+              Color(0xFFFFFFFF),
+              Color(0xFFF3F8FF),
+              Color(0xFFE4EFFF),
+            ],
+            asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+            campaign: DashboardCampaigns.fatLossBody,
+            selectionColor: const Color(0xFF6D28D9),
+            selected: _activeModule == DashboardModule.body,
+            onTap: () => _selectModule(DashboardModule.body),
+          ),
+        ),
+      ],
+    );
     return Column(
       children: [
         Expanded(
-          child: Row(
-            children: [
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-attendance'),
-                  label: 'Attendance',
-                  displayLabel: 'Attendance',
-                  headerIcon: Icons.calendar_month_rounded,
-                  headerIconColor: const Color(0xFF0E9F43),
-                  compact: compact,
-                  value: _member.attendance,
-                  trend: _member.attendanceTrend,
-                  trendColor: const Color(0xFF0A8F4A),
-                  trendPillColor: const Color(0x1F00C853),
-                  valueColor: const Color(0xFF16233A),
-                  labelColor: const Color(0xFF16233A),
-                  shellTint: const Color(0x14000000),
-                  note: 'Protein',
-                  color: const Color(0xFF22C55E),
-                  gradientColors: const [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF3FBF6),
-                    Color(0xFFE7F7EE),
-                  ],
-                  asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
-                  campaign: DashboardCampaigns.protinexAttendance,
-                  selectionColor: const Color(0xFF00C853),
-                  selected: _activeModule == DashboardModule.attendance,
-                  onTap: () => _selectModule(DashboardModule.attendance),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-workout'),
-                  label: 'Workout',
-                  displayLabel: 'Workout',
-                  headerIcon: Icons.fitness_center_rounded,
-                  headerIconColor: const Color(0xFF7C3AED),
-                  compact: compact,
-                  value: _member.workout,
-                  trend: _member.workoutTrend,
-                  trendColor: const Color(0xFF0A8F4A),
-                  trendPillColor: const Color(0x1F00C853),
-                  valueColor: const Color(0xFF311B7E),
-                  labelColor: const Color(0xFF16233A),
-                  shellTint: const Color(0x14000000),
-                  note: 'Creatine',
-                  color: MemberTheme.lavender,
-                  gradientColors: const [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF5F0FF),
-                    Color(0xFFEDE4FF),
-                  ],
-                  asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
-                  campaign: DashboardCampaigns.creatineWorkout,
-                  selectionColor: const Color(0xFF6D28D9),
-                  selected: _activeModule == DashboardModule.workout,
-                  onTap: () => _selectModule(DashboardModule.workout),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-payment'),
-                  label: 'Payment',
-                  displayLabel: 'Payment',
-                  headerIcon: Icons.account_balance_wallet_rounded,
-                  headerIconColor: const Color(0xFF2563EB),
-                  compact: compact,
-                  value: paymentIsDue ? _member.paymentDue : 'Paid',
-                  valueSuffix: paymentIsDue ? 'Due' : null,
-                  trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
-                  trendColor: paymentIsDue
-                      ? const Color(0xFF0284C7)
-                      : const Color(0xFF0A8F4A),
-                  trendPillColor: paymentIsDue
-                      ? const Color(0x1F0EA5E9)
-                      : const Color(0x1F00C853),
-                  note: 'SBI Card',
-                  gradientColors: paymentIsDue
-                      ? const [
-                          Color(0xFFFFFFFF),
-                          Color(0xFFF0F7FF),
-                          Color(0xFFE2EEFF),
-                        ]
-                      : const [
-                          Color(0xFFFFFFFF),
-                          Color(0xFFEFFBF4),
-                          Color(0xFFE2F7EC),
-                        ],
-                  valueColor: paymentIsDue
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF0A8F4A),
-                  labelColor: const Color(0xFF16233A),
-                  shellTint: const Color(0x14000000),
-                  color: const Color(0xFF3B82F6),
-                  asset: 'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
-                  campaign: DashboardCampaigns.sbiPayment,
-                  selectionColor: const Color(0xFF2563EB),
-                  selected: _activeModule == DashboardModule.payment,
-                  onTap: () => _selectModule(DashboardModule.payment),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: DashboardMetricTile(
-                  key: const ValueKey('metric-body'),
-                  label: 'Body',
-                  displayLabel: 'Body',
-                  headerIcon: Icons.monitor_weight_rounded,
-                  headerIconColor: const Color(0xFF16A34A),
-                  compact: compact,
-                  value: _member.bodyWeight,
-                  trend: _member.bodyTrend,
-                  trendColor: const Color(0xFF0A8F4A),
-                  trendPillColor: const Color(0x1F00C853),
-                  valueColor: const Color(0xFF16233A),
-                  labelColor: const Color(0xFF16233A),
-                  shellTint: const Color(0x14000000),
-                  note: 'Fat Loss',
-                  color: const Color(0xFF10B981),
-                  gradientColors: const [
-                    Color(0xFFFFFFFF),
-                    Color(0xFFF1FBF5),
-                    Color(0xFFE3F7EC),
-                  ],
-                  asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
-                  campaign: DashboardCampaigns.fatLossBody,
-                  selectionColor: const Color(0xFF10B981),
-                  selected: _activeModule == DashboardModule.body,
-                  onTap: () => _selectModule(DashboardModule.body),
-                ),
-              ),
-            ],
-          ),
+          child: dbg.uiAdvertiserStage
+              ? Container(
+                  key: const ValueKey('kpi-advertiser-stage'),
+                  padding: const EdgeInsets.all(3.5),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFFFEF08A),
+                        Color(0xFFD9F99D),
+                        Color(0xFFE0F2FE),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: const Color(0xFFFACC15).withValues(alpha: 0.72),
+                      width: 1.2,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x22F59E0B),
+                        blurRadius: 10,
+                        offset: Offset(0, 3),
+                      ),
+                      BoxShadow(
+                        color: Color(0xCCFFFFFF),
+                        blurRadius: 6,
+                        offset: Offset(-2, -2),
+                      ),
+                    ],
+                  ),
+                  child: rowContent,
+                )
+              : rowContent,
         ),
         if (widget.autoRotateModules) ...[
           const SizedBox(height: 3),

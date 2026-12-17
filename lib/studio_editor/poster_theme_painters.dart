@@ -193,26 +193,37 @@ class PosterBackdropPainter extends CustomPainter {
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.purelyClean:
-        // Studio luminous floor glow with 4 soft fruit-family ambient orbs.
+        // Purely Yogurt studio porcelain canvas with glossy Strawberry / Blueberry /
+        // Mango / Natural Leaf ambient flavor halos + creamy bottom wave.
         canvas.drawCircle(
-          Offset(w * 0.85, h * 0.12),
+          Offset(w * 0.85, h * 0.11),
           w * 0.28,
-          Paint()..color = const Color(0xFFE62B34).withValues(alpha: 0.06),
+          Paint()..color = const Color(0xFFE11D38).withValues(alpha: 0.08),
         );
         canvas.drawCircle(
-          Offset(w * 0.15, h * 0.36),
+          Offset(w * 0.14, h * 0.34),
           w * 0.28,
-          Paint()..color = const Color(0xFF7C3AED).withValues(alpha: 0.06),
+          Paint()..color = const Color(0xFF6D28D9).withValues(alpha: 0.08),
         );
         canvas.drawCircle(
-          Offset(w * 0.82, h * 0.56),
-          w * 0.28,
-          Paint()..color = const Color(0xFFFFB400).withValues(alpha: 0.07),
+          Offset(w * 0.84, h * 0.56),
+          w * 0.30,
+          Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.09),
         );
         canvas.drawCircle(
-          Offset(w * 0.20, h * 0.84),
-          w * 0.32,
-          Paint()..color = const Color(0xFF56B828).withValues(alpha: 0.07),
+          Offset(w * 0.18, h * 0.84),
+          w * 0.34,
+          Paint()..color = const Color(0xFF65A30D).withValues(alpha: 0.09),
+        );
+        final milkWave = Path()
+          ..moveTo(0, h * 0.88)
+          ..cubicTo(w * 0.30, h * 0.82, w * 0.68, h * 0.94, w, h * 0.85)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          milkWave,
+          Paint()..color = Colors.white.withValues(alpha: 0.78),
         );
     }
 
@@ -344,17 +355,37 @@ class PosterPassCardPainter extends CustomPainter {
           Paint()..color = primary.withValues(alpha: 0.12),
         );
       case PosterStyleKind.purelyClean:
-        // Purely Yogurt clean splash wave along the lower edge.
+        // Purely Yogurt hourglass flavor-rim swooshes + creamy splash wave.
+        final leftRibbon = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w * 0.11, 0)
+          ..quadraticBezierTo(w * 0.03, h * 0.45, w * 0.14, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          leftRibbon,
+          Paint()..color = const Color(0xFF65A30D).withValues(alpha: 0.13),
+        );
+        final rightRibbon = Path()
+          ..moveTo(w, 0)
+          ..lineTo(w * 0.88, 0)
+          ..quadraticBezierTo(w * 0.96, h * 0.48, w * 0.84, h)
+          ..lineTo(w, h)
+          ..close();
+        canvas.drawPath(
+          rightRibbon,
+          Paint()..color = const Color(0xFFE11D38).withValues(alpha: 0.10),
+        );
         final splashWave = Path()
           ..moveTo(0, h * 0.78)
-          ..quadraticBezierTo(w * 0.34, h * 0.62, w * 0.68, h * 0.82)
-          ..quadraticBezierTo(w * 0.86, h * 0.90, w, h * 0.74)
+          ..quadraticBezierTo(w * 0.32, h * 0.62, w * 0.68, h * 0.82)
+          ..quadraticBezierTo(w * 0.86, h * 0.90, w, h * 0.72)
           ..lineTo(w, h)
           ..lineTo(0, h)
           ..close();
         canvas.drawPath(
           splashWave,
-          Paint()..color = primary.withValues(alpha: 0.10),
+          Paint()..color = Colors.white.withValues(alpha: 0.65),
         );
       case PosterStyleKind.emeraldPearl:
         // Purely Yogurt liquid-pearl splash sweep + HappiLoop corner aura.
@@ -423,7 +454,16 @@ class PosterKpiArchPainter extends CustomPainter {
       );
     }
 
-    // Purely Yogurt curved flavor splash cradling the lower 3D product zone.
+    // Purely Yogurt glossy flavor-cap rim across top + milky splash cradling 3D art.
+    if (theme.styleKind == PosterStyleKind.purelyClean) {
+      final capRim = Path()
+        ..moveTo(0, 0)
+        ..lineTo(w, 0)
+        ..lineTo(w, h * 0.055)
+        ..quadraticBezierTo(w * 0.5, h * 0.085, 0, h * 0.055)
+        ..close();
+      canvas.drawPath(capRim, Paint()..color = flavor.withValues(alpha: 0.88));
+    }
     final flavorSplash = Path()
       ..moveTo(0, h * 0.62)
       ..quadraticBezierTo(w * 0.34, h * 0.52, w * 0.68, h * 0.66)
@@ -433,7 +473,7 @@ class PosterKpiArchPainter extends CustomPainter {
       ..close();
     canvas.drawPath(
       flavorSplash,
-      Paint()..color = flavor.withValues(alpha: 0.12),
+      Paint()..color = flavor.withValues(alpha: 0.13),
     );
 
     // 3D Elliptical studio floor contact shadow under the product cutout.

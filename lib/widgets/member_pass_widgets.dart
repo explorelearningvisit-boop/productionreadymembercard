@@ -1126,7 +1126,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                                   .fontSizeDelta)
                                                                           .clamp(
                                                                             6.0,
-                                                                            30.0,
+                                                                            72.0,
                                                                           ),
                                                                   height: 1.05,
                                                                   fontWeight:
@@ -1410,9 +1410,19 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                         .fontSizeDelta)
                                                                 .clamp(
                                                                   8.0,
-                                                                  34.0,
+                                                                  72.0,
                                                                 ),
                                                         height: 1.0,
+                                                        fontFamily: dbg
+                                                            .overrideFor(
+                                                              'Freeze:Title',
+                                                            )
+                                                            .fontFamily,
+                                                        letterSpacing: dbg
+                                                            .overrideFor(
+                                                              'Freeze:Title',
+                                                            )
+                                                            .letterSpacingDelta,
                                                         fontWeight:
                                                             dbg
                                                                 .overrideFor(
@@ -1479,9 +1489,19 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                         .fontSizeDelta)
                                                                 .clamp(
                                                                   6.0,
-                                                                  26.0,
+                                                                  72.0,
                                                                 ),
                                                         height: 1.1,
+                                                        fontFamily: dbg
+                                                            .overrideFor(
+                                                              'Freeze:Sub',
+                                                            )
+                                                            .fontFamily,
+                                                        letterSpacing: dbg
+                                                            .overrideFor(
+                                                              'Freeze:Sub',
+                                                            )
+                                                            .letterSpacingDelta,
                                                         fontWeight:
                                                             dbg
                                                                 .overrideFor(
@@ -1548,9 +1568,19 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                           .fontSizeDelta)
                                                                   .clamp(
                                                                     6.0,
-                                                                    24.0,
+                                                                    72.0,
                                                                   ),
                                                           height: 1,
+                                                          fontFamily: dbg
+                                                              .overrideFor(
+                                                                'Freeze:Date',
+                                                              )
+                                                              .fontFamily,
+                                                          letterSpacing: dbg
+                                                              .overrideFor(
+                                                                'Freeze:Date',
+                                                              )
+                                                              .letterSpacingDelta,
                                                           fontWeight:
                                                               dbg
                                                                   .overrideFor(
@@ -1579,31 +1609,47 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                     ),
                                                   ],
                                                   const SizedBox(height: 2.5),
-                                                  Container(
-                                                    padding:
-                                                        EdgeInsets.symmetric(
-                                                          horizontal: compact
-                                                              ? 5
-                                                              : 7,
-                                                          vertical: compact
-                                                              ? 1.5
-                                                              : 2.0,
-                                                        ),
-                                                    decoration: BoxDecoration(
-                                                      gradient:
-                                                          const LinearGradient(
-                                                            colors: [
-                                                              Color(0xFFEF233C),
-                                                              Color(0xFFC20A22),
-                                                            ],
+                                                  DebugBoundsTag(
+                                                    label: 'Freeze:Days',
+                                                    child: Container(
+                                                      padding:
+                                                          EdgeInsets.symmetric(
+                                                            horizontal: compact
+                                                                ? 5.5
+                                                                : 7.5,
+                                                            vertical: compact
+                                                                ? 1.5
+                                                                : 2.2,
                                                           ),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            10,
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                  0xFFFFEA47,
+                                                                ),
+                                                                Color(
+                                                                  0xFFFACC15,
+                                                                ),
+                                                              ],
+                                                            ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
+                                                        boxShadow: const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x33000000,
+                                                            ),
+                                                            blurRadius: 3,
+                                                            offset: Offset(
+                                                              0,
+                                                              1,
+                                                            ),
                                                           ),
-                                                    ),
-                                                    child: DebugBoundsTag(
-                                                      label: 'Freeze:Days',
+                                                        ],
+                                                      ),
                                                       child: Text(
                                                         dbg.effectiveText(
                                                           'Freeze:Days',
@@ -1625,11 +1671,23 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                       )
                                                                       .textColorValue!,
                                                                 )
-                                                              : Colors.white,
+                                                              : const Color(
+                                                                  0xFF0F1E3D,
+                                                                ),
+                                                          fontFamily: dbg
+                                                              .overrideFor(
+                                                                'Freeze:Days',
+                                                              )
+                                                              .fontFamily,
+                                                          letterSpacing: dbg
+                                                              .overrideFor(
+                                                                'Freeze:Days',
+                                                              )
+                                                              .letterSpacingDelta,
                                                           fontSize:
                                                               ((compact
-                                                                          ? 8.0
-                                                                          : 9.2) +
+                                                                          ? 8.2
+                                                                          : 9.4) +
                                                                       dbg
                                                                           .overrideFor(
                                                                             'Freeze:Days',
@@ -1637,7 +1695,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                           .fontSizeDelta)
                                                                   .clamp(
                                                                     6.0,
-                                                                    24.0,
+                                                                    72.0,
                                                                   ),
                                                           height: 1,
                                                           fontWeight:
@@ -3505,14 +3563,15 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                       fontFamily:
                                                           'PlusJakartaSans',
                                                       fontSize:
-                                                          (compact
-                                                              ? 8.8
-                                                              : 9.8) +
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:Label',
-                                                              )
-                                                              .fontSizeDelta,
+                                                          ((compact
+                                                                      ? 9.6
+                                                                      : 10.8) +
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:Label',
+                                                                      )
+                                                                      .fontSizeDelta)
+                                                              .clamp(6.0, 72.0),
                                                       height: 1,
                                                       letterSpacing: 0.2,
                                                       fontWeight:
@@ -3557,16 +3616,31 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                       ? Colors.white
                                                       : MemberTheme.ink,
                                                   fontSize:
-                                                      (compact ? 18.0 : 21.5) +
-                                                      dbg
-                                                          .overrideFor(
-                                                            'Pay+Promo:Val',
-                                                          )
-                                                          .fontSizeDelta,
+                                                      ((compact ? 20.0 : 24.0) +
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:Val',
+                                                                  )
+                                                                  .fontSizeDelta)
+                                                          .clamp(8.0, 72.0),
                                                   height: 0.98,
                                                   fontWeight: FontWeight.w900,
                                                   fontFamily: 'PlusJakartaSans',
                                                   letterSpacing: -0.3,
+                                                  shadows: useWhitePayText
+                                                      ? const [
+                                                          Shadow(
+                                                            color: Color(
+                                                              0x66000000,
+                                                            ),
+                                                            blurRadius: 4,
+                                                            offset: Offset(
+                                                              0,
+                                                              1.5,
+                                                            ),
+                                                          ),
+                                                        ]
+                                                      : null,
                                                 ),
                                               ),
                                               const SizedBox(height: 2.0),
@@ -3892,8 +3966,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                   ),
                                                             fontSize:
                                                                 ((compact
-                                                                            ? 11.8
-                                                                            : 13.8) +
+                                                                            ? 12.8
+                                                                            : 14.8) +
                                                                         dbg
                                                                             .overrideFor(
                                                                               'Pay+Promo:OfferVal',
@@ -3901,7 +3975,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                             .fontSizeDelta)
                                                                     .clamp(
                                                                       6.0,
-                                                                      26.0,
+                                                                      72.0,
                                                                     ),
                                                             height: 1.0,
                                                             fontWeight:

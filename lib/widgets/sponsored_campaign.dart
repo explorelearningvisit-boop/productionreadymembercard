@@ -82,12 +82,20 @@ class CampaignFooterLabel extends StatelessWidget {
         ? dbg.effectiveText(studioId!, campaign.offer)
         : campaign.offer;
     final isLimeCta = dbg.uiLimePillCta;
+    final isYellowPromo = dbg.uiAdvertiserStage && !isLimeCta;
     final (btnGrad, circleColor, circleIconColor, defaultTextColor) = isLimeCta
         ? (
             const [Color(0xFFC4F033), Color(0xFFA5D91A)],
             const Color(0xFF141126),
             const Color(0xFFC4F033),
             const Color(0xFF141126),
+          )
+        : isYellowPromo
+        ? (
+            const [Color(0xFFFFEA47), Color(0xFFFACC15)],
+            const Color(0xFF0F1E3D),
+            const Color(0xFFFFEA47),
+            const Color(0xFF0F1E3D),
           )
         : _advertiserPalette(campaign);
     final offerLabel = Text(
@@ -98,11 +106,11 @@ class CampaignFooterLabel extends StatelessWidget {
             ? Color(ov.textColorValue!)
             : defaultTextColor,
         fontFamily: ov.fontFamily ?? 'PlusJakartaSans',
-        fontSize: ((compact ? 9.6 : 10.6) + ov.fontSizeDelta).clamp(6.0, 26.0),
+        fontSize: ((compact ? 9.8 : 10.8) + ov.fontSizeDelta).clamp(6.0, 72.0),
         height: 1.0,
         fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
-        letterSpacing: -0.15,
-        shadows: isLimeCta
+        letterSpacing: (-0.15 + ov.letterSpacingDelta).clamp(-1.5, 8.0),
+        shadows: (isLimeCta || isYellowPromo)
             ? null
             : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
       ),
