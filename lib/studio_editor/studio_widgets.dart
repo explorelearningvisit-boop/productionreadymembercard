@@ -360,7 +360,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           ov.borderRadius ?? widget.radius ?? 0,
         ),
         clipBehavior: Clip.antiAlias,
-        child: ctrl.applyStudioImageFx(
+        child: applyStudioImageFx(
           child: out,
           scale: ov.imgScale,
           dx: ov.imgDx,
