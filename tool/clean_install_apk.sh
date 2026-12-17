@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Mandatory pre-install cleanup + safe single-APK installer for BAD GYM.
+# Always stages into the single shared folder:
+#   /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (auto-created if deleted)
 # Usage:
 #   bash tool/clean_install_apk.sh --clean-only
-#   bash tool/clean_install_apk.sh /path/to/new-release.apk
+#   bash tool/clean_install_apk.sh [--stage-only] /path/to/new-release.apk
 set -euo pipefail
 
 PKG_ID="com.badgym.bad_gym_member_intelligence"
@@ -10,10 +12,12 @@ DOWNLOAD_ROOT="/sdcard/Download"
 APP_DIR="$DOWNLOAD_ROOT/BADGYM_APP"
 LATEST_APK="$APP_DIR/bad-gym-latest.apk"
 LATEST_SHA="$LATEST_APK.sha256"
+BUILD_INFO="$APP_DIR/BUILD_INFO.txt"
 TMP_ROOT="${TMPDIR:-/tmp}"
 
 clean_stale_storage() {
-  echo "[cleanup] Purging stale temp APKs, artifact zips & build caches..."
+  echo "[cleanup] Ensuring shared folder $APP_DIR exists & purging stale temp APKs/backups..."
+  mkdir -p "$APP_DIR"
   rm -rf build/qa build/app/outputs 2>/dev/null || true
 
   rm -rf \
@@ -50,6 +54,12 @@ run_priv_pm() {
   return 127
 }
 
+STAGE_ONLY=0
+if [ "${1:-}" = "--stage-only" ]; then
+  STAGE_ONLY=1
+  shift
+fi
+
 if [ "${1:-}" = "--clean-only" ] || [ $# -eq 0 ]; then
   clean_stale_storage
   exit 0
@@ -61,20 +71,33 @@ if [ ! -f "$NEW_APK" ]; then
   exit 1
 fi
 
-# 1. Always purge stale files/caches BEFORE staging the new APK.
+# 1. Always recreate common folder if deleted + purge stale files BEFORE staging.
 clean_stale_storage
 
 # 2. Remove previous staged APK before copying the new one.
-mkdir -p "$APP_DIR"
 SRC_REAL="$(realpath "$NEW_APK")"
 DEST_REAL="$(realpath -m "$LATEST_APK")"
 if [ "$SRC_REAL" != "$DEST_REAL" ]; then
-  rm -f "$LATEST_APK" "$LATEST_SHA"
+  rm -f "$LATEST_APK" "$LATEST_SHA" "$BUILD_INFO"
   cp -f "$NEW_APK" "$LATEST_APK"
   rm -f "$NEW_APK"
 fi
 (cd "$APP_DIR" && sha256sum "$(basename "$LATEST_APK")" > "$(basename "$LATEST_SHA")")
-echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'))"
+APP_VER="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | awk '{print $2}' || echo 'unknown')"
+HEAD_SHA="$(git rev-parse --short HEAD 2>/dev/null || echo 'unknown')"
+cat > "$BUILD_INFO" <<EOF
+app_folder: $APP_DIR
+apk_file: $LATEST_APK
+version: $APP_VER
+commit: $HEAD_SHA
+staged_at: $(date '+%Y-%m-%d %H:%M:%S %z')
+sha256: $(awk '{print $1}' "$LATEST_SHA")
+EOF
+echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
+
+if [ "$STAGE_ONLY" -eq 1 ]; then
+  exit 0
+fi
 
 # 3. Uninstall previously installed app if Shizuku (rish) or root (su) is active,
 #    then install the new build cleanly. (Do not run destructive adb uninstall

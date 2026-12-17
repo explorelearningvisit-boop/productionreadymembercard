@@ -71,9 +71,12 @@ AI model/tool is running):
    FIRST so phone storage never fills up. Preserve user asset packs
    (`/sdcard/Download/BADGYM_ASSETS_INBOX/` and user `.png`/`.zip` packs) and
    `BADGYM_STUDIO_SPEC.json`.
-2. Keep only ONE latest verified APK in `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`
-   (with `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk.sha256`), deleting the
-   prior APK before copying the new one.
+2. Keep only ONE common APK folder on phone: `/sdcard/Download/BADGYM_APP/`
+   with `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`, `.sha256`, and
+   `BUILD_INFO.txt`. If `/sdcard/Download/BADGYM_APP/` does not exist (e.g., was
+   deleted), ALWAYS auto-create it by default (`mkdir -p /sdcard/Download/BADGYM_APP`),
+   delete any prior APK there before copying the new one, and NEVER place the
+   latest APK in any other folder.
 3. If Shizuku (`rish`) or root (`su`) is running, uninstall the prior installed
    `com.badgym.bad_gym_member_intelligence` first (`pm uninstall`) before
    installing the new APK; otherwise open `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`

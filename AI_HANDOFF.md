@@ -33,4 +33,4 @@ Updated: 2026-12-08 12:25 IST
 3. PERMANENT RULES IN MEMORY
 - Communicate concisely in Hindi (Devanagari script).
 - Increment progressive build number (+19 -> +20 -> +21) in pubspec.yaml on every GitHub build.
-- Keep only the single latest verified APK in /sdcard/Download/ and delete older BAD GYM APKs.
+- Single Common Phone APK Folder: `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk` (with `.sha256` & `BUILD_INFO.txt`). Any AI MUST auto-create `/sdcard/Download/BADGYM_APP/` (`mkdir -p`) if deleted, purge stale APKs/backups/temp files first via `bash tool/clean_install_apk.sh`, and never place the latest APK in another folder.
