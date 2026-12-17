@@ -71,16 +71,23 @@ if [ ! -f "$NEW_APK" ]; then
   exit 1
 fi
 
-# 1. Always recreate common folder if deleted + purge stale files BEFORE staging.
-clean_stale_storage
-
-# 2. Remove previous staged APK before copying the new one.
+# 1. Preserve incoming APK inside $APP_DIR before cleaning $TMP_ROOT/tmp.*
+mkdir -p "$APP_DIR"
 SRC_REAL="$(realpath "$NEW_APK")"
 DEST_REAL="$(realpath -m "$LATEST_APK")"
+INCOMING_APK="$APP_DIR/.incoming.apk"
 if [ "$SRC_REAL" != "$DEST_REAL" ]; then
-  rm -f "$LATEST_APK" "$LATEST_SHA" "$BUILD_INFO"
-  cp -f "$NEW_APK" "$LATEST_APK"
+  cp -f "$NEW_APK" "$INCOMING_APK"
   rm -f "$NEW_APK"
+fi
+
+# 2. Always recreate common folder if needed + purge stale files BEFORE swapping in new APK.
+clean_stale_storage
+
+# 3. Remove previous staged APK and activate the new one cleanly.
+if [ -f "$INCOMING_APK" ]; then
+  rm -f "$LATEST_APK" "$LATEST_SHA" "$BUILD_INFO"
+  mv -f "$INCOMING_APK" "$LATEST_APK"
 fi
 (cd "$APP_DIR" && sha256sum "$(basename "$LATEST_APK")" > "$(basename "$LATEST_SHA")")
 APP_VER="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | awk '{print $2}' || echo 'unknown')"
@@ -99,7 +106,7 @@ if [ "$STAGE_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-# 3. Uninstall previously installed app if Shizuku (rish) or root (su) is active,
+# 4. Uninstall previously installed app if Shizuku (rish) or root (su) is active,
 #    then install the new build cleanly. (Do not run destructive adb uninstall
 #    unless rish/su is available, to avoid MIUI INSTALL_FAILED_USER_RESTRICTED.)
 if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
