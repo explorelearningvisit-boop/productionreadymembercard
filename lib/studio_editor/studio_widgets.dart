@@ -1773,10 +1773,10 @@ class DebugInspectorOverlay extends StatelessWidget {
         );
         Widget floatingPanel(Widget child) {
           final size = ctrl.panelSize;
-          // Owner b69 repair: the bottom pill bar now wraps to two
-          // rows (~64dp), so docked panels sit above it instead of
-          // their lower chips hiding under the bar.
-          final baseBottom = ctrl.enabled ? 64.0 : 42.0;
+          // Owner b69/b144 repair: the bottom pill bar wraps to up to 3 rows
+          // (~108dp) when Studio mode is active, so docked panels sit cleanly
+          // above it without lower quick-buttons getting hidden/intercepted.
+          final baseBottom = ctrl.enabled ? 112.0 : 42.0;
           final w = (size?.width ?? screen.width - 16).clamp(
             220.0,
             screen.width - 4,
@@ -5786,7 +5786,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           width: ctrl.panelSize?.width,
           height: ctrl.panelSize?.height,
           constraints: ctrl.panelSize == null
-              ? const BoxConstraints(maxHeight: 300)
+              ? BoxConstraints(
+                  maxHeight: (_tabIndex == 4 && selectedId != null) ? 356 : 300,
+                )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
           decoration: BoxDecoration(
@@ -5974,8 +5976,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 const SizedBox(height: 4),
               ],
               if (selectedId != null) ...[
-                const SizedBox(height: 4),
-                _appliedSummary(ctrl, selectedId, ov),
+                if (_tabIndex != 4) ...[
+                  const SizedBox(height: 4),
+                  _appliedSummary(ctrl, selectedId, ov),
+                ],
                 const SizedBox(height: 4),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -6028,6 +6032,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (_tabIndex == 4) ...[
+                              _appliedSummary(ctrl, selectedId, ov),
+                              const SizedBox(height: 6),
+                            ],
                             _buildElementInspector(ctrl, selectedId, ov),
                             const SizedBox(height: 6),
                             _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
