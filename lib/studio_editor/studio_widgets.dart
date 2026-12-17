@@ -9897,29 +9897,32 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                 ],
               ),
               const SizedBox(height: 6),
-              Row(
-                children: [
-                  _TabChip(
-                    key: const ValueKey('quick-theme-tab-themes'),
-                    label: 'Themes (${kBuiltinDesignThemes.length})',
-                    active: _trayTab == 0,
-                    onTap: () => setState(() => _trayTab = 0),
-                  ),
-                  const SizedBox(width: 6),
-                  _TabChip(
-                    key: const ValueKey('quick-theme-tab-features'),
-                    label: 'Features (UI/UX)',
-                    active: _trayTab == 1,
-                    onTap: () => setState(() => _trayTab = 1),
-                  ),
-                  const SizedBox(width: 6),
-                  _ActionChip(
-                    key: const ValueKey('quick-theme-fresh-reset'),
-                    label: 'Clean Cache',
-                    color: const Color(0xFF10B981),
-                    onTap: ctrl.resetElementOverridesKeepTheme,
-                  ),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _TabChip(
+                      key: const ValueKey('quick-theme-tab-themes'),
+                      label: 'Themes (${kBuiltinDesignThemes.length})',
+                      active: _trayTab == 0,
+                      onTap: () => setState(() => _trayTab = 0),
+                    ),
+                    const SizedBox(width: 6),
+                    _TabChip(
+                      key: const ValueKey('quick-theme-tab-features'),
+                      label: 'Features (UI/UX)',
+                      active: _trayTab == 1,
+                      onTap: () => setState(() => _trayTab = 1),
+                    ),
+                    const SizedBox(width: 6),
+                    _ActionChip(
+                      key: const ValueKey('quick-theme-fresh-reset'),
+                      label: 'Clean Cache',
+                      color: const Color(0xFF10B981),
+                      onTap: ctrl.resetElementOverridesKeepTheme,
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 6),
               if (_trayTab == 1)
