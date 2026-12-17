@@ -761,17 +761,17 @@ class DashboardMetricTile extends StatelessWidget {
                                 ),
                                 // Owner b101: background asset layer.
                                 dbg.buildBgLayer(tagId, radius: radiusVal),
-                                if (!isClassicPearl)
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      child: CustomPaint(
-                                        painter: PosterKpiArchPainter(
-                                          theme: activeTheme,
-                                          tileTint: tileTint,
-                                        ),
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: CustomPaint(
+                                      painter: PosterKpiArchPainter(
+                                        theme: activeTheme,
+                                        tileTint: tileTint,
+                                        accentColor: color,
                                       ),
                                     ),
                                   ),
+                                ),
                                 // Subtle text-zone backdrop strictly BEHIND
                                 // artwork so bottle/jar lids stay sharp & un-veiled.
                                 Positioned(

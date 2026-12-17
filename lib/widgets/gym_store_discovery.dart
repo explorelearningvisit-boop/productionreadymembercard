@@ -4,6 +4,7 @@ import '../data/dashboard_campaigns.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
+import 'ui_ux_feature_widgets.dart';
 
 /// Native Flutter adaptation of the supplied commerce references for the
 /// member-facing gym store. All catalogue values remain local Demo previews.
@@ -1018,67 +1019,90 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           children: [
             Positioned.fill(
               child: Container(
-                padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF3F6FA), Color(0xFFFFFFFF)],
+                  gradient: LinearGradient(
+                    colors: [
+                      Color.lerp(Colors.white, campaign.accent, 0.14)!,
+                      const Color(0xFFFFFFFF),
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFD4DEE9),
+                    color: campaign.accent.withValues(alpha: 0.34),
                     width: 1.1,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x140F172A),
+                      color: Color(0x160F172A),
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
                   ],
                 ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        campaign.cardLabel,
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: MemberTheme.ink,
-                          fontSize: 10.8,
-                          height: 1,
-                          fontWeight: FontWeight.w800,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: PurelySplashCurvePainter(
+                            splashColor: campaign.accent.withValues(
+                              alpha: 0.16,
+                            ),
+                            shadowColor: const Color(0x220F172A),
+                            rightAnchored: false,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 1.5),
-                      Text(
-                        _cardOffer(campaign),
-                        maxLines: 1,
-                        style: const TextStyle(
-                          color: MemberTheme.rose,
-                          fontSize: 10.0,
-                          height: 1,
-                          fontWeight: FontWeight.w900,
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              campaign.cardLabel,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: MemberTheme.ink,
+                                fontSize: 10.8,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 1.5),
+                            Text(
+                              _cardOffer(campaign),
+                              maxLines: 1,
+                              style: const TextStyle(
+                                color: MemberTheme.rose,
+                                fontSize: 10.0,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 1.5),
+                            const Text(
+                              'Demo',
+                              style: TextStyle(
+                                color: MemberTheme.muted,
+                                fontSize: 8.8,
+                                height: 1,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 1.5),
-                      const Text(
-                        'Demo',
-                        style: TextStyle(
-                          color: MemberTheme.muted,
-                          fontSize: 8.8,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1130,78 +1154,101 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           children: [
             Positioned.fill(
               child: Container(
-                padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF3F6FA), Color(0xFFFFFFFF)],
+                  gradient: LinearGradient(
+                    colors: [
+                      Color.lerp(Colors.white, campaign.accent, 0.12)!,
+                      const Color(0xFFFFFFFF),
+                    ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFD4DEE9),
+                    color: campaign.accent.withValues(alpha: 0.34),
                     width: 1.1,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x140F172A),
+                      color: Color(0x160F172A),
                       blurRadius: 6,
                       offset: Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
+                child: Stack(
                   children: [
-                    Text(
-                      campaign.cardLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: MemberTheme.ink,
-                        fontSize: 9.8,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: CustomPaint(
+                          painter: PurelySplashCurvePainter(
+                            splashColor: campaign.accent.withValues(
+                              alpha: 0.14,
+                            ),
+                            shadowColor: const Color(0x220F172A),
+                            rightAnchored: false,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 2.5),
-                    Text(
-                      _cardOffer(campaign),
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: MemberTheme.rose,
-                        fontSize: 9.0,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 4.5),
-                    Row(
-                      children: [
-                        if (price != null)
-                          // Scales down instead of overflowing the tight
-                          // card: the demo price row must never push the
-                          // Add affordance out of the hit area.
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                price,
-                                style: const TextStyle(
-                                  color: MemberTheme.neon,
-                                  fontSize: 11,
-                                  height: 1,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            campaign.cardLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: MemberTheme.ink,
+                              fontSize: 9.8,
+                              height: 1,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                        if (price == null) const Spacer(),
-                        _addButton(campaign, added),
-                      ],
+                          const SizedBox(height: 2.5),
+                          Text(
+                            _cardOffer(campaign),
+                            maxLines: 1,
+                            style: const TextStyle(
+                              color: MemberTheme.rose,
+                              fontSize: 9.0,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4.5),
+                          Row(
+                            children: [
+                              if (price != null)
+                                // Scales down instead of overflowing the tight
+                                // card: the demo price row must never push the
+                                // Add affordance out of the hit area.
+                                Expanded(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      price,
+                                      style: const TextStyle(
+                                        color: MemberTheme.neon,
+                                        fontSize: 11,
+                                        height: 1,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              if (price == null) const Spacer(),
+                              _addButton(campaign, added),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

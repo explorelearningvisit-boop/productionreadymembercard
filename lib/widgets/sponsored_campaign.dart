@@ -167,11 +167,9 @@ class CampaignFooterLabel extends StatelessWidget {
               ],
             ),
             child: Icon(
-              isLimeCta
-                  ? Icons.arrow_outward_rounded
-                  : Icons.chevron_right_rounded,
+              Icons.arrow_outward_rounded,
               color: circleIconColor,
-              size: circleSize * (isLimeCta ? 0.68 : 0.84),
+              size: circleSize * 0.70,
             ),
           ),
         ],

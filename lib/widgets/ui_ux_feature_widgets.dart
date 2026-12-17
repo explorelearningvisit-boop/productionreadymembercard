@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// Crossed diagonal marquee ticker strip cloned from the HappiLoop UI/UX
@@ -222,4 +224,138 @@ class RadialBenefitHaloBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// HappiLoop-inspired scalloped seal / floral badge painter used for portrait
+/// halos, active badges, and corner micro-stickers.
+class ScallopedBadgePainter extends CustomPainter {
+  const ScallopedBadgePainter({
+    required this.color,
+    this.strokeColor,
+    this.lobes = 14,
+  });
+
+  final Color color;
+  final Color? strokeColor;
+  final int lobes;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width * 0.5;
+    final cy = size.height * 0.5;
+    final outerR = math.min(cx, cy);
+    final innerR = outerR * 0.89;
+    final path = Path();
+    for (var i = 0; i < lobes; i++) {
+      final a0 = (i * 2 * math.pi) / lobes;
+      final aMid = ((i + 0.5) * 2 * math.pi) / lobes;
+      final a1 = ((i + 1) * 2 * math.pi) / lobes;
+      final p0 = Offset(cx + innerR * math.cos(a0), cy + innerR * math.sin(a0));
+      final pCtrl = Offset(
+        cx + outerR * 1.04 * math.cos(aMid),
+        cy + outerR * 1.04 * math.sin(aMid),
+      );
+      final p1 = Offset(cx + innerR * math.cos(a1), cy + innerR * math.sin(a1));
+      if (i == 0) path.moveTo(p0.dx, p0.dy);
+      path.quadraticBezierTo(pCtrl.dx, pCtrl.dy, p1.dx, p1.dy);
+    }
+    path.close();
+    canvas.drawPath(path, Paint()..color = color);
+    if (strokeColor != null) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = strokeColor!
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.1,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant ScallopedBadgePainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.lobes != lobes;
+}
+
+/// Purely Yogurt flowing curved gloss splash cradle + soft floor shadow behind
+/// 3D product cutouts inside banners and product mini-cards.
+class PurelySplashCurvePainter extends CustomPainter {
+  const PurelySplashCurvePainter({
+    required this.splashColor,
+    this.shadowColor = const Color(0x260F172A),
+    this.rightAnchored = true,
+  });
+
+  final Color splashColor;
+  final Color shadowColor;
+  final bool rightAnchored;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path();
+    if (rightAnchored) {
+      path
+        ..moveTo(w * 0.42, h)
+        ..quadraticBezierTo(w * 0.56, h * 0.28, w, h * 0.14)
+        ..lineTo(w, h)
+        ..close();
+    } else {
+      path
+        ..moveTo(0, h * 0.16)
+        ..quadraticBezierTo(w * 0.44, h * 0.30, w * 0.58, h)
+        ..lineTo(0, h)
+        ..close();
+    }
+    canvas.drawPath(path, Paint()..color = splashColor);
+
+    final floorCenter = Offset(rightAnchored ? w * 0.78 : w * 0.22, h * 0.88);
+    canvas.drawOval(
+      Rect.fromCenter(center: floorCenter, width: w * 0.30, height: h * 0.14),
+      Paint()..color = shadowColor,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant PurelySplashCurvePainter oldDelegate) =>
+      oldDelegate.splashColor != splashColor ||
+      oldDelegate.rightAnchored != rightAnchored;
+}
+
+/// Delicate HappiLoop hand-drawn curved vector arrow directing eye flow from
+/// offer headline straight toward the 3D hero product.
+class CurvedPointerArrowPainter extends CustomPainter {
+  const CurvedPointerArrowPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final curve = Path()
+      ..moveTo(w * 0.10, h * 0.72)
+      ..quadraticBezierTo(w * 0.48, h * 0.18, w * 0.88, h * 0.42);
+    canvas.drawPath(curve, paint);
+
+    final head = Path()
+      ..moveTo(w * 0.72, h * 0.26)
+      ..lineTo(w * 0.90, h * 0.42)
+      ..lineTo(w * 0.74, h * 0.58);
+    canvas.drawPath(head, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CurvedPointerArrowPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/poster_theme_painters.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
+import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
 
 void main() {
   tearDown(() {
@@ -1732,6 +1734,50 @@ void main() {
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b143 Purely splash + HappiLoop scalloped portrait halo, curved arrow & outward CTAs render across default dashboard',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is ScallopedBadgePainter,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is PurelySplashCurvePainter,
+        ),
+        findsWidgets,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is CurvedPointerArrowPainter,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.painter is PosterKpiArchPainter,
+        ),
+        findsNWidgets(4),
+      );
+      expect(find.byIcon(Icons.arrow_outward_rounded), findsWidgets);
+      expect(find.byIcon(Icons.bolt_rounded), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );

@@ -122,8 +122,8 @@ class PosterBackdropPainter extends CustomPainter {
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
       case PosterStyleKind.emeraldPearl:
-        // Ambient frosted mint, aqua & emerald depth orbs so BackdropFilter glass
-        // layers visibly refract soft color behind cards.
+        // Ambient frosted mint, aqua & emerald depth orbs + subtle scalloped
+        // cloud band rhythm so BackdropFilter glass layers visibly refract depth.
         canvas.drawCircle(
           Offset(w * 0.82, h * 0.12),
           w * 0.42,
@@ -133,6 +133,26 @@ class PosterBackdropPainter extends CustomPainter {
           Offset(w * 0.18, h * 0.44),
           w * 0.34,
           Paint()..color = secondary.withValues(alpha: 0.15),
+        );
+        final pearlScallop = Path()..moveTo(0, h * 0.355);
+        const pearlBumps = 10;
+        final pearlSeg = w / pearlBumps;
+        for (var i = 0; i < pearlBumps; i++) {
+          final x0 = i * pearlSeg;
+          pearlScallop.quadraticBezierTo(
+            x0 + pearlSeg * 0.5,
+            h * 0.325,
+            x0 + pearlSeg,
+            h * 0.355,
+          );
+        }
+        pearlScallop
+          ..lineTo(w, h * 0.54)
+          ..quadraticBezierTo(w * 0.5, h * 0.57, 0, h * 0.54)
+          ..close();
+        canvas.drawPath(
+          pearlScallop,
+          Paint()..color = Colors.white.withValues(alpha: 0.34),
         );
         canvas.drawCircle(
           Offset(w * 0.84, h * 0.68),
@@ -336,10 +356,27 @@ class PosterPassCardPainter extends CustomPainter {
           splashWave,
           Paint()..color = primary.withValues(alpha: 0.10),
         );
+      case PosterStyleKind.emeraldPearl:
+        // Purely Yogurt liquid-pearl splash sweep + HappiLoop corner aura.
+        final splashWave = Path()
+          ..moveTo(0, h * 0.78)
+          ..quadraticBezierTo(w * 0.32, h * 0.64, w * 0.66, h * 0.82)
+          ..quadraticBezierTo(w * 0.86, h * 0.90, w, h * 0.72)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          splashWave,
+          Paint()..color = primary.withValues(alpha: 0.08),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.92, h * 0.24),
+          h * 0.22,
+          Paint()..color = secondary.withValues(alpha: 0.11),
+        );
       case PosterStyleKind.pastelClay:
       case PosterStyleKind.neumorph:
       case PosterStyleKind.royalPurple:
-      case PosterStyleKind.emeraldPearl:
         break;
     }
   }
@@ -352,15 +389,21 @@ class PosterPassCardPainter extends CustomPainter {
 /// Paints each KPI card's Poster Arch cutout + 3D elliptical pedestal stage
 /// beneath the 3D product cutouts (Whey, Creatine, SBI Card, Fat Loss).
 class PosterKpiArchPainter extends CustomPainter {
-  const PosterKpiArchPainter({required this.theme, required this.tileTint});
+  const PosterKpiArchPainter({
+    required this.theme,
+    required this.tileTint,
+    this.accentColor,
+  });
 
   final StudioDesignTheme theme;
   final Color tileTint;
+  final Color? accentColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final flavor = accentColor ?? Color(theme.accentPrimary);
 
     if (theme.usePosterArch) {
       // Crisp arch backdrop behind text + art, echoing Strawberry & Açaí posters.
@@ -380,24 +423,37 @@ class PosterKpiArchPainter extends CustomPainter {
       );
     }
 
-    // 3D Elliptical Pedestal stage under the bottom product cutout.
-    final pedColor = Color(theme.pedestalColor);
+    // Purely Yogurt curved flavor splash cradling the lower 3D product zone.
+    final flavorSplash = Path()
+      ..moveTo(0, h * 0.62)
+      ..quadraticBezierTo(w * 0.34, h * 0.52, w * 0.68, h * 0.66)
+      ..quadraticBezierTo(w * 0.86, h * 0.72, w, h * 0.58)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(
+      flavorSplash,
+      Paint()..color = flavor.withValues(alpha: 0.12),
+    );
+
+    // 3D Elliptical studio floor contact shadow under the product cutout.
+    final pedColor = accentColor ?? Color(theme.pedestalColor);
     final pedRect = Rect.fromCenter(
-      center: Offset(w * 0.50, h * 0.77),
-      width: w * 0.68,
-      height: h * 0.12,
+      center: Offset(w * 0.50, h * 0.79),
+      width: w * 0.66,
+      height: h * 0.10,
     );
     canvas.drawOval(
       pedRect.shift(const Offset(0, 2)),
-      Paint()..color = pedColor.withValues(alpha: 0.24),
+      Paint()..color = const Color(0x280F172A),
     );
     canvas.drawOval(
       pedRect,
       Paint()
         ..shader = LinearGradient(
           colors: [
-            Color.lerp(pedColor, Colors.white, 0.35)!.withValues(alpha: 0.45),
-            pedColor.withValues(alpha: 0.32),
+            Color.lerp(pedColor, Colors.white, 0.32)!.withValues(alpha: 0.38),
+            pedColor.withValues(alpha: 0.24),
           ],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
@@ -407,5 +463,7 @@ class PosterKpiArchPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant PosterKpiArchPainter oldDelegate) =>
-      oldDelegate.theme.name != theme.name || oldDelegate.tileTint != tileTint;
+      oldDelegate.theme.name != theme.name ||
+      oldDelegate.tileTint != tileTint ||
+      oldDelegate.accentColor != accentColor;
 }

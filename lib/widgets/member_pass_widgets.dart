@@ -2063,6 +2063,27 @@ class MemberIdentityCard extends StatelessWidget {
                                         child: Stack(
                                           clipBehavior: Clip.none,
                                           children: [
+                                            Positioned(
+                                              left: -3,
+                                              right: -3,
+                                              top: -3,
+                                              bottom: -3,
+                                              child: IgnorePointer(
+                                                child: CustomPaint(
+                                                  painter:
+                                                      ScallopedBadgePainter(
+                                                        color: const Color(
+                                                          0x36B6E62E,
+                                                        ),
+                                                        strokeColor:
+                                                            const Color(
+                                                              0x8816A34A,
+                                                            ),
+                                                        lobes: 14,
+                                                      ),
+                                                ),
+                                              ),
+                                            ),
                                             Positioned.fill(
                                               child: Container(
                                                 decoration: BoxDecoration(
@@ -3673,317 +3694,428 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                   decoration: const BoxDecoration(
                                     color: Colors.transparent,
                                   ),
-                                  padding: EdgeInsets.fromLTRB(
-                                    compact ? 6 : 8,
-                                    compact ? 2.5 : 3.5,
-                                    compact ? 4 : 5,
-                                    compact ? 2 : 3,
-                                  ),
-                                  child: Row(
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
                                     children: [
-                                      Expanded(
-                                        flex: 66,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          alignment: Alignment.center,
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.center,
-                                            children: [
-                                              DebugBoundsTag(
-                                                label: 'Pay+Promo:OfferLead',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'Pay+Promo:OfferLead',
-                                                    activeOffer.lead,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:OfferLead',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:OfferLead',
-                                                                )
-                                                                .textColorValue!,
-                                                          )
-                                                        : Colors.white,
-                                                    shadows: const [
-                                                      Shadow(
-                                                        color: Color(
-                                                          0x88000000,
-                                                        ),
-                                                        blurRadius: 2,
-                                                      ),
-                                                    ],
-                                                    fontSize:
-                                                        ((compact
-                                                                    ? 9.8
-                                                                    : 11.4) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:OfferLead',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(6.0, 26.0),
-                                                    height: 1.0,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo:OfferLead',
-                                                            )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w800,
-                                                    fontStyle: FontStyle.italic,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 1.5),
-                                              Container(
-                                                padding: EdgeInsets.symmetric(
-                                                  horizontal: compact ? 5 : 6.5,
-                                                  vertical: compact ? 1.5 : 2.0,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  gradient:
-                                                      const LinearGradient(
-                                                        colors: [
-                                                          Color(0xFFFFEA47),
-                                                          Color(0xFFFFC814),
-                                                        ],
-                                                        begin:
-                                                            Alignment.topCenter,
-                                                        end: Alignment
-                                                            .bottomCenter,
-                                                      ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(5),
-                                                  boxShadow: const [
-                                                    BoxShadow(
-                                                      color: Color(0x33000000),
-                                                      blurRadius: 2.5,
-                                                      offset: Offset(0, 1),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: DebugBoundsTag(
-                                                  label: 'Pay+Promo:OfferVal',
-                                                  child: Text(
-                                                    dbg.effectiveText(
-                                                      'Pay+Promo:OfferVal',
-                                                      activeOffer.highlight,
-                                                    ),
-                                                    style: TextStyle(
-                                                      color:
-                                                          dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:OfferVal',
-                                                                  )
-                                                                  .textColorValue !=
-                                                              null
-                                                          ? Color(
-                                                              dbg
-                                                                  .overrideFor(
-                                                                    'Pay+Promo:OfferVal',
-                                                                  )
-                                                                  .textColorValue!,
-                                                            )
-                                                          : const Color(
-                                                              0xFF10151C,
-                                                            ),
-                                                      fontSize:
-                                                          ((compact
-                                                                      ? 11.8
-                                                                      : 13.8) +
-                                                                  dbg
-                                                                      .overrideFor(
-                                                                        'Pay+Promo:OfferVal',
-                                                                      )
-                                                                      .fontSizeDelta)
-                                                              .clamp(6.0, 26.0),
-                                                      height: 1.0,
-                                                      fontWeight:
-                                                          dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:OfferVal',
-                                                              )
-                                                              .resolvedFontWeight ??
-                                                          FontWeight.w900,
-                                                      fontStyle:
-                                                          FontStyle.italic,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 1.5),
-                                              DebugBoundsTag(
-                                                label: 'Pay+Promo:OfferSub',
-                                                child: Text(
-                                                  dbg.effectiveText(
-                                                    'Pay+Promo:OfferSub',
-                                                    activeOffer.sub,
-                                                  ),
-                                                  style: TextStyle(
-                                                    color:
-                                                        dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:OfferSub',
-                                                                )
-                                                                .textColorValue !=
-                                                            null
-                                                        ? Color(
-                                                            dbg
-                                                                .overrideFor(
-                                                                  'Pay+Promo:OfferSub',
-                                                                )
-                                                                .textColorValue!,
-                                                          )
-                                                        : Colors.white
-                                                              .withValues(
-                                                                alpha: 0.94,
-                                                              ),
-                                                    shadows: const [
-                                                      Shadow(
-                                                        color: Color(
-                                                          0x88000000,
-                                                        ),
-                                                        blurRadius: 2,
-                                                      ),
-                                                    ],
-                                                    fontSize:
-                                                        ((compact ? 8.2 : 9.4) +
-                                                                dbg
-                                                                    .overrideFor(
-                                                                      'Pay+Promo:OfferSub',
-                                                                    )
-                                                                    .fontSizeDelta)
-                                                            .clamp(6.0, 26.0),
-                                                    height: 1.0,
-                                                    fontWeight:
-                                                        dbg
-                                                            .overrideFor(
-                                                              'Pay+Promo:OfferSub',
-                                                            )
-                                                            .resolvedFontWeight ??
-                                                        FontWeight.w800,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(height: 2),
-                                              Container(
-                                                padding: EdgeInsets.symmetric(
-                                                  horizontal: compact
-                                                      ? 6.0
-                                                      : 7.5,
-                                                  vertical: compact ? 1.5 : 2.0,
-                                                ),
-                                                decoration: BoxDecoration(
-                                                  gradient: LinearGradient(
-                                                    colors: isClassicPearl
-                                                        ? const [
-                                                            Color(0xFFFFFFFF),
-                                                            Color(0xFFF3F6F9),
-                                                          ]
-                                                        : const [
-                                                            Color(0xFF7B81BE),
-                                                            Color(0xFF6B92E5),
-                                                          ],
-                                                    begin: Alignment.topCenter,
-                                                    end: Alignment.bottomCenter,
-                                                  ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
-                                                  border: Border.all(
-                                                    color:
-                                                        MemberTheme.glassEdge,
-                                                    width: 0.8,
-                                                  ),
-                                                  boxShadow: const [
-                                                    BoxShadow(
-                                                      color: Color(0x40022B12),
-                                                      blurRadius: 4,
-                                                      offset: Offset(0, 1.5),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: Row(
+                                      const Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: CustomPaint(
+                                            painter: PurelySplashCurvePainter(
+                                              splashColor: Color(0x28FFF3A4),
+                                              shadowColor: Color(0x36022B12),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        right: compact ? 50 : 60,
+                                        top: compact ? 4 : 6,
+                                        width: compact ? 18 : 22,
+                                        height: compact ? 12 : 14,
+                                        child: const IgnorePointer(
+                                          child: CustomPaint(
+                                            painter: CurvedPointerArrowPainter(
+                                              color: Color(0xCCB6E62E),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: EdgeInsets.fromLTRB(
+                                          compact ? 6 : 8,
+                                          compact ? 2.5 : 3.5,
+                                          compact ? 4 : 5,
+                                          compact ? 2 : 3,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              flex: 66,
+                                              child: FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                alignment: Alignment.center,
+                                                child: Column(
                                                   mainAxisSize:
                                                       MainAxisSize.min,
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.center,
                                                   children: [
                                                     DebugBoundsTag(
-                                                      label: 'Pay+Promo:CTA',
+                                                      label:
+                                                          'Pay+Promo:OfferLead',
                                                       child: Text(
                                                         dbg.effectiveText(
-                                                          'Pay+Promo:CTA',
-                                                          activeOffer.cta,
+                                                          'Pay+Promo:OfferLead',
+                                                          activeOffer.lead,
                                                         ),
-                                                        maxLines: 1,
+                                                        textAlign:
+                                                            TextAlign.center,
                                                         style: TextStyle(
                                                           color:
                                                               dbg
                                                                       .overrideFor(
-                                                                        'Pay+Promo:CTA',
+                                                                        'Pay+Promo:OfferLead',
                                                                       )
                                                                       .textColorValue !=
                                                                   null
                                                               ? Color(
                                                                   dbg
                                                                       .overrideFor(
-                                                                        'Pay+Promo:CTA',
+                                                                        'Pay+Promo:OfferLead',
                                                                       )
                                                                       .textColorValue!,
                                                                 )
-                                                              : isClassicPearl
-                                                              ? MemberTheme.ink
                                                               : Colors.white,
+                                                          shadows: const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x88000000,
+                                                              ),
+                                                              blurRadius: 2,
+                                                            ),
+                                                          ],
                                                           fontSize:
                                                               ((compact
-                                                                          ? 8.4
-                                                                          : 9.6) +
+                                                                          ? 9.8
+                                                                          : 11.4) +
                                                                       dbg
                                                                           .overrideFor(
-                                                                            'Pay+Promo:CTA',
+                                                                            'Pay+Promo:OfferLead',
                                                                           )
                                                                           .fontSizeDelta)
                                                                   .clamp(
                                                                     6.0,
                                                                     26.0,
                                                                   ),
-                                                          height: 1,
+                                                          height: 1.0,
                                                           fontWeight:
                                                               dbg
                                                                   .overrideFor(
-                                                                    'Pay+Promo:CTA',
+                                                                    'Pay+Promo:OfferLead',
                                                                   )
                                                                   .resolvedFontWeight ??
-                                                              FontWeight.w900,
+                                                              FontWeight.w800,
+                                                          fontStyle:
+                                                              FontStyle.italic,
                                                         ),
                                                       ),
                                                     ),
-                                                    const SizedBox(width: 1),
-                                                    Icon(
-                                                      Icons
-                                                          .chevron_right_rounded,
-                                                      color: MemberTheme.ink,
-                                                      size: compact ? 9.5 : 11,
+                                                    const SizedBox(height: 1.5),
+                                                    Container(
+                                                      padding:
+                                                          EdgeInsets.symmetric(
+                                                            horizontal: compact
+                                                                ? 5
+                                                                : 6.5,
+                                                            vertical: compact
+                                                                ? 1.5
+                                                                : 2.0,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                  0xFFFFEA47,
+                                                                ),
+                                                                Color(
+                                                                  0xFFFFC814,
+                                                                ),
+                                                              ],
+                                                              begin: Alignment
+                                                                  .topCenter,
+                                                              end: Alignment
+                                                                  .bottomCenter,
+                                                            ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              5,
+                                                            ),
+                                                        boxShadow: const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x33000000,
+                                                            ),
+                                                            blurRadius: 2.5,
+                                                            offset: Offset(
+                                                              0,
+                                                              1,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      child: DebugBoundsTag(
+                                                        label: 'Pay+Promo:OfferVal',
+                                                        child: Text(
+                                                          dbg.effectiveText(
+                                                            'Pay+Promo:OfferVal',
+                                                            activeOffer
+                                                                .highlight,
+                                                          ),
+                                                          style: TextStyle(
+                                                            color:
+                                                                dbg
+                                                                        .overrideFor(
+                                                                          'Pay+Promo:OfferVal',
+                                                                        )
+                                                                        .textColorValue !=
+                                                                    null
+                                                                ? Color(
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Pay+Promo:OfferVal',
+                                                                        )
+                                                                        .textColorValue!,
+                                                                  )
+                                                                : const Color(
+                                                                    0xFF10151C,
+                                                                  ),
+                                                            fontSize:
+                                                                ((compact
+                                                                            ? 11.8
+                                                                            : 13.8) +
+                                                                        dbg
+                                                                            .overrideFor(
+                                                                              'Pay+Promo:OfferVal',
+                                                                            )
+                                                                            .fontSizeDelta)
+                                                                    .clamp(
+                                                                      6.0,
+                                                                      26.0,
+                                                                    ),
+                                                            height: 1.0,
+                                                            fontWeight:
+                                                                dbg
+                                                                    .overrideFor(
+                                                                      'Pay+Promo:OfferVal',
+                                                                    )
+                                                                    .resolvedFontWeight ??
+                                                                FontWeight.w900,
+                                                            fontStyle: FontStyle
+                                                                .italic,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 1.5),
+                                                    DebugBoundsTag(
+                                                      label:
+                                                          'Pay+Promo:OfferSub',
+                                                      child: Text(
+                                                        dbg.effectiveText(
+                                                          'Pay+Promo:OfferSub',
+                                                          activeOffer.sub,
+                                                        ),
+                                                        style: TextStyle(
+                                                          color:
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:OfferSub',
+                                                                      )
+                                                                      .textColorValue !=
+                                                                  null
+                                                              ? Color(
+                                                                  dbg
+                                                                      .overrideFor(
+                                                                        'Pay+Promo:OfferSub',
+                                                                      )
+                                                                      .textColorValue!,
+                                                                )
+                                                              : Colors.white
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.94,
+                                                                    ),
+                                                          shadows: const [
+                                                            Shadow(
+                                                              color: Color(
+                                                                0x88000000,
+                                                              ),
+                                                              blurRadius: 2,
+                                                            ),
+                                                          ],
+                                                          fontSize:
+                                                              ((compact
+                                                                          ? 8.2
+                                                                          : 9.4) +
+                                                                      dbg
+                                                                          .overrideFor(
+                                                                            'Pay+Promo:OfferSub',
+                                                                          )
+                                                                          .fontSizeDelta)
+                                                                  .clamp(
+                                                                    6.0,
+                                                                    26.0,
+                                                                  ),
+                                                          height: 1.0,
+                                                          fontWeight:
+                                                              dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:OfferSub',
+                                                                  )
+                                                                  .resolvedFontWeight ??
+                                                              FontWeight.w800,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 2),
+                                                    Container(
+                                                      padding:
+                                                          EdgeInsets.symmetric(
+                                                            horizontal: compact
+                                                                ? 6.0
+                                                                : 7.5,
+                                                            vertical: compact
+                                                                ? 1.5
+                                                                : 2.0,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        gradient: LinearGradient(
+                                                          colors: isClassicPearl
+                                                              ? const [
+                                                                  Color(
+                                                                    0xFFFFFFFF,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFF3F6F9,
+                                                                  ),
+                                                                ]
+                                                              : const [
+                                                                  Color(
+                                                                    0xFF7B81BE,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFF6B92E5,
+                                                                  ),
+                                                                ],
+                                                          begin: Alignment
+                                                              .topCenter,
+                                                          end: Alignment
+                                                              .bottomCenter,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              10,
+                                                            ),
+                                                        border: Border.all(
+                                                          color: MemberTheme
+                                                              .glassEdge,
+                                                          width: 0.8,
+                                                        ),
+                                                        boxShadow: const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x40022B12,
+                                                            ),
+                                                            blurRadius: 4,
+                                                            offset: Offset(
+                                                              0,
+                                                              1.5,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          DebugBoundsTag(
+                                                            label:
+                                                                'Pay+Promo:CTA',
+                                                            child: Text(
+                                                              dbg.effectiveText(
+                                                                'Pay+Promo:CTA',
+                                                                activeOffer.cta,
+                                                              ),
+                                                              maxLines: 1,
+                                                              style: TextStyle(
+                                                                color:
+                                                                    dbg
+                                                                            .overrideFor(
+                                                                              'Pay+Promo:CTA',
+                                                                            )
+                                                                            .textColorValue !=
+                                                                        null
+                                                                    ? Color(
+                                                                        dbg
+                                                                            .overrideFor(
+                                                                              'Pay+Promo:CTA',
+                                                                            )
+                                                                            .textColorValue!,
+                                                                      )
+                                                                    : isClassicPearl
+                                                                    ? MemberTheme
+                                                                          .ink
+                                                                    : Colors
+                                                                          .white,
+                                                                fontSize:
+                                                                    ((compact
+                                                                                ? 8.4
+                                                                                : 9.6) +
+                                                                            dbg
+                                                                                .overrideFor(
+                                                                                  'Pay+Promo:CTA',
+                                                                                )
+                                                                                .fontSizeDelta)
+                                                                        .clamp(
+                                                                          6.0,
+                                                                          26.0,
+                                                                        ),
+                                                                height: 1,
+                                                                fontWeight:
+                                                                    dbg
+                                                                        .overrideFor(
+                                                                          'Pay+Promo:CTA',
+                                                                        )
+                                                                        .resolvedFontWeight ??
+                                                                    FontWeight
+                                                                        .w900,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                            width: 3,
+                                                          ),
+                                                          Container(
+                                                            width: compact
+                                                                ? 12
+                                                                : 14,
+                                                            height: compact
+                                                                ? 12
+                                                                : 14,
+                                                            decoration:
+                                                                const BoxDecoration(
+                                                                  color: Color(
+                                                                    0xFF141126,
+                                                                  ),
+                                                                  shape: BoxShape
+                                                                      .circle,
+                                                                ),
+                                                            child: Icon(
+                                                              Icons
+                                                                  .arrow_outward_rounded,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFFC4F033,
+                                                                  ),
+                                                              size: compact
+                                                                  ? 8.0
+                                                                  : 9.5,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
                                                     ),
                                                   ],
                                                 ),
                                               ),
-                                            ],
-                                          ),
+                                            ),
+                                            Expanded(
+                                              flex: 34,
+                                              child: const SizedBox.shrink(),
+                                            ),
+                                          ],
                                         ),
-                                      ),
-                                      Expanded(
-                                        flex: 34,
-                                        child: const SizedBox.shrink(),
                                       ),
                                     ],
                                   ),
@@ -4458,6 +4590,13 @@ class MembershipProgressCard extends StatelessWidget {
                                       offset: const Offset(0, 1.5),
                                     ),
                                   ],
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.bolt_rounded,
+                                    size: knob * 0.56,
+                                    color: accentEnd,
+                                  ),
                                 ),
                               ),
                             ),
