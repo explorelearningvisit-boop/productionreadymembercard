@@ -157,7 +157,7 @@ void main() {
           matching: find.text('₹500 Due'),
         ),
       );
-      expect(paymentBannerAmount.style?.fontSize, 21.5);
+      expect(paymentBannerAmount.style?.fontSize, 24.0);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
       expect(find.text('Whey Protein'), findsWidgets);
