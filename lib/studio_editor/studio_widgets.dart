@@ -8636,47 +8636,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (ov.locked) ...[
-              InkWell(
-                key: const ValueKey('unlock-element-banner'),
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => ctrl.toggleElementLock(id),
-                child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFF59E0B)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.lock_open_rounded,
-                        size: 14,
-                        color: Color(0xFFFDE047),
-                      ),
-                      SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          'Element LOCKED hai — Move/Size ke liye yahan tap karke UNLOCK karo',
-                          style: TextStyle(
-                            color: Color(0xFFFEF08A),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(

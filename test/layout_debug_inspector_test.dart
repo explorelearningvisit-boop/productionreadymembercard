@@ -2084,15 +2084,15 @@ void main() {
       await tester.pump();
       expect(ctrl.selectedId, 'Portrait:Art');
 
-      // 2. Locked element exposes prominent Unlock banner inside Move/Size tab & unlocks cleanly.
+      // 2. Locked element exposes prominent Unlock banner & unlocks cleanly.
       ctrl.toggleElementLock('Portrait:Art');
       ctrl.requestInspectorTab(0);
       await tester.pump();
       expect(
-        find.byKey(const ValueKey('unlock-element-banner')),
+        find.byKey(const ValueKey('header-unlock-banner')),
         findsOneWidget,
       );
-      await tester.tap(find.byKey(const ValueKey('unlock-element-banner')));
+      await tester.tap(find.byKey(const ValueKey('header-unlock-banner')));
       await tester.pump();
       expect(ctrl.overrideFor('Portrait:Art').locked, isFalse);
 
