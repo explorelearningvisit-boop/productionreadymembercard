@@ -1897,7 +1897,7 @@ class DebugInspectorOverlay extends StatelessWidget {
           // wraps up to 3 rows (~140dp) when visible, so docked panels sit cleanly
           // above it without lower controls getting obscured; drops to 46dp when hidden.
           final baseBottom = ctrl.enabled
-              ? (ctrl.toolbarHidden ? 46.0 : 146.0)
+              ? (ctrl.toolBarHidden ? 46.0 : 146.0)
               : 42.0;
           final w = (size?.width ?? screen.width - 16).clamp(
             220.0,
