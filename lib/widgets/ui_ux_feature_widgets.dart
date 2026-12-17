@@ -152,6 +152,65 @@ TextSpan buildTwoToneTextSpan({
 
 /// Radial 4-point benefit halo chip strip inspired by HappiLoop's central
 /// Vitamin-A 4-callout ring ("Playful Science • Taste Magic • Clean • Daily").
+/// Twin fresh green leaf sprout emblem inspired by Purely Yogurt's brand mark.
+class PurelyLeafSprout extends StatelessWidget {
+  const PurelyLeafSprout({
+    this.size = 15.0,
+    this.lightColor = const Color(0xFF84CC16),
+    this.darkColor = const Color(0xFF4D7C0F),
+    super.key,
+  });
+
+  final double size;
+  final Color lightColor;
+  final Color darkColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size * 0.72),
+      painter: _PurelyLeafSproutPainter(
+        lightColor: lightColor,
+        darkColor: darkColor,
+      ),
+    );
+  }
+}
+
+class _PurelyLeafSproutPainter extends CustomPainter {
+  const _PurelyLeafSproutPainter({
+    required this.lightColor,
+    required this.darkColor,
+  });
+
+  final Color lightColor;
+  final Color darkColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final leftLeaf = Path()
+      ..moveTo(w * 0.48, h * 0.92)
+      ..quadraticBezierTo(w * 0.05, h * 0.85, w * 0.08, h * 0.20)
+      ..quadraticBezierTo(w * 0.48, h * 0.10, w * 0.48, h * 0.92)
+      ..close();
+    canvas.drawPath(leftLeaf, Paint()..color = darkColor);
+
+    final rightLeaf = Path()
+      ..moveTo(w * 0.48, h * 0.92)
+      ..quadraticBezierTo(w * 0.56, h * 0.04, w * 0.96, h * 0.16)
+      ..quadraticBezierTo(w * 0.92, h * 0.86, w * 0.48, h * 0.92)
+      ..close();
+    canvas.drawPath(rightLeaf, Paint()..color = lightColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PurelyLeafSproutPainter oldDelegate) =>
+      oldDelegate.lightColor != lightColor ||
+      oldDelegate.darkColor != darkColor;
+}
+
 class RadialBenefitHaloBar extends StatelessWidget {
   const RadialBenefitHaloBar({
     required this.accentColor,
@@ -166,31 +225,48 @@ class RadialBenefitHaloBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const items = <(IconData, String)>[
-      (Icons.verified_rounded, 'Verified Pass'),
-      (Icons.bolt_rounded, 'Instant Scan'),
-      (Icons.local_fire_department_rounded, 'Daily Streak'),
-      (Icons.eco_rounded, 'Clean Goals'),
+    const items = <(IconData, String, Color, Color)>[
+      (
+        Icons.verified_rounded,
+        'Verified Pass',
+        Color(0xFFE9D5FF),
+        Color(0xFF6D28D9),
+      ),
+      (
+        Icons.bolt_rounded,
+        'Instant Scan',
+        Color(0xFFDBEAFE),
+        Color(0xFF1D4ED8),
+      ),
+      (
+        Icons.local_fire_department_rounded,
+        'Daily Streak',
+        Color(0xFFFFEDD5),
+        Color(0xFFEA580C),
+      ),
+      (Icons.eco_rounded, 'Clean Goals', Color(0xFFECFCCB), Color(0xFF4D7C0F)),
     ];
     return Container(
       key: const ValueKey('uiux-radial-callouts'),
       width: double.infinity,
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 5 : 7,
-        vertical: compact ? 2 : 3,
+        horizontal: compact ? 4 : 6,
+        vertical: compact ? 2.5 : 3.5,
       ),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            accentColor.withValues(alpha: 0.14),
-            secondaryColor.withValues(alpha: 0.12),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(10),
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.35),
-          width: 0.8,
+          color: const Color(0xFFC4F033).withValues(alpha: 0.85),
+          width: 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: accentColor.withValues(alpha: 0.14),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -200,22 +276,45 @@ class RadialBenefitHaloBar extends StatelessWidget {
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 2.5),
                   child: Icon(
                     Icons.arrow_forward_rounded,
-                    size: compact ? 9 : 10,
-                    color: secondaryColor,
+                    size: compact ? 8.5 : 9.5,
+                    color: secondaryColor.withValues(alpha: 0.7),
                   ),
                 ),
-              Icon(items[i].$1, size: compact ? 9.5 : 10.5, color: accentColor),
-              const SizedBox(width: 2.5),
-              Text(
-                items[i].$2,
-                style: TextStyle(
-                  color: const Color(0xFF1E293B),
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: compact ? 8.2 : 9.0,
-                  fontWeight: FontWeight.w800,
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 5.5 : 7.0,
+                  vertical: compact ? 2.0 : 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: items[i].$3,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: items[i].$4.withValues(alpha: 0.25),
+                    width: 0.7,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      items[i].$1,
+                      size: compact ? 9.5 : 10.5,
+                      color: items[i].$4,
+                    ),
+                    const SizedBox(width: 2.5),
+                    Text(
+                      items[i].$2,
+                      style: TextStyle(
+                        color: const Color(0xFF140E33),
+                        fontFamily: 'PlusJakartaSans',
+                        fontSize: compact ? 8.0 : 8.8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

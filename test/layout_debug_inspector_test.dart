@@ -1960,4 +1960,38 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b146 Purely Yogurt x HappiLoop Squad full UI/UX fusion defaults render cleanly on 360x780',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFF28184B);
+      expect(ctrl.uiCloudScallop, isTrue);
+      expect(ctrl.uiTwoToneHeaders, isTrue);
+      expect(ctrl.uiRadialCallouts, isTrue);
+      expect(ctrl.uiPurelyGlass, isTrue);
+      expect(ctrl.uiAdvertiserStage, isTrue);
+      expect(ctrl.uiPurelyFlavorCaps, isTrue);
+      expect(ctrl.uiDiagonalMarquee, isFalse);
+
+      expect(find.byType(PurelyLeafSprout), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('uiux-radial-callouts')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

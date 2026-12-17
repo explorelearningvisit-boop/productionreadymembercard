@@ -193,8 +193,54 @@ class PosterBackdropPainter extends CustomPainter {
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.purelyClean:
-        // Purely Yogurt studio porcelain canvas with glossy Strawberry / Blueberry /
-        // Mango / Natural Leaf ambient flavor halos + creamy bottom wave.
+        // HappiLoop Royal Indigo backdrop scalloped cloud mid-band + 4 floating
+        // scalloped sticker seals (#FF6D3B, #5CAEFF, #CB9BF7, #BBE92B) fused
+        // with Purely Yogurt ambient flavor halos + creamy bottom wave.
+        final cloudBand = Path()..moveTo(0, h * 0.29);
+        const cloudBumps = 7;
+        for (int i = 0; i < cloudBumps; i++) {
+          final xMid = w * ((i + 0.5) / cloudBumps);
+          final x1 = w * ((i + 1) / cloudBumps);
+          cloudBand.quadraticBezierTo(xMid, h * 0.258, x1, h * 0.29);
+        }
+        cloudBand.lineTo(w, h * 0.62);
+        for (int i = cloudBumps - 1; i >= 0; i--) {
+          final xMid = w * ((i + 0.5) / cloudBumps);
+          final x0 = w * (i / cloudBumps);
+          cloudBand.quadraticBezierTo(xMid, h * 0.652, x0, h * 0.62);
+        }
+        cloudBand.close();
+        canvas.drawPath(
+          cloudBand,
+          Paint()..color = const Color(0xFFF5F4F0).withValues(alpha: 0.14),
+        );
+        const seals = <({double x, double y, double r, Color c})>[
+          (x: 0.12, y: 0.085, r: 16, c: Color(0xFFFF6D3B)),
+          (x: 0.88, y: 0.135, r: 15, c: Color(0xFF5CAEFF)),
+          (x: 0.84, y: 0.52, r: 14, c: Color(0xFFCB9BF7)),
+          (x: 0.14, y: 0.69, r: 16, c: Color(0xFFBBE92B)),
+        ];
+        for (final s in seals) {
+          final center = Offset(w * s.x, h * s.y);
+          final dotPath = Path();
+          const lobes = 10;
+          for (int i = 0; i < lobes * 2; i++) {
+            final ang = (i * math.pi) / lobes;
+            final rad = i.isEven ? s.r : s.r * 0.78;
+            final px = center.dx + math.cos(ang) * rad;
+            final py = center.dy + math.sin(ang) * rad;
+            if (i == 0) {
+              dotPath.moveTo(px, py);
+            } else {
+              dotPath.lineTo(px, py);
+            }
+          }
+          dotPath.close();
+          canvas.drawPath(
+            dotPath,
+            Paint()..color = s.c.withValues(alpha: 0.24),
+          );
+        }
         canvas.drawCircle(
           Offset(w * 0.85, h * 0.11),
           w * 0.28,
@@ -454,7 +500,8 @@ class PosterKpiArchPainter extends CustomPainter {
       );
     }
 
-    // Purely Yogurt glossy flavor-cap rim across top + milky splash cradling 3D art.
+    // Purely Yogurt glossy flavor-cap rim across top + specular streak +
+    // hourglass side flavor curves + milky splash cradling 3D art.
     if (theme.styleKind == PosterStyleKind.purelyClean) {
       final capRim = Path()
         ..moveTo(0, 0)
@@ -463,6 +510,33 @@ class PosterKpiArchPainter extends CustomPainter {
         ..quadraticBezierTo(w * 0.5, h * 0.085, 0, h * 0.055)
         ..close();
       canvas.drawPath(capRim, Paint()..color = flavor.withValues(alpha: 0.88));
+      final capGloss = Path()
+        ..moveTo(w * 0.12, h * 0.015)
+        ..quadraticBezierTo(w * 0.5, h * 0.042, w * 0.88, h * 0.015);
+      canvas.drawPath(
+        capGloss,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.52)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0
+          ..strokeCap = StrokeCap.round,
+      );
+      final leftHourglass = Path()
+        ..moveTo(0, h * 0.26)
+        ..quadraticBezierTo(w * 0.22, h * 0.44, 0, h * 0.68)
+        ..close();
+      canvas.drawPath(
+        leftHourglass,
+        Paint()..color = flavor.withValues(alpha: 0.18),
+      );
+      final rightHourglass = Path()
+        ..moveTo(w, h * 0.24)
+        ..quadraticBezierTo(w * 0.78, h * 0.46, w, h * 0.70)
+        ..close();
+      canvas.drawPath(
+        rightHourglass,
+        Paint()..color = flavor.withValues(alpha: 0.15),
+      );
     }
     final flavorSplash = Path()
       ..moveTo(0, h * 0.62)

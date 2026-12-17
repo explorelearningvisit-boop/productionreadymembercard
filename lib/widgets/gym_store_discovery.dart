@@ -865,17 +865,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFF071B10), Color(0xFF0E381F), Color(0xFF175530)],
+            colors: [Color(0xFF28184B), Color(0xFF4C1D95), Color(0xFF6D28D9)],
             stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
-          borderRadius: BorderRadius.circular(13),
-          border: Border.all(color: const Color(0xFF22C55E), width: 1.1),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFC4F033), width: 1.25),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x33071B10),
-              blurRadius: 8,
+              color: Color(0x4028184B),
+              blurRadius: 10,
               offset: Offset(0, 3),
             ),
           ],
@@ -890,21 +890,35 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      campaign.brand,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.0,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          margin: const EdgeInsets.only(right: 4),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFC4F033),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Text(
+                          campaign.brand,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFF5F4F0),
+                            fontSize: 10.0,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                     Text(
                       isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Color(0xFFFFDE3B),
+                        color: Color(0xFFC4F033),
                         fontSize: 18.0,
                         height: 1.02,
                         fontWeight: FontWeight.w900,
@@ -917,7 +931,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           ? '24g Protein | 5.5g BCAA | Low Sugar'
                           : campaign.headline,
                       style: const TextStyle(
-                        color: Color(0xFFE0FAEA),
+                        color: Color(0xFFE9D5FF),
                         fontSize: 9.0,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
@@ -1290,20 +1304,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: added ? const Color(0xFFFFF1E0) : null,
+          color: added ? const Color(0xFFF5F4F0) : null,
           gradient: added
               ? null
               : const LinearGradient(
-                  colors: [Color(0xFFFF5CA8), Color(0xFFEC008C)],
+                  colors: [Color(0xFFC4F033), Color(0xFFA3E635)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: added ? const Color(0xFFD6D3D1) : const Color(0xFF140E33),
+            width: 0.7,
+          ),
         ),
         child: Text(
           added ? 'Added' : 'Add',
           style: TextStyle(
-            color: added ? MemberTheme.muted : Colors.white,
+            color: added ? MemberTheme.muted : const Color(0xFF140E33),
             fontSize: 8.8,
             height: 1,
             fontWeight: FontWeight.w900,

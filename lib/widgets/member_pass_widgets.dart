@@ -2142,6 +2142,28 @@ class MemberIdentityCard extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
+                                            if (dbg.uiCloudScallop)
+                                              Positioned(
+                                                right: -4,
+                                                top: -4,
+                                                child: IgnorePointer(
+                                                  child: SizedBox(
+                                                    width: 14,
+                                                    height: 14,
+                                                    child: CustomPaint(
+                                                      painter:
+                                                          ScallopedBadgePainter(
+                                                            color: const Color(
+                                                              0xFFFF6D3B,
+                                                            ),
+                                                            strokeColor:
+                                                                Colors.white,
+                                                            lobes: 10,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
                                             Positioned.fill(
                                               child: Container(
                                                 decoration: BoxDecoration(
@@ -2314,6 +2336,20 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       CrossAxisAlignment
                                                                           .center,
                                                                   children: [
+                                                                    if (LayoutDebugController
+                                                                        .instance
+                                                                        .uiPurelyFlavorCaps) ...[
+                                                                      PurelyLeafSprout(
+                                                                        size:
+                                                                            compact
+                                                                            ? 13
+                                                                            : 15,
+                                                                      ),
+                                                                      const SizedBox(
+                                                                        width:
+                                                                            4,
+                                                                      ),
+                                                                    ],
                                                                     Expanded(
                                                                       child: DebugBoundsTag(
                                                                         label: 'Info:Name',
@@ -2714,7 +2750,7 @@ class _TopPillGraphicPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Top specular glass highlight
+    // Top specular glass highlight + Purely Yogurt gloss lid rim curve
     final glossPath = Path()
       ..moveTo(0, 0)
       ..lineTo(w, 0)
@@ -2732,6 +2768,17 @@ class _TopPillGraphicPainter extends CustomPainter {
             Colors.white.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromLTWH(0, 0, w, h * 0.5)),
+    );
+    final flavorLidRim = Path()
+      ..moveTo(w * 0.06, h * 0.08)
+      ..quadraticBezierTo(w * 0.5, h * 0.16, w * 0.94, h * 0.08);
+    canvas.drawPath(
+      flavorLidRim,
+      Paint()
+        ..color = Colors.white.withValues(alpha: 0.32)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round,
     );
 
     if (isFreeze) {

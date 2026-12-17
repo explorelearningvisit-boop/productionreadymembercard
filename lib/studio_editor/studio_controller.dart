@@ -82,13 +82,13 @@ class LayoutDebugController extends ChangeNotifier {
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
   bool _showBottomPromoBanner = false;
-  bool _uiCloudScallop = false;
-  bool _uiBoundaryOverflow = false;
+  bool _uiCloudScallop = true;
+  bool _uiBoundaryOverflow = true;
   bool _uiSquadBentoKpi = false;
   bool _uiDiagonalMarquee = false;
   bool _uiLimePillCta = false;
-  bool _uiTwoToneHeaders = false;
-  bool _uiRadialCallouts = false;
+  bool _uiTwoToneHeaders = true;
+  bool _uiRadialCallouts = true;
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
   bool _uiPurelyFlavorCaps = true;
@@ -1029,13 +1029,13 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
-    _uiCloudScallop = false;
+    _uiCloudScallop = true;
     _uiBoundaryOverflow = true;
-    _uiSquadBentoKpi = true;
+    _uiSquadBentoKpi = false;
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
     _uiTwoToneHeaders = true;
-    _uiRadialCallouts = false;
+    _uiRadialCallouts = true;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = true;
@@ -1053,9 +1053,6 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
     _uiRadialCallouts = false;
-    _uiPurelyGlass = true;
-    _uiAdvertiserStage = true;
-    _uiPurelyFlavorCaps = true;
     _uiPurelyGlass = false;
     _uiAdvertiserStage = false;
     _uiPurelyFlavorCaps = false;
@@ -1520,13 +1517,13 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
     _showBottomPromoBanner =
         (decoded['showBottomPromoBanner'] as bool?) ?? false;
-    _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? false;
-    _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? false;
+    _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? true;
+    _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? true;
     _uiSquadBentoKpi = (decoded['uiSquadBentoKpi'] as bool?) ?? false;
     _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
-    _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
-    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
+    _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? true;
+    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? true;
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? true;
@@ -3979,13 +3976,13 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     _showBottomPromoBanner = false;
-    _uiCloudScallop = false;
-    _uiBoundaryOverflow = false;
+    _uiCloudScallop = true;
+    _uiBoundaryOverflow = true;
     _uiSquadBentoKpi = false;
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
-    _uiTwoToneHeaders = false;
-    _uiRadialCallouts = false;
+    _uiTwoToneHeaders = true;
+    _uiRadialCallouts = true;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = true;
@@ -4212,13 +4209,13 @@ class LayoutDebugController extends ChangeNotifier {
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
       if (_showBottomPromoBanner)
         'showBottomPromoBanner': _showBottomPromoBanner,
-      if (_uiCloudScallop) 'uiCloudScallop': _uiCloudScallop,
-      if (_uiBoundaryOverflow) 'uiBoundaryOverflow': _uiBoundaryOverflow,
+      'uiCloudScallop': _uiCloudScallop,
+      'uiBoundaryOverflow': _uiBoundaryOverflow,
       if (_uiSquadBentoKpi) 'uiSquadBentoKpi': _uiSquadBentoKpi,
       if (_uiDiagonalMarquee) 'uiDiagonalMarquee': _uiDiagonalMarquee,
       if (_uiLimePillCta) 'uiLimePillCta': _uiLimePillCta,
-      if (_uiTwoToneHeaders) 'uiTwoToneHeaders': _uiTwoToneHeaders,
-      if (_uiRadialCallouts) 'uiRadialCallouts': _uiRadialCallouts,
+      'uiTwoToneHeaders': _uiTwoToneHeaders,
+      'uiRadialCallouts': _uiRadialCallouts,
       if (!_uiPurelyGlass) 'uiPurelyGlass': _uiPurelyGlass,
       if (!_uiAdvertiserStage) 'uiAdvertiserStage': _uiAdvertiserStage,
       if (!_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
