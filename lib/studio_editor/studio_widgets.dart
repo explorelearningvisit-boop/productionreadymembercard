@@ -1893,10 +1893,12 @@ class DebugInspectorOverlay extends StatelessWidget {
         );
         Widget floatingPanel(Widget child) {
           final size = ctrl.panelSize;
-          // Owner b69/b144 repair: the bottom pill bar wraps to up to 3 rows
-          // (~108dp) when Studio mode is active, so docked panels sit cleanly
-          // above it without lower quick-buttons getting hidden/intercepted.
-          final baseBottom = ctrl.enabled ? 112.0 : 42.0;
+          // Owner b69/b144/b150 repair: the bottom pill bar with Drag Bar + Pro
+          // wraps up to 3 rows (~140dp) when visible, so docked panels sit cleanly
+          // above it without lower controls getting obscured; drops to 46dp when hidden.
+          final baseBottom = ctrl.enabled
+              ? (ctrl.toolbarHidden ? 46.0 : 146.0)
+              : 42.0;
           final w = (size?.width ?? screen.width - 16).clamp(
             220.0,
             screen.width - 4,
