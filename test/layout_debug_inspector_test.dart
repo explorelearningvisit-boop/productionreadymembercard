@@ -1978,7 +1978,7 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
-      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFF28184B);
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFF28105B);
       expect(ctrl.uiCloudScallop, isTrue);
       expect(ctrl.uiTwoToneHeaders, isTrue);
       expect(ctrl.uiRadialCallouts, isTrue);

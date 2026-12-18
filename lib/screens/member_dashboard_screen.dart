@@ -1254,15 +1254,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                     .withValues(alpha: 0.85),
                                           width: 1.2,
                                         )
-                                      : Border(
-                                          bottom: i < items.length - 1
-                                              ? BorderSide(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.08),
-                                                  width: 0.7,
-                                                )
-                                              : BorderSide.none,
-                                        ),
+                                      : null,
                                   boxShadow: isSelectedItem
                                       ? [
                                           BoxShadow(
