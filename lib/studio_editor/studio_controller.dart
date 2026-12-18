@@ -333,17 +333,19 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  double _widthForDeviceProfile(int profile) => switch (profile) {
+    1 => 680.0,
+    2 => 960.0,
+    3 => 1280.0,
+    _ => 0.0,
+  };
+
   /// Switches Pro Studio responsive profile across Phone (`0`), Tablet Split (`1`),
   /// Laptop 3-Pane (`2`), and Android TV 10-Foot D-Pad (`3`).
   void setStudioDeviceProfile(int profile) {
     final clamped = profile.clamp(0, 3);
     _studioDeviceProfile = clamped;
-    _previewWidth = switch (clamped) {
-      1 => 680.0,
-      2 => 960.0,
-      3 => 1280.0,
-      _ => 0.0,
-    };
+    _previewWidth = _widthForDeviceProfile(clamped);
     savePersisted();
     notifyListeners();
   }
@@ -432,6 +434,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// Google Stitch offline Prompt-to-UI composer: translates user prompt
   /// keywords into coordinated themes, 3D depth, wireframe, and device profiles.
   StitchPromptPlan applyStitchPrompt(String prompt) {
+    _recordUndo(force: true);
     final plan = parseStitchPrompt(prompt);
     final theme = kBuiltinDesignThemes.firstWhere(
       (t) => t.name == plan.themeName,
@@ -439,14 +442,9 @@ class LayoutDebugController extends ChangeNotifier {
     );
     applyDesignTheme(theme);
     _wireframeMode = plan.enableWireframe;
-    if (plan.deviceProfile > 0) {
-      _studioDeviceProfile = plan.deviceProfile;
-      _previewWidth = switch (plan.deviceProfile) {
-        1 => 680.0,
-        2 => 960.0,
-        3 => 1280.0,
-        _ => 0.0,
-      };
+    if (plan.deviceProfile != null) {
+      _studioDeviceProfile = plan.deviceProfile!;
+      _previewWidth = _widthForDeviceProfile(plan.deviceProfile!);
     }
     if (plan.enable3D) {
       apply3DPreset(const [
@@ -1995,14 +1993,15 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  void _recordUndo() {
+  void _recordUndo({bool force = false}) {
     final now = DateTime.now();
     if (_editTransactionOpen) {
       _redoHistory.clear();
       _lastUndoAt = now;
       return;
     }
-    if (_lastUndoAt != null &&
+    if (!force &&
+        _lastUndoAt != null &&
         now.difference(_lastUndoAt!) < const Duration(milliseconds: 500)) {
       _lastUndoAt = now;
       _redoHistory.clear();
@@ -2078,6 +2077,7 @@ class LayoutDebugController extends ChangeNotifier {
     _wireframeMode = (decoded['wireframeMode'] as bool?) ?? false;
     _studioDeviceProfile =
         ((decoded['studioDeviceProfile'] as num?)?.toInt() ?? 0).clamp(0, 3);
+    _previewWidth = _widthForDeviceProfile(_studioDeviceProfile);
     _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? true;
     _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? true;
     _uiSquadBentoKpi = (decoded['uiSquadBentoKpi'] as bool?) ?? false;
@@ -3965,13 +3965,22 @@ class LayoutDebugController extends ChangeNotifier {
         : -1;
     if (targetIdx < 0) targetIdx = _shapes.length - 1;
     final primary = _shapes[targetIdx];
+    final effectivePrimaryKind =
+        (primary.kind == StudioShapeKind.line ||
+            primary.kind == StudioShapeKind.arrow)
+        ? StudioShapeKind.rect
+        : primary.kind;
     var secKind = StudioShapeKind.ellipse;
     var secDx = 24.0;
     var secDy = 14.0;
     if (_shapes.length >= 2) {
       final peerIdx = targetIdx > 0 ? targetIdx - 1 : 1;
       final peer = _shapes[peerIdx];
-      secKind = peer.kind;
+      secKind =
+          (peer.kind == StudioShapeKind.line ||
+              peer.kind == StudioShapeKind.arrow)
+          ? StudioShapeKind.ellipse
+          : peer.kind;
       secDx = (peer.x - primary.x).clamp(
         -primary.width * 0.7,
         primary.width * 0.7,
@@ -3984,6 +3993,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (peerIdx < targetIdx) targetIdx--;
     }
     final combined = primary.copyWith(
+      kind: effectivePrimaryKind,
       boolOpIndex: safeOp,
       boolSecondaryKind: secKind,
       boolOffsetX: secDx,

@@ -380,8 +380,7 @@ class _Projected3DCubePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rotated = [_forVerts()];
-    final transformed = rotated.first;
+    final transformed = [for (final v in _verts) _rotate(v)];
     final baseColor = switch (matcapPreset) {
       1 => const Color(0xFF94A3B8),
       2 => const Color(0xFFF59E0B),
@@ -426,24 +425,21 @@ class _Projected3DCubePainter extends CustomPainter {
       faceList.add((zAvg: zAvg / f.length, light: light, path: path));
     }
     faceList.sort((a, b) => a.zAvg.compareTo(b.zAvg));
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    final strokePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = Colors.white.withValues(alpha: 0.45)
+      ..strokeWidth = 0.8;
     for (final face in faceList) {
-      final shaded = Color.lerp(
+      fillPaint.color = Color.lerp(
         const Color(0xFF0F172A),
         baseColor,
         face.light,
       )!;
-      canvas.drawPath(face.path, Paint()..color = shaded);
-      canvas.drawPath(
-        face.path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..color = Colors.white.withValues(alpha: 0.45)
-          ..strokeWidth = 0.8,
-      );
+      canvas.drawPath(face.path, fillPaint);
+      canvas.drawPath(face.path, strokePaint);
     }
   }
-
-  List<_Vec3> _forVerts() => [for (final v in _verts) _rotate(v)];
 
   @override
   bool shouldRepaint(covariant _Projected3DCubePainter old) =>
@@ -460,7 +456,7 @@ class StitchPromptPlan {
     required this.summary,
     this.enable3D = false,
     this.enableWireframe = false,
-    this.deviceProfile = 0,
+    this.deviceProfile,
     this.compactSpacing = false,
   });
 
@@ -468,7 +464,7 @@ class StitchPromptPlan {
   final String summary;
   final bool enable3D;
   final bool enableWireframe;
-  final int deviceProfile;
+  final int? deviceProfile;
   final bool compactSpacing;
 }
 
@@ -480,13 +476,15 @@ StitchPromptPlan parseStitchPrompt(String raw) {
   final enable3D =
       q.contains('3d') || q.contains('spline') || q.contains('depth');
   final compact = q.contains('compact') || q.contains('tight');
-  final profile = q.contains('tv') || q.contains('kiosk')
+  final int? profile = q.contains('tv') || q.contains('kiosk')
       ? 3
       : q.contains('desktop') || q.contains('laptop')
       ? 2
       : q.contains('tablet')
       ? 1
-      : 0;
+      : q.contains('phone') || q.contains('mobile')
+      ? 0
+      : null;
 
   final String themeName;
   if (q.contains('dark') || q.contains('obsidian') || q.contains('neon')) {
@@ -509,6 +507,7 @@ StitchPromptPlan parseStitchPrompt(String raw) {
     themeName,
     if (enable3D) '3D Depth',
     if (enableWireframe) 'Wireframe',
+    if (profile == 0) 'Phone 360',
     if (profile == 1) 'Tablet Split',
     if (profile == 2) 'Laptop 3-Pane',
     if (profile == 3) 'TV D-Pad',

@@ -709,15 +709,20 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ],
       );
     }
-    if (ov.cornerSmoothing > 0.05 && !hasCornerRadii) {
-      final baseSqR =
-          (ov.borderRadius ?? widget.radius ?? 14.0) *
-          (1.0 + ov.cornerSmoothing * 0.45);
+    if (ov.cornerSmoothing > 0.05) {
+      final baseR = ov.borderRadius ?? widget.radius ?? 14.0;
+      final mult = 1.0 + ov.cornerSmoothing * 0.45;
+      final sqBorderRadius = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular((ov.rTL ?? baseR) * mult),
+              topRight: Radius.circular((ov.rTR ?? baseR) * mult),
+              bottomRight: Radius.circular((ov.rBR ?? baseR) * mult),
+              bottomLeft: Radius.circular((ov.rBL ?? baseR) * mult),
+            )
+          : BorderRadius.circular(baseR * mult);
       out = ClipPath(
         clipper: ShapeBorderClipper(
-          shape: ContinuousRectangleBorder(
-            borderRadius: BorderRadius.circular(baseSqR),
-          ),
+          shape: ContinuousRectangleBorder(borderRadius: sqBorderRadius),
         ),
         child: out,
       );
@@ -957,20 +962,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
-          Widget res = _withPressFeedback(transformed, ov);
-          if (ov.followCursor3D) {
-            res = StudioLookAt3DWrapper(
-              perspectiveDepth: ov.perspectiveDepth,
-              child: res,
-            );
-          }
-          return ov.springDragEnabled
-              ? StudioSpringDragWrapper(
-                  stiffness: ov.springStiffness,
-                  damping: ov.springDamping,
-                  child: res,
-                )
-              : res;
+          return _wrapPhysicsAndLookAt(_withPressFeedback(transformed, ov), ov);
         }
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1269,9 +1261,28 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         // the gesture arena and dropped first-touch drags on shapes
         // (shapes selected on pointer-up, after the drag had already
         // been rejected as "not selected yet").
-        return _withPressFeedback(interactive, ov);
+        final pressed = _withPressFeedback(interactive, ov);
+        return ctrl.editMode ? pressed : _wrapPhysicsAndLookAt(pressed, ov);
       },
     );
+  }
+
+  Widget _wrapPhysicsAndLookAt(Widget child, ElementOverride ov) {
+    var res = child;
+    if (ov.followCursor3D) {
+      res = StudioLookAt3DWrapper(
+        perspectiveDepth: ov.perspectiveDepth,
+        child: res,
+      );
+    }
+    if (ov.springDragEnabled) {
+      res = StudioSpringDragWrapper(
+        stiffness: ov.springStiffness,
+        damping: ov.springDamping,
+        child: res,
+      );
+    }
+    return res;
   }
 
   Widget _resizeHandle(
@@ -2232,10 +2243,9 @@ class DebugInspectorOverlay extends StatelessWidget {
           final baseBottom = ctrl.enabled
               ? (ctrl.toolBarHidden ? 46.0 : 146.0)
               : 42.0;
-          final w = (size?.width ?? screen.width - 16).clamp(
-            220.0,
-            screen.width - 4,
-          );
+          final w =
+              (size?.width ?? (screen.width > 480 ? 440.0 : screen.width - 16))
+                  .clamp(220.0, screen.width - 4);
           final decorated = Stack(
             clipBehavior: Clip.none,
             children: [
@@ -2358,18 +2368,27 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             if (ctrl.isCanvasDragging && ctrl.draggingElementId != null)
               Builder(
-                builder: (_) {
+                builder: (overlayCtx) {
                   final id = ctrl.draggingElementId!;
-                  final r = ctrl.rectFor(id);
-                  if (r == null) return const SizedBox.shrink();
-                  final snapX = (r.center.dx - screen.width / 2).abs() <= 6.0;
-                  final snapY = (r.center.dy - screen.height / 2).abs() <= 6.0;
+                  final globalRect = ctrl.rectFor(id);
+                  if (globalRect == null) return const SizedBox.shrink();
+                  final box = overlayCtx.findRenderObject() as RenderBox?;
+                  final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+                  final localRect = globalRect.shift(-origin);
+                  final siblings = [
+                    for (final s in ctrl.redlineSiblingRects(id))
+                      s.shift(-origin),
+                  ];
+                  final snapX =
+                      (localRect.center.dx - screen.width / 2).abs() <= 6.0;
+                  final snapY =
+                      (localRect.center.dy - screen.height / 2).abs() <= 6.0;
                   return Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
                         painter: StudioRedlineGuidesPainter(
-                          targetRect: r,
-                          siblingRects: ctrl.redlineSiblingRects(id),
+                          targetRect: localRect,
+                          siblingRects: siblings,
                           snapCenterX: snapX,
                           snapCenterY: snapY,
                         ),

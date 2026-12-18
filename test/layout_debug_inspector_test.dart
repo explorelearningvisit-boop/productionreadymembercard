@@ -2765,6 +2765,45 @@ void main() {
       expect(ctrl.studioDeviceProfile, 3);
       expect(ctrl.previewWidth, closeTo(1280.0, 0.1));
 
+      // Verify Stitch prompt round-trip back to Phone 360 & Undo restoration.
+      ctrl.applyStitchPrompt('Porcelain mobile minimal');
+      await tester.pump();
+      expect(ctrl.studioDeviceProfile, 0);
+      expect(ctrl.previewWidth, 0.0);
+      expect(ctrl.effectiveDesignTheme.name, 'Porcelain Minimal');
+
+      ctrl.undo();
+      await tester.pump();
+      expect(ctrl.studioDeviceProfile, 3);
+      expect(ctrl.effectiveDesignTheme.name, 'Obsidian Fitness Dark');
+
+      // Verify Figma Boolean Op on open line stroke + Studio Tap-mode Physics & Look-At.
+      ctrl.addShape(StudioShapeKind.line);
+      final combined = ctrl.combineShapesBoolean(2);
+      expect(combined.kind, StudioShapeKind.rect);
+      expect(combined.boolOpIndex, 2);
+
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl
+            .overrideFor('CheckIn')
+            .copyWith(
+              cornerSmoothing: 0.6,
+              rTL: 24,
+              rTR: 4,
+              rBR: 24,
+              rBL: 4,
+              springDragEnabled: true,
+              followCursor3D: true,
+            ),
+      );
+      ctrl.setEditMode(false);
+      await tester.pump();
+      expect(find.byType(StudioSpringDragWrapper), findsOneWidget);
+      expect(find.byType(StudioLookAt3DWrapper), findsOneWidget);
+      ctrl.setEditMode(true);
+      await tester.pump();
+
       final exported = ctrl.exportJson();
       expect(exported, contains('"wireframeMode": true'));
       expect(exported, contains('"studioDeviceProfile": 3'));
