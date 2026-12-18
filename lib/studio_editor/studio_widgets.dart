@@ -2693,23 +2693,40 @@ class DebugInspectorOverlay extends StatelessWidget {
                                       horizontal: 7,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: ctrl.quickThemeTrayOpen
-                                          ? Color(
-                                              ctrl
-                                                  .effectiveDesignTheme
-                                                  .accentPrimary,
-                                            )
-                                          : const Color(0xFF0F172A)
-                                                .withValues(alpha: 0.72),
+                                      gradient: LinearGradient(
+                                        colors: ctrl.quickThemeTrayOpen
+                                            ? [
+                                                Color(
+                                                  ctrl
+                                                      .effectiveDesignTheme
+                                                      .accentSecondary,
+                                                ),
+                                                Color(
+                                                  ctrl
+                                                      .effectiveDesignTheme
+                                                      .accentPrimary,
+                                                ),
+                                              ]
+                                            : const [
+                                                Color(0xFF7028D9),
+                                                Color(0xFF28105B),
+                                              ],
+                                        begin: Alignment.centerLeft,
+                                        end: Alignment.centerRight,
+                                      ),
                                       borderRadius: BorderRadius.circular(999),
                                       border: Border.all(
-                                        color: Color(
-                                          ctrl
-                                              .effectiveDesignTheme
-                                              .accentSecondary,
-                                        ),
-                                        width: 0.9,
+                                        color: const Color(0xFFE9D7FF)
+                                            .withValues(alpha: 0.72),
+                                        width: 1.0,
                                       ),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x3328105B),
+                                          blurRadius: 6,
+                                          offset: Offset(0, 2),
+                                        ),
+                                      ],
                                     ),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,

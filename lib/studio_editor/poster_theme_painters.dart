@@ -193,54 +193,21 @@ class PosterBackdropPainter extends CustomPainter {
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.purelyClean:
-        // Soft atmospheric mid-band glow on Royal Indigo (no distracting polygon seals).
-        final cloudBand = Path()..moveTo(0, h * 0.29);
-        const cloudBumps = 7;
-        for (int i = 0; i < cloudBumps; i++) {
-          final xMid = w * ((i + 0.5) / cloudBumps);
-          final x1 = w * ((i + 1) / cloudBumps);
-          cloudBand.quadraticBezierTo(xMid, h * 0.268, x1, h * 0.29);
-        }
-        cloudBand.lineTo(w, h * 0.62);
-        for (int i = cloudBumps - 1; i >= 0; i--) {
-          final xMid = w * ((i + 0.5) / cloudBumps);
-          final x0 = w * (i / cloudBumps);
-          cloudBand.quadraticBezierTo(xMid, h * 0.642, x0, h * 0.62);
-        }
-        cloudBand.close();
-        canvas.drawPath(
-          cloudBand,
-          Paint()..color = const Color(0xFFF5F4F0).withValues(alpha: 0.06),
-        );
+        // Controlled royal-violet atmospheric depth (clean outer geometry, no chaotic waves).
         canvas.drawCircle(
-          Offset(w * 0.85, h * 0.11),
-          w * 0.28,
-          Paint()..color = const Color(0xFFE11D38).withValues(alpha: 0.06),
-        );
-        canvas.drawCircle(
-          Offset(w * 0.14, h * 0.34),
-          w * 0.28,
-          Paint()..color = const Color(0xFF6D28D9).withValues(alpha: 0.08),
-        );
-        canvas.drawCircle(
-          Offset(w * 0.84, h * 0.56),
-          w * 0.30,
-          Paint()..color = const Color(0xFFF59E0B).withValues(alpha: 0.09),
-        );
-        canvas.drawCircle(
-          Offset(w * 0.18, h * 0.84),
+          Offset(w * 0.85, h * 0.12),
           w * 0.34,
-          Paint()..color = const Color(0xFF65A30D).withValues(alpha: 0.09),
+          Paint()..color = const Color(0xFF853BEF).withValues(alpha: 0.14),
         );
-        final milkWave = Path()
-          ..moveTo(0, h * 0.88)
-          ..cubicTo(w * 0.30, h * 0.82, w * 0.68, h * 0.94, w, h * 0.85)
-          ..lineTo(w, h)
-          ..lineTo(0, h)
-          ..close();
-        canvas.drawPath(
-          milkWave,
-          Paint()..color = Colors.white.withValues(alpha: 0.78),
+        canvas.drawCircle(
+          Offset(w * 0.15, h * 0.42),
+          w * 0.30,
+          Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.12),
+        );
+        canvas.drawCircle(
+          Offset(w * 0.84, h * 0.78),
+          w * 0.36,
+          Paint()..color = const Color(0xFF00B96B).withValues(alpha: 0.08),
         );
     }
 

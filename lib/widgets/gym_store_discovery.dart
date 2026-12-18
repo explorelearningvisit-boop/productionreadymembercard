@@ -207,10 +207,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1E0),
+                  color: const Color(0xFFFFF4E3),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFD5DEE8),
+                    color: const Color(0xFFE9D7FF),
                     width: 1.15,
                   ),
                   boxShadow: const [
@@ -595,18 +595,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF0C831F), Color(0xFF15803D)],
+              colors: [Color(0xFF00B96B), Color(0xFF17C76A)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
-              color: const Color(0xFF4ADE80).withValues(alpha: 0.72),
+              color: const Color(0xFF86EFAC).withValues(alpha: 0.72),
               width: 1.1,
             ),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x450C831F),
+                color: Color(0x3D00B96B),
                 blurRadius: 10,
                 offset: Offset(0, 3),
               ),
@@ -616,11 +616,11 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.workspace_premium_rounded,
-                size: 13,
-                color: Color(0xFFFACC15),
+                Icons.play_arrow_rounded,
+                size: 15,
+                color: Color(0xFFFFC83D),
               ),
-              SizedBox(width: 5),
+              SizedBox(width: 4),
               Text(
                 'View plan',
                 style: TextStyle(
@@ -865,18 +865,17 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             : 70,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
-          // Owner b154: dark purple banner -> light violet glass.
           gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF3EEFF), Color(0xFFE3D6FF)],
+            colors: [Color(0xFFF3EAFE), Color(0xFFE9D7FF), Color(0xFFDEC5FF)],
             stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFC4F033), width: 1.25),
+          border: Border.all(color: const Color(0xFFD8B4FE), width: 1.25),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x2616233A),
+              color: Color(0x1F28105B),
               blurRadius: 10,
               offset: Offset(0, 3),
             ),
@@ -1159,6 +1158,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     final imgW = compact ? 38.0 : 44.0;
     final added = _added.contains(campaign.id);
     final price = _demoPrices[campaign.id];
+    final origPrice = _demoOriginalPrices[campaign.id];
     return InkWell(
       key: ValueKey('gym-store-offer-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
@@ -1248,14 +1248,36 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      price,
-                                      style: const TextStyle(
-                                        color: MemberTheme.neon,
-                                        fontSize: 11,
-                                        height: 1,
-                                        fontWeight: FontWeight.w900,
-                                      ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text(
+                                          price,
+                                          style: const TextStyle(
+                                            color: Color(0xFF008E50),
+                                            fontSize: 11,
+                                            height: 1,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                        if (origPrice != null) ...[
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            origPrice,
+                                            style: const TextStyle(
+                                              color: Color(0xFF898397),
+                                              fontSize: 8.6,
+                                              height: 1,
+                                              fontWeight: FontWeight.w600,
+                                              decoration:
+                                                  TextDecoration.lineThrough,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -1310,20 +1332,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           gradient: added
               ? null
               : const LinearGradient(
-                  colors: [Color(0xFFC4F033), Color(0xFFA3E635)],
+                  colors: [Color(0xFF00B96B), Color(0xFF17C76A)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
           borderRadius: BorderRadius.circular(999),
           border: Border.all(
-            color: added ? const Color(0xFFD6D3D1) : const Color(0xFF140E33),
+            color: added ? const Color(0xFFD6D3D1) : const Color(0xFF008E50),
             width: 0.7,
           ),
         ),
         child: Text(
           added ? 'Added' : 'Add',
           style: TextStyle(
-            color: added ? MemberTheme.muted : const Color(0xFF140E33),
+            color: added ? MemberTheme.muted : Colors.white,
             fontSize: 8.8,
             height: 1,
             fontWeight: FontWeight.w900,

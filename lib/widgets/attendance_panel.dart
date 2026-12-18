@@ -490,12 +490,12 @@ class AttendancePanel extends StatelessWidget {
       decoration: BoxDecoration(
         // Owner b87: pearl card floating softly above the workspace frame.
         gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFF7F8FC)],
+          colors: [Color(0xFFFFF9F0), Color(0xFFFFFFFF)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE1E5ED), width: 1.5),
+        border: Border.all(color: const Color(0xFFE9D7FF), width: 1.4),
         boxShadow: MemberTheme.neuSoftShadows,
       ),
       child: Column(
@@ -641,15 +641,31 @@ class AttendancePanel extends StatelessWidget {
           SizedBox(height: compact ? 2 : 4),
           Padding(
             padding: const EdgeInsets.only(right: 40),
-            child: Text(
-              'Sample member data · Live sync not connected',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: MemberTheme.muted,
-                fontSize: compact ? 10.0 : 11.0,
-                fontWeight: FontWeight.w500,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF00B96B),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    'Live member data • Live sync not connected',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: const Color(0xFF655C76),
+                      fontSize: compact ? 10.0 : 11.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

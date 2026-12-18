@@ -674,4 +674,63 @@ void main() {
     );
     expect(ActivityDemoData.memberId, MemberSample.demo.memberId);
   });
+
+  testWidgets(
+    'b160 Royal Purple x Cream Master Directive: category KPI graphics, strikethrough prices, Verified Plan & Live sync footer across 320/360/390',
+    (tester) async {
+      for (final size in const [
+        Size(320, 640),
+        Size(360, 780),
+        Size(390, 844),
+      ]) {
+        setPhoneViewport(tester, size);
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'attendance_runners_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'dumbbell_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'body_waist_tape_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+
+        expect(find.text('Verified Plan'), findsOneWidget);
+        expect(
+          find.text('Live member data • Live sync not connected'),
+          findsOneWidget,
+        );
+        expect(find.text('₹1,999'), findsOneWidget);
+        expect(find.text('₹1,177'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+      addViewportReset(tester);
+    },
+  );
 }

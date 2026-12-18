@@ -638,7 +638,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
             : showSharedShell && checkInGradient == null
             ? Colors.white
             : leftLight
-            ? const Color(0xFF064E3B)
+            ? Color(activeTheme.primaryInk)
             : Colors.white;
         final freezeDarkBg =
             freezeGradient != null &&
@@ -1352,13 +1352,18 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                   shape: BoxShape.circle,
                                                   color: isUrgentAlert
                                                       ? const Color(0xFFFEE2E2)
-                                                      : isClassicPearl
-                                                      ? const Color(0xFF0284C7)
-                                                            .withValues(
-                                                              alpha: 0.18,
-                                                            )
-                                                      : rightFg.withValues(
-                                                          alpha: 0.14,
+                                                      : null,
+                                                  gradient: isUrgentAlert
+                                                      ? null
+                                                      : const LinearGradient(
+                                                          colors: [
+                                                            Color(0xFF38BDF8),
+                                                            Color(0xFF2695ED),
+                                                          ],
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight,
                                                         ),
                                                   border: Border.all(
                                                     color: isUrgentAlert
@@ -1367,10 +1372,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           )
                                                         : Colors.white
                                                               .withValues(
-                                                                alpha: 0.85,
+                                                                alpha: 0.90,
                                                               ),
                                                     width: 1.5,
                                                   ),
+                                                  boxShadow: isUrgentAlert
+                                                      ? null
+                                                      : const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x382695ED,
+                                                            ),
+                                                            blurRadius: 6,
+                                                            offset: Offset(
+                                                              0,
+                                                              1.5,
+                                                            ),
+                                                          ),
+                                                        ],
                                                 ),
                                                 child: Icon(
                                                   dbg
@@ -1385,13 +1404,6 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                 .ac_unit_rounded),
                                                   color: isUrgentAlert
                                                       ? const Color(0xFFDC2626)
-                                                      : isClassicPearl
-                                                      ? Colors.white
-                                                      : rightDarkText
-                                                      ? Color(
-                                                          activeTheme
-                                                              .accentPrimary,
-                                                        )
                                                       : Colors.white,
                                                   size: circleSize * 0.60,
                                                 ),
@@ -2263,6 +2275,46 @@ class MemberIdentityCard extends StatelessWidget {
                                                           alignment: Alignment
                                                               .bottomCenter,
                                                         ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            Positioned(
+                                              top: -3,
+                                              right: -3,
+                                              child: IgnorePointer(
+                                                child: Container(
+                                                  width: compact ? 15 : 17,
+                                                  height: compact ? 15 : 17,
+                                                  decoration: BoxDecoration(
+                                                    gradient:
+                                                        const LinearGradient(
+                                                          colors: [
+                                                            Color(0xFFFFE066),
+                                                            Color(0xFFFFB703),
+                                                          ],
+                                                        ),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                      color: Colors.white,
+                                                      width: 1.0,
+                                                    ),
+                                                    boxShadow: const [
+                                                      BoxShadow(
+                                                        color: Color(
+                                                          0x33D97706,
+                                                        ),
+                                                        blurRadius: 4,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: Icon(
+                                                    Icons
+                                                        .workspace_premium_rounded,
+                                                    color: const Color(
+                                                      0xFF451A03,
+                                                    ),
+                                                    size: compact ? 9.5 : 11,
                                                   ),
                                                 ),
                                               ),
@@ -3435,12 +3487,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final studioBannerFront = dbg.effectiveImage('Pay+Promo', null);
         final hasStudioPayImg =
             studioBannerBg != null || studioBannerFront != null;
-        final useBannerBg =
-            !isClassicPearl &&
-            studioBannerBg == null &&
-            (!hasPayThemeColor || studioBannerFront != null);
-        final useWhitePayText =
-            useBannerBg || isClassicPearl || hasStudioPayImg;
+        final useBannerBg = hasStudioPayImg;
         final bannerBgSrc =
             studioBannerBg ??
             studioBannerFront ??
@@ -3448,6 +3495,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final tintOv = dbg.overrideFor('Pay+Promo:Tint');
         final showTint =
             tintOv.bgColorValue != null || tintOv.bgGradientValue != null;
+        const useWhitePayText = true;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -3476,41 +3524,34 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         )
-                      : isClassicPearl
-                      ? const LinearGradient(
+                      : const LinearGradient(
                           colors: [
-                            Color(0xFF7F1D1D),
-                            Color(0xFFC8102E),
-                            Color(0xFFE11D48),
-                            Color(0xFF0E7C3A),
-                            Color(0xFF044420),
+                            Color(0xFFF0445B),
+                            Color(0xFFD91E3C),
+                            Color(0xFFA8102B),
                           ],
-                          stops: [0.0, 0.24, 0.445, 0.455, 1.0],
+                          stops: [0.0, 0.52, 1.0],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
-                        )
-                      : null,
+                        ),
                   borderRadius: radius,
                   border: Border.all(
                     color: payOv.borderColorValue != null
                         ? Color(payOv.borderColorValue!)
-                        : isClassicPearl
-                        ? MemberTheme.glassEdge
-                        : Color(activeTheme.cardBorder).withValues(alpha: 0.8),
+                        : const Color(0xFFFFB4C0).withValues(alpha: 0.72),
                     width: borderW,
                   ),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x280A5228),
-                      blurRadius: 7,
-                      offset: Offset(0, 2.5),
+                      color: Color(0x389B112B),
+                      blurRadius: 10,
+                      offset: Offset(0, 3),
                     ),
                   ],
                 ),
                 child: Stack(
                   children: [
-                    if (hasStudioPayImg ||
-                        (!isClassicPearl && !hasPayThemeColor))
+                    if (hasStudioPayImg)
                       Positioned.fill(
                         child: IgnorePointer(
                           child: dbg.buildResolvedImage(
@@ -4166,29 +4207,21 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                 : 2.0,
                                                           ),
                                                       decoration: BoxDecoration(
-                                                        gradient: LinearGradient(
-                                                          colors: isClassicPearl
-                                                              ? const [
-                                                                  Color(
-                                                                    0xFFFFFFFF,
-                                                                  ),
-                                                                  Color(
-                                                                    0xFFF3F6F9,
-                                                                  ),
-                                                                ]
-                                                              : const [
-                                                                  Color(
-                                                                    0xFF7B81BE,
-                                                                  ),
-                                                                  Color(
-                                                                    0xFF6B92E5,
-                                                                  ),
-                                                                ],
-                                                          begin: Alignment
-                                                              .topCenter,
-                                                          end: Alignment
-                                                              .bottomCenter,
-                                                        ),
+                                                        gradient:
+                                                            const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                  0xFF38BDF8,
+                                                                ),
+                                                                Color(
+                                                                  0xFF2695ED,
+                                                                ),
+                                                              ],
+                                                              begin: Alignment
+                                                                  .topCenter,
+                                                              end: Alignment
+                                                                  .bottomCenter,
+                                                            ),
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               10,
@@ -4239,9 +4272,6 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                                             )
                                                                             .textColorValue!,
                                                                       )
-                                                                    : isClassicPearl
-                                                                    ? MemberTheme
-                                                                          .ink
                                                                     : Colors
                                                                           .white,
                                                                 fontSize:

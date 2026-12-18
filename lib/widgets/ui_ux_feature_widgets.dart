@@ -228,9 +228,9 @@ class RadialBenefitHaloBar extends StatelessWidget {
     const items = <(IconData, String, Color, Color)>[
       (
         Icons.verified_rounded,
-        'Verified Pass',
-        Color(0xFFE9D5FF),
-        Color(0xFF6D28D9),
+        'Verified Plan',
+        Color(0xFFE9D7FF),
+        Color(0xFF7028D9),
       ),
       (
         Icons.bolt_rounded,

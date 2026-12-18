@@ -702,26 +702,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('metric-attendance'),
             label: 'Attendance',
             displayLabel: 'Attendance',
-            headerIcon: Icons.calendar_month_rounded,
-            headerIconColor: const Color(0xFFE11D38),
+            headerIcon: Icons.directions_run_rounded,
+            headerIconColor: const Color(0xFFEF76A7),
             compact: compact,
             value: _member.attendance,
             trend: _member.attendanceTrend,
-            trendColor: const Color(0xFF0A8F4A),
-            trendPillColor: const Color(0x1F00C853),
-            valueColor: const Color(0xFF311B7E),
-            labelColor: const Color(0xFF16233A),
-            shellTint: const Color(0x14000000),
+            trendColor: const Color(0xFF008E50),
+            trendPillColor: const Color(0x2200B96B),
+            valueColor: const Color(0xFF26154C),
+            labelColor: const Color(0xFF26154C),
             note: 'Protein',
-            color: const Color(0xFFE11D38),
+            color: const Color(0xFFEF76A7),
             gradientColors: const [
-              Color(0xFFFFFFFF),
-              Color(0xFFF3F8FF),
-              Color(0xFFE4EFFF),
+              Color(0xFFF9DCE8),
+              Color(0xFFFFF4F8),
+              Color(0xFFF9DCE8),
             ],
-            asset: 'assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+            asset: 'assets/material_pack/inbox/PulseVault/attendance_runners_3d_cutout.png',
             campaign: DashboardCampaigns.protinexAttendance,
-            selectionColor: const Color(0xFF6D28D9),
+            selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.attendance,
             onTap: () => _selectModule(DashboardModule.attendance),
           ),
@@ -733,25 +732,25 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             label: 'Workout',
             displayLabel: 'Workout',
             headerIcon: Icons.fitness_center_rounded,
-            headerIconColor: const Color(0xFF6D28D9),
+            headerIconColor: const Color(0xFF3989ED),
             compact: compact,
             value: _member.workout,
             trend: _member.workoutTrend,
-            trendColor: const Color(0xFF0A8F4A),
-            trendPillColor: const Color(0x1F00C853),
-            valueColor: const Color(0xFF311B7E),
-            labelColor: const Color(0xFF16233A),
-            shellTint: const Color(0x14000000),
+            trendColor: const Color(0xFF008E50),
+            trendPillColor: const Color(0x2200B96B),
+            valueColor: const Color(0xFF26154C),
+            labelColor: const Color(0xFF26154C),
             note: 'Creatine',
-            color: const Color(0xFF6D28D9),
+            color: const Color(0xFF3989ED),
             gradientColors: const [
-              Color(0xFFFFFFFF),
+              Color(0xFFDDEBFF),
               Color(0xFFF3F8FF),
-              Color(0xFFE4EFFF),
+              Color(0xFFDDEBFF),
             ],
-            asset: 'assets/material_pack/inbox/PulseVault/07_creatine_monohydrate_tub_cutout.png',
+            asset:
+                'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
             campaign: DashboardCampaigns.creatineWorkout,
-            selectionColor: const Color(0xFF6D28D9),
+            selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.workout,
             onTap: () => _selectModule(DashboardModule.workout),
           ),
@@ -763,32 +762,31 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             label: 'Payment',
             displayLabel: 'Payment',
             headerIcon: Icons.account_balance_wallet_rounded,
-            headerIconColor: const Color(0xFFF59E0B),
+            headerIconColor: const Color(0xFFF1AF19),
             compact: compact,
             value: paymentIsDue ? _member.paymentDue : 'Paid',
             valueSuffix: paymentIsDue ? 'Due' : null,
             trend: paymentIsDue ? 'SBI • 5% OFF' : 'Paid',
             trendColor: paymentIsDue
-                ? const Color(0xFF0284C7)
-                : const Color(0xFF0A8F4A),
+                ? const Color(0xFF2695ED)
+                : const Color(0xFF008E50),
             trendPillColor: paymentIsDue
-                ? const Color(0x1F0EA5E9)
-                : const Color(0x1F00C853),
+                ? const Color(0x222695ED)
+                : const Color(0x2200B96B),
             note: 'SBI Card',
             gradientColors: const [
-              Color(0xFFFFFFFF),
-              Color(0xFFF3F8FF),
-              Color(0xFFE4EFFF),
+              Color(0xFFFFF0BE),
+              Color(0xFFFFF9E3),
+              Color(0xFFFFF0BE),
             ],
             valueColor: paymentIsDue
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF0A8F4A),
-            labelColor: const Color(0xFF16233A),
-            shellTint: const Color(0x14000000),
-            color: const Color(0xFFF59E0B),
+                ? const Color(0xFFDB2545)
+                : const Color(0xFF008E50),
+            labelColor: const Color(0xFF26154C),
+            color: const Color(0xFFF1AF19),
             asset: 'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
             campaign: DashboardCampaigns.sbiPayment,
-            selectionColor: const Color(0xFF6D28D9),
+            selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.payment,
             onTap: () => _selectModule(DashboardModule.payment),
           ),
@@ -799,48 +797,53 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('metric-body'),
             label: 'Body',
             displayLabel: 'Body',
-            headerIcon: Icons.monitor_weight_rounded,
-            headerIconColor: const Color(0xFF65A30D),
+            headerIcon: Icons.accessibility_new_rounded,
+            headerIconColor: const Color(0xFF65B82E),
             compact: compact,
             value: _member.bodyWeight,
             trend: _member.bodyTrend,
-            trendColor: const Color(0xFF0A8F4A),
-            trendPillColor: const Color(0x1F00C853),
-            valueColor: const Color(0xFF311B7E),
-            labelColor: const Color(0xFF16233A),
-            shellTint: const Color(0x14000000),
+            trendColor: const Color(0xFF008E50),
+            trendPillColor: const Color(0x2200B96B),
+            valueColor: const Color(0xFF26154C),
+            labelColor: const Color(0xFF26154C),
             note: 'Fat Loss',
-            color: const Color(0xFF65A30D),
+            color: const Color(0xFF65B82E),
             gradientColors: const [
-              Color(0xFFFFFFFF),
-              Color(0xFFF3F8FF),
-              Color(0xFFE4EFFF),
+              Color(0xFFE2F5D9),
+              Color(0xFFF2FCEB),
+              Color(0xFFE2F5D9),
             ],
-            asset: 'assets/material_pack/inbox/PulseVault/04_fat_loss_support_tub_cutout.png',
+            asset: 'assets/material_pack/inbox/PulseVault/body_waist_tape_3d_cutout.png',
             campaign: DashboardCampaigns.fatLossBody,
-            selectionColor: const Color(0xFF6D28D9),
+            selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.body,
             onTap: () => _selectModule(DashboardModule.body),
           ),
         ),
       ],
     );
+    final isMasterPurple =
+        dbg.effectiveDesignTheme.styleKind == PosterStyleKind.purelyClean;
     return Column(
       children: [
         Expanded(
           child: dbg.uiAdvertiserStage
               ? Container(
                   key: const ValueKey('kpi-advertiser-stage'),
-                  padding: const EdgeInsets.all(3.0),
+                  padding: EdgeInsets.all(isMasterPurple ? 1.5 : 3.0),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
+                    gradient: LinearGradient(
+                      colors: isMasterPurple
+                          ? const [Color(0x24FFFFFF), Color(0x14E9D7FF)]
+                          : const [Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(17),
                     border: Border.all(
-                      color: const Color(0xFFD4AF37).withValues(alpha: 0.45),
+                      color: isMasterPurple
+                          ? const Color(0x44E9D7FF)
+                          : const Color(0xFFD4AF37).withValues(alpha: 0.45),
                       width: 1.0,
                     ),
                     boxShadow: const [
@@ -1161,147 +1164,195 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           final activeColor = isLightPill
               ? const Color(0xFF1E1B4B)
               : Colors.white;
+          final isMasterPurpleRail =
+              railTheme.styleKind == PosterStyleKind.purelyClean;
           return Column(
             children: [
               for (var i = 0; i < items.length; i++)
                 Expanded(
                   // The active destination grows slightly, matching the
-                  // reference rail where Nutrition is visibly taller than the
-                  // other five destinations.
+                  // reference rail where selected/Nutrition is emphasized.
                   flex: _selectedSubmenu == i ? 6 : 4,
-                  child: DebugBoundsTag(
-                    label: 'Rail:${items[i].label}',
-                    fontSize: labelSize,
-                    color: const Color(0xFF7C3AED),
-                    child: Semantics(
-                      button: true,
-                      selected: _selectedSubmenu == i,
-                      label:
-                          '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
-                      child: InkWell(
-                        key: ValueKey(
-                          DashboardNavigation.keyFor(_activeModule, i),
-                        ),
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () => _selectSubmenu(i),
-                        child: Transform.translate(
-                          offset: Offset.zero,
-                          child: AnimatedContainer(
-                            duration: reduceMotion
-                                ? Duration.zero
-                                : const Duration(milliseconds: 180),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(vertical: 1.5),
-                            padding: const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              gradient: _selectedSubmenu == i
-                                  ? LinearGradient(
-                                      colors: [
-                                        activePillTop,
-                                        Color(railTheme.railPillBottom),
-                                      ],
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                    )
-                                  : null,
-                              color: _selectedSubmenu == i
-                                  ? null
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                              border: _selectedSubmenu == i
-                                  ? Border.all(
-                                      color: Color(railTheme.accentSecondary)
-                                          .withValues(alpha: 0.85),
-                                      width: 1.2,
-                                    )
-                                  : null,
-                              boxShadow: _selectedSubmenu == i
-                                  ? [
-                                      BoxShadow(
-                                        color: activePillTop.withValues(
-                                          alpha: 0.32,
-                                        ),
-                                        blurRadius: 5,
-                                        offset: const Offset(0, 1.5),
-                                      ),
-                                    ]
-                                  : null,
+                  child: Builder(
+                    builder: (_) {
+                      final isSelectedItem = _selectedSubmenu == i;
+                      final isNutritionItem = items[i].id == 'nutrition';
+                      // Section 11 Master Directive:
+                      // Active Nutrition state -> Bright Lime (#B8EF32)
+                      // Active Body / other states -> Royal Purple gradient (#853BEF -> #7028D9)
+                      final pillTop =
+                          (isSelectedItem &&
+                              isMasterPurpleRail &&
+                              isNutritionItem)
+                          ? const Color(0xFFB8EF32)
+                          : (isSelectedItem && isMasterPurpleRail)
+                          ? const Color(0xFF853BEF)
+                          : activePillTop;
+                      final pillBottom =
+                          (isSelectedItem &&
+                              isMasterPurpleRail &&
+                              isNutritionItem)
+                          ? const Color(0xFF9BE51F)
+                          : (isSelectedItem && isMasterPurpleRail)
+                          ? const Color(0xFF7028D9)
+                          : Color(railTheme.railPillBottom);
+                      final pillFg =
+                          (isSelectedItem &&
+                              isMasterPurpleRail &&
+                              isNutritionItem)
+                          ? const Color(0xFF26154C)
+                          : (isSelectedItem && isMasterPurpleRail)
+                          ? Colors.white
+                          : activeColor;
+                      return DebugBoundsTag(
+                        label: 'Rail:${items[i].label}',
+                        fontSize: labelSize,
+                        color: const Color(0xFF7C3AED),
+                        child: Semantics(
+                          button: true,
+                          selected: isSelectedItem,
+                          label:
+                              '${DashboardNavigation.moduleLabels[_activeModule]} ${items[i].label}',
+                          child: InkWell(
+                            key: ValueKey(
+                              DashboardNavigation.keyFor(_activeModule, i),
                             ),
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Builder(
-                                  builder: (_) {
-                                    final itemId = 'Rail:${items[i].label}';
-                                    final ov = dbg.overrideFor(itemId);
-                                    final resolvedLabel = dbg.effectiveText(
-                                      itemId,
-                                      items[i].label,
-                                    );
-                                    final itemColor = _selectedSubmenu == i
-                                        ? activeColor
-                                        : inactiveColor;
-                                    return Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: iconSize + 9,
-                                          height: iconSize + 9,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: _selectedSubmenu == i
-                                                ? activeColor.withValues(
-                                                    alpha: 0.14,
-                                                  )
-                                                : Colors.white.withValues(
-                                                    alpha: isLightRail
-                                                        ? 0.45
-                                                        : 0.12,
-                                                  ),
-                                          ),
-                                          child: Icon(
-                                            dbg.effectiveIcon(
-                                              itemId,
-                                              items[i].icon,
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () => _selectSubmenu(i),
+                            child: Transform.translate(
+                              offset: Offset.zero,
+                              child: AnimatedContainer(
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                curve: Curves.easeOutCubic,
+                                margin: const EdgeInsets.symmetric(
+                                  vertical: 1.5,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  gradient: isSelectedItem
+                                      ? LinearGradient(
+                                          colors: [pillTop, pillBottom],
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                        )
+                                      : null,
+                                  color: isSelectedItem
+                                      ? null
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: isSelectedItem
+                                      ? Border.all(
+                                          color:
+                                              (isMasterPurpleRail &&
+                                                  isNutritionItem)
+                                              ? const Color(0xFFDDFB72)
+                                              : Color(railTheme.accentSecondary)
+                                                    .withValues(alpha: 0.85),
+                                          width: 1.2,
+                                        )
+                                      : Border(
+                                          bottom: i < items.length - 1
+                                              ? BorderSide(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.08),
+                                                  width: 0.7,
+                                                )
+                                              : BorderSide.none,
+                                        ),
+                                  boxShadow: isSelectedItem
+                                      ? [
+                                          BoxShadow(
+                                            color: pillTop.withValues(
+                                              alpha: 0.34,
                                             ),
-                                            color: itemColor,
-                                            size: iconSize,
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 1.5),
                                           ),
-                                        ),
-                                        const SizedBox(height: 1.5),
-                                        Text(
-                                          resolvedLabel,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: ov.textColorValue != null
-                                                ? Color(ov.textColorValue!)
-                                                : itemColor,
-                                            fontFamily:
-                                                ov.fontFamily ??
-                                                railOv.fontFamily,
-                                            fontSize:
-                                                (labelSize + ov.fontSizeDelta)
-                                                    .clamp(6.0, 22.0),
-                                            height: 1.02,
-                                            fontWeight:
-                                                ov.resolvedFontWeight ??
-                                                (_selectedSubmenu == i
-                                                    ? FontWeight.w900
-                                                    : FontWeight.w700),
-                                          ),
-                                        ),
-                                      ],
-                                    );
-                                  },
+                                        ]
+                                      : null,
+                                ),
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Builder(
+                                      builder: (_) {
+                                        final itemId = 'Rail:${items[i].label}';
+                                        final ov = dbg.overrideFor(itemId);
+                                        final resolvedLabel = dbg.effectiveText(
+                                          itemId,
+                                          items[i].label,
+                                        );
+                                        final itemColor = isSelectedItem
+                                            ? pillFg
+                                            : inactiveColor;
+                                        return Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Container(
+                                              width: iconSize + 9,
+                                              height: iconSize + 9,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                color: isSelectedItem
+                                                    ? pillFg.withValues(
+                                                        alpha: 0.16,
+                                                      )
+                                                    : Colors.white.withValues(
+                                                        alpha: isLightRail
+                                                            ? 0.45
+                                                            : 0.12,
+                                                      ),
+                                              ),
+                                              child: Icon(
+                                                dbg.effectiveIcon(
+                                                  itemId,
+                                                  items[i].icon,
+                                                ),
+                                                color: itemColor,
+                                                size: iconSize,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 1.5),
+                                            Text(
+                                              resolvedLabel,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: ov.textColorValue != null
+                                                    ? Color(ov.textColorValue!)
+                                                    : itemColor,
+                                                fontFamily:
+                                                    ov.fontFamily ??
+                                                    railOv.fontFamily,
+                                                fontSize:
+                                                    (labelSize +
+                                                            ov.fontSizeDelta)
+                                                        .clamp(6.0, 22.0),
+                                                height: 1.02,
+                                                fontWeight:
+                                                    ov.resolvedFontWeight ??
+                                                    (isSelectedItem
+                                                        ? FontWeight.w900
+                                                        : FontWeight.w700),
+                                              ),
+                                            ),
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
             ],

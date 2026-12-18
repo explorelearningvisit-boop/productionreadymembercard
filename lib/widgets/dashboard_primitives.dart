@@ -195,10 +195,16 @@ class DashboardMetricTile extends StatelessWidget {
     final radius = BorderRadius.circular(radiusVal);
     final tileOv = dbg.overrideFor(tagId);
     final isPurelyClean = activeTheme.styleKind == PosterStyleKind.purelyClean;
-    const workoutGlassColors = <Color>[
-      Color(0xFFFFFFFF),
-      Color(0xFFF3F8FF),
-      Color(0xFFE4EFFF),
+    const categoryBorders = <Color>[
+      Color(0xFFEF76A7),
+      Color(0xFF3989ED),
+      Color(0xFFF1AF19),
+      Color(0xFF65B82E),
+    ];
+    final purelyCategoryColors = <Color>[
+      tileTint,
+      Color.lerp(tileTint, Colors.white, 0.45)!,
+      tileTint,
     ];
     final colors = tileOv.bgColorValue != null
         ? [
@@ -208,7 +214,7 @@ class DashboardMetricTile extends StatelessWidget {
         : squadMode
         ? [squadTint, Color.lerp(squadTint, Colors.white, 0.16)!]
         : isPurelyClean
-        ? workoutGlassColors
+        ? purelyCategoryColors
         : isClassicPearl
         ? (gradientColors ??
               [
@@ -216,11 +222,11 @@ class DashboardMetricTile extends StatelessWidget {
                 const Color(0xFFFFFFFF),
                 Color.lerp(Colors.white, color, 0.22)!,
               ])
-        : workoutGlassColors;
+        : purelyCategoryColors;
     final activeGlowColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
         : isPurelyClean
-        ? const Color(0xFF60A5FA)
+        ? categoryBorders[kpiIdx % categoryBorders.length]
         : isClassicPearl
         ? color
         : Color(activeTheme.accentPrimary);
@@ -229,7 +235,9 @@ class DashboardMetricTile extends StatelessWidget {
         : selected
         ? activeGlowColor
         : isPurelyClean
-        ? const Color(0xFFBFD7FF)
+        ? categoryBorders[kpiIdx % categoryBorders.length].withValues(
+            alpha: 0.72,
+          )
         : isClassicPearl
         ? Color.lerp(const Color(0xFFD0DCEB), color, 0.68)!
         : Color.lerp(
