@@ -2746,7 +2746,7 @@ void main() {
       await tester.pump();
       await tester.tap(presetFinder);
       await tester.pump();
-      expect(ctrl.theme.name, 'Obsidian Fitness Dark');
+      expect(ctrl.effectiveDesignTheme.name, 'Obsidian Fitness Dark');
 
       final wireframeFinder = find.byKey(
         const ValueKey('stitch-wireframe-toggle'),
