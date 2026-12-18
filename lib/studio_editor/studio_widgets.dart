@@ -11802,7 +11802,6 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                       ),
                       const SizedBox(width: 8),
                       Studio3DMeshPreview(
-                        key: const ValueKey<String>('spline-3d-mesh-preview'),
                         pitchDeg: ov.tiltXDeg,
                         yawDeg: ov.tiltYDeg,
                         rollDeg: ov.rotationDeg,
