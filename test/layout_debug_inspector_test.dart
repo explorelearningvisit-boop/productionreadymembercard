@@ -2797,11 +2797,12 @@ void main() {
               followCursor3D: true,
             ),
       );
-      ctrl.setEditMode(false);
+      ctrl.toggleEditMode();
       await tester.pump();
+      expect(ctrl.editMode, isFalse);
       expect(find.byType(StudioSpringDragWrapper), findsOneWidget);
       expect(find.byType(StudioLookAt3DWrapper), findsOneWidget);
-      ctrl.setEditMode(true);
+      ctrl.toggleEditMode();
       await tester.pump();
 
       final exported = ctrl.exportJson();

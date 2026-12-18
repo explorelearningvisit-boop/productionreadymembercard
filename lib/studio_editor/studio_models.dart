@@ -1558,6 +1558,7 @@ class StudioShape {
 
   StudioShape copyWith({
     String? id,
+    StudioShapeKind? kind,
     double? x,
     double? y,
     double? width,
@@ -1579,7 +1580,7 @@ class StudioShape {
     double? boolOffsetY,
   }) => StudioShape(
     id: id ?? this.id,
-    kind: kind,
+    kind: kind ?? this.kind,
     x: x ?? this.x,
     y: y ?? this.y,
     width: width ?? this.width,
