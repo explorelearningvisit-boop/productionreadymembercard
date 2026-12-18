@@ -119,15 +119,16 @@ fi
 EXPECTED_CODE="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | sed -n 's/.*+\([0-9]*\).*/\1/p')"
 if run_priv_pm "id" >/dev/null 2>&1; then
   INSTALLED_OK=0
+  APK_SIZE="$(wc -c < "$LATEST_APK" | tr -d '[:space:]')"
   for attempt in 1 2 3 4 5; do
-    echo "[install] Attempt $attempt/5 via Shizuku/root..."
+    echo "[install] Attempt $attempt/5 via Shizuku/root (stream -S $APK_SIZE)..."
     if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
       echo "[uninstall] Removing prior $PKG_ID before attempt $attempt..."
       run_priv_pm "pm uninstall $PKG_ID" >/dev/null 2>&1 || true
       sleep 1
     fi
-    if run_priv_pm "pm install -r -d \"$LATEST_APK\"" >/dev/null 2>&1 || run_priv_pm "pm install -r \"$LATEST_APK\"" >/dev/null 2>&1; then
-      VER_OUT="$(run_priv_pm "dumpsys package $PKG_ID | grep -E 'versionCode|versionName' | head -n 4" || true)"
+    if run_priv_pm "pm install -r -d -S $APK_SIZE" < "$LATEST_APK" >/dev/null 2>&1 || run_priv_pm "pm install -r -S $APK_SIZE" < "$LATEST_APK" >/dev/null 2>&1; then
+      VER_OUT="$(run_priv_pm "dumpsys package $PKG_ID" 2>/dev/null | grep -E 'versionCode|versionName' | head -n 4 || true)"
       if [ -z "$EXPECTED_CODE" ] || echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
         echo "[install] Verified installed on attempt $attempt:"
         echo "$VER_OUT"

@@ -26,21 +26,20 @@ class WorkoutSessionControls extends StatelessWidget {
           key: const ValueKey('workout-session-controls'),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
+            // Owner b154: light pearl mint card — pehle dark green
+            // gradient par dark ink text invisible tha.
             gradient: const LinearGradient(
-              colors: [Color(0xFF151E16), Color(0xFF0C130D)],
+              colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F0)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: BorderRadius.circular(15),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.18),
-              width: 1.5,
-            ),
+            border: Border.all(color: const Color(0xFFCDE8DB), width: 1.5),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 9,
-                offset: Offset(0, 3),
+                color: Color(0x1F16233A),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
               BoxShadow(
                 color: Color(0xAAFFFFFF),

@@ -1446,9 +1446,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 child: Container(
                   padding: const EdgeInsets.all(11),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF161F17),
+                    color: const Color(0xFFFFFFFF),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFF1A2E44)),
+                    border: Border.all(color: const Color(0xFFD7E1EC)),
                   ),
                   child: Row(
                     children: [
@@ -1511,18 +1511,15 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
           padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [Color(0xFF151C20), Color(0xFF0A1013)],
+              colors: [Color(0xFFFFFFFF), Color(0xFFF1F8F4)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.22),
-              width: 1.5,
-            ),
+            border: Border.all(color: const Color(0xFFD7E1EC), width: 1.5),
             boxShadow: const [
               BoxShadow(
-                color: Color(0xB3000000),
+                color: Color(0x2E16233A),
                 blurRadius: 16,
                 offset: Offset(0, -4),
               ),

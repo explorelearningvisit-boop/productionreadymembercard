@@ -852,8 +852,9 @@ class AttendancePanel extends StatelessWidget {
               height: height - 2,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
+                // Owner b154: light mint glass ad chip.
                 gradient: const LinearGradient(
-                  colors: [Color(0xFF178440), Color(0xFF0A5C28)],
+                  colors: [Color(0xFFEAFBF0), Color(0xFFCFF4DD)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -865,7 +866,7 @@ class AttendancePanel extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.fitness_center_rounded,
-                    color: Colors.white,
+                    color: Color(0xFF0F7A3D),
                     size: compact ? 14 : 17,
                   ),
                   const SizedBox(width: 5),
@@ -877,7 +878,7 @@ class AttendancePanel extends StatelessWidget {
                         'Train More',
                         maxLines: 1,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: Color(0xFF0B5E30),
                           fontSize: compact ? 8.2 : 9.2,
                           height: 1,
                           fontWeight: FontWeight.w900,

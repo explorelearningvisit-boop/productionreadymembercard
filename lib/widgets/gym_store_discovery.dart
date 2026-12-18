@@ -864,8 +864,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             : 70,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
+          // Owner b154: dark purple banner -> light violet glass.
           gradient: const LinearGradient(
-            colors: [Color(0xFF28184B), Color(0xFF4C1D95), Color(0xFF6D28D9)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF3EEFF), Color(0xFFE3D6FF)],
             stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
@@ -874,7 +875,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           border: Border.all(color: const Color(0xFFC4F033), width: 1.25),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x4028184B),
+              color: Color(0x2616233A),
               blurRadius: 10,
               offset: Offset(0, 3),
             ),
@@ -907,7 +908,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFFF5F4F0),
+                            color: Color(0xFF311B7E),
                             fontSize: 10.0,
                             fontWeight: FontWeight.w800,
                           ),
@@ -918,7 +919,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Color(0xFFC4F033),
+                        color: Color(0xFF4C1D95),
                         fontSize: 18.0,
                         height: 1.02,
                         fontWeight: FontWeight.w900,
@@ -931,7 +932,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           ? '24g Protein | 5.5g BCAA | Low Sugar'
                           : campaign.headline,
                       style: const TextStyle(
-                        color: Color(0xFFE9D5FF),
+                        color: Color(0xFF5E4B8B),
                         fontSize: 9.0,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
@@ -1405,12 +1406,13 @@ class MemberRewardsBanner extends StatelessWidget {
           onTap: () => showMemberRewardsPreview(context),
           child: Ink(
             decoration: BoxDecoration(
+              // Owner b154: maroon rewards banner -> light rose glass.
               gradient: const LinearGradient(
                 colors: [
-                  Color(0xFFB02A63),
-                  Color(0xFF6E1440),
-                  Color(0xFF3D0C24),
-                  Color(0xFFC43777),
+                  Color(0xFFFFF1F7),
+                  Color(0xFFFDE2EE),
+                  Color(0xFFF9D3E5),
+                  Color(0xFFFFE9F3),
                 ],
                 stops: [0.0, 0.28, 0.72, 1.0],
                 begin: Alignment.centerLeft,
@@ -1463,7 +1465,7 @@ class MemberRewardsBanner extends StatelessWidget {
                           'Member Rewards',
                           maxLines: 1,
                           style: TextStyle(
-                            color: const Color(0xFFFFE7F2),
+                            color: const Color(0xFF8A1C4E),
                             fontSize: compact ? 16 : 19,
                             height: 1,
                             fontWeight: FontWeight.w800,
@@ -1477,7 +1479,7 @@ class MemberRewardsBanner extends StatelessWidget {
                         'Train · Earn · Redeem',
                         maxLines: 1,
                         style: TextStyle(
-                          color: const Color(0xFFF5CBDE),
+                          color: const Color(0xFFB0346F),
                           fontSize: compact ? 8 : 9.5,
                           height: 1,
                           fontWeight: FontWeight.w700,

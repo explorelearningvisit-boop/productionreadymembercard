@@ -33,42 +33,46 @@ class CampaignFooterLabel extends StatelessWidget {
     final id = campaign.id.toLowerCase();
     if (id.contains('whey') && !id.contains('recovery')) {
       return (
-        const [Color(0xFF074E29), Color(0xFF0C7C3D)],
-        const Color(0xFFFACC15),
-        const Color(0xFF072E18),
-        Colors.white,
+        const [Color(0xFFEAF9EF), Color(0xFFCFF2DC)],
+        const Color(0xFFFFE27A),
+        const Color(0xFF5A3D00),
+        const Color(0xFF134E2A),
       );
     }
     if (id.contains('creatine')) {
       return (
-        const [Color(0xFF4C1D95), Color(0xFF7C3AED)],
-        const Color(0xFFEC4899),
+        const [Color(0xFFF3ECFF), Color(0xFFE2D4FF)],
+        Color(0xFFEC4899),
         Colors.white,
-        Colors.white,
+        const Color(0xFF3B1670),
       );
     }
     if (id.contains('sbi') || id.contains('payment')) {
       return (
-        const [Color(0xFF1E3A8A), Color(0xFF0284C7)],
+        const [Color(0xFFEAF2FF), Color(0xFFD3E7FF)],
         const Color(0xFF38BDF8),
         Colors.white,
-        Colors.white,
+        const Color(0xFF1E3A8A),
       );
     }
     if (id.contains('fat') || id.contains('oziva')) {
       return (
-        const [Color(0xFF065F46), Color(0xFF10B981)],
+        const [Color(0xFFE8FBF2), Color(0xFFCFF5E2)],
         const Color(0xFFA3E635),
-        const Color(0xFF052E16),
-        Colors.white,
+        const Color(0xFF1F3D0B),
+        const Color(0xFF0B4F38),
       );
     }
     final accent = campaign.accent;
+    // Owner b154: default ad pill light tint + dark ink (koi dark ad nahi).
     return (
-      [Color.lerp(accent, Colors.black, 0.25)!, accent],
-      Colors.white,
+      [
+        Color.lerp(Colors.white, accent, 0.16)!,
+        Color.lerp(Colors.white, accent, 0.30)!,
+      ],
       accent,
       Colors.white,
+      const Color(0xFF16233A),
     );
   }
 

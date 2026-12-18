@@ -141,7 +141,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
         'Member Salon & Grooming · Up to 30% OFF',
         'MEMBER PERK PREVIEW',
         'beauty_grooming_partner_cutout.png',
-        const Color(0xFF2B0D11),
+        const Color(0xFFF7DDE4),
       ),
       _note(
         'WEEKLY ACTIVITY',
@@ -1319,11 +1319,13 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
           padding: EdgeInsets.symmetric(horizontal: hero ? 10 : 9, vertical: 4),
           decoration: BoxDecoration(
             gradient: hero
+                // Owner b154: dark green hero banner gaya — ab
+                // white-mint light glass, dark ink text readable.
                 ? const LinearGradient(
                     colors: [
-                      Color(0xFF071B10),
-                      Color(0xFF0E341F),
-                      Color(0xFF175530),
+                      Color(0xFFFFFFFF),
+                      Color(0xFFF0FAF4),
+                      Color(0xFFDDF4E6),
                     ],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
@@ -1390,8 +1392,6 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                         style: TextStyle(
                           color: titleOv.textColorValue != null
                               ? Color(titleOv.textColorValue!)
-                              : hero
-                              ? Colors.white
                               : MemberTheme.ink,
                           fontSize:
                               (hero ? (compact ? 11.5 : 13.5) : 10.8) +
@@ -1407,7 +1407,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                           color: subOv.textColorValue != null
                               ? Color(subOv.textColorValue!)
                               : hero
-                              ? const Color(0xFFE0FAEA)
+                              ? const Color(0xFF4B6B5C)
                               : MemberTheme.muted,
                           fontSize: 8.4 + subOv.fontSizeDelta,
                           fontWeight: FontWeight.w600,
@@ -1421,7 +1421,7 @@ class _ModuleDashboardViewState extends State<ModuleDashboardView> {
                           color: capOv.textColorValue != null
                               ? Color(capOv.textColorValue!)
                               : hero
-                              ? const Color(0xFF86EFAC)
+                              ? const Color(0xFF0F8A4A)
                               : palette.accent.withOpacity(0.82),
                           fontSize: 7.5 + capOv.fontSizeDelta,
                           fontWeight: FontWeight.w800,
