@@ -627,9 +627,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
           return (first.computeLuminance() + last.computeLuminance()) * 0.5;
         }
 
+        // Owner b156: custom art shell lagne par text hamesha dark ink —
+        // pehle white text light artwork par invisible ho jata tha.
         final leftLight = checkInGradient != null
             ? effectiveGradientLum(checkInGradient) > 0.52
-            : checkInCustomImg == null &&
+            : checkInCustomImg != null ||
                   (isClassicPearl || cardBaseBg.computeLuminance() > 0.52);
         final leftFg = isUrgentAlert
             ? Colors.white
@@ -646,7 +648,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
             !showSharedShell &&
             !freezeDarkBg &&
             (freezeGradient == null && freezeCustomImg != null
-                ? false
+                ? true
                 : (!freezeDarkBg &&
                       (freezeGradient != null
                           ? effectiveGradientLum(freezeGradient) > 0.52
@@ -805,11 +807,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         'CheckIn',
                                         radius: baseRadius,
                                       )
-                                    else if (checkInCustomImg != null)
+                                    else if (checkInCustomImg != null) ...[
                                       dbg.buildImageLayer(
                                         'CheckIn',
                                         radius: baseRadius,
                                       ),
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.34,
+                                              ),
+                                              borderRadius: radius,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(
                                         right: dbg.uiBoundaryOverflow ? -6 : -2,
@@ -1268,11 +1283,27 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         'Freeze',
                                         radius: compact ? 14.0 : 17.0,
                                       )
-                                    else if (freezeCustomImg != null)
+                                    else if (freezeCustomImg != null) ...[
                                       dbg.buildImageLayer(
                                         'Freeze',
                                         radius: compact ? 14.0 : 17.0,
                                       ),
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: DecoratedBox(
+                                            decoration: BoxDecoration(
+                                              color: Colors.white.withValues(
+                                                alpha: 0.34,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    compact ? 14.0 : 17.0,
+                                                  ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     if (isUrgentAlert || !showSharedShell)
                                       Positioned(
                                         right: 2,

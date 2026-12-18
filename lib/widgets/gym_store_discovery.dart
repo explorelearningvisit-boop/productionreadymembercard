@@ -523,9 +523,9 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
             ),
-            // Owner shopping concept: reserve a strip for the floating
-            // "View plan" pill so it never covers the Demo bar.
-            const SizedBox(height: 26),
+            // Owner b156: reserve enough strip for the floating
+            // "View plan" pill + bottom debug bar.
+            const SizedBox(height: 46),
           ],
         );
         final body = constraints.hasBoundedHeight
