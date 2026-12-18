@@ -7,15 +7,39 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import 'owner_asset_library.dart';
+import 'pro_studio_engines.dart';
 import 'studio_controller.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
 
-/// Optional pinch-to-zoom & pan canvas wrapper when `Zoom` is toggled ON in Studio mode.
+/// Optional pinch-to-zoom & pan canvas wrapper + Wireframe Audit + Laptop/TV keyboard & D-Pad shortcuts.
 class StudioZoomCanvas extends StatelessWidget {
   const StudioZoomCanvas({super.key, required this.child});
 
   final Widget child;
+
+  static const _grayscaleFilter = ColorFilter.matrix(<double>[
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0.2126,
+    0.7152,
+    0.0722,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+  ]);
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +47,46 @@ class StudioZoomCanvas extends StatelessWidget {
     return ListenableBuilder(
       listenable: ctrl,
       builder: (context, _) {
-        if (!ctrl.canvasZoomEnabled) return child;
-        return InteractiveViewer(
-          minScale: 1.0,
-          maxScale: 3.5,
-          panEnabled: true,
-          scaleEnabled: true,
-          child: child,
+        Widget out = child;
+        if (ctrl.wireframeMode) {
+          out = ColorFiltered(colorFilter: _grayscaleFilter, child: out);
+        }
+        if (ctrl.canvasZoomEnabled) {
+          out = InteractiveViewer(
+            minScale: 1.0,
+            maxScale: 3.5,
+            panEnabled: true,
+            scaleEnabled: true,
+            child: out,
+          );
+        }
+        if (!ctrl.enabled) return out;
+        return FocusTraversalGroup(
+          child: CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.keyZ, control: true):
+                  ctrl.undo,
+              const SingleActivator(LogicalKeyboardKey.keyY, control: true):
+                  ctrl.redo,
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+                final id = ctrl.selectedId;
+                if (id != null) ctrl.nudgeElement(id, -ctrl.nudgeStep, 0);
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+                final id = ctrl.selectedId;
+                if (id != null) ctrl.nudgeElement(id, ctrl.nudgeStep, 0);
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowUp): () {
+                final id = ctrl.selectedId;
+                if (id != null) ctrl.nudgeElement(id, 0, -ctrl.nudgeStep);
+              },
+              const SingleActivator(LogicalKeyboardKey.arrowDown): () {
+                final id = ctrl.selectedId;
+                if (id != null) ctrl.nudgeElement(id, 0, ctrl.nudgeStep);
+              },
+            },
+            child: out,
+          ),
         );
       },
     );
@@ -71,6 +128,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   Size? _size;
   bool _pressed = false;
   bool _hovered = false;
+  bool _variantActive = false;
 
   @override
   void initState() {
@@ -146,14 +204,42 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
   Widget _withPressFeedback(Widget child, ElementOverride ov) {
     final hasScale = ov.pressScale < 0.999;
     final hasLift = ov.hoverLift > 0.05;
-    if (!hasScale && !hasLift) return child;
-    final active = _pressed || _hovered;
+    final hasTint = ov.pressBgColorValue != null;
+    final hasVariant = ov.variantToggleEnabled;
+    if (!hasScale && !hasLift && !hasTint && !hasVariant) return child;
+    final active = _pressed || _hovered || (hasVariant && _variantActive);
     final curve = resolveStudioCurve(ov.motionCurveIndex);
     final liftY = _pressed
         ? -(ov.hoverLift * 0.5)
-        : (_hovered ? -ov.hoverLift : 0.0);
+        : (active ? -math.max(ov.hoverLift, hasVariant ? 4.0 : 0.0) : 0.0);
     Widget inner = child;
-    if (hasLift) {
+    if (hasTint || (hasVariant && _variantActive)) {
+      final tintCol = Color(ov.pressBgColorValue ?? 0xFF38BDF8);
+      inner = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          inner,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(ov.borderRadius ?? 14),
+                  color: active
+                      ? tintCol.withValues(alpha: 0.22)
+                      : Colors.transparent,
+                  border: (hasVariant && _variantActive)
+                      ? Border.all(color: tintCol, width: 1.8)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    if (hasLift || hasVariant) {
       inner = AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
@@ -162,9 +248,10 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 borderRadius: BorderRadius.circular(ov.borderRadius ?? 14),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.28),
-                    blurRadius: ov.hoverLift * 1.8,
-                    offset: Offset(0, ov.hoverLift * 0.6),
+                    color: Color(ov.pressBgColorValue ?? 0xFF38BDF8)
+                        .withValues(alpha: 0.28),
+                    blurRadius: math.max(ov.hoverLift, 4.0) * 1.8,
+                    offset: Offset(0, math.max(ov.hoverLift, 4.0) * 0.6),
                   ),
                 ],
               )
@@ -179,10 +266,13 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ),
       );
     }
-    if (hasScale) {
+    if (hasScale || (hasVariant && _variantActive)) {
+      final targetScale = _pressed
+          ? ov.pressScale
+          : (hasVariant && _variantActive ? 1.04 : 1.0);
       inner = AnimatedScale(
-        scale: _pressed ? ov.pressScale : 1.0,
-        duration: const Duration(milliseconds: 140),
+        scale: targetScale,
+        duration: const Duration(milliseconds: 160),
         curve: curve,
         child: inner,
       );
@@ -200,7 +290,12 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           if (mounted && !_pressed) setState(() => _pressed = true);
         },
         onPointerUp: (_) {
-          if (mounted && _pressed) setState(() => _pressed = false);
+          if (mounted) {
+            setState(() {
+              _pressed = false;
+              if (hasVariant) _variantActive = !_variantActive;
+            });
+          }
         },
         onPointerCancel: (_) {
           if (mounted && _pressed) setState(() => _pressed = false);
@@ -518,6 +613,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         speed: ov.animSpeed,
         curveIndex: ov.motionCurveIndex,
         delayMs: ov.animDelayMs,
+        once: ov.animOnce,
         child: out,
       );
     }
@@ -632,6 +728,69 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
+    if (ov.matcapPreset > 0 || ov.fresnelRim > 0.01) {
+      final baseR = ov.borderRadius ?? widget.radius ?? 14.0;
+      final matRadius = hasCornerRadii
+          ? BorderRadius.only(
+              topLeft: Radius.circular(ov.rTL ?? baseR),
+              topRight: Radius.circular(ov.rTR ?? baseR),
+              bottomRight: Radius.circular(ov.rBR ?? baseR),
+              bottomLeft: Radius.circular(ov.rBL ?? baseR),
+            )
+          : BorderRadius.circular(baseR);
+      final matColors = switch (ov.matcapPreset) {
+        1 => const [Color(0x55FFFFFF), Color(0x2694A3B8), Color(0x380F172A)],
+        2 => const [Color(0x4DFEF3C7), Color(0x26FDBA74), Color(0x337C2D12)],
+        3 => const [Color(0x4DA7F3D0), Color(0x2610B981), Color(0x33064E3B)],
+        4 => const [Color(0x4DF0ABFC), Color(0x2638BDF8), Color(0x33312E81)],
+        _ => null,
+      };
+      out = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          out,
+          if (matColors != null)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: matRadius,
+                    gradient: RadialGradient(
+                      center: const Alignment(-0.35, -0.45),
+                      radius: 1.15,
+                      colors: matColors,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (ov.fresnelRim > 0.01)
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: matRadius,
+                    border: Border.all(
+                      color: Color(
+                        ov.borderColorValue ?? 0xFF38BDF8,
+                      ).withValues(alpha: (0.85 * ov.fresnelRim).clamp(0, 1)),
+                      width: (1.0 + ov.fresnelRim * 2.2),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(
+                          ov.borderColorValue ?? 0xFF38BDF8,
+                        ).withValues(alpha: (0.32 * ov.fresnelRim).clamp(0, 1)),
+                        blurRadius: 10.0 * ov.fresnelRim,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
     if (ov.rotationDeg != 0.0) {
       out = Transform.rotate(angle: ov.rotationDeg * math.pi / 180, child: out);
     }
@@ -663,6 +822,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
+    }
+    if (ov.scrollParallax.abs() > 0.01) {
+      out = StudioScrollParallaxWrapper(factor: ov.scrollParallax, child: out);
     }
     if (ov.zLayer == 1) {
       out = Container(
@@ -795,7 +957,20 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final transformed = _applyElementTransforms(ctrl, rawChild, ov);
 
         if (!ctrl.enabled) {
-          return _withPressFeedback(transformed, ov);
+          Widget res = _withPressFeedback(transformed, ov);
+          if (ov.followCursor3D) {
+            res = StudioLookAt3DWrapper(
+              perspectiveDepth: ov.perspectiveDepth,
+              child: res,
+            );
+          }
+          return ov.springDragEnabled
+              ? StudioSpringDragWrapper(
+                  stiffness: ov.springStiffness,
+                  damping: ov.springDamping,
+                  child: res,
+                )
+              : res;
         }
 
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -2184,15 +2359,17 @@ class DebugInspectorOverlay extends StatelessWidget {
             if (ctrl.isCanvasDragging && ctrl.draggingElementId != null)
               Builder(
                 builder: (_) {
-                  final r = ctrl.rectFor(ctrl.draggingElementId!);
+                  final id = ctrl.draggingElementId!;
+                  final r = ctrl.rectFor(id);
                   if (r == null) return const SizedBox.shrink();
                   final snapX = (r.center.dx - screen.width / 2).abs() <= 6.0;
                   final snapY = (r.center.dy - screen.height / 2).abs() <= 6.0;
-                  if (!snapX && !snapY) return const SizedBox.shrink();
                   return Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
-                        painter: _SmartCenterGuidesPainter(
+                        painter: StudioRedlineGuidesPainter(
+                          targetRect: r,
+                          siblingRects: ctrl.redlineSiblingRects(id),
                           snapCenterX: snapX,
                           snapCenterY: snapY,
                         ),
@@ -10729,7 +10906,16 @@ class _ProToolsDrawerPanel extends StatefulWidget {
 }
 
 class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
-  int _suiteTab = 0; // 0=Figma, 1=Framer, 2=Spline 3D, 3=Adobe XD
+  int _suiteTab =
+      0; // 0=Figma, 1=Framer, 2=Spline 3D, 3=Adobe XD, 4=Stitch & TV
+  bool _showComposeCode = false;
+  late final TextEditingController _stitchPromptCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _stitchPromptCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -10806,6 +10992,7 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         (1, 'Framer'),
                         (2, 'Spline 3D'),
                         (3, 'Adobe XD'),
+                        (4, 'Stitch & TV'),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 5),
@@ -11099,15 +11286,63 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
                       ),
                     ),
-                    child: Text(
-                      'Dev Specs: ${ctrl.devSpecsCodeFor(selId)}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFBAE6FD),
-                        fontSize: 9,
-                        fontFamily: 'monospace',
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Dev Specs: ${ctrl.devSpecsCodeFor(selId)}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFBAE6FD),
+                                  fontSize: 9,
+                                  fontFamily: 'monospace',
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            _TabChip(
+                              key: const ValueKey('figma-codegen-mode'),
+                              label: _showComposeCode ? 'Compose' : 'Flutter',
+                              active: _showComposeCode,
+                              onTap: () => setState(
+                                () => _showComposeCode = !_showComposeCode,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            _ActionChip(
+                              key: const ValueKey('figma-copy-code'),
+                              label: 'Copy Code',
+                              color: const Color(0xFF0EA5E9),
+                              onTap: () => Clipboard.setData(
+                                ClipboardData(
+                                  text: ctrl.generateComponentCode(
+                                    selId,
+                                    compose: _showComposeCode,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          ctrl.generateComponentCode(
+                            selId,
+                            compose: _showComposeCode,
+                          ),
+                          maxLines: 5,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFE0F2FE),
+                            fontSize: 8.2,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ] else if (_suiteTab == 1) ...[
@@ -11125,6 +11360,8 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         ('Float 3D', Color(0xFF38BDF8)),
                         ('Breathe', Color(0xFFF59E0B)),
                         ('Glow Pulse', Color(0xFFEC4899)),
+                        ('Appear Slide', Color(0xFF8B5CF6)),
+                        ('Shimmer', Color(0xFF14B8A6)),
                         ('Stop Anim', Color(0xFF64748B)),
                       ])
                         _ActionChip(
@@ -11133,6 +11370,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           onTap: () =>
                               ctrl.applyFramerMotionPreset(targets, mp.$1),
                         ),
+                      _ActionChip(
+                        key: const ValueKey('framer-kpi-wave'),
+                        label: 'KPI Wave',
+                        color: const Color(0xFF06B6D4),
+                        onTap: ctrl.cascadeFramerKpiWave,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 5),
@@ -11206,6 +11449,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  StudioSpringCurveGraph(
+                    curveIndex: ov.motionCurveIndex,
+                    stiffness: ov.springStiffness,
+                    damping: ov.springDamping,
+                  ),
                   _SliderRow(
                     label: 'Hover/Tap Lift',
                     valueText: '${ov.hoverLift.toStringAsFixed(0)}dp',
@@ -11245,6 +11494,134 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           },
                         ),
                     ],
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _TabChip(
+                        key: const ValueKey('framer-spring-drag-toggle'),
+                        label: ov.springDragEnabled
+                            ? 'Physics Drag ✓'
+                            : 'Physics Drag',
+                        active: ov.springDragEnabled,
+                        onTap: () {
+                          final next = !ov.springDragEnabled;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(springDragEnabled: next),
+                            );
+                          }
+                        },
+                      ),
+                      _TabChip(
+                        key: const ValueKey('framer-anim-once-toggle'),
+                        label: ov.animOnce ? 'Appear Once ✓' : 'Appear Once',
+                        active: ov.animOnce,
+                        onTap: () {
+                          final next = !ov.animOnce;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl.overrideFor(t).copyWith(animOnce: next),
+                            );
+                          }
+                        },
+                      ),
+                      _TabChip(
+                        key: const ValueKey('framer-variant-toggle'),
+                        label: ov.variantToggleEnabled
+                            ? 'Variant State ✓'
+                            : 'Variant State',
+                        active: ov.variantToggleEnabled,
+                        onTap: () {
+                          final next = !ov.variantToggleEnabled;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(variantToggleEnabled: next),
+                            );
+                          }
+                        },
+                      ),
+                      for (final pt in const [
+                        (null, 'none', 'Tint: Off'),
+                        (0xFF10B981, 'emerald', 'Emerald Tint'),
+                        (0xFF38BDF8, 'sky', 'Sky Tint'),
+                        (0xFFF43F5E, 'rose', 'Rose Tint'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('framer-press-tint-${pt.$2}'),
+                          label: pt.$3,
+                          active: ov.pressBgColorValue == pt.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                pt.$1 == null
+                                    ? ctrl
+                                          .overrideFor(t)
+                                          .copyWith(clearPressBgColor: true)
+                                    : ctrl
+                                          .overrideFor(t)
+                                          .copyWith(pressBgColorValue: pt.$1),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    label: 'Stiffness',
+                    valueText: ov.springStiffness.toStringAsFixed(0),
+                    value: ov.springStiffness,
+                    min: 100.0,
+                    max: 700.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(springStiffness: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Damping',
+                    valueText: ov.springDamping.toStringAsFixed(0),
+                    value: ov.springDamping,
+                    min: 6.0,
+                    max: 45.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(springDamping: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Parallax',
+                    valueText: '${(ov.scrollParallax * 100).round()}%',
+                    value: ov.scrollParallax,
+                    min: -1.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(scrollParallax: v),
+                        );
+                      }
+                    },
                   ),
                   const SizedBox(height: 5),
                   Wrap(
@@ -11423,9 +11800,119 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
+                      Studio3DMeshPreview(
+                        key: const ValueKey<String>('spline-3d-mesh-preview'),
+                        pitchDeg: ov.tiltXDeg,
+                        yawDeg: ov.tiltYDeg,
+                        rollDeg: ov.rotationDeg,
+                        matcapPreset: ov.matcapPreset,
+                      ),
                     ],
                   ),
-                ] else ...[
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'MatCap ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final mc in const [
+                        (0, 'None'),
+                        (1, 'Chrome'),
+                        (2, 'Clay'),
+                        (3, 'Emerald'),
+                        (4, 'Holo'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('spline-matcap-${mc.$1}'),
+                          label: mc.$2,
+                          active: ov.matcapPreset == mc.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl
+                                    .overrideFor(t)
+                                    .copyWith(matcapPreset: mc.$1),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    label: 'Fresnel Rim',
+                    valueText: '${(ov.fresnelRim * 100).round()}%',
+                    value: ov.fresnelRim,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(fresnelRim: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Perspective',
+                    valueText:
+                        '${(ov.perspectiveDepth * 1000).toStringAsFixed(1)}×',
+                    value: ov.perspectiveDepth,
+                    min: 0.0005,
+                    max: 0.0040,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(perspectiveDepth: v),
+                        );
+                      }
+                    },
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      _TabChip(
+                        key: const ValueKey('spline-follow-3d'),
+                        label: ov.followCursor3D
+                            ? 'Look-At 3D ✓'
+                            : 'Look-At 3D',
+                        active: ov.followCursor3D,
+                        onTap: () {
+                          final next = !ov.followCursor3D;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(followCursor3D: next),
+                            );
+                          }
+                        },
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('spline-cloner-radial'),
+                        label: 'Cloner: Radial ×5',
+                        color: const Color(0xFF818CF8),
+                        onTap: () => ctrl.cloneSplinePattern('radial'),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('spline-cloner-grid'),
+                        label: 'Cloner: Grid 2×2',
+                        color: const Color(0xFFA855F7),
+                        onTap: () => ctrl.cloneSplinePattern('grid'),
+                      ),
+                    ],
+                  ),
+                ] else if (_suiteTab == 3) ...[
                   const Text(
                     'Adobe XD: Style Tokens, Repeat Grid, Multi-Layer Art & Snapshot Pages',
                     style: TextStyle(color: Colors.white70, fontSize: 9.5),
@@ -11586,10 +12073,167 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                               ],
                             ),
                           ],
+                          const SizedBox(height: 5),
+                          Wrap(
+                            spacing: 4,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Text(
+                                'Repeat Grid ',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              _ActionChip(
+                                key: const ValueKey('xd-repeat-2x2'),
+                                label: '2×2 Cards',
+                                color: const Color(0xFF0EA5E9),
+                                onTap: () =>
+                                    ctrl.createRepeatGrid(cols: 2, rows: 2),
+                              ),
+                              _ActionChip(
+                                key: const ValueKey('xd-repeat-3x2'),
+                                label: '3×2 Menu',
+                                color: const Color(0xFF8B5CF6),
+                                onTap: () => ctrl.createRepeatGrid(
+                                  cols: 3,
+                                  rows: 2,
+                                  gap: 8.0,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       );
                     },
                   ),
+                ] else ...[
+                  const Text(
+                    'Google Stitch & 4-Platform Engine · Prompt-to-UI, Wireframe & Multi-Device',
+                    style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('stitch-prompt-input'),
+                          controller: _stitchPromptCtrl,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 7,
+                            ),
+                            hintText:
+                                'Prompt: neon dark 3d / porcelain tablet / tv',
+                            hintStyle: const TextStyle(
+                              color: Colors.white38,
+                              fontSize: 10,
+                            ),
+                            filled: true,
+                            fillColor: Colors.black.withValues(alpha: 0.35),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: const BorderSide(
+                                color: Colors.white24,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      _ActionChip(
+                        key: const ValueKey('stitch-generate-btn'),
+                        label: 'Generate',
+                        color: const Color(0xFF10B981),
+                        onTap: () => ctrl.applyStitchPrompt(
+                          _stitchPromptCtrl.text.trim().isEmpty
+                              ? 'Purely Yogurt 3D'
+                              : _stitchPromptCtrl.text,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final sp in const [
+                        ('Neon 3D', 'Obsidian Dark 3D Neon', Color(0xFFA855F7)),
+                        (
+                          'Porcelain',
+                          'Porcelain Clean Minimal',
+                          Color(0xFF38BDF8),
+                        ),
+                        (
+                          'Framer Glass',
+                          'Framer Motion Glass 3D',
+                          Color(0xFF0EA5E9),
+                        ),
+                        ('TV Kiosk', 'Obsidian Dark TV 3D', Color(0xFFF59E0B)),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('stitch-preset-${sp.$1}'),
+                          label: sp.$1,
+                          color: sp.$3,
+                          onTap: () {
+                            _stitchPromptCtrl.text = sp.$2;
+                            ctrl.applyStitchPrompt(sp.$2);
+                          },
+                        ),
+                      _TabChip(
+                        key: const ValueKey('stitch-wireframe-toggle'),
+                        label: ctrl.wireframeMode
+                            ? 'Wireframe Audit ✓'
+                            : 'Wireframe Audit',
+                        active: ctrl.wireframeMode,
+                        onTap: ctrl.toggleWireframeMode,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Device ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final dp in const [
+                        (0, 'Phone 360'),
+                        (1, 'Tablet 680'),
+                        (2, 'Laptop 960'),
+                        (3, 'TV D-Pad'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('stitch-device-${dp.$1}'),
+                          label: dp.$2,
+                          active: ctrl.studioDeviceProfile == dp.$1,
+                          onTap: () => ctrl.setStudioDeviceProfile(dp.$1),
+                        ),
+                    ],
+                  ),
+                  if (ctrl.lastStitchSummary.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      ctrl.lastStitchSummary,
+                      style: const TextStyle(
+                        color: Color(0xFF6EE7B7),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -11598,37 +12242,6 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
       ),
     );
   }
-}
-
-/// Stage 3 Smart Canvas Center Guides rendered while dragging near viewport X/Y midlines.
-class _SmartCenterGuidesPainter extends CustomPainter {
-  const _SmartCenterGuidesPainter({
-    required this.snapCenterX,
-    required this.snapCenterY,
-  });
-
-  final bool snapCenterX;
-  final bool snapCenterY;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF06B6D4).withValues(alpha: 0.85)
-      ..strokeWidth = 1.2;
-    if (snapCenterX) {
-      final cx = size.width / 2;
-      canvas.drawLine(Offset(cx, 0), Offset(cx, size.height), paint);
-    }
-    if (snapCenterY) {
-      final cy = size.height / 2;
-      canvas.drawLine(Offset(0, cy), Offset(size.width, cy), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SmartCenterGuidesPainter oldDelegate) =>
-      oldDelegate.snapCenterX != snapCenterX ||
-      oldDelegate.snapCenterY != snapCenterY;
 }
 
 /// Stage 3 Spline 2D Orbital Gimbal Trackpad: touch or drag to orbit 3D Pitch/Yaw.

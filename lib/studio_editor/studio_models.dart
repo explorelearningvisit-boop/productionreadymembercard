@@ -441,6 +441,16 @@ class ElementOverride {
     this.fontFamily,
     this.cornerSmoothing = 0.0,
     this.shapeMaskIndex = 0,
+    this.springDragEnabled = false,
+    this.springStiffness = 320.0,
+    this.springDamping = 20.0,
+    this.scrollParallax = 0.0,
+    this.pressBgColorValue,
+    this.animOnce = false,
+    this.variantToggleEnabled = false,
+    this.matcapPreset = 0,
+    this.fresnelRim = 0.0,
+    this.followCursor3D = false,
   });
 
   final double dx;
@@ -619,6 +629,22 @@ class ElementOverride {
   final double cornerSmoothing;
   final int shapeMaskIndex;
 
+  /// Framer spring physics drag-snapback, stiffness/damping, scroll-linked parallax,
+  /// and interactive hover/press tint state.
+  final bool springDragEnabled;
+  final double springStiffness;
+  final double springDamping;
+  final double scrollParallax;
+  final int? pressBgColorValue;
+  final bool animOnce;
+  final bool variantToggleEnabled;
+
+  /// Spline 3D Material Capture surface (`0=None, 1=Chrome, 2=Clay, 3=Emerald, 4=Hologram`),
+  /// Fresnel edge glow intensity (`0..1`), and live Look-At / Follow Cursor 3D tilt.
+  final int matcapPreset;
+  final double fresnelRim;
+  final bool followCursor3D;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -715,7 +741,17 @@ class ElementOverride {
       tapModule == null &&
       fontFamily == null &&
       cornerSmoothing == 0.0 &&
-      shapeMaskIndex == 0;
+      shapeMaskIndex == 0 &&
+      !springDragEnabled &&
+      (springStiffness - 320.0).abs() < 0.01 &&
+      (springDamping - 20.0).abs() < 0.01 &&
+      scrollParallax == 0.0 &&
+      pressBgColorValue == null &&
+      !animOnce &&
+      !variantToggleEnabled &&
+      matcapPreset == 0 &&
+      fresnelRim == 0.0 &&
+      !followCursor3D;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -805,6 +841,17 @@ class ElementOverride {
     fontFamily: source.fontFamily,
     cornerSmoothing: source.cornerSmoothing,
     shapeMaskIndex: source.shapeMaskIndex,
+    springDragEnabled: source.springDragEnabled,
+    springStiffness: source.springStiffness,
+    springDamping: source.springDamping,
+    scrollParallax: source.scrollParallax,
+    pressBgColorValue: source.pressBgColorValue,
+    clearPressBgColor: source.pressBgColorValue == null,
+    animOnce: source.animOnce,
+    variantToggleEnabled: source.variantToggleEnabled,
+    matcapPreset: source.matcapPreset,
+    fresnelRim: source.fresnelRim,
+    followCursor3D: source.followCursor3D,
   );
 
   ElementOverride copyWith({
@@ -925,6 +972,17 @@ class ElementOverride {
     bool clearFontFamily = false,
     double? cornerSmoothing,
     int? shapeMaskIndex,
+    bool? springDragEnabled,
+    double? springStiffness,
+    double? springDamping,
+    double? scrollParallax,
+    int? pressBgColorValue,
+    bool clearPressBgColor = false,
+    bool? animOnce,
+    bool? variantToggleEnabled,
+    int? matcapPreset,
+    double? fresnelRim,
+    bool? followCursor3D,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -1049,6 +1107,18 @@ class ElementOverride {
       fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
       cornerSmoothing: cornerSmoothing ?? this.cornerSmoothing,
       shapeMaskIndex: shapeMaskIndex ?? this.shapeMaskIndex,
+      springDragEnabled: springDragEnabled ?? this.springDragEnabled,
+      springStiffness: springStiffness ?? this.springStiffness,
+      springDamping: springDamping ?? this.springDamping,
+      scrollParallax: scrollParallax ?? this.scrollParallax,
+      pressBgColorValue: clearPressBgColor
+          ? null
+          : (pressBgColorValue ?? this.pressBgColorValue),
+      animOnce: animOnce ?? this.animOnce,
+      variantToggleEnabled: variantToggleEnabled ?? this.variantToggleEnabled,
+      matcapPreset: matcapPreset ?? this.matcapPreset,
+      fresnelRim: fresnelRim ?? this.fresnelRim,
+      followCursor3D: followCursor3D ?? this.followCursor3D,
     );
   }
 
@@ -1182,6 +1252,20 @@ class ElementOverride {
     if (cornerSmoothing != 0.0)
       'cornerSmoothing': double.parse(cornerSmoothing.toStringAsFixed(2)),
     if (shapeMaskIndex != 0) 'shapeMaskIndex': shapeMaskIndex,
+    if (springDragEnabled) 'springDragEnabled': true,
+    if ((springStiffness - 320.0).abs() >= 0.1)
+      'springStiffness': double.parse(springStiffness.toStringAsFixed(0)),
+    if ((springDamping - 20.0).abs() >= 0.1)
+      'springDamping': double.parse(springDamping.toStringAsFixed(1)),
+    if (scrollParallax != 0.0)
+      'scrollParallax': double.parse(scrollParallax.toStringAsFixed(2)),
+    if (pressBgColorValue != null) 'pressBgColorValue': pressBgColorValue,
+    if (animOnce) 'animOnce': true,
+    if (variantToggleEnabled) 'variantToggleEnabled': true,
+    if (matcapPreset != 0) 'matcapPreset': matcapPreset,
+    if (fresnelRim != 0.0)
+      'fresnelRim': double.parse(fresnelRim.toStringAsFixed(2)),
+    if (followCursor3D) 'followCursor3D': true,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -1374,6 +1458,22 @@ class ElementOverride {
         0,
         5,
       ),
+      springDragEnabled: json['springDragEnabled'] == true,
+      springStiffness: ((json['springStiffness'] as num?)?.toDouble() ?? 320.0)
+          .clamp(100.0, 700.0),
+      springDamping: ((json['springDamping'] as num?)?.toDouble() ?? 20.0)
+          .clamp(6.0, 45.0),
+      scrollParallax: ((json['scrollParallax'] as num?)?.toDouble() ?? 0.0)
+          .clamp(-1.0, 1.0),
+      pressBgColorValue: json['pressBgColorValue'] as int?,
+      animOnce: json['animOnce'] == true,
+      variantToggleEnabled: json['variantToggleEnabled'] == true,
+      matcapPreset: ((json['matcapPreset'] as num?)?.toInt() ?? 0).clamp(0, 4),
+      fresnelRim: ((json['fresnelRim'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      followCursor3D: json['followCursor3D'] == true,
     );
   }
 }

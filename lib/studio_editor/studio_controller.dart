@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'pro_studio_engines.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
 
@@ -58,6 +59,9 @@ class LayoutDebugController extends ChangeNotifier {
   bool _toolBarHidden = false;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
+  bool _wireframeMode = false;
+  int _studioDeviceProfile = 0; // 0=Phone, 1=Tablet, 2=Laptop, 3=TV D-Pad
+  String _lastStitchSummary = '';
   final Map<String, String> _pages = {};
 
   /// Floating panel chrome (owner b59): every studio panel (inspector +
@@ -283,7 +287,6 @@ class LayoutDebugController extends ChangeNotifier {
     if (_panelOffset == Offset.zero && _panelSize == null) return;
     _panelOffset = Offset.zero;
     _panelSize = null;
-    _previewWidth = 0;
     notifyListeners();
   }
 
@@ -314,10 +317,152 @@ class LayoutDebugController extends ChangeNotifier {
 
   /// Sets an explicit responsive viewport preview width (`0` = auto).
   void setPreviewWidth(double width) {
-    final next = width <= 0 ? 0.0 : width.clamp(280.0, 960.0);
+    final next = width <= 0 ? 0.0 : width.clamp(280.0, 1280.0);
     if ((_previewWidth - next).abs() < 0.5) return;
     _previewWidth = next;
     notifyListeners();
+  }
+
+  bool get wireframeMode => _wireframeMode;
+  int get studioDeviceProfile => _studioDeviceProfile;
+  String get lastStitchSummary => _lastStitchSummary;
+
+  void toggleWireframeMode() {
+    _wireframeMode = !_wireframeMode;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Switches Pro Studio responsive profile across Phone (`0`), Tablet Split (`1`),
+  /// Laptop 3-Pane (`2`), and Android TV 10-Foot D-Pad (`3`).
+  void setStudioDeviceProfile(int profile) {
+    final clamped = profile.clamp(0, 3);
+    _studioDeviceProfile = clamped;
+    _previewWidth = switch (clamped) {
+      1 => 680.0,
+      2 => 960.0,
+      3 => 1280.0,
+      _ => 0.0,
+    };
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Returns measured sibling bounding boxes (excluding container shells and [id])
+  /// for Figma dynamic redline distance measurements.
+  List<Rect> redlineSiblingRects(String id) {
+    final out = <Rect>[];
+    for (final entry in _measuredRects.entries) {
+      if (entry.key == id ||
+          entry.key == 'Workspace' ||
+          entry.key == 'Rail' ||
+          entry.key == 'PassFrame') {
+        continue;
+      }
+      out.add(entry.value);
+    }
+    return out;
+  }
+
+  /// Generates clean Flutter Dart or Kotlin Jetpack Compose snippet for [id].
+  String generateComponentCode(String id, {bool compose = false}) =>
+      generateStudioComponentCode(
+        id,
+        overrideFor(id),
+        sizeFor(id),
+        compose: compose,
+      );
+
+  /// Adobe XD Repeat Grid generator: spawns an evenly spaced [cols] × [rows]
+  /// grid of styled cards populated with labels from [itemsCsv].
+  List<StudioShape> createRepeatGrid({
+    int cols = 2,
+    int rows = 2,
+    double gap = 10.0,
+    String itemsCsv = 'Cardio,Strength,HIIT,Yoga,Recovery,Mobility',
+  }) {
+    _recordUndo();
+    final safeCols = cols.clamp(1, 3);
+    final safeRows = rows.clamp(1, 3);
+    final labels = itemsCsv
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    const cellW = 102.0;
+    const cellH = 48.0;
+    final totalW = safeCols * cellW + (safeCols - 1) * gap;
+    final startX = ((_viewport.width - totalW) / 2).clamp(10.0, 420.0);
+    final startY = (_viewport.height * 0.30).clamp(72.0, 620.0);
+    const palette = [0xFF0EA5E9, 0xFF8B5CF6, 0xFF10B981, 0xFFF59E0B];
+
+    final created = <StudioShape>[];
+    var idx = 0;
+    for (var r = 0; r < safeRows; r++) {
+      for (var c = 0; c < safeCols; c++) {
+        final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+        final label = labels.isNotEmpty
+            ? labels[idx % labels.length]
+            : 'Item ${idx + 1}';
+        final shape = StudioShape(
+          id: id,
+          kind: StudioShapeKind.rect,
+          x: startX + c * (cellW + gap),
+          y: startY + r * (cellH + gap),
+          width: cellW,
+          height: cellH,
+          fillValue: palette[idx % palette.length],
+          fillGradientValue: 0xFF0F172A,
+          text: label,
+          fontSize: 12.5,
+          glass: true,
+        );
+        _shapes.add(shape);
+        registerElement(id);
+        created.add(shape);
+        idx++;
+      }
+    }
+    if (created.isNotEmpty) _selectedId = created.last.id;
+    savePersisted();
+    notifyListeners();
+    return created;
+  }
+
+  /// Google Stitch offline Prompt-to-UI composer: translates user prompt
+  /// keywords into coordinated themes, 3D depth, wireframe, and device profiles.
+  StitchPromptPlan applyStitchPrompt(String prompt) {
+    final plan = parseStitchPrompt(prompt);
+    final theme = kBuiltinDesignThemes.firstWhere(
+      (t) => t.name == plan.themeName,
+      orElse: () => kBuiltinDesignThemes.first,
+    );
+    applyDesignTheme(theme);
+    _wireframeMode = plan.enableWireframe;
+    if (plan.deviceProfile > 0) {
+      _studioDeviceProfile = plan.deviceProfile;
+      _previewWidth = switch (plan.deviceProfile) {
+        1 => 680.0,
+        2 => 960.0,
+        3 => 1280.0,
+        _ => 0.0,
+      };
+    }
+    if (plan.enable3D) {
+      apply3DPreset(const [
+        'AttendKPI',
+        'WorkoutKPI',
+        'PaymentKPI',
+        'BodyKPI',
+      ], '3D Card');
+    }
+    if (plan.compactSpacing) {
+      _radiusDelta = -2.0;
+    }
+    _lastStitchSummary = plan.summary;
+    savePersisted();
+    notifyListeners();
+    return plan;
   }
 
   /// Stage 4 Visual Prototype Flow Inspector: returns all components with active `tapModule` routes.
@@ -1350,6 +1495,68 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Spline 3D Cloner tool: generates radial rings (`radial`) or structured
+  /// geometric matrices (`grid`) of vector primitives on the canvas.
+  List<StudioShape> cloneSplinePattern(String pattern) {
+    _recordUndo();
+    final created = <StudioShape>[];
+    final cx = (_viewport.width / 2).clamp(120.0, 480.0);
+    final cy = (_viewport.height * 0.42).clamp(140.0, 640.0);
+    if (pattern == 'radial') {
+      const count = 5;
+      const radius = 58.0;
+      const colors = [
+        0xFF38BDF8,
+        0xFFA855F7,
+        0xFF10B981,
+        0xFFF59E0B,
+        0xFFF43F5E,
+      ];
+      for (var i = 0; i < count; i++) {
+        final angle = -math.pi / 2 + i * 2 * math.pi / count;
+        final id = 'Shape:star${_nextShapeSeq(StudioShapeKind.star)}';
+        final shape = StudioShape(
+          id: id,
+          kind: StudioShapeKind.star,
+          x: cx + radius * math.cos(angle) - 18,
+          y: cy + radius * math.sin(angle) - 18,
+          width: 36,
+          height: 36,
+          fillValue: colors[i % colors.length],
+          fillGradientValue: 0xFFFFFFFF,
+        );
+        _shapes.add(shape);
+        registerElement(id);
+        created.add(shape);
+      }
+    } else {
+      for (var r = 0; r < 2; r++) {
+        for (var c = 0; c < 2; c++) {
+          final id = 'Shape:ellipse${_nextShapeSeq(StudioShapeKind.ellipse)}';
+          final shape = StudioShape(
+            id: id,
+            kind: StudioShapeKind.ellipse,
+            x: cx - 44 + c * 48.0,
+            y: cy - 44 + r * 48.0,
+            width: 38,
+            height: 38,
+            fillValue: (r + c).isEven ? 0xFF0EA5E9 : 0xFF8B5CF6,
+            glass: true,
+          );
+          _shapes.add(shape);
+          registerElement(id);
+          created.add(shape);
+        }
+      }
+    }
+    if (created.isNotEmpty) {
+      _selectedId = created.last.id;
+    }
+    savePersisted();
+    notifyListeners();
+    return created;
+  }
+
   /// Framer-style interactive motion + press feedback preset helper.
   void applyFramerMotionPreset(List<String> targets, String preset) {
     _recordUndo();
@@ -1376,13 +1583,47 @@ class LayoutDebugController extends ChangeNotifier {
           animSpeed: 1.1,
           pressScale: 0.94,
         ),
+        'Appear Slide' => cur.copyWith(
+          animType: DebugAnimType.slideUp,
+          animSpeed: 1.35,
+          motionCurveIndex: 2,
+          animOnce: true,
+        ),
+        'Shimmer' => cur.copyWith(
+          animType: DebugAnimType.shimmer,
+          animSpeed: 1.15,
+        ),
         _ => cur.copyWith(
           animType: DebugAnimType.none,
           animSpeed: 1.0,
           pressScale: 1.0,
+          animOnce: false,
         ),
       };
       _setOverrideDirect(id, next);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Framer Stagger Cascade Wave: applies staggered 0/90/180/270ms bouncy
+  /// entrance across all 4 KPI cards (`Attend`, `Workout`, `Payment`, `Body`).
+  void cascadeFramerKpiWave() {
+    const kpiIds = ['AttendKPI', 'WorkoutKPI', 'PaymentKPI', 'BodyKPI'];
+    _recordUndo();
+    for (var i = 0; i < kpiIds.length; i++) {
+      final id = kpiIds[i];
+      _setOverrideDirect(
+        id,
+        overrideFor(id).copyWith(
+          animType: DebugAnimType.slideUp,
+          animSpeed: 1.3,
+          motionCurveIndex: 2,
+          animDelayMs: i * 90,
+          animOnce: true,
+          pressScale: 0.95,
+        ),
+      );
     }
     savePersisted();
     notifyListeners();
@@ -1834,6 +2075,9 @@ class LayoutDebugController extends ChangeNotifier {
     _railWidthDelta = (decoded['railWidthDelta'] as num?)?.toDouble() ?? 0.0;
     _showBottomPromoBanner =
         (decoded['showBottomPromoBanner'] as bool?) ?? false;
+    _wireframeMode = (decoded['wireframeMode'] as bool?) ?? false;
+    _studioDeviceProfile =
+        ((decoded['studioDeviceProfile'] as num?)?.toInt() ?? 0).clamp(0, 3);
     _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? true;
     _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? true;
     _uiSquadBentoKpi = (decoded['uiSquadBentoKpi'] as bool?) ?? false;
@@ -4453,6 +4697,9 @@ class LayoutDebugController extends ChangeNotifier {
     _panelOffset = Offset.zero;
     _panelSize = null;
     _previewWidth = 0;
+    _wireframeMode = false;
+    _studioDeviceProfile = 0;
+    _lastStitchSummary = '';
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _nudgeStep = 1.0;
     _penPointIndex = 0;
@@ -4699,6 +4946,9 @@ class LayoutDebugController extends ChangeNotifier {
       'railWidthDelta': double.parse(_railWidthDelta.toStringAsFixed(1)),
       if (_showBottomPromoBanner)
         'showBottomPromoBanner': _showBottomPromoBanner,
+      if (_wireframeMode) 'wireframeMode': true,
+      if (_studioDeviceProfile != 0)
+        'studioDeviceProfile': _studioDeviceProfile,
       'uiCloudScallop': _uiCloudScallop,
       'uiBoundaryOverflow': _uiBoundaryOverflow,
       if (_uiSquadBentoKpi) 'uiSquadBentoKpi': _uiSquadBentoKpi,

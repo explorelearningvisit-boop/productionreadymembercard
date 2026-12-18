@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 import 'studio_models.dart';
 
@@ -195,6 +196,7 @@ class StudioAnimWrapper extends StatefulWidget {
     required this.speed,
     this.curveIndex = 0,
     this.delayMs = 0,
+    this.once = false,
     required this.child,
   });
 
@@ -202,6 +204,7 @@ class StudioAnimWrapper extends StatefulWidget {
   final double speed;
   final int curveIndex;
   final int delayMs;
+  final bool once;
   final Widget child;
 
   @override
@@ -237,7 +240,9 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
   }
 
   void _startForType() {
-    if (widget.animType == DebugAnimType.rotateSlow) {
+    if (widget.once) {
+      _controller.forward(from: 0.0);
+    } else if (widget.animType == DebugAnimType.rotateSlow) {
       _controller.repeat(reverse: false);
     } else {
       _controller.repeat(reverse: true);
@@ -254,7 +259,8 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.speed != widget.speed ||
         oldWidget.animType != widget.animType ||
-        oldWidget.delayMs != widget.delayMs) {
+        oldWidget.delayMs != widget.delayMs ||
+        oldWidget.once != widget.once) {
       _controller.duration = _durationForSpeed(widget.speed);
       _scheduleStart();
     }
@@ -484,4 +490,238 @@ Widget applyStudioImageFx({
   }
 
   return out;
+}
+
+/// Framer Physics Drag & Spring Snapback: pulls directly with finger/cursor and
+/// releases using real [SpringSimulation] inheriting fling velocity, interruptible mid-flight.
+class StudioSpringDragWrapper extends StatefulWidget {
+  const StudioSpringDragWrapper({
+    super.key,
+    required this.stiffness,
+    required this.damping,
+    required this.child,
+  });
+
+  final double stiffness;
+  final double damping;
+  final Widget child;
+
+  @override
+  State<StudioSpringDragWrapper> createState() =>
+      _StudioSpringDragWrapperState();
+}
+
+class _StudioSpringDragWrapperState extends State<StudioSpringDragWrapper>
+    with TickerProviderStateMixin {
+  late final AnimationController _ctrlX;
+  late final AnimationController _ctrlY;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrlX = AnimationController.unbounded(vsync: this, value: 0.0);
+    _ctrlY = AnimationController.unbounded(vsync: this, value: 0.0);
+  }
+
+  void _snapBack(Velocity velocity) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _ctrlX.value = 0.0;
+      _ctrlY.value = 0.0;
+      return;
+    }
+    final desc = SpringDescription(
+      mass: 1.0,
+      stiffness: widget.stiffness.clamp(80.0, 900.0),
+      damping: widget.damping.clamp(4.0, 60.0),
+    );
+    _ctrlX.animateWith(
+      SpringSimulation(desc, _ctrlX.value, 0.0, velocity.pixelsPerSecond.dx),
+    );
+    _ctrlY.animateWith(
+      SpringSimulation(desc, _ctrlY.value, 0.0, velocity.pixelsPerSecond.dy),
+    );
+  }
+
+  @override
+  void dispose() {
+    _ctrlX.dispose();
+    _ctrlY.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onPanStart: (_) {
+        _ctrlX.stop();
+        _ctrlY.stop();
+      },
+      onPanUpdate: (details) {
+        _ctrlX.value = (_ctrlX.value + details.delta.dx).clamp(-140.0, 140.0);
+        _ctrlY.value = (_ctrlY.value + details.delta.dy).clamp(-140.0, 140.0);
+      },
+      onPanEnd: (details) => _snapBack(details.velocity),
+      onPanCancel: () => _snapBack(Velocity.zero),
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_ctrlX, _ctrlY]),
+        child: widget.child,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(_ctrlX.value, _ctrlY.value),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Framer Scroll-Driven Parallax: shifts child smoothly when its nearest
+/// ancestor [Scrollable] scrolls.
+class StudioScrollParallaxWrapper extends StatefulWidget {
+  const StudioScrollParallaxWrapper({
+    super.key,
+    required this.factor,
+    required this.child,
+  });
+
+  final double factor;
+  final Widget child;
+
+  @override
+  State<StudioScrollParallaxWrapper> createState() =>
+      _StudioScrollParallaxWrapperState();
+}
+
+class _StudioScrollParallaxWrapperState
+    extends State<StudioScrollParallaxWrapper> {
+  ScrollPosition? _position;
+  double _shift = 0.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextPos = Scrollable.maybeOf(context)?.position;
+    if (nextPos != _position) {
+      _position?.removeListener(_onScroll);
+      _position = nextPos;
+      _position?.addListener(_onScroll);
+      _onScroll();
+    }
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    final px = _position?.pixels ?? 0.0;
+    final nextShift = (px * 0.14 * widget.factor).clamp(-36.0, 36.0);
+    if ((nextShift - _shift).abs() > 0.2) {
+      setState(() => _shift = nextShift);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: Offset(0.0, _shift),
+      child: widget.child,
+    );
+  }
+}
+
+/// Spline 3D Look-At / Follow Cursor interactive camera tilt:
+/// tracks pointer/touch position across the bounds and applies 3D perspective pitch/yaw,
+/// springing cleanly back to rest on exit or release.
+class StudioLookAt3DWrapper extends StatefulWidget {
+  const StudioLookAt3DWrapper({
+    super.key,
+    required this.perspectiveDepth,
+    required this.child,
+  });
+
+  final double perspectiveDepth;
+  final Widget child;
+
+  @override
+  State<StudioLookAt3DWrapper> createState() => _StudioLookAt3DWrapperState();
+}
+
+class _StudioLookAt3DWrapperState extends State<StudioLookAt3DWrapper> {
+  double _pitchDeg = 0.0;
+  double _yawDeg = 0.0;
+
+  void _trackLocal(Offset local, Size size) {
+    if (size.width <= 1 || size.height <= 1) return;
+    final nx = ((local.dx / size.width) - 0.5) * 2.0;
+    final ny = ((local.dy / size.height) - 0.5) * 2.0;
+    setState(() {
+      _yawDeg = (nx * 16.0).clamp(-18.0, 18.0);
+      _pitchDeg = (-ny * 14.0).clamp(-18.0, 18.0);
+    });
+  }
+
+  void _reset() {
+    if (_pitchDeg != 0.0 || _yawDeg != 0.0) {
+      setState(() {
+        _pitchDeg = 0.0;
+        _yawDeg = 0.0;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Builder(
+      builder: (boxCtx) => MouseRegion(
+        onHover: (e) {
+          final box = boxCtx.findRenderObject() as RenderBox?;
+          if (box != null && box.hasSize) {
+            _trackLocal(e.localPosition, box.size);
+          }
+        },
+        onExit: (_) => _reset(),
+        child: Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (e) {
+            final box = boxCtx.findRenderObject() as RenderBox?;
+            if (box != null && box.hasSize) {
+              _trackLocal(e.localPosition, box.size);
+            }
+          },
+          onPointerMove: (e) {
+            final box = boxCtx.findRenderObject() as RenderBox?;
+            if (box != null && box.hasSize) {
+              _trackLocal(e.localPosition, box.size);
+            }
+          },
+          onPointerUp: (_) => _reset(),
+          onPointerCancel: (_) => _reset(),
+          child: TweenAnimationBuilder<Offset>(
+            tween: Tween<Offset>(end: Offset(_pitchDeg, _yawDeg)),
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+            child: widget.child,
+            builder: (_, deg, child) {
+              if (deg.dx.abs() < 0.05 && deg.dy.abs() < 0.05) {
+                return child!;
+              }
+              final m = Matrix4.identity()
+                ..setEntry(3, 2, widget.perspectiveDepth)
+                ..rotateX(deg.dx * math.pi / 180.0)
+                ..rotateY(deg.dy * math.pi / 180.0);
+              return Transform(
+                alignment: Alignment.center,
+                transform: m,
+                child: child,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
 }

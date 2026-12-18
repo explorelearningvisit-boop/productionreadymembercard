@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
 
@@ -2502,6 +2503,276 @@ void main() {
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b157 Step 2/5 Deep Framer Engine: StudioSpringDragWrapper, Stiffness/Damping, ScrollParallax, PressTint & JSON',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final framerTab = find.byKey(const ValueKey('pro-suite-tab-1'));
+      await tester.ensureVisible(framerTab);
+      await tester.tap(framerTab);
+      await tester.pump();
+
+      final dragToggle = find.byKey(
+        const ValueKey('framer-spring-drag-toggle'),
+      );
+      await tester.ensureVisible(dragToggle);
+      await tester.pump();
+      await tester.tap(dragToggle);
+
+      final onceToggle = find.byKey(const ValueKey('framer-anim-once-toggle'));
+      await tester.ensureVisible(onceToggle);
+      await tester.pump();
+      await tester.tap(onceToggle);
+
+      final variantToggle = find.byKey(const ValueKey('framer-variant-toggle'));
+      await tester.ensureVisible(variantToggle);
+      await tester.pump();
+      await tester.tap(variantToggle);
+
+      final kpiWaveFinder = find.byKey(const ValueKey('framer-kpi-wave'));
+      await tester.ensureVisible(kpiWaveFinder);
+      await tester.pump();
+      await tester.tap(kpiWaveFinder);
+
+      final tintFinder = find.byKey(const ValueKey('framer-press-tint-sky'));
+      await tester.ensureVisible(tintFinder);
+      await tester.pump();
+      await tester.tap(tintFinder);
+
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl
+            .overrideFor('CheckIn')
+            .copyWith(
+              springStiffness: 420.0,
+              springDamping: 16.0,
+              scrollParallax: 0.4,
+            ),
+      );
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.springDragEnabled, isTrue);
+      expect(ov.animOnce, isTrue);
+      expect(ov.variantToggleEnabled, isTrue);
+      expect(ov.pressBgColorValue, 0xFF38BDF8);
+      expect(ov.springStiffness, closeTo(420.0, 0.1));
+      expect(ov.scrollParallax, closeTo(0.4, 0.01));
+      expect(ctrl.overrideFor('AttendKPI').animDelayMs, 0);
+      expect(ctrl.overrideFor('BodyKPI').animDelayMs, 270);
+
+      // Switch to Preview mode and verify StudioSpringDragWrapper & StudioScrollParallaxWrapper mount cleanly.
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+      expect(find.byType(StudioSpringDragWrapper), findsOneWidget);
+      expect(find.byType(StudioScrollParallaxWrapper), findsOneWidget);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"springDragEnabled": true'));
+      expect(exported, contains('"animOnce": true'));
+      expect(exported, contains('"variantToggleEnabled": true'));
+      expect(exported, contains('"springStiffness": 420'));
+      expect(exported, contains('"scrollParallax": 0.4'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b157 Step 3/5 Deep Spline 3D Engine: MatCap shaders, Fresnel rim, Look-At 3D pointer tilt, Radial Cloner & JSON',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final splineTab = find.byKey(const ValueKey('pro-suite-tab-2'));
+      await tester.ensureVisible(splineTab);
+      await tester.tap(splineTab);
+      await tester.pump();
+
+      final holoFinder = find.byKey(const ValueKey('spline-matcap-4'));
+      await tester.ensureVisible(holoFinder);
+      await tester.pump();
+      await tester.tap(holoFinder);
+
+      final followFinder = find.byKey(const ValueKey('spline-follow-3d'));
+      await tester.ensureVisible(followFinder);
+      await tester.pump();
+      await tester.tap(followFinder);
+
+      final clonerFinder = find.byKey(const ValueKey('spline-cloner-radial'));
+      await tester.ensureVisible(clonerFinder);
+      await tester.pump();
+      await tester.tap(clonerFinder);
+
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(fresnelRim: 0.75),
+      );
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.matcapPreset, 4);
+      expect(ov.followCursor3D, isTrue);
+      expect(ov.fresnelRim, closeTo(0.75, 0.01));
+      expect(ctrl.shapes.length, greaterThanOrEqualTo(5));
+
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+      expect(find.byType(StudioLookAt3DWrapper), findsOneWidget);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"matcapPreset": 4'));
+      expect(exported, contains('"followCursor3D": true'));
+      expect(exported, contains('"fresnelRim": 0.75'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b157 Steps 1/2/3/4/5 Pro Engines: Figma Codegen, Framer Graph, Spline Mesh, XD Repeat Grid & Stitch/TV',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      // Step 1: Figma Dev Specs codegen
+      final codeModeFinder = find.byKey(const ValueKey('figma-codegen-mode'));
+      await tester.ensureVisible(codeModeFinder);
+      await tester.pump();
+      await tester.tap(codeModeFinder);
+      await tester.pump();
+      expect(ctrl.generateComponentCode('CheckIn'), contains('Container('));
+      expect(
+        ctrl.generateComponentCode('CheckIn', compose: true),
+        contains('@Composable'),
+      );
+
+      // Step 2: Framer curve graph
+      final framerTab = find.byKey(const ValueKey('pro-suite-tab-1'));
+      await tester.ensureVisible(framerTab);
+      await tester.tap(framerTab);
+      await tester.pump();
+      expect(find.byType(StudioSpringCurveGraph), findsOneWidget);
+
+      // Step 3: Spline 3D single mesh preview
+      final splineTab = find.byKey(const ValueKey('pro-suite-tab-2'));
+      await tester.ensureVisible(splineTab);
+      await tester.tap(splineTab);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('spline-3d-mesh-preview')),
+        findsOneWidget,
+      );
+      expect(find.byType(Studio3DMeshPreview), findsOneWidget);
+
+      // Step 4: Adobe XD Repeat Grid 2x2
+      final xdTab = find.byKey(const ValueKey('pro-suite-tab-3'));
+      await tester.ensureVisible(xdTab);
+      await tester.tap(xdTab);
+      await tester.pump();
+      final repeatFinder = find.byKey(const ValueKey('xd-repeat-2x2'));
+      await tester.ensureVisible(repeatFinder);
+      await tester.pump();
+      await tester.tap(repeatFinder);
+      await tester.pump();
+      expect(ctrl.shapes.length, greaterThanOrEqualTo(4));
+
+      // Step 5: Stitch Offline Prompt, Wireframe Audit & 4-Platform Device Profile (TV 1280)
+      final stitchTab = find.byKey(const ValueKey('pro-suite-tab-4'));
+      await tester.ensureVisible(stitchTab);
+      await tester.tap(stitchTab);
+      await tester.pump();
+
+      final presetFinder = find.byKey(const ValueKey('stitch-preset-Neon 3D'));
+      await tester.ensureVisible(presetFinder);
+      await tester.pump();
+      await tester.tap(presetFinder);
+      await tester.pump();
+      expect(ctrl.theme.name, 'Obsidian Fitness Dark');
+
+      final wireframeFinder = find.byKey(
+        const ValueKey('stitch-wireframe-toggle'),
+      );
+      await tester.ensureVisible(wireframeFinder);
+      await tester.pump();
+      await tester.tap(wireframeFinder);
+      await tester.pump();
+      expect(ctrl.wireframeMode, isTrue);
+
+      final tvFinder = find.byKey(const ValueKey('stitch-device-3'));
+      await tester.ensureVisible(tvFinder);
+      await tester.pump();
+      await tester.tap(tvFinder);
+      await tester.pump();
+      expect(ctrl.studioDeviceProfile, 3);
+      expect(ctrl.previewWidth, closeTo(1280.0, 0.1));
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"wireframeMode": true'));
+      expect(exported, contains('"studioDeviceProfile": 3'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(ctrl.wireframeMode, isFalse);
+      expect(ctrl.studioDeviceProfile, 0);
       expect(tester.takeException(), isNull);
     },
   );
