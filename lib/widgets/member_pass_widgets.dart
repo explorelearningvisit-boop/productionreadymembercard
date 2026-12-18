@@ -875,16 +875,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                 height: circleSize,
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
-                                                  color: leftFg.withValues(
-                                                    alpha: 0.16,
-                                                  ),
+                                                  color: isUrgentAlert
+                                                      ? const Color(0xFFEF4444)
+                                                            .withValues(
+                                                              alpha: 0.22,
+                                                            )
+                                                      : null,
+                                                  gradient: isUrgentAlert
+                                                      ? null
+                                                      : const LinearGradient(
+                                                          colors: [
+                                                            Color(0xFF853BEF),
+                                                            Color(0xFF7028D9),
+                                                          ],
+                                                          begin:
+                                                              Alignment.topLeft,
+                                                          end: Alignment
+                                                              .bottomRight,
+                                                        ),
                                                   border: Border.all(
                                                     color: isUrgentAlert
                                                         ? const Color(
                                                             0xFFFF8888,
                                                           )
-                                                        : leftFg,
-                                                    width: 1.6,
+                                                        : Colors.white
+                                                              .withValues(
+                                                                alpha: 0.90,
+                                                              ),
+                                                    width: 1.5,
                                                   ),
                                                   boxShadow: [
                                                     BoxShadow(
@@ -893,9 +911,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                   ? const Color(
                                                                       0xFFFF4D4D,
                                                                     )
-                                                                  : leftFg)
-                                                              .withOpacity(
-                                                                0.45,
+                                                                  : const Color(
+                                                                      0xFF7028D9,
+                                                                    ))
+                                                              .withValues(
+                                                                alpha: 0.36,
                                                               ),
                                                       blurRadius: 7,
                                                     ),
@@ -914,9 +934,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           ? Icons.logout_rounded
                                                           : Icons
                                                                 .fingerprint_rounded),
-                                                  color: isUrgentAlert
-                                                      ? Colors.white
-                                                      : leftFg,
+                                                  color: Colors.white,
                                                   size: circleSize * 0.60,
                                                 ),
                                               ),

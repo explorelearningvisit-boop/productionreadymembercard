@@ -275,6 +275,22 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           setState(() => _query = '');
                         },
                         icon: const Icon(Icons.close_rounded, size: 14),
+                      )
+                    else
+                      IconButton(
+                        key: const ValueKey('gym-store-filter-search'),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 28,
+                          height: 26,
+                        ),
+                        onPressed: () => _showCategorySheet(context),
+                        icon: const Icon(
+                          Icons.tune_rounded,
+                          size: 14,
+                          color: Color(0xFF7028D9),
+                        ),
                       ),
                   ],
                 ),
@@ -875,16 +891,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [Color(0xFFF3EAFE), Color(0xFFE9D7FF), Color(0xFFDEC5FF)],
+            colors: [Color(0xFF7028D9), Color(0xFF853BEF), Color(0xFFA855F7)],
             stops: [0.0, 0.55, 1.0],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFD8B4FE), width: 1.25),
+          border: Border.all(
+            color: const Color(0xFFE9D7FF).withValues(alpha: 0.72),
+            width: 1.25,
+          ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x1F28105B),
+              color: Color(0x3328105B),
               blurRadius: 10,
               offset: Offset(0, 3),
             ),
@@ -908,7 +927,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           height: 7,
                           margin: const EdgeInsets.only(right: 4),
                           decoration: const BoxDecoration(
-                            color: Color(0xFFC4F033),
+                            color: Color(0xFFB8EF32),
                             shape: BoxShape.circle,
                           ),
                         ),
@@ -917,7 +936,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFF311B7E),
+                            color: Color(0xFFE9D7FF),
                             fontSize: 10.0,
                             fontWeight: FontWeight.w800,
                           ),
@@ -928,7 +947,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                       isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Color(0xFF4C1D95),
+                        color: Colors.white,
                         fontSize: 18.0,
                         height: 1.02,
                         fontWeight: FontWeight.w900,
@@ -941,7 +960,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           ? '24g Protein | 5.5g BCAA | Low Sugar'
                           : campaign.headline,
                       style: const TextStyle(
-                        color: Color(0xFF5E4B8B),
+                        color: Color(0xFFF3EAFE),
                         fontSize: 9.0,
                         height: 1.05,
                         fontWeight: FontWeight.w600,
