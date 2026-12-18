@@ -457,14 +457,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 25.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  // Owner b154: dark green info strip -> light mint.
                   gradient: const LinearGradient(
-                    colors: [Color(0xFF0A6633), Color(0xFF064823)],
+                    colors: [Color(0xFFEAF9EF), Color(0xFFD6F3E1)],
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(
-                    color: const Color(0xFF4ADE80).withValues(alpha: 0.45),
+                    color: const Color(0xFF7BD89E),
                     width: 1.0,
                   ),
                 ),
@@ -473,7 +474,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     const SizedBox(width: 7),
                     const Icon(
                       Icons.local_offer_outlined,
-                      color: Color(0xFF86EFAC),
+                      color: Color(0xFF0F8A4A),
                       size: 12.5,
                     ),
                     const SizedBox(width: 5),
@@ -485,7 +486,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           'Demo previews · Checkout not connected',
                           maxLines: 1,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: Color(0xFF134E2A),
                             fontSize: 8.8,
                             fontWeight: FontWeight.w600,
                           ),
@@ -495,7 +496,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     TextButton(
                       key: const ValueKey('gym-store-preview-offers'),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFBFE33A),
+                        foregroundColor: const Color(0xFF3F6B00),
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         minimumSize: Size.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

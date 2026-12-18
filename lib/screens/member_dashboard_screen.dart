@@ -1915,8 +1915,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     key: const ValueKey('member-pass-art-hero'),
                     height: 92,
                     padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+                    // Owner b155: dark green hero -> light mint glass.
                     decoration: BoxDecoration(
-                      color: const Color(0xFF062E18),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFFFFFF), Color(0xFFEAF7F0)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: const Color(0xFFD9C46A),
@@ -1924,8 +1929,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       ),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x33031F10),
-                          blurRadius: 8,
+                          color: Color(0x2616233A),
+                          blurRadius: 10,
                           offset: Offset(0, 3),
                         ),
                       ],
@@ -1941,7 +1946,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 'MEMBER PASS',
                                 maxLines: 1,
                                 style: TextStyle(
-                                  color: Color(0xFFFFE48A),
+                                  color: Color(0xFF8A6A12),
                                   fontSize: 9.5,
                                   height: 1,
                                   fontWeight: FontWeight.w800,
@@ -1956,7 +1961,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                   _member.name,
                                   maxLines: 1,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: MemberTheme.ink,
                                     fontSize: 16,
                                     height: 1.05,
                                     fontWeight: FontWeight.w800,
@@ -1969,7 +1974,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: Colors.white.withOpacity(0.78),
+                                  color: MemberTheme.muted,
                                   fontSize: 9.2,
                                   height: 1,
                                   fontWeight: FontWeight.w700,
@@ -2034,21 +2039,21 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                         ),
                         decoration: BoxDecoration(
                           color: isInGym
-                              ? const Color(0xFF0F2B17)
-                              : const Color(0xFF1C1E20),
+                              ? const Color(0xFFE3F8EA)
+                              : const Color(0xFFEEF2F7),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
                             color: isInGym
-                                ? const Color(0xFF2F7D43)
-                                : const Color(0xFF2A3F55),
+                                ? const Color(0xFF7BD89E)
+                                : const Color(0xFFC5D2E0),
                           ),
                         ),
                         child: Text(
                           isInGym ? 'IN GYM' : 'READY',
                           style: TextStyle(
                             color: isInGym
-                                ? const Color(0xFF00C853)
-                                : const Color(0xFF9A9A9A),
+                                ? const Color(0xFF0A7A38)
+                                : const Color(0xFF5E7186),
                             fontSize: 10,
                             fontWeight: FontWeight.w900,
                           ),

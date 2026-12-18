@@ -185,7 +185,7 @@ class _RailSponsorAdTileState extends State<RailSponsorAdTile> {
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.30), width: 1),
+            border: Border.all(color: const Color(0xFFD7E1EC), width: 1),
             boxShadow: [
               BoxShadow(
                 color: slide.glow.withOpacity(0.45),
@@ -196,10 +196,11 @@ class _RailSponsorAdTileState extends State<RailSponsorAdTile> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
+              // Owner b154: dark tile -> pearl glass pastel tint.
               colors: [
-                const Color(0x22FFFFFF),
-                slide.glow.withOpacity(0.55),
-                const Color(0xCC03150B),
+                const Color(0xFFFFFFFF),
+                Color.lerp(Colors.white, slide.glow, 0.16)!,
+                const Color(0xFFF1F5F9),
               ],
             ),
           ),
@@ -236,13 +237,17 @@ class _RailSponsorAdTileState extends State<RailSponsorAdTile> {
                       vertical: 1,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withOpacity(0.42),
+                      color: Colors.white.withOpacity(0.86),
                       borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: const Color(0xFFD7E1EC),
+                        width: 0.6,
+                      ),
                     ),
                     child: const Text(
                       'AD',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF475569),
                         fontSize: 5.6,
                         height: 1,
                         fontWeight: FontWeight.w900,
@@ -257,13 +262,13 @@ class _RailSponsorAdTileState extends State<RailSponsorAdTile> {
                   bottom: 0,
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 2),
-                    color: Colors.black.withOpacity(0.30),
+                    color: Colors.white.withOpacity(0.82),
                     child: Text(
                       slide.offerLabel,
                       textAlign: TextAlign.center,
                       maxLines: 1,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: Color(0xFF16233A),
                         fontSize: 6.4,
                         height: 1,
                         fontWeight: FontWeight.w900,

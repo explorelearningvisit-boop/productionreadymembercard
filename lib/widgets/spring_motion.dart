@@ -90,8 +90,8 @@ class _SpringTapCardState extends State<SpringTapCard>
 class GlassSpecularSurface extends StatelessWidget {
   const GlassSpecularSurface({
     required this.child,
-    this.colors = const [Color(0xFF151E16), Color(0xFF0C130D)],
-    this.borderColor = const Color(0xFF2E3E2A),
+    this.colors = const [Color(0xFFFFFFFF), Color(0xFFF3FAF6)],
+    this.borderColor = const Color(0xFFD7E1EC),
     this.borderWidth = 1.5,
     this.shadowColor = const Color(0xFF4C7BE8),
     this.shadowOpacity = 0.22,
