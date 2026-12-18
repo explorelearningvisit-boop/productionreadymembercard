@@ -3478,8 +3478,6 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         // stretch ho raha tha. Ab cover (crop, kabhi distort nahi),
         // aur studio ka BG/Front image pehle jeetta hai.
         final activeTheme = dbg.effectiveDesignTheme;
-        final isClassicPearl =
-            activeTheme.styleKind == PosterStyleKind.emeraldPearl;
         final payOv = dbg.overrideFor('Pay+Promo');
         final hasPayThemeColor =
             payOv.bgColorValue != null || payOv.bgGradientValue != null;
@@ -3495,7 +3493,12 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final tintOv = dbg.overrideFor('Pay+Promo:Tint');
         final showTint =
             tintOv.bgColorValue != null || tintOv.bgGradientValue != null;
-        const useWhitePayText = true;
+        final useWhitePayText =
+            !hasPayThemeColor ||
+            hasStudioPayImg ||
+            Color(payOv.bgColorValue ?? activeTheme.accentPrimary)
+                    .computeLuminance() <=
+                0.55;
         return Stack(
           clipBehavior: Clip.none,
           children: [

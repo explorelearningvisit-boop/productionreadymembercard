@@ -96,6 +96,15 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     'morton-litchi-drink': '₹79',
   };
 
+  static const _demoOriginalPrices = <String, String>{
+    'muscleblaze-creatine-25': '₹1,999',
+    'creatine-workout-15': '₹1,177',
+    '7up-hydration-zone': '₹120',
+    'protein-yogurt-shake': '₹160',
+    'shaker-accessories': '₹699',
+    'morton-litchi-drink': '₹99',
+  };
+
   @override
   void initState() {
     super.initState();
