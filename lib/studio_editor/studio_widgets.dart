@@ -613,6 +613,25 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         ],
       );
     }
+    if (ov.cornerSmoothing > 0.05 && !hasCornerRadii) {
+      final baseSqR =
+          (ov.borderRadius ?? widget.radius ?? 14.0) *
+          (1.0 + ov.cornerSmoothing * 0.45);
+      out = ClipPath(
+        clipper: ShapeBorderClipper(
+          shape: ContinuousRectangleBorder(
+            borderRadius: BorderRadius.circular(baseSqR),
+          ),
+        ),
+        child: out,
+      );
+    }
+    if (ov.shapeMaskIndex > 0) {
+      out = ClipPath(
+        clipper: _FigmaShapeMaskClipper(ov.shapeMaskIndex),
+        child: out,
+      );
+    }
     if (ov.rotationDeg != 0.0) {
       out = Transform.rotate(angle: ov.rotationDeg * math.pi / 180, child: out);
     }
@@ -2632,246 +2651,279 @@ class _ShapeLayerItem extends StatelessWidget {
             style: textStyle,
           );
 
-    final Widget body = switch (shape.kind) {
-      StudioShapeKind.pen => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _PenShapePainter(
-                  points: shape.points,
-                  closed: shape.penClosed,
-                  fill: Color(shape.fillValue),
-                  gradientTo: shape.fillGradientValue == null
-                      ? null
-                      : Color(shape.fillGradientValue!),
-                  stroke: Color(shape.strokeValue),
-                  strokeWidth: shape.strokeWidth,
+    final Widget body = shape.boolOpIndex > 0
+        ? SizedBox(
+            width: shape.width,
+            height: shape.height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _BooleanVectorShapePainter(
+                      primaryKind: shape.kind,
+                      secondaryKind:
+                          shape.boolSecondaryKind ?? StudioShapeKind.ellipse,
+                      opIndex: shape.boolOpIndex,
+                      offsetX: shape.boolOffsetX,
+                      offsetY: shape.boolOffsetY,
+                      sides: shape.sides,
+                      fill: Color(shape.fillValue),
+                      gradientTo: shape.fillGradientValue == null
+                          ? null
+                          : Color(shape.fillGradientValue!),
+                      stroke: Color(shape.strokeValue),
+                      strokeWidth: shape.strokeWidth,
+                    ),
+                  ),
                 ),
+                if (textChild != null) Center(child: textChild),
+              ],
+            ),
+          )
+        : switch (shape.kind) {
+            StudioShapeKind.pen => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _PenShapePainter(
+                        points: shape.points,
+                        closed: shape.penClosed,
+                        fill: Color(shape.fillValue),
+                        gradientTo: shape.fillGradientValue == null
+                            ? null
+                            : Color(shape.fillGradientValue!),
+                        stroke: Color(shape.strokeValue),
+                        strokeWidth: shape.strokeWidth,
+                      ),
+                    ),
+                  ),
+                  if (textChild != null) Center(child: textChild),
+                ],
               ),
             ),
-            if (textChild != null) Center(child: textChild),
-          ],
-        ),
-      ),
-      StudioShapeKind.rect =>
-        shape.glass
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                  child: Container(
-                    width: shape.width,
-                    height: shape.height,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+            StudioShapeKind.rect =>
+              shape.glass
+                  ? ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0x8CFFFFFF),
-                        width: shape.strokeWidth > 0 ? shape.strokeWidth : 1.5,
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                        child: Container(
+                          width: shape.width,
+                          height: shape.height,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: const Color(0x8CFFFFFF),
+                              width: shape.strokeWidth > 0
+                                  ? shape.strokeWidth
+                                  : 1.5,
+                            ),
+                          ),
+                          child: textChild,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      width: shape.width,
+                      height: shape.height,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: shape.fillGradientValue == null
+                            ? Color(shape.fillValue)
+                            : null,
+                        gradient: shape.fillGradientValue == null
+                            ? null
+                            : LinearGradient(
+                                colors: [
+                                  Color(shape.fillValue),
+                                  Color(shape.fillGradientValue!),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                        borderRadius: BorderRadius.circular(10),
+                        border: shape.strokeWidth > 0
+                            ? Border.all(
+                                color: Color(shape.strokeValue),
+                                width: shape.strokeWidth,
+                              )
+                            : null,
+                      ),
+                      child: textChild,
+                    ),
+            StudioShapeKind.ellipse =>
+              shape.glass
+                  ? ClipOval(
+                      child: BackdropFilter(
+                        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                        child: Container(
+                          width: shape.width,
+                          height: shape.height,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0x8CFFFFFF),
+                              width: shape.strokeWidth > 0
+                                  ? shape.strokeWidth
+                                  : 1.5,
+                            ),
+                          ),
+                          child: textChild,
+                        ),
+                      ),
+                    )
+                  : Container(
+                      width: shape.width,
+                      height: shape.height,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: shape.fillGradientValue == null
+                            ? Color(shape.fillValue)
+                            : null,
+                        gradient: shape.fillGradientValue == null
+                            ? null
+                            : LinearGradient(
+                                colors: [
+                                  Color(shape.fillValue),
+                                  Color(shape.fillGradientValue!),
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                        shape: BoxShape.circle,
+                        border: shape.strokeWidth > 0
+                            ? Border.all(
+                                color: Color(shape.strokeValue),
+                                width: shape.strokeWidth,
+                              )
+                            : null,
+                      ),
+                      child: textChild,
+                    ),
+            StudioShapeKind.triangle => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _TriangleShapePainter(
+                        fill: Color(shape.fillValue),
+                        gradientTo: shape.fillGradientValue == null
+                            ? null
+                            : Color(shape.fillGradientValue!),
+                        stroke: Color(shape.strokeValue),
+                        strokeWidth: shape.strokeWidth,
                       ),
                     ),
-                    child: textChild,
                   ),
-                ),
-              )
-            : Container(
-                width: shape.width,
-                height: shape.height,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: shape.fillGradientValue == null
-                      ? Color(shape.fillValue)
-                      : null,
-                  gradient: shape.fillGradientValue == null
-                      ? null
-                      : LinearGradient(
-                          colors: [
-                            Color(shape.fillValue),
-                            Color(shape.fillGradientValue!),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(10),
-                  border: shape.strokeWidth > 0
-                      ? Border.all(
-                          color: Color(shape.strokeValue),
-                          width: shape.strokeWidth,
-                        )
-                      : null,
-                ),
-                child: textChild,
+                  if (textChild != null) Center(child: textChild),
+                ],
               ),
-      StudioShapeKind.ellipse =>
-        shape.glass
-            ? ClipOval(
-                child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-                  child: Container(
-                    width: shape.width,
-                    height: shape.height,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: const Color(0x8CFFFFFF),
-                        width: shape.strokeWidth > 0 ? shape.strokeWidth : 1.5,
+            ),
+            StudioShapeKind.star => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _StarShapePainter(
+                        fill: Color(shape.fillValue),
+                        gradientTo: shape.fillGradientValue == null
+                            ? null
+                            : Color(shape.fillGradientValue!),
+                        stroke: Color(shape.strokeValue),
+                        strokeWidth: shape.strokeWidth,
                       ),
                     ),
-                    child: textChild,
                   ),
-                ),
-              )
-            : Container(
-                width: shape.width,
-                height: shape.height,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: shape.fillGradientValue == null
-                      ? Color(shape.fillValue)
-                      : null,
-                  gradient: shape.fillGradientValue == null
-                      ? null
-                      : LinearGradient(
-                          colors: [
-                            Color(shape.fillValue),
-                            Color(shape.fillGradientValue!),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  shape: BoxShape.circle,
-                  border: shape.strokeWidth > 0
-                      ? Border.all(
-                          color: Color(shape.strokeValue),
-                          width: shape.strokeWidth,
-                        )
-                      : null,
-                ),
-                child: textChild,
+                  if (textChild != null) Center(child: textChild),
+                ],
               ),
-      StudioShapeKind.triangle => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        child: Stack(
-          children: [
-            Positioned.fill(
+            ),
+            StudioShapeKind.arrow => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _ArrowShapePainter(
+                        fill: Color(shape.fillValue),
+                        gradientTo: shape.fillGradientValue == null
+                            ? null
+                            : Color(shape.fillGradientValue!),
+                        stroke: Color(shape.strokeValue),
+                        strokeWidth: shape.strokeWidth,
+                      ),
+                    ),
+                  ),
+                  if (textChild != null) Center(child: textChild),
+                ],
+              ),
+            ),
+            StudioShapeKind.polygon => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _PolygonShapePainter(
+                        fill: Color(shape.fillValue),
+                        gradientTo: shape.fillGradientValue == null
+                            ? null
+                            : Color(shape.fillGradientValue!),
+                        stroke: Color(shape.strokeValue),
+                        strokeWidth: shape.strokeWidth,
+                        sides: shape.sides,
+                      ),
+                    ),
+                  ),
+                  if (textChild != null) Center(child: textChild),
+                ],
+              ),
+            ),
+            StudioShapeKind.line => Container(
+              width: shape.width,
+              height: shape.height < 24 ? 24 : shape.height,
+              color: Colors.transparent,
               child: CustomPaint(
-                painter: _TriangleShapePainter(
-                  fill: Color(shape.fillValue),
-                  gradientTo: shape.fillGradientValue == null
-                      ? null
-                      : Color(shape.fillGradientValue!),
-                  stroke: Color(shape.strokeValue),
-                  strokeWidth: shape.strokeWidth,
+                painter: _LineShapePainter(
+                  color: Color(shape.strokeValue),
+                  strokeWidth: shape.strokeWidth <= 0 ? 3 : shape.strokeWidth,
                 ),
               ),
             ),
-            if (textChild != null) Center(child: textChild),
-          ],
-        ),
-      ),
-      StudioShapeKind.star => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _StarShapePainter(
-                  fill: Color(shape.fillValue),
-                  gradientTo: shape.fillGradientValue == null
-                      ? null
-                      : Color(shape.fillGradientValue!),
-                  stroke: Color(shape.strokeValue),
-                  strokeWidth: shape.strokeWidth,
-                ),
-              ),
+            StudioShapeKind.text => Container(
+              width: shape.width,
+              height: shape.height,
+              color: Colors.transparent,
+              alignment: Alignment.centerLeft,
+              child: textChild,
             ),
-            if (textChild != null) Center(child: textChild),
-          ],
-        ),
-      ),
-      StudioShapeKind.arrow => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _ArrowShapePainter(
-                  fill: Color(shape.fillValue),
-                  gradientTo: shape.fillGradientValue == null
-                      ? null
-                      : Color(shape.fillGradientValue!),
-                  stroke: Color(shape.strokeValue),
-                  strokeWidth: shape.strokeWidth,
-                ),
-              ),
-            ),
-            if (textChild != null) Center(child: textChild),
-          ],
-        ),
-      ),
-      StudioShapeKind.polygon => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(
-                painter: _PolygonShapePainter(
-                  fill: Color(shape.fillValue),
-                  gradientTo: shape.fillGradientValue == null
-                      ? null
-                      : Color(shape.fillGradientValue!),
-                  stroke: Color(shape.strokeValue),
-                  strokeWidth: shape.strokeWidth,
-                  sides: shape.sides,
-                ),
-              ),
-            ),
-            if (textChild != null) Center(child: textChild),
-          ],
-        ),
-      ),
-      StudioShapeKind.line => Container(
-        width: shape.width,
-        height: shape.height < 24 ? 24 : shape.height,
-        color: Colors.transparent,
-        child: CustomPaint(
-          painter: _LineShapePainter(
-            color: Color(shape.strokeValue),
-            strokeWidth: shape.strokeWidth <= 0 ? 3 : shape.strokeWidth,
-          ),
-        ),
-      ),
-      StudioShapeKind.text => Container(
-        width: shape.width,
-        height: shape.height,
-        color: Colors.transparent,
-        alignment: Alignment.centerLeft,
-        child: textChild,
-      ),
-    };
+          };
 
     return DebugBoundsTag(
       label: shape.id,
@@ -10959,6 +11011,105 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         ),
                     ],
                   ),
+                  _SliderRow(
+                    label: 'Squircle',
+                    valueText: '${(ov.cornerSmoothing * 100).round()}%',
+                    value: ov.cornerSmoothing,
+                    min: 0.0,
+                    max: 1.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(cornerSmoothing: v),
+                        );
+                      }
+                    },
+                  ),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Mask ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final mk in const [
+                        (0, 'None'),
+                        (1, 'Circle'),
+                        (2, 'Arch'),
+                        (3, 'Diamond'),
+                        (4, 'Hex'),
+                        (5, 'Star'),
+                      ])
+                        _TabChip(
+                          key: ValueKey('figma-mask-${mk.$1}'),
+                          label: mk.$2,
+                          active: ov.shapeMaskIndex == mk.$1,
+                          onTap: () {
+                            for (final t in targets) {
+                              ctrl.updateElement(
+                                t,
+                                ctrl
+                                    .overrideFor(t)
+                                    .copyWith(shapeMaskIndex: mk.$1),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      const Text(
+                        'Boolean ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final bop in const [
+                        (1, 'Union'),
+                        (2, 'Subtract'),
+                        (3, 'Intersect'),
+                        (4, 'Exclude'),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('figma-bool-${bop.$1}'),
+                          label: bop.$2,
+                          color: const Color(0xFFA855F7),
+                          onTap: () => ctrl.combineShapesBoolean(bop.$1),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    key: const ValueKey('figma-dev-specs'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Text(
+                      'Dev Specs: ${ctrl.devSpecsCodeFor(selId)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFFBAE6FD),
+                        fontSize: 9,
+                        fontFamily: 'monospace',
+                      ),
+                    ),
+                  ),
                 ] else if (_suiteTab == 1) ...[
                   const Text(
                     'Framer: Spring Physics, Hover/Tap Squeeze, Glass Blur & Screen Links',
@@ -11555,4 +11706,205 @@ class _SplineGimbalPad extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Builds a closed geometric [Path] in `(w × h)` box coordinates for any
+/// primitive [StudioShapeKind], reused across shape masks & Figma Boolean Ops.
+Path buildStudioShapePath(
+  StudioShapeKind kind,
+  double w,
+  double h, {
+  int sides = 6,
+}) {
+  final path = Path();
+  switch (kind) {
+    case StudioShapeKind.ellipse:
+      path.addOval(Rect.fromLTWH(0, 0, w, h));
+    case StudioShapeKind.triangle:
+      path
+        ..moveTo(w / 2, 0)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+    case StudioShapeKind.star:
+      final cx = w / 2;
+      final cy = h / 2;
+      final outer = math.min(w, h) * 0.48;
+      final inner = outer * 0.45;
+      for (var i = 0; i < 10; i++) {
+        final angle = -math.pi / 2 + i * math.pi / 5;
+        final rad = i.isEven ? outer : inner;
+        final px = cx + rad * math.cos(angle);
+        final py = cy + rad * math.sin(angle);
+        if (i == 0) {
+          path.moveTo(px, py);
+        } else {
+          path.lineTo(px, py);
+        }
+      }
+      path.close();
+    case StudioShapeKind.polygon:
+      final n = sides.clamp(3, 12);
+      final cx = w / 2;
+      final cy = h / 2;
+      final rad = math.min(w, h) * 0.48;
+      for (var i = 0; i < n; i++) {
+        final angle = -math.pi / 2 + i * 2 * math.pi / n;
+        final px = cx + rad * math.cos(angle);
+        final py = cy + rad * math.sin(angle);
+        if (i == 0) {
+          path.moveTo(px, py);
+        } else {
+          path.lineTo(px, py);
+        }
+      }
+      path.close();
+    case StudioShapeKind.arrow:
+      path
+        ..moveTo(0, h * 0.28)
+        ..lineTo(w * 0.62, h * 0.28)
+        ..lineTo(w * 0.62, 0)
+        ..lineTo(w, h / 2)
+        ..lineTo(w * 0.62, h)
+        ..lineTo(w * 0.62, h * 0.72)
+        ..lineTo(0, h * 0.72)
+        ..close();
+    case StudioShapeKind.rect:
+    case StudioShapeKind.line:
+    case StudioShapeKind.text:
+    case StudioShapeKind.pen:
+      path.addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, w, h),
+          const Radius.circular(10),
+        ),
+      );
+  }
+  return path;
+}
+
+/// Figma Shape Mask Clipper (`1=Circle`, `2=Arch`, `3=Diamond`, `4=Hex`, `5=Star`).
+class _FigmaShapeMaskClipper extends CustomClipper<Path> {
+  const _FigmaShapeMaskClipper(this.maskIndex);
+
+  final int maskIndex;
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    switch (maskIndex) {
+      case 1:
+        return buildStudioShapePath(StudioShapeKind.ellipse, w, h);
+      case 2:
+        return Path()..addRRect(
+          RRect.fromRectAndCorners(
+            Rect.fromLTWH(0, 0, w, h),
+            topLeft: Radius.circular(w * 0.45),
+            topRight: Radius.circular(w * 0.45),
+            bottomLeft: const Radius.circular(8),
+            bottomRight: const Radius.circular(8),
+          ),
+        );
+      case 3:
+        return Path()
+          ..moveTo(w / 2, 0)
+          ..lineTo(w, h / 2)
+          ..lineTo(w / 2, h)
+          ..lineTo(0, h / 2)
+          ..close();
+      case 4:
+        return buildStudioShapePath(StudioShapeKind.polygon, w, h, sides: 6);
+      case 5:
+        return buildStudioShapePath(StudioShapeKind.star, w, h);
+      default:
+        return Path()..addRect(Rect.fromLTWH(0, 0, w, h));
+    }
+  }
+
+  @override
+  bool shouldReclip(covariant _FigmaShapeMaskClipper oldClipper) =>
+      oldClipper.maskIndex != maskIndex;
+}
+
+/// Renders Figma Boolean Vector Path Operations (`Path.combine`) on canvas.
+class _BooleanVectorShapePainter extends CustomPainter {
+  const _BooleanVectorShapePainter({
+    required this.primaryKind,
+    required this.secondaryKind,
+    required this.opIndex,
+    required this.offsetX,
+    required this.offsetY,
+    required this.sides,
+    required this.fill,
+    this.gradientTo,
+    required this.stroke,
+    required this.strokeWidth,
+  });
+
+  final StudioShapeKind primaryKind;
+  final StudioShapeKind secondaryKind;
+  final int opIndex;
+  final double offsetX;
+  final double offsetY;
+  final int sides;
+  final Color fill;
+  final Color? gradientTo;
+  final Color stroke;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p1 = buildStudioShapePath(
+      primaryKind,
+      size.width,
+      size.height,
+      sides: sides,
+    );
+    final p2 = buildStudioShapePath(
+      secondaryKind,
+      size.width * 0.78,
+      size.height * 0.78,
+      sides: sides,
+    ).shift(Offset(offsetX, offsetY));
+    final op = switch (opIndex) {
+      1 => PathOperation.union,
+      2 => PathOperation.difference,
+      3 => PathOperation.intersect,
+      _ => PathOperation.xor,
+    };
+    final result = Path.combine(op, p1, p2);
+    final paint = Paint()..style = PaintingStyle.fill;
+    if (gradientTo != null) {
+      paint.shader = LinearGradient(
+        colors: [fill, gradientTo!],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    } else {
+      paint.color = fill;
+    }
+    canvas.drawPath(result, paint);
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        result,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = stroke
+          ..strokeWidth = strokeWidth,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BooleanVectorShapePainter old) =>
+      old.primaryKind != primaryKind ||
+      old.secondaryKind != secondaryKind ||
+      old.opIndex != opIndex ||
+      old.offsetX != offsetX ||
+      old.offsetY != offsetY ||
+      old.fill != fill ||
+      old.gradientTo != gradientTo ||
+      old.stroke != stroke ||
+      old.strokeWidth != strokeWidth;
 }

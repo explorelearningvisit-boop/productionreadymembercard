@@ -439,6 +439,8 @@ class ElementOverride {
     this.extraImages = const [],
     this.tapModule,
     this.fontFamily,
+    this.cornerSmoothing = 0.0,
+    this.shapeMaskIndex = 0,
   });
 
   final double dx;
@@ -612,6 +614,11 @@ class ElementOverride {
   /// 'serif', 'monospace'). Null = inherit the widget's own style.
   final String? fontFamily;
 
+  /// Figma continuous squircle smoothing (`0.0..1.0`) and vector shape mask
+  /// (`0=None, 1=Circle, 2=Arch, 3=Diamond, 4=Hexagon, 5=Star`).
+  final double cornerSmoothing;
+  final int shapeMaskIndex;
+
   bool get isDefault =>
       dx == 0.0 &&
       dy == 0.0 &&
@@ -706,7 +713,9 @@ class ElementOverride {
       imgTintColorValue == null &&
       extraImages.isEmpty &&
       tapModule == null &&
-      fontFamily == null;
+      fontFamily == null &&
+      cornerSmoothing == 0.0 &&
+      shapeMaskIndex == 0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -794,6 +803,8 @@ class ElementOverride {
     imgDy: source.imgDy,
     tapModule: source.tapModule,
     fontFamily: source.fontFamily,
+    cornerSmoothing: source.cornerSmoothing,
+    shapeMaskIndex: source.shapeMaskIndex,
   );
 
   ElementOverride copyWith({
@@ -912,6 +923,8 @@ class ElementOverride {
     bool clearTapModule = false,
     String? fontFamily,
     bool clearFontFamily = false,
+    double? cornerSmoothing,
+    int? shapeMaskIndex,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -1034,6 +1047,8 @@ class ElementOverride {
       extraImages: extraImages ?? this.extraImages,
       tapModule: clearTapModule ? null : (tapModule ?? this.tapModule),
       fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
+      cornerSmoothing: cornerSmoothing ?? this.cornerSmoothing,
+      shapeMaskIndex: shapeMaskIndex ?? this.shapeMaskIndex,
     );
   }
 
@@ -1164,6 +1179,9 @@ class ElementOverride {
       'extraImages': [for (final l in extraImages) l.toJson()],
     if (tapModule != null) 'tapModule': tapModule,
     if (fontFamily != null) 'fontFamily': fontFamily,
+    if (cornerSmoothing != 0.0)
+      'cornerSmoothing': double.parse(cornerSmoothing.toStringAsFixed(2)),
+    if (shapeMaskIndex != 0) 'shapeMaskIndex': shapeMaskIndex,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -1350,6 +1368,12 @@ class ElementOverride {
           : const [],
       tapModule: json['tapModule'] as String?,
       fontFamily: json['fontFamily'] as String?,
+      cornerSmoothing: ((json['cornerSmoothing'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 1.0),
+      shapeMaskIndex: ((json['shapeMaskIndex'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        5,
+      ),
     );
   }
 }
@@ -1389,6 +1413,10 @@ class StudioShape {
     this.points = const [],
     this.penClosed = true,
     this.glass = false,
+    this.boolOpIndex = 0,
+    this.boolSecondaryKind,
+    this.boolOffsetX = 18.0,
+    this.boolOffsetY = 12.0,
   });
 
   final String id;
@@ -1421,6 +1449,13 @@ class StudioShape {
   /// backdrop blur instead of a solid fill.
   final bool glass;
 
+  /// Figma Boolean Path Operation (`0=None, 1=Union, 2=Subtract, 3=Intersect, 4=Exclude`)
+  /// combining [kind] with [boolSecondaryKind] offset by ([boolOffsetX], [boolOffsetY]).
+  final int boolOpIndex;
+  final StudioShapeKind? boolSecondaryKind;
+  final double boolOffsetX;
+  final double boolOffsetY;
+
   StudioShape copyWith({
     String? id,
     double? x,
@@ -1438,6 +1473,10 @@ class StudioShape {
     List<Offset>? points,
     bool? penClosed,
     bool? glass,
+    int? boolOpIndex,
+    StudioShapeKind? boolSecondaryKind,
+    double? boolOffsetX,
+    double? boolOffsetY,
   }) => StudioShape(
     id: id ?? this.id,
     kind: kind,
@@ -1457,6 +1496,10 @@ class StudioShape {
     points: points ?? this.points,
     penClosed: penClosed ?? this.penClosed,
     glass: glass ?? this.glass,
+    boolOpIndex: boolOpIndex ?? this.boolOpIndex,
+    boolSecondaryKind: boolSecondaryKind ?? this.boolSecondaryKind,
+    boolOffsetX: boolOffsetX ?? this.boolOffsetX,
+    boolOffsetY: boolOffsetY ?? this.boolOffsetY,
   );
 
   Map<String, dynamic> toJson() => {
@@ -1483,10 +1526,17 @@ class StudioShape {
       ],
     if (kind == StudioShapeKind.pen) 'penClosed': penClosed,
     if (glass) 'glass': true,
+    if (boolOpIndex != 0) 'boolOpIndex': boolOpIndex,
+    if (boolSecondaryKind != null) 'boolSecondary': boolSecondaryKind!.name,
+    if (boolOpIndex != 0)
+      'boolDx': double.parse(boolOffsetX.toStringAsFixed(1)),
+    if (boolOpIndex != 0)
+      'boolDy': double.parse(boolOffsetY.toStringAsFixed(1)),
   };
 
   factory StudioShape.fromJson(Map<String, dynamic> json) {
     final kindName = json['kind'] as String?;
+    final secName = json['boolSecondary'] as String?;
     return StudioShape(
       id: json['id'] as String? ?? 'Shape:Unknown',
       kind: StudioShapeKind.values.firstWhere(
@@ -1507,6 +1557,15 @@ class StudioShape {
       points: _penPointsFromJson(json['penPoints']),
       penClosed: json['penClosed'] as bool? ?? true,
       glass: json['glass'] as bool? ?? false,
+      boolOpIndex: ((json['boolOpIndex'] as num?)?.toInt() ?? 0).clamp(0, 4),
+      boolSecondaryKind: secName == null
+          ? null
+          : StudioShapeKind.values.firstWhere(
+              (e) => e.name == secName,
+              orElse: () => StudioShapeKind.ellipse,
+            ),
+      boolOffsetX: (json['boolDx'] as num?)?.toDouble() ?? 18.0,
+      boolOffsetY: (json['boolDy'] as num?)?.toDouble() ?? 12.0,
     );
   }
 

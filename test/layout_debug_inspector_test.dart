@@ -2450,4 +2450,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b157 Step 1/5 Deep Figma Engine: Squircle cornerSmoothing, Vector Mask, Boolean Ops (Path.combine), Dev Specs & JSON',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+      await tester.pump();
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl.overrideFor('CheckIn').copyWith(cornerSmoothing: 0.8),
+      );
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+
+      final maskFinder = find.byKey(const ValueKey('figma-mask-4'));
+      await tester.ensureVisible(maskFinder);
+      await tester.pump();
+      await tester.tap(maskFinder);
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn').shapeMaskIndex, 4);
+
+      expect(find.byKey(const ValueKey('figma-dev-specs')), findsOneWidget);
+      expect(find.textContaining('Dev Specs: CheckIn'), findsOneWidget);
+
+      final boolFinder = find.byKey(const ValueKey('figma-bool-2'));
+      await tester.ensureVisible(boolFinder);
+      await tester.pump();
+      await tester.tap(boolFinder);
+      await tester.pump();
+      expect(ctrl.shapes.isNotEmpty, isTrue);
+      expect(ctrl.shapes.last.boolOpIndex, 2);
+
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"cornerSmoothing": 0.8'));
+      expect(exported, contains('"shapeMaskIndex": 4'));
+      expect(exported, contains('"boolOpIndex": 2'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

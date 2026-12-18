@@ -3707,6 +3707,67 @@ class LayoutDebugController extends ChangeNotifier {
     return updated;
   }
 
+  /// Figma Boolean Vector Operations (`1=Union`, `2=Subtract`, `3=Intersect`, `4=Exclude`).
+  /// Combines the selected shape with its peer (or spawns an overlapping Rect+Ellipse
+  /// boolean composite if fewer than 2 shapes are on canvas).
+  StudioShape combineShapesBoolean(int opIndex) {
+    final safeOp = opIndex.clamp(1, 4);
+    if (_shapes.isEmpty) {
+      addShape(StudioShapeKind.rect);
+    }
+    _recordUndo();
+    var targetIdx = _selectedId != null
+        ? _shapes.indexWhere((s) => s.id == _selectedId)
+        : -1;
+    if (targetIdx < 0) targetIdx = _shapes.length - 1;
+    final primary = _shapes[targetIdx];
+    var secKind = StudioShapeKind.ellipse;
+    var secDx = 24.0;
+    var secDy = 14.0;
+    if (_shapes.length >= 2) {
+      final peerIdx = targetIdx > 0 ? targetIdx - 1 : 1;
+      final peer = _shapes[peerIdx];
+      secKind = peer.kind;
+      secDx = (peer.x - primary.x).clamp(
+        -primary.width * 0.7,
+        primary.width * 0.7,
+      );
+      secDy = (peer.y - primary.y).clamp(
+        -primary.height * 0.7,
+        primary.height * 0.7,
+      );
+      _shapes.removeAt(peerIdx);
+      if (peerIdx < targetIdx) targetIdx--;
+    }
+    final combined = primary.copyWith(
+      boolOpIndex: safeOp,
+      boolSecondaryKind: secKind,
+      boolOffsetX: secDx,
+      boolOffsetY: secDy,
+    );
+    _shapes[targetIdx] = combined;
+    _selectedId = combined.id;
+    savePersisted();
+    notifyListeners();
+    return combined;
+  }
+
+  /// Generates clean Android / Flutter Figma Dev Mode specs for [id].
+  String devSpecsCodeFor(String id) {
+    final sz = sizeFor(id);
+    final ov = overrideFor(id);
+    final w = sz?.width.toStringAsFixed(0) ?? '--';
+    final h = sz?.height.toStringAsFixed(0) ?? '--';
+    String hex(int? v) => v == null
+        ? 'auto'
+        : '#${v.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+    final rDesc =
+        (ov.rTL != null || ov.rTR != null || ov.rBR != null || ov.rBL != null)
+        ? 'R(${ov.rTL?.toInt() ?? 0},${ov.rTR?.toInt() ?? 0},${ov.rBR?.toInt() ?? 0},${ov.rBL?.toInt() ?? 0})'
+        : 'R(${ov.borderRadius?.toInt() ?? 12}dp)';
+    return '$id · ${w}x${h}dp · $rDesc · Sq ${(ov.cornerSmoothing * 100).round()}% · Pad ${ov.paddingDelta.toInt()}dp · FG ${hex(ov.textColorValue)} · BG ${hex(ov.bgColorValue)}';
+  }
+
   /// Flood-fill background removal on raw RGBA pixels: every border-connected
   /// pixel whose colour is within [tolerance] of the corner colour becomes
   /// transparent. Enclosed similar colours (a white shirt) survive.
