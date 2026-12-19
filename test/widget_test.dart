@@ -86,6 +86,10 @@ void main() {
 
       expect(find.text('CHECK-IN'), findsOneWidget);
       expect(find.text('Today, 6:20 AM'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('checkin-blinkit-badge')),
+        findsOneWidget,
+      );
       expect(find.text('FREEZE'), findsOneWidget);
       expect(find.text('Stay Cool • Pause Plan'), findsOneWidget);
       expect(find.text('UP TO 20% OFF'), findsOneWidget);
@@ -148,7 +152,7 @@ void main() {
             'BellBadge must sit cleanly in Name row without overlapping Freeze',
       );
 
-      // Payment Due + Whey Protein 25% OFF split banner (slide 0 matches Image 1)
+      // Payment Due + amazon BIG BILLION DAYS split banner (b162 Demo sponsor)
       expect(find.text('Payment Due'), findsOneWidget);
       expect(find.text('₹500 Due'), findsWidgets);
       final paymentBannerAmount = tester.widget<Text>(
@@ -160,22 +164,21 @@ void main() {
       expect(paymentBannerAmount.style?.fontSize, 24.0);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
       expect(find.text('8 Days Left'), findsWidgets);
-      expect(find.text('Whey Protein'), findsWidgets);
+      expect(find.text('amazon'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('payment-shaker-offer')),
-          matching: find.text('25% OFF'),
+          matching: find.text('BIG BILLION DAYS'),
         ),
         findsOneWidget,
       );
-      expect(find.text('MuscleBlaze 1kg'), findsOneWidget);
-      expect(find.text('Buy Now'), findsOneWidget);
+      expect(find.text('Shop Now'), findsOneWidget);
 
       // Dynamic membership progress
       expect(find.text('Membership 22 / 30 Days'), findsOneWidget);
       expect(find.text('73%'), findsOneWidget);
 
-      // 4 equal KPI cards with Image-1 values, trend pills & offer CTAs
+      // 4 equal KPI cards with b162 values, trend pills & category-colored CTAs
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('metric-attendance')),
@@ -185,7 +188,7 @@ void main() {
       );
       expect(find.text('81%'), findsOneWidget);
       expect(find.text('▲ +6%'), findsOneWidget);
-      expect(find.text('Protein 10% OFF'), findsWidgets);
+      expect(find.text('Get Fit More'), findsOneWidget);
 
       expect(
         find.descendant(
@@ -196,7 +199,7 @@ void main() {
       );
       expect(find.text('58 min'), findsOneWidget);
       expect(find.text('▲ +12%'), findsOneWidget);
-      expect(find.text('Creatine 15% OFF'), findsWidgets);
+      expect(find.text('Boost Workout'), findsOneWidget);
 
       expect(
         find.descendant(
@@ -214,7 +217,7 @@ void main() {
       expect(paymentKpiAmount.style?.fontSize, 21.5);
       expect(paymentKpiAmount.style?.fontWeight, FontWeight.w800);
       expect(find.text('SBI • 5% OFF'), findsOneWidget);
-      expect(find.text('Get 5% OFF'), findsWidgets);
+      expect(find.text('Pay Now'), findsOneWidget);
 
       expect(
         find.descendant(
@@ -225,7 +228,7 @@ void main() {
       );
       expect(find.text('69.5 kg'), findsOneWidget);
       expect(find.text('▼ -0.8 kg'), findsOneWidget);
-      expect(find.text('Fat Loss 20% OFF'), findsWidgets);
+      expect(find.text('Track Progress'), findsOneWidget);
 
       // All 4 KPI cards share equal widths and heights
       final kpiRects = [

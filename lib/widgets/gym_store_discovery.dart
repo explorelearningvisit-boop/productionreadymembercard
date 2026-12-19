@@ -643,17 +643,33 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               Icon(
                 Icons.play_arrow_rounded,
                 size: 15,
-                color: Color(0xFFFFC83D),
+                color: Color(0xFFFFEA47),
               ),
               SizedBox(width: 4),
-              Text(
-                'View plan',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 10.4,
-                  height: 1,
-                  fontWeight: FontWeight.w800,
-                ),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'View plan',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10.2,
+                      height: 1.0,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 1),
+                  Text(
+                    'Get fitter. Live better.',
+                    style: TextStyle(
+                      color: Color(0xE6FFFFFF),
+                      fontSize: 6.8,
+                      height: 1.0,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

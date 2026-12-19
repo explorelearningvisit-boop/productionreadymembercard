@@ -28,11 +28,11 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
-      // Owner Image-1: PromoGfx slide 0 starts with Whey Protein cutout.
+      // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
       expect(
         find.byKey(
           const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+            'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
           ),
         ),
         findsOneWidget,
@@ -150,11 +150,11 @@ void main() {
         'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
       );
       await tester.pump();
-      // Owner Image-1: PromoGfx slide 0 starts with Whey Protein cutout.
+      // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
       expect(
         find.byKey(
           const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/mb_whey_leaves_cutout.png',
+            'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
           ),
         ),
         findsOneWidget,

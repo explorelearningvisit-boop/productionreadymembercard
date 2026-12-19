@@ -82,11 +82,54 @@ class CampaignFooterLabel extends StatelessWidget {
     final ov = studioId != null
         ? dbg.overrideFor(studioId!)
         : const ElementOverride();
-    final offerText = studioId != null
-        ? dbg.effectiveText(studioId!, campaign.offer)
+    final isKpiOffer = studioId != null && studioId!.endsWith(':Offer');
+    final rawLabel = (isKpiOffer && campaign.cta.isNotEmpty)
+        ? campaign.cta
         : campaign.offer;
+    final offerText = studioId != null
+        ? dbg.effectiveText(studioId!, rawLabel)
+        : rawLabel;
+    final isCleanPearl =
+        dbg.effectiveDesignTheme.styleKind == PosterStyleKind.purelyClean;
     final isLimeCta = dbg.uiLimePillCta;
-    final isYellowPromo = dbg.uiAdvertiserStage && !isLimeCta;
+    final isYellowPromo =
+        dbg.uiAdvertiserStage && !isLimeCta && !(isCleanPearl && isKpiOffer);
+    (List<Color>, Color, Color, Color) categoryKpiPalette(
+      DashboardCampaign item,
+    ) {
+      final id = item.id.toLowerCase();
+      if (id.contains('attendance')) {
+        return (
+          const [Color(0xFFFBCFE8), Color(0xFFF472B6)],
+          const Color(0xFF9D174D),
+          Colors.white,
+          const Color(0xFF3B0724),
+        );
+      }
+      if (id.contains('workout') || id.contains('creatine')) {
+        return (
+          const [Color(0xFFBFDBFE), Color(0xFF60A5FA)],
+          const Color(0xFF1D4ED8),
+          Colors.white,
+          const Color(0xFF0F1E3D),
+        );
+      }
+      if (id.contains('sbi') || id.contains('payment')) {
+        return (
+          const [Color(0xFFFFEA47), Color(0xFFFACC15)],
+          const Color(0xFF0F1E3D),
+          const Color(0xFFFFEA47),
+          const Color(0xFF0F1E3D),
+        );
+      }
+      return (
+        const [Color(0xFFBBF7D0), Color(0xFF4ADE80)],
+        const Color(0xFF15803D),
+        Colors.white,
+        const Color(0xFF062E18),
+      );
+    }
+
     final (btnGrad, circleColor, circleIconColor, defaultTextColor) = isLimeCta
         ? (
             const [Color(0xFFC4F033), Color(0xFFA5D91A)],
@@ -94,6 +137,8 @@ class CampaignFooterLabel extends StatelessWidget {
             const Color(0xFFC4F033),
             const Color(0xFF141126),
           )
+        : (isCleanPearl && isKpiOffer)
+        ? categoryKpiPalette(campaign)
         : isYellowPromo
         ? (
             const [Color(0xFFFFEA47), Color(0xFFFACC15)],
@@ -102,6 +147,8 @@ class CampaignFooterLabel extends StatelessWidget {
             const Color(0xFF0F1E3D),
           )
         : _advertiserPalette(campaign);
+    final useCleanContrast =
+        isLimeCta || isYellowPromo || (isCleanPearl && isKpiOffer);
     final offerLabel = Text(
       offerText,
       maxLines: 1,
@@ -114,7 +161,7 @@ class CampaignFooterLabel extends StatelessWidget {
         height: 1.0,
         fontWeight: ov.resolvedFontWeight ?? FontWeight.w900,
         letterSpacing: (-0.15 + ov.letterSpacingDelta).clamp(-1.5, 8.0),
-        shadows: (isLimeCta || isYellowPromo)
+        shadows: useCleanContrast
             ? null
             : const [Shadow(color: Color(0x55000000), blurRadius: 2)],
       ),
@@ -179,9 +226,11 @@ class CampaignFooterLabel extends StatelessWidget {
               ],
             ),
             child: Icon(
-              Icons.arrow_outward_rounded,
+              (isCleanPearl && isKpiOffer)
+                  ? Icons.chevron_right_rounded
+                  : Icons.arrow_outward_rounded,
               color: circleIconColor,
-              size: circleSize * 0.70,
+              size: circleSize * ((isCleanPearl && isKpiOffer) ? 0.84 : 0.70),
             ),
           ),
         ],
