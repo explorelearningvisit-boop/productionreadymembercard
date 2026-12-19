@@ -3788,6 +3788,7 @@ class _MiniPill extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onTap,
+    super.key,
   });
 
   final String label;
