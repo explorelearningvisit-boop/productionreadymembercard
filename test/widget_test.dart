@@ -267,7 +267,13 @@ void main() {
       expect(find.text('MUSCLEBLAZE®'), findsWidgets);
       expect(find.text('PERFORMANCE'), findsOneWidget);
       expect(find.text('SERIES'), findsOneWidget);
-      expect(find.text('Shop Now'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('whey-offer-preview')),
+          matching: find.text('Shop Now'),
+        ),
+        findsOneWidget,
+      );
       // Restore default OFF before continuing.
       await tester.tap(find.byKey(const ValueKey('ad-banner-toggle')));
       await tester.pumpAndSettle();
@@ -696,7 +702,7 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName.contains(
-                  'attendance_runners_3d_cutout.png',
+                  'attendance_sneakers_3d_cutout.png',
                 ),
           ),
           findsWidgets,
@@ -718,7 +724,40 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName.contains(
-                  'body_waist_tape_3d_cutout.png',
+                  'body_torso_front_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'freeze_ice_cubes_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'shopping_cart_parcels_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  '08_purple_shaker_bottle_cutout.png',
                 ),
           ),
           findsWidgets,

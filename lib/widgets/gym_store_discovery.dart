@@ -568,7 +568,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             Positioned(
               left: 0,
               right: 0,
-              bottom: 4,
+              bottom: 2,
               child: Center(child: _viewPlanPill()),
             ),
           ],
@@ -617,7 +617,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         borderRadius: BorderRadius.circular(999),
         onTap: widget.onViewPlan,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2.5),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFF00B96B), Color(0xFF17C76A)],
@@ -627,7 +627,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
             borderRadius: BorderRadius.circular(999),
             border: Border.all(
               color: const Color(0xFF86EFAC).withValues(alpha: 0.72),
-              width: 1.1,
+              width: 1.0,
             ),
             boxShadow: const [
               BoxShadow(
@@ -637,41 +637,44 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
               ),
             ],
           ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.play_arrow_rounded,
-                size: 15,
-                color: Color(0xFFFFEA47),
-              ),
-              SizedBox(width: 4),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'View plan',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10.2,
-                      height: 1.0,
-                      fontWeight: FontWeight.w800,
+          child: const FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.play_arrow_rounded,
+                  size: 13,
+                  color: Color(0xFFFFEA47),
+                ),
+                SizedBox(width: 3),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'View plan',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.4,
+                        height: 1.0,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 1),
-                  Text(
-                    'Get fitter. Live better.',
-                    style: TextStyle(
-                      color: Color(0xE6FFFFFF),
-                      fontSize: 6.8,
-                      height: 1.0,
-                      fontWeight: FontWeight.w600,
+                    SizedBox(height: 0.5),
+                    Text(
+                      'Get fitter. Live better.',
+                      style: TextStyle(
+                        color: Color(0xE6FFFFFF),
+                        fontSize: 5.8,
+                        height: 1.0,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

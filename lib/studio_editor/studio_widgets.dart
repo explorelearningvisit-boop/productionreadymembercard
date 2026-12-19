@@ -2243,9 +2243,12 @@ class DebugInspectorOverlay extends StatelessWidget {
           final baseBottom = ctrl.enabled
               ? (ctrl.toolBarHidden ? 46.0 : 146.0)
               : 42.0;
+          final maxPanelW = (screen.width - 4) < 220.0
+              ? 220.0
+              : (screen.width - 4);
           final w =
               (size?.width ?? (screen.width > 480 ? 440.0 : screen.width - 16))
-                  .clamp(220.0, screen.width - 4);
+                  .clamp(220.0, maxPanelW);
           final decorated = Stack(
             clipBehavior: Clip.none,
             children: [

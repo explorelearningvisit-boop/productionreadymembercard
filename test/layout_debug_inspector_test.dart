@@ -1788,7 +1788,7 @@ void main() {
         ),
         findsNWidgets(4),
       );
-      expect(find.byIcon(Icons.arrow_outward_rounded), findsWidgets);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsWidgets);
       expect(find.byIcon(Icons.bolt_rounded), findsWidgets);
       expect(tester.takeException(), isNull);
     },
