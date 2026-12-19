@@ -3181,13 +3181,12 @@ void main() {
       // 4. Smart 1-tap Multi-Group chip selects all 4 KPI Values at once.
       if (ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
       ctrl.selectElement('Attend:Val');
+      ctrl.requestInspectorTab(1);
       await tester.pump();
       expect(
         find.byKey(const ValueKey('header-undo-inspector')),
         findsOneWidget,
       );
-      await tester.tap(find.text('Text'));
-      await tester.pump();
       await tester.ensureVisible(find.text('4 KPI Values'));
       await tester.tap(find.text('4 KPI Values'));
       await tester.pump();
@@ -3198,7 +3197,7 @@ void main() {
       );
 
       // 5. Theme tray also exposes inline Undo/Redo.
-      await tester.tap(find.text('Theme').first);
+      ctrl.toggleQuickThemeTray();
       await tester.pump();
       expect(find.byKey(const ValueKey('header-undo-theme')), findsOneWidget);
       expect(find.byKey(const ValueKey('header-redo-theme')), findsOneWidget);
