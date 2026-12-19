@@ -3290,8 +3290,9 @@ void main() {
 
       // 2. Opening Gallery in Assets drawer lists albums + photos, multi-taps 2 photos & imports to Vault.
       await tester.tap(find.byKey(const ValueKey('toolbar-gallery-btn')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 120));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
       expect(find.byKey(const ValueKey('gallery-vault-grid')), findsOneWidget);
       expect(find.text('Camera (2)'), findsOneWidget);
 
@@ -3300,7 +3301,9 @@ void main() {
       await tester.pump();
       expect(find.text('Add 2 to Vault + Assets'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('gallery-add-selected-btn')));
-      await tester.pump();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 30));
+      }
       expect(importedIds, containsAll(['101', '102']));
       expect(ctrl.assetsSourceTab, 0);
 

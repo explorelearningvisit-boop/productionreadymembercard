@@ -4855,31 +4855,34 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                 ],
               ),
               const SizedBox(height: 5),
-              Row(
-                children: [
-                  _TabChip(
-                    key: const ValueKey('assets-tab-vault'),
-                    label: 'Asset Pack (${allAssets.length})',
-                    active: ctrl.assetsSourceTab == 0,
-                    onTap: () => ctrl.setAssetsSourceTab(0),
-                  ),
-                  const SizedBox(width: 5),
-                  _TabChip(
-                    key: const ValueKey('assets-tab-gallery'),
-                    label: ctrl.galleryImages.isNotEmpty
-                        ? 'Phone Gallery (${ctrl.galleryImages.length})'
-                        : 'Phone Gallery',
-                    active: ctrl.assetsSourceTab == 1,
-                    onTap: () => ctrl.setAssetsSourceTab(1),
-                  ),
-                  const SizedBox(width: 5),
-                  _ActionChip(
-                    key: const ValueKey('assets-open-photolab'),
-                    label: '✂️ PhotoLab',
-                    color: const Color(0xFFA855F7),
-                    onTap: () => _openQuickPhotoLab(context, ctrl),
-                  ),
-                ],
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _TabChip(
+                      key: const ValueKey('assets-tab-vault'),
+                      label: 'Asset Pack (${allAssets.length})',
+                      active: ctrl.assetsSourceTab == 0,
+                      onTap: () => ctrl.setAssetsSourceTab(0),
+                    ),
+                    const SizedBox(width: 5),
+                    _TabChip(
+                      key: const ValueKey('assets-tab-gallery'),
+                      label: ctrl.galleryImages.isNotEmpty
+                          ? 'Phone Gallery (${ctrl.galleryImages.length})'
+                          : 'Phone Gallery',
+                      active: ctrl.assetsSourceTab == 1,
+                      onTap: () => ctrl.setAssetsSourceTab(1),
+                    ),
+                    const SizedBox(width: 5),
+                    _ActionChip(
+                      key: const ValueKey('assets-open-photolab'),
+                      label: '✂️ PhotoLab',
+                      color: const Color(0xFFA855F7),
+                      onTap: () => _openQuickPhotoLab(context, ctrl),
+                    ),
+                  ],
+                ),
               ),
               if (ctrl.assetsSourceTab == 1) ...[
                 const SizedBox(height: 5),
