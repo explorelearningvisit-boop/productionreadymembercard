@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
@@ -3201,6 +3202,165 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('header-undo-theme')), findsOneWidget);
       expect(find.byKey(const ValueKey('header-redo-theme')), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b167: Toolbar Gallery + PhotoLab, Gallery Vault multi-select, Extract Design transparent PNG & Dual Vault/Gallery save',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      const channel = MethodChannel('bad_gym/asset_picker');
+      var savedVault = false;
+      var savedGallery = false;
+      final importedIds = <String>[];
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            switch (call.method) {
+              case 'checkGalleryPermission':
+              case 'requestGalleryPermission':
+                return true;
+              case 'listGalleryAlbums':
+                return [
+                  {'id': '__all__', 'name': 'All Gallery', 'count': 2},
+                  {'id': 'cam', 'name': 'Camera', 'count': 2},
+                ];
+              case 'listGalleryImages':
+                return [
+                  {
+                    'id': '101',
+                    'name': 'shaker_cut.jpg',
+                    'width': 800,
+                    'height': 800,
+                    'bucket': 'Camera',
+                    'modifiedMs': 1700000000000,
+                    'sizeBytes': 42000,
+                  },
+                  {
+                    'id': '102',
+                    'name': 'logo_badge.png',
+                    'width': 512,
+                    'height': 512,
+                    'bucket': 'Camera',
+                    'modifiedMs': 1700000001000,
+                    'sizeBytes': 31000,
+                  },
+                ];
+              case 'getGalleryThumbnail':
+                return null;
+              case 'importGalleryImages':
+                final ids = (call.arguments['ids'] as List).cast<String>();
+                importedIds.addAll(ids);
+                return ids.map((id) => '/mock/vault/$id.png').toList();
+              case 'listUploadedImages':
+                return importedIds.map((id) => '/mock/vault/$id.png').toList();
+              case 'listAssetFolders':
+                return ['gallery', 'edited', 'vault'];
+              case 'saveProcessedImage':
+                savedVault = call.arguments['saveToVault'] == true;
+                savedGallery = call.arguments['saveToGallery'] == true;
+                return '/mock/vault/edited_design.png';
+              default:
+                return null;
+            }
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null);
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Toolbar displays Gallery and PhotoLab buttons.
+      expect(find.byKey(const ValueKey('toolbar-gallery-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('toolbar-photolab-btn')),
+        findsOneWidget,
+      );
+
+      // 2. Opening Gallery in Assets drawer lists albums + photos, multi-taps 2 photos & imports to Vault.
+      await tester.tap(find.byKey(const ValueKey('toolbar-gallery-btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(find.byKey(const ValueKey('gallery-vault-grid')), findsOneWidget);
+      expect(find.text('Camera (2)'), findsOneWidget);
+
+      ctrl.toggleGalleryImageSelection('101');
+      ctrl.toggleGalleryImageSelection('102');
+      await tester.pump();
+      expect(find.text('Add 2 to Vault + Assets'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('gallery-add-selected-btn')));
+      await tester.pump();
+      expect(importedIds, containsAll(['101', '102']));
+      expect(ctrl.assetsSourceTab, 0);
+
+      // 3. Extract Design Cutout + Trim + Sticker Rim + Vault/Gallery dual save.
+      const w = 16;
+      const h = 16;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          final inside = x >= 4 && x <= 11 && y >= 4 && y <= 11;
+          rgba[i] = inside ? 230 : 250;
+          rgba[i + 1] = inside ? 40 : 250;
+          rgba[i + 2] = inside ? 60 : 250;
+          rgba[i + 3] = 255;
+        }
+      }
+      final extracted = StudioBitmapEngine.extractDesignCutoutAndTrim(
+        rgba,
+        w,
+        h,
+      );
+      expect(extracted.width, lessThan(w));
+      final rimmed = StudioBitmapEngine.applyStickerOutlineRim(
+        extracted.rgba,
+        extracted.width,
+        extracted.height,
+      );
+      expect(rimmed.length, extracted.width * extracted.height * 4);
+
+      await ctrl.saveEditedPngBytes(
+        Uint8List.fromList([137, 80, 78, 71]),
+        saveToVault: true,
+        saveToGallery: true,
+      );
+      expect(savedVault, isTrue);
+      expect(savedGallery, isTrue);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: rgba,
+              initialWidth: w,
+              initialHeight: h,
+              title: 'Gallery Cutout',
+              onSavePng: (_, __, ___) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('cutout-extract-design')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('cutout-extract-design')));
+      await tester.pump();
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));

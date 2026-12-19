@@ -93,3 +93,7 @@ AI model/tool is running):
    - If `rish`/`su` is inactive (`termux-open` flow), keep retrying via
      `bash tool/clean_install_apk.sh --retry-install` whenever the user reports
      "App not installed" until installation succeeds.
+
+## Permanent Shared Phone Asset Vault & Gallery Sync (Owner directive — 2026-12-19)
+1. Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`) or `/sdcard/Pictures/BADGYM_Studio/`. These persist across app uninstalls so every AI session and any future app build sees the user's past, present, and future assets.
+2. When syncing assets or pushing updates, run `bash tool/sync_shared_vault.sh` to inspect and deduplicate new assets from `shared_vault/`, `gallery_selected/`, `drop_here/`, and `Pictures/BADGYM_Studio/` into `assets/material_pack/inbox/PulseVault/shared_vault/` and commit them cleanly to GitHub.

@@ -537,6 +537,71 @@ class StudioBitmapEngine {
     return completer.future;
   }
 
+  /// Adds a crisp [rimPx] sticker outline around opaque alpha contours.
+  static Uint8List applyStickerOutlineRim(
+    Uint8List rgba,
+    int w,
+    int h, {
+    int rimPx = 2,
+    int rimColor = 0xFFFFFFFF,
+  }) {
+    if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return rgba;
+    final out = Uint8List.fromList(rgba);
+    final rr = (rimColor >> 16) & 0xFF;
+    final rg = (rimColor >> 8) & 0xFF;
+    final rb = rimColor & 0xFF;
+    final r = rimPx.clamp(1, 5);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final idx = (y * w + x) * 4;
+        if (rgba[idx + 3] > 28) continue;
+        var nearOpaque = false;
+        for (var dy = -r; dy <= r && !nearOpaque; dy++) {
+          final ny = y + dy;
+          if (ny < 0 || ny >= h) continue;
+          for (var dx = -r; dx <= r; dx++) {
+            final nx = x + dx;
+            if (nx < 0 || nx >= w) continue;
+            if (dx * dx + dy * dy > r * r + 1) continue;
+            if (rgba[(ny * w + nx) * 4 + 3] > 180) {
+              nearOpaque = true;
+              break;
+            }
+          }
+        }
+        if (nearOpaque) {
+          out[idx] = rr;
+          out[idx + 1] = rg;
+          out[idx + 2] = rb;
+          out[idx + 3] = 240;
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Extracts the dominant design/subject onto a transparent background and
+  /// auto-trims transparent outer margins in one pass.
+  static ({Uint8List rgba, int width, int height}) extractDesignCutoutAndTrim(
+    Uint8List rgba,
+    int w,
+    int h, {
+    double tolerance = 68.0,
+    int featherPx = 1,
+  }) {
+    final mask = autoSubjectMaskFromBorders(rgba, w, h, tolerance: tolerance);
+    final cutout = applyMaskCutout(
+      rgba,
+      w,
+      h,
+      mask,
+      keepSelected: true,
+      featherPx: featherPx,
+    );
+    final trimRect = computeAutoTrimRect(cutout, w, h);
+    return cropRgba(cutout, w, h, trimRect);
+  }
+
   /// Encodes RGBA buffer to lossless PNG bytes.
   static Future<Uint8List?> rgbaToPngBytes(Uint8List rgba, int w, int h) async {
     final img = await rgbaToUiImage(rgba, w, h);
@@ -556,6 +621,7 @@ class StudioImageCutoutAndEditSheet extends StatefulWidget {
     required this.initialHeight,
     required this.title,
     required this.onSavePng,
+    this.onSaveWithDestinations,
     super.key,
   });
 
@@ -565,6 +631,14 @@ class StudioImageCutoutAndEditSheet extends StatefulWidget {
   final String title;
   final Future<void> Function(Uint8List pngBytes, int width, int height)
   onSavePng;
+  final Future<void> Function(
+    Uint8List pngBytes,
+    int width,
+    int height, {
+    required bool saveToVault,
+    required bool saveToGallery,
+  })?
+  onSaveWithDestinations;
 
   @override
   State<StudioImageCutoutAndEditSheet> createState() =>
@@ -582,6 +656,8 @@ class _StudioImageCutoutAndEditSheetState
   ui.Image? _previewImg;
   int _tab = 0; // 0 = Cutout, 1 = Crop & Size, 2 = Color & FX
   bool _saving = false;
+  bool _saveToVault = true;
+  bool _saveToGallery = true;
 
   // Cutout tool parameters
   _CutoutTool _tool = _CutoutTool.wand;
@@ -724,6 +800,38 @@ class _StudioImageCutoutAndEditSheetState
     _rebuildPreview();
   }
 
+  void _extractDesignTransparentPng() {
+    _pushUndo();
+    final res = StudioBitmapEngine.extractDesignCutoutAndTrim(
+      _rgba,
+      _w,
+      _h,
+      tolerance: _tolerance,
+      featherPx: _featherPx,
+    );
+    setState(() {
+      _rgba = res.rgba;
+      _w = res.width;
+      _h = res.height;
+      _mask = Uint8List(_w * _h);
+      _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+    });
+    _rebuildPreview();
+  }
+
+  void _applyStickerOutline() {
+    _pushUndo();
+    setState(() {
+      _rgba = StudioBitmapEngine.applyStickerOutlineRim(
+        _rgba,
+        _w,
+        _h,
+        rimPx: 2,
+      );
+    });
+    _rebuildPreview();
+  }
+
   void _applyCropNow() {
     if (_cropRect == const Rect.fromLTWH(0, 0, 1, 1)) return;
     _pushUndo();
@@ -784,7 +892,17 @@ class _StudioImageCutoutAndEditSheetState
       final finalRgba = _currentGradedRgba();
       final png = await StudioBitmapEngine.rgbaToPngBytes(finalRgba, _w, _h);
       if (png != null) {
-        await widget.onSavePng(png, _w, _h);
+        if (widget.onSaveWithDestinations != null) {
+          await widget.onSaveWithDestinations!(
+            png,
+            _w,
+            _h,
+            saveToVault: _saveToVault,
+            saveToGallery: _saveToGallery,
+          );
+        } else {
+          await widget.onSavePng(png, _w, _h);
+        }
       }
       if (mounted) Navigator.of(context).pop(true);
     } finally {
@@ -1157,6 +1275,29 @@ class _StudioImageCutoutAndEditSheetState
               'Auto Subject',
               color: const Color(0xFFA855F7),
               onTap: _runAutoSubjectMask,
+            ),
+            _chip(
+              'Extract Design',
+              color: const Color(0xFF06B6D4),
+              key: const ValueKey('cutout-extract-design'),
+              onTap: _extractDesignTransparentPng,
+            ),
+            _chip(
+              'Sticker Rim',
+              color: const Color(0xFFEAB308),
+              onTap: _applyStickerOutline,
+            ),
+            _chip(
+              _saveToVault ? '✓ Vault' : 'Vault',
+              active: _saveToVault,
+              color: const Color(0xFF10B981),
+              onTap: () => setState(() => _saveToVault = !_saveToVault),
+            ),
+            _chip(
+              _saveToGallery ? '✓ Gallery' : 'Gallery',
+              active: _saveToGallery,
+              color: const Color(0xFF3B82F6),
+              onTap: () => setState(() => _saveToGallery = !_saveToGallery),
             ),
           ],
         ),

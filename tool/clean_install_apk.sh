@@ -17,7 +17,7 @@ TMP_ROOT="${TMPDIR:-/tmp}"
 
 clean_stale_storage() {
   echo "[cleanup] Ensuring shared folder $APP_DIR exists & purging stale temp APKs/backups..."
-  mkdir -p "$APP_DIR"
+  mkdir -p "$APP_DIR" "$DOWNLOAD_ROOT/BADGYM_ASSETS_INBOX/shared_vault" "$DOWNLOAD_ROOT/BADGYM_ASSETS_INBOX/drop_here"
   rm -rf build/qa build/app/outputs 2>/dev/null || true
 
   rm -rf \

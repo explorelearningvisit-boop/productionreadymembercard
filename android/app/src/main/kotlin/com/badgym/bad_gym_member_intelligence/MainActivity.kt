@@ -1,16 +1,25 @@
 package com.badgym.bad_gym_member_intelligence
 
+import android.Manifest
 import android.app.Activity
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.util.Size
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -21,7 +30,9 @@ import java.util.zip.ZipOutputStream
 class MainActivity : FlutterActivity() {
   private val channelName = "bad_gym/asset_picker"
   private val pickImageReq = 9412
+  private val galleryPermReq = 9413
   private var pendingResult: MethodChannel.Result? = null
+  private var pendingPermResult: MethodChannel.Result? = null
   private var pendingFolder: String = ""
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -29,6 +40,61 @@ class MainActivity : FlutterActivity() {
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
       .setMethodCallHandler { call, result ->
         when (call.method) {
+          "checkGalleryPermission" -> {
+            result.success(hasGalleryPermission())
+          }
+          "requestGalleryPermission" -> {
+            if (hasGalleryPermission()) {
+              result.success(true)
+              return@setMethodCallHandler
+            }
+            if (pendingPermResult != null) {
+              result.success(false)
+              return@setMethodCallHandler
+            }
+            pendingPermResult = result
+            val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+              Manifest.permission.READ_MEDIA_IMAGES
+            } else {
+              Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+            ActivityCompat.requestPermissions(this, arrayOf(perm), galleryPermReq)
+          }
+          "listGalleryAlbums" -> {
+            Thread {
+              val albums = queryGalleryAlbums()
+              runOnUiThread { result.success(albums) }
+            }.start()
+          }
+          "listGalleryImages" -> {
+            val albumId = call.argument<String>("albumId")
+            val limit = (call.argument<Int>("limit") ?: 120).coerceIn(10, 400)
+            val offset = (call.argument<Int>("offset") ?: 0).coerceAtLeast(0)
+            Thread {
+              val items = queryGalleryImages(albumId, limit, offset)
+              runOnUiThread { result.success(items) }
+            }.start()
+          }
+          "getGalleryThumbnail" -> {
+            val id = call.argument<String>("id")
+            val size = (call.argument<Int>("size") ?: 220).coerceIn(64, 512)
+            if (id.isNullOrBlank()) {
+              result.success(null)
+              return@setMethodCallHandler
+            }
+            Thread {
+              val thumbBytes = loadGalleryThumbnailBytes(id, size)
+              runOnUiThread { result.success(thumbBytes) }
+            }.start()
+          }
+          "importGalleryImages" -> {
+            val ids = call.argument<List<String>>("ids") ?: emptyList()
+            val folder = sanitizeFolder(call.argument<String>("folder") ?: "gallery")
+            Thread {
+              val imported = importGalleryIdsToVault(ids, folder)
+              runOnUiThread { result.success(imported) }
+            }.start()
+          }
           "pickImage" -> {
             if (pendingResult != null) {
               result.error("BUSY", "Picker already active", null)
@@ -49,17 +115,20 @@ class MainActivity : FlutterActivity() {
             startActivityForResult(intent, pickImageReq)
           }
           "listUploadedImages" -> {
-            val dir = assetsRoot()
-            val paths = if (dir.exists()) {
-              dir.walkTopDown()
-                .filter { it.isFile && !it.absolutePath.contains("/_removed/") }
-                .sortedByDescending { it.lastModified() }
-                .map { it.absolutePath }
-                .toList()
-            } else {
-              emptyList()
-            }
-            result.success(paths)
+            Thread {
+              syncSharedPhoneVaultIntoLocal()
+              val dir = assetsRoot()
+              val paths = if (dir.exists()) {
+                dir.walkTopDown()
+                  .filter { it.isFile && !it.absolutePath.contains("/_removed/") }
+                  .sortedByDescending { it.lastModified() }
+                  .map { it.absolutePath }
+                  .toList()
+              } else {
+                emptyList()
+              }
+              runOnUiThread { result.success(paths) }
+            }.start()
           }
           "listAssetFolders" -> {
             val dir = assetsRoot()
@@ -118,14 +187,25 @@ class MainActivity : FlutterActivity() {
             val rawName = (call.argument<String>("name") ?: "edited.png")
               .replace(Regex("[^A-Za-z0-9._-]"), "_")
             val bytes = call.argument<ByteArray>("bytes")
+            val saveToVault = call.argument<Boolean>("saveToVault") ?: true
+            val saveToGallery = call.argument<Boolean>("saveToGallery") ?: true
             if (bytes == null) {
               result.success(null)
             } else {
               val dir = if (folder.isEmpty()) assetsRoot() else File(assetsRoot(), folder)
               dir.mkdirs()
               val safeName = if (rawName.isBlank()) "edited.png" else rawName
-              val outFile = File(dir, "${System.currentTimeMillis()}_$safeName")
+              val finalName = "${System.currentTimeMillis()}_$safeName"
+              val outFile = File(dir, finalName)
               outFile.writeBytes(bytes)
+              Thread {
+                if (saveToVault) {
+                  saveBytesToSharedVault(finalName, bytes, "image/png")
+                }
+                if (saveToGallery) {
+                  savePngToPhoneGallery(finalName, bytes)
+                }
+              }.start()
               result.success(outFile.absolutePath)
             }
           }
@@ -146,6 +226,284 @@ class MainActivity : FlutterActivity() {
           else -> result.notImplemented()
         }
       }
+  }
+
+  private fun hasGalleryPermission(): Boolean {
+    val perm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      Manifest.permission.READ_MEDIA_IMAGES
+    } else {
+      Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    return ContextCompat.checkSelfPermission(this, perm) == PackageManager.PERMISSION_GRANTED
+  }
+
+  override fun onRequestPermissionsResult(
+    requestCode: Int,
+    permissions: Array<out String>,
+    grantResults: IntArray
+  ) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    if (requestCode == galleryPermReq) {
+      val res = pendingPermResult
+      pendingPermResult = null
+      val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+      res?.success(granted)
+    }
+  }
+
+  private fun queryGalleryAlbums(): List<Map<String, Any>> {
+    if (!hasGalleryPermission()) return emptyList()
+    val counts = LinkedHashMap<String, Pair<String, Int>>()
+    var total = 0
+    val projection = arrayOf(
+      MediaStore.Images.Media.BUCKET_ID,
+      MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+    )
+    try {
+      contentResolver.query(
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        null,
+        null,
+        "${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+      )?.use { cursor ->
+        val idCol = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_ID)
+        val nameCol = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+        while (cursor.moveToNext()) {
+          total++
+          val bId = if (idCol >= 0) cursor.getString(idCol) ?: "unknown" else "unknown"
+          val bName = if (nameCol >= 0) cursor.getString(nameCol) ?: "Gallery" else "Gallery"
+          val prev = counts[bId]
+          counts[bId] = if (prev == null) bName to 1 else prev.first to (prev.second + 1)
+        }
+      }
+    } catch (_: Exception) {
+      return emptyList()
+    }
+    val out = ArrayList<Map<String, Any>>(counts.size + 1)
+    out.add(mapOf("id" to "__all__", "name" to "All Gallery", "count" to total))
+    counts.entries
+      .sortedByDescending { it.value.second }
+      .forEach { (id, pair) ->
+        out.add(mapOf("id" to id, "name" to pair.first, "count" to pair.second))
+      }
+    return out
+  }
+
+  private fun queryGalleryImages(
+    albumId: String?,
+    limit: Int,
+    offset: Int
+  ): List<Map<String, Any>> {
+    if (!hasGalleryPermission()) return emptyList()
+    val out = ArrayList<Map<String, Any>>()
+    val projection = arrayOf(
+      MediaStore.Images.Media._ID,
+      MediaStore.Images.Media.DISPLAY_NAME,
+      MediaStore.Images.Media.WIDTH,
+      MediaStore.Images.Media.HEIGHT,
+      MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+      MediaStore.Images.Media.DATE_MODIFIED,
+      MediaStore.Images.Media.SIZE,
+    )
+    val filterAlbum = !albumId.isNullOrBlank() && albumId != "__all__"
+    val selection = if (filterAlbum) "${MediaStore.Images.Media.BUCKET_ID} = ?" else null
+    val selectionArgs = if (filterAlbum) arrayOf(albumId!!) else null
+    try {
+      contentResolver.query(
+        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+        projection,
+        selection,
+        selectionArgs,
+        "${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+      )?.use { cursor ->
+        if (offset > 0 && !cursor.moveToPosition(offset - 1)) {
+          return out
+        }
+        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+        val nameCol = cursor.getColumnIndex(MediaStore.Images.Media.DISPLAY_NAME)
+        val wCol = cursor.getColumnIndex(MediaStore.Images.Media.WIDTH)
+        val hCol = cursor.getColumnIndex(MediaStore.Images.Media.HEIGHT)
+        val bCol = cursor.getColumnIndex(MediaStore.Images.Media.BUCKET_DISPLAY_NAME)
+        val dCol = cursor.getColumnIndex(MediaStore.Images.Media.DATE_MODIFIED)
+        val sCol = cursor.getColumnIndex(MediaStore.Images.Media.SIZE)
+        while (cursor.moveToNext() && out.size < limit) {
+          val id = cursor.getLong(idCol)
+          out.add(
+            mapOf(
+              "id" to id.toString(),
+              "name" to (if (nameCol >= 0) cursor.getString(nameCol) ?: "img_$id.png" else "img_$id.png"),
+              "width" to (if (wCol >= 0) cursor.getInt(wCol) else 0),
+              "height" to (if (hCol >= 0) cursor.getInt(hCol) else 0),
+              "bucket" to (if (bCol >= 0) cursor.getString(bCol) ?: "Gallery" else "Gallery"),
+              "modifiedMs" to (if (dCol >= 0) cursor.getLong(dCol) * 1000L else 0L),
+              "sizeBytes" to (if (sCol >= 0) cursor.getLong(sCol) else 0L),
+            )
+          )
+        }
+      }
+    } catch (_: Exception) {}
+    return out
+  }
+
+  private fun loadGalleryThumbnailBytes(idStr: String, sizePx: Int): ByteArray? {
+    val id = idStr.toLongOrNull() ?: return null
+    val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+    return try {
+      val bmp: Bitmap? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null)
+      } else {
+        @Suppress("DEPRECATION")
+        MediaStore.Images.Thumbnails.getThumbnail(
+          contentResolver,
+          id,
+          MediaStore.Images.Thumbnails.MINI_KIND,
+          null
+        )
+      }
+      if (bmp == null) return null
+      val baos = ByteArrayOutputStream()
+      bmp.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+      bmp.recycle()
+      baos.toByteArray()
+    } catch (_: Exception) {
+      null
+    }
+  }
+
+  private fun importGalleryIdsToVault(ids: List<String>, folder: String): List<String> {
+    if (!hasGalleryPermission() || ids.isEmpty()) return emptyList()
+    val destDir = if (folder.isEmpty()) assetsRoot() else File(assetsRoot(), folder)
+    destDir.mkdirs()
+    val saved = ArrayList<String>(ids.size)
+    for (idStr in ids) {
+      val id = idStr.toLongOrNull() ?: continue
+      val uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+      try {
+        var name = "gallery_$id.png"
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+          val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+          if (idx >= 0 && c.moveToFirst()) {
+            val raw = c.getString(idx)
+            if (!raw.isNullOrBlank()) {
+              name = raw.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            }
+          }
+        }
+        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: continue
+        val finalName = "${System.currentTimeMillis()}_$name"
+        val outFile = File(destDir, finalName)
+        outFile.writeBytes(bytes)
+        val mime = contentResolver.getType(uri) ?: "image/png"
+        saveBytesToSharedVault(finalName, bytes, mime)
+        saved.add(outFile.absolutePath)
+      } catch (_: Exception) {}
+    }
+    return saved
+  }
+
+  /** Mirrors assets to the permanent external phone vault
+   * (/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/) so images survive app uninstall. */
+  private fun saveBytesToSharedVault(fileName: String, bytes: ByteArray, mimeType: String) {
+    val cleanName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    try {
+      val directDir = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+        "BADGYM_ASSETS_INBOX/shared_vault"
+      )
+      if (directDir.exists() || directDir.mkdirs()) {
+        val target = File(directDir, cleanName)
+        if (!target.exists()) {
+          target.writeBytes(bytes)
+        }
+        return
+      }
+    } catch (_: Exception) {}
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      try {
+        val values = ContentValues().apply {
+          put(MediaStore.Downloads.DISPLAY_NAME, cleanName)
+          put(MediaStore.Downloads.MIME_TYPE, mimeType)
+          put(
+            MediaStore.Downloads.RELATIVE_PATH,
+            "${Environment.DIRECTORY_DOWNLOADS}/BADGYM_ASSETS_INBOX/shared_vault"
+          )
+        }
+        val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        if (uri != null) {
+          contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+        }
+      } catch (_: Exception) {}
+    }
+  }
+
+  /** Saves transparent PNG cutouts/extracted designs directly into Pictures/BADGYM_Studio
+   * and scans media so the phone Gallery app shows them immediately. */
+  private fun savePngToPhoneGallery(fileName: String, bytes: ByteArray) {
+    val cleanName = if (fileName.lowercase().endsWith(".png")) fileName else "$fileName.png"
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        val values = ContentValues().apply {
+          put(MediaStore.Images.Media.DISPLAY_NAME, cleanName)
+          put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+          put(
+            MediaStore.Images.Media.RELATIVE_PATH,
+            "${Environment.DIRECTORY_PICTURES}/BADGYM_Studio"
+          )
+          put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val uri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        if (uri != null) {
+          contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+          values.clear()
+          values.put(MediaStore.Images.Media.IS_PENDING, 0)
+          contentResolver.update(uri, values, null, null)
+          return
+        }
+      }
+      val picDir = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES),
+        "BADGYM_Studio"
+      )
+      picDir.mkdirs()
+      val out = File(picDir, cleanName)
+      out.writeBytes(bytes)
+      MediaScannerConnection.scanFile(this, arrayOf(out.absolutePath), arrayOf("image/png"), null)
+    } catch (_: Exception) {}
+  }
+
+  /** Hydrates any externally saved or previously vaulted images from
+   * /sdcard/Download/BADGYM_ASSETS_INBOX/ into the local Asset Pack `vault` folder
+   * so reinstalling the app never loses past/present/future user assets. */
+  private fun syncSharedPhoneVaultIntoLocal() {
+    val vaultLocal = File(assetsRoot(), "vault")
+    try {
+      val root = File(
+        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+        "BADGYM_ASSETS_INBOX"
+      )
+      val subDirs = listOf("shared_vault", "drop_here", "from_chat", "gallery_selected")
+      for (sub in subDirs) {
+        val dir = File(root, sub)
+        if (!dir.exists() || !dir.isDirectory) continue
+        dir.listFiles()?.forEach { f ->
+          val lower = f.name.lowercase()
+          val isImg = lower.endsWith(".png") || lower.endsWith(".webp") ||
+            lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+          if (f.isFile && isImg) {
+            vaultLocal.mkdirs()
+            val clean = f.name.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            val localCopy = File(vaultLocal, "vault_$clean")
+            if (!localCopy.exists() && !File(assetsRoot(), "edited/$clean").exists()) {
+              try {
+                f.copyTo(localCopy, overwrite = false)
+              } catch (_: Exception) {}
+            }
+          }
+        }
+      }
+    } catch (_: Exception) {}
   }
 
   private fun assetsRoot(): File = File(filesDir, "uploaded_assets")
@@ -246,8 +604,10 @@ class MainActivity : FlutterActivity() {
                 lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".gif")
               ) {
                 val baseName = File(entry.name).name.replace(Regex("[^A-Za-z0-9._-]"), "_")
-                val outFile = File(dir, "${System.currentTimeMillis()}_$baseName")
+                val outName = "${System.currentTimeMillis()}_$baseName"
+                val outFile = File(dir, outName)
                 FileOutputStream(outFile).use { out -> zis.copyTo(out) }
+                saveBytesToSharedVault(outName, outFile.readBytes(), "image/png")
                 if (firstImage == null) firstImage = outFile.absolutePath
               }
             }
@@ -264,6 +624,9 @@ class MainActivity : FlutterActivity() {
         input.copyTo(output)
       }
     }
+    try {
+      saveBytesToSharedVault(displayName, outFile.readBytes(), mime.ifBlank { "image/png" })
+    } catch (_: Exception) {}
     return outFile.absolutePath
   }
 

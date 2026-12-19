@@ -2617,8 +2617,34 @@ class DebugInspectorOverlay extends StatelessWidget {
                               const SizedBox(width: 3),
                               _MiniPill(
                                 label: 'Assets',
-                                active: ctrl.assetsTrayOpen,
-                                onTap: ctrl.toggleAssetsTray,
+                                active:
+                                    ctrl.assetsTrayOpen &&
+                                    ctrl.assetsSourceTab == 0,
+                                onTap: () {
+                                  if (ctrl.assetsTrayOpen &&
+                                      ctrl.assetsSourceTab != 0) {
+                                    ctrl.setAssetsSourceTab(0);
+                                  } else {
+                                    ctrl.setAssetsSourceTab(0);
+                                    ctrl.toggleAssetsTray();
+                                  }
+                                },
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                key: const ValueKey('toolbar-gallery-btn'),
+                                label: 'Gallery',
+                                active:
+                                    ctrl.assetsTrayOpen &&
+                                    ctrl.assetsSourceTab == 1,
+                                onTap: ctrl.openGalleryInAssetsTray,
+                              ),
+                              const SizedBox(width: 3),
+                              _MiniPill(
+                                key: const ValueKey('toolbar-photolab-btn'),
+                                label: 'PhotoLab',
+                                active: false,
+                                onTap: () => _openQuickPhotoLab(context, ctrl),
                               ),
                               const SizedBox(width: 3),
                               _MiniPill(
@@ -4828,111 +4854,60 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                 ],
               ),
               const SizedBox(height: 5),
-              SizedBox(
-                height: 28,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (v) =>
-                            setState(() => _query = v.trim().toLowerCase()),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          hintText:
-                              'Search ${bundled.length} PulseVault + uploaded...',
-                          hintStyle: const TextStyle(
-                            color: Colors.white38,
-                            fontSize: 10.5,
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            size: 14,
-                            color: Colors.white54,
-                          ),
-                          prefixIconConstraints: const BoxConstraints(
-                            minWidth: 28,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 5,
-                          ),
-                          filled: true,
-                          fillColor: Colors.white10,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: const BorderSide(color: Colors.white24),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    _TabChip(
-                      key: const ValueKey('assets-url-toggle'),
-                      label: '+URL',
-                      active: _showUrlBar,
-                      onTap: () => setState(() => _showUrlBar = !_showUrlBar),
-                    ),
-                    const SizedBox(width: 5),
-                    _TabChip(
-                      label: 'Backup ZIP',
-                      active: false,
-                      onTap: () async {
-                        final path = await ctrl.exportAssetsBackup();
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(
-                            SnackBar(
-                              behavior: SnackBarBehavior.floating,
-                              margin: EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                bottom:
-                                    (MediaQuery.sizeOf(context).height - 150)
-                                        .clamp(160.0, 520.0),
-                              ),
-                              content: Text(
-                                path == null
-                                    ? 'Backup fail ho gaya'
-                                    : 'Backup ready: $path',
-                              ),
-                              duration: const Duration(milliseconds: 1600),
-                            ),
-                          );
-                      },
-                    ),
-                  ],
-                ),
+              Row(
+                children: [
+                  _TabChip(
+                    key: const ValueKey('assets-tab-vault'),
+                    label: 'Asset Pack (${allAssets.length})',
+                    active: ctrl.assetsSourceTab == 0,
+                    onTap: () => ctrl.setAssetsSourceTab(0),
+                  ),
+                  const SizedBox(width: 5),
+                  _TabChip(
+                    key: const ValueKey('assets-tab-gallery'),
+                    label: ctrl.galleryImages.isNotEmpty
+                        ? 'Phone Gallery (${ctrl.galleryImages.length})'
+                        : 'Phone Gallery',
+                    active: ctrl.assetsSourceTab == 1,
+                    onTap: () => ctrl.setAssetsSourceTab(1),
+                  ),
+                  const SizedBox(width: 5),
+                  _ActionChip(
+                    key: const ValueKey('assets-open-photolab'),
+                    label: '✂️ PhotoLab',
+                    color: const Color(0xFFA855F7),
+                    onTap: () => _openQuickPhotoLab(context, ctrl),
+                  ),
+                ],
               ),
-              if (_showUrlBar) ...[
+              if (ctrl.assetsSourceTab == 1) ...[
                 const SizedBox(height: 5),
-                // Owner b66: paste an internet image URL → it downloads
-                // into uploads and appears in the grid like a gallery pick.
+                Flexible(child: _PhoneGalleryVaultView(ctrl: ctrl)),
+              ] else ...[
+                const SizedBox(height: 5),
                 SizedBox(
                   height: 28,
                   child: Row(
                     children: [
                       Expanded(
                         child: TextField(
-                          controller: _urlController,
+                          controller: _searchController,
+                          onChanged: (v) =>
+                              setState(() => _query = v.trim().toLowerCase()),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10.5,
+                            fontSize: 11,
                           ),
                           decoration: InputDecoration(
                             isDense: true,
-                            hintText: 'Paste image URL (https://…png)',
+                            hintText:
+                                'Search ${bundled.length} PulseVault + uploaded...',
                             hintStyle: const TextStyle(
                               color: Colors.white38,
                               fontSize: 10.5,
                             ),
                             prefixIcon: const Icon(
-                              Icons.link_rounded,
+                              Icons.search_rounded,
                               size: 14,
                               color: Colors.white54,
                             ),
@@ -4956,424 +4931,822 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       ),
                       const SizedBox(width: 5),
                       _TabChip(
-                        label: _urlBusy ? '…' : 'Import',
+                        key: const ValueKey('assets-url-toggle'),
+                        label: '+URL',
+                        active: _showUrlBar,
+                        onTap: () => setState(() => _showUrlBar = !_showUrlBar),
+                      ),
+                      const SizedBox(width: 5),
+                      _TabChip(
+                        label: 'Backup ZIP',
                         active: false,
-                        onTap: () => _importUrl(ctrl, context),
+                        onTap: () async {
+                          final path = await ctrl.exportAssetsBackup();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                behavior: SnackBarBehavior.floating,
+                                margin: EdgeInsets.only(
+                                  left: 16,
+                                  right: 16,
+                                  bottom:
+                                      (MediaQuery.sizeOf(context).height - 150)
+                                          .clamp(160.0, 520.0),
+                                ),
+                                content: Text(
+                                  path == null
+                                      ? 'Backup fail ho gaya'
+                                      : 'Backup ready: $path',
+                                ),
+                                duration: const Duration(milliseconds: 1600),
+                              ),
+                            );
+                        },
                       ),
                     ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 26,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: [
-                    _folderChip(
-                      ctrl,
-                      LayoutDebugController.allAssetFoldersKey,
-                      'All (${ctrl.uploadedImages.length})',
+                if (_showUrlBar) ...[
+                  const SizedBox(height: 5),
+                  // Owner b66: paste an internet image URL → it downloads
+                  // into uploads and appears in the grid like a gallery pick.
+                  SizedBox(
+                    height: 28,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _urlController,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: 'Paste image URL (https://…png)',
+                              hintStyle: const TextStyle(
+                                color: Colors.white38,
+                                fontSize: 10.5,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.link_rounded,
+                                size: 14,
+                                color: Colors.white54,
+                              ),
+                              prefixIconConstraints: const BoxConstraints(
+                                minWidth: 28,
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 5,
+                              ),
+                              filled: true,
+                              fillColor: Colors.white10,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(8),
+                                borderSide: const BorderSide(
+                                  color: Colors.white24,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        _TabChip(
+                          label: _urlBusy ? '…' : 'Import',
+                          active: false,
+                          onTap: () => _importUrl(ctrl, context),
+                        ),
+                      ],
                     ),
-                    _folderChip(
-                      ctrl,
-                      '',
-                      'Root (${ctrl.uploadedInFolder('').length})',
-                    ),
-                    for (final folder in folders.where((f) => f.isNotEmpty))
+                  ),
+                ],
+                const SizedBox(height: 6),
+                SizedBox(
+                  height: 26,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
                       _folderChip(
                         ctrl,
-                        folder,
-                        '$folder (${ctrl.uploadedInFolder(folder).length})',
+                        LayoutDebugController.allAssetFoldersKey,
+                        'All (${ctrl.uploadedImages.length})',
                       ),
-                    TextButton.icon(
-                      onPressed: () => _showNewFolderDialog(context, ctrl),
-                      icon: const Icon(
-                        Icons.create_new_folder_rounded,
-                        size: 13,
+                      _folderChip(
+                        ctrl,
+                        '',
+                        'Root (${ctrl.uploadedInFolder('').length})',
                       ),
-                      label: const Text(
-                        'New folder',
-                        style: TextStyle(fontSize: 10),
-                      ),
-                      style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFF38BDF8),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        minimumSize: const Size(0, 24),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 4),
-              Flexible(
-                child: Builder(
-                  builder: (context) {
-                    Widget buildTile(BuildContext context, int idx) {
-                      final src = allAssets[idx];
-                      final isFile = src.startsWith('/');
-                      final spec = ownerAssetFor(src);
-                      final isSuggested =
-                          selected != null &&
-                          (spec?.bestFor.contains(selected) ?? false);
-                      final thumb = isFile
-                          ? Image.file(File(src), fit: BoxFit.contain)
-                          : Image.asset(src, fit: BoxFit.contain);
-                      final tile = Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.10),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSuggested
-                                ? const Color(0xFFFFC93C)
-                                : isFile
-                                ? const Color(0xFF22C55E)
-                                : Colors.white24,
-                            width: isSuggested ? 1.4 : 1.0,
-                          ),
+                      for (final folder in folders.where((f) => f.isNotEmpty))
+                        _folderChip(
+                          ctrl,
+                          folder,
+                          '$folder (${ctrl.uploadedInFolder(folder).length})',
                         ),
-                        child: Column(
-                          children: [
-                            Expanded(child: thumb),
-                            const SizedBox(height: 2),
-                            Text(
-                              isFile &&
-                                      LayoutDebugController.folderOfUploaded(
-                                        src,
-                                      ).isNotEmpty
-                                  ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
-                                  : ownerAssetLabel(src),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isSuggested
-                                    ? const Color(0xFFFFC93C)
-                                    : Colors.white70,
-                                fontSize: 7.5,
-                                fontWeight: isSuggested
-                                    ? FontWeight.w800
-                                    : FontWeight.w500,
-                              ),
+                      TextButton.icon(
+                        onPressed: () => _showNewFolderDialog(context, ctrl),
+                        icon: const Icon(
+                          Icons.create_new_folder_rounded,
+                          size: 13,
+                        ),
+                        label: const Text(
+                          'New folder',
+                          style: TextStyle(fontSize: 10),
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: const Color(0xFF38BDF8),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          minimumSize: const Size(0, 24),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Flexible(
+                  child: Builder(
+                    builder: (context) {
+                      Widget buildTile(BuildContext context, int idx) {
+                        final src = allAssets[idx];
+                        final isFile = src.startsWith('/');
+                        final spec = ownerAssetFor(src);
+                        final isSuggested =
+                            selected != null &&
+                            (spec?.bestFor.contains(selected) ?? false);
+                        final thumb = isFile
+                            ? Image.file(File(src), fit: BoxFit.contain)
+                            : Image.asset(src, fit: BoxFit.contain);
+                        final tile = Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSuggested
+                                  ? const Color(0xFFFFC93C)
+                                  : isFile
+                                  ? const Color(0xFF22C55E)
+                                  : Colors.white24,
+                              width: isSuggested ? 1.4 : 1.0,
                             ),
-                            if (spec != null)
+                          ),
+                          child: Column(
+                            children: [
+                              Expanded(child: thumb),
+                              const SizedBox(height: 2),
                               Text(
-                                spec.category,
+                                isFile &&
+                                        LayoutDebugController.folderOfUploaded(
+                                          src,
+                                        ).isNotEmpty
+                                    ? '${LayoutDebugController.folderOfUploaded(src)}/${_assetName(src)}'
+                                    : ownerAssetLabel(src),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white38,
-                                  fontSize: 6.4,
+                                style: TextStyle(
+                                  color: isSuggested
+                                      ? const Color(0xFFFFC93C)
+                                      : Colors.white70,
+                                  fontSize: 7.5,
+                                  fontWeight: isSuggested
+                                      ? FontWeight.w800
+                                      : FontWeight.w500,
                                 ),
                               ),
-                          ],
-                        ),
-                      );
+                              if (spec != null)
+                                Text(
+                                  spec.category,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white38,
+                                    fontSize: 6.4,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        );
 
-                      return Stack(
-                        children: [
-                          LongPressDraggable<String>(
-                            data: src,
-                            feedback: Material(
-                              color: Colors.transparent,
-                              child: SizedBox(
-                                width: 58,
-                                height: 58,
-                                child: thumb,
+                        return Stack(
+                          children: [
+                            LongPressDraggable<String>(
+                              data: src,
+                              feedback: Material(
+                                color: Colors.transparent,
+                                child: SizedBox(
+                                  width: 58,
+                                  height: 58,
+                                  child: thumb,
+                                ),
                               ),
-                            ),
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: () {
-                                if (selected != null) {
-                                  if (selected ==
-                                      LayoutDebugController.canvasBgId) {
-                                    // Owner b73: background itself selected —
-                                    // asset tap sets the dashboard bg image
-                                    // (invisible override otherwise).
-                                    ctrl.setDashboardBgImagePath(src);
-                                  } else if (ctrl.assetsAddAsLayer) {
-                                    ctrl.addImageLayer(
-                                      selected,
-                                      src,
-                                      aboveContent: ctrl.assetsNewLayerAbove,
-                                    );
-                                  } else {
-                                    // Owner b98: parent/container target par
-                                    // image background ban kar integrate hota
-                                    // hai (controller routing ke hisaab se).
-                                    final asBgEff =
-                                        ctrl.isContainerTarget(selected) ||
-                                        (_applyAsBg &&
-                                            !selected.endsWith(':Art'));
-                                    if (asBgEff) {
-                                      ctrl.applyBgImageToElement(selected, src);
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(10),
+                                onTap: () {
+                                  if (selected != null) {
+                                    if (selected ==
+                                        LayoutDebugController.canvasBgId) {
+                                      // Owner b73: background itself selected —
+                                      // asset tap sets the dashboard bg image
+                                      // (invisible override otherwise).
+                                      ctrl.setDashboardBgImagePath(src);
+                                    } else if (ctrl.assetsAddAsLayer) {
+                                      ctrl.addImageLayer(
+                                        selected,
+                                        src,
+                                        aboveContent: ctrl.assetsNewLayerAbove,
+                                      );
                                     } else {
-                                      ctrl.applyImageToElement(selected, src);
+                                      // Owner b98: parent/container target par
+                                      // image background ban kar integrate hota
+                                      // hai (controller routing ke hisaab se).
+                                      final asBgEff =
+                                          ctrl.isContainerTarget(selected) ||
+                                          (_applyAsBg &&
+                                              !selected.endsWith(':Art'));
+                                      if (asBgEff) {
+                                        ctrl.applyBgImageToElement(
+                                          selected,
+                                          src,
+                                        );
+                                      } else {
+                                        ctrl.applyImageToElement(selected, src);
+                                      }
+                                    }
+                                    if (selected !=
+                                            LayoutDebugController.canvasBgId &&
+                                        !ctrl.keepAssetsDrawerOpen) {
+                                      ctrl.requestInspectorTab(4);
+                                    }
+                                    final isLayerAdd =
+                                        selected !=
+                                            LayoutDebugController.canvasBgId &&
+                                        ctrl.assetsAddAsLayer;
+                                    final isBgApplied =
+                                        !isLayerAdd &&
+                                        (ctrl.isContainerTarget(selected) ||
+                                            (_applyAsBg &&
+                                                !selected.endsWith(':Art')));
+                                    final msg = isLayerAdd
+                                        ? 'Layer ${ctrl.overrideFor(selected).extraImages.length} $selected par add hui (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
+                                        : 'Image $selected ke ${isBgApplied ? 'background' : 'front'} par lagi';
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          behavior: SnackBarBehavior.floating,
+                                          margin: EdgeInsets.only(
+                                            left: 16,
+                                            right: 16,
+                                            bottom:
+                                                (MediaQuery.sizeOf(context)
+                                                            .height -
+                                                        150)
+                                                    .clamp(160.0, 520.0),
+                                          ),
+                                          content: Text(msg),
+                                          duration: const Duration(
+                                            milliseconds: 1400,
+                                          ),
+                                          action: SnackBarAction(
+                                            label: isLayerAdd
+                                                ? 'Edit FX'
+                                                : 'Undo',
+                                            onPressed: isLayerAdd
+                                                ? () => ctrl
+                                                      .requestInspectorTab(4)
+                                                : ctrl.undo,
+                                          ),
+                                        ),
+                                      );
+                                  } else {
+                                    // Owner b69 (+b61 contract): nothing
+                                    // selected — insert the asset as a new
+                                    // image shape at centre (visible feedback,
+                                    // tap is never a no-op) AND queue it: the
+                                    // NEXT component tap receives the image
+                                    // inside that component, and the temp
+                                    // placeholder shape is then removed.
+                                    final shapeId = _insertAsLayer(ctrl, src);
+                                    if (shapeId != null) {
+                                      ctrl.queueAssetApply(
+                                        src,
+                                        _applyAsBg,
+                                        placeholderId: shapeId,
+                                      );
                                     }
                                   }
-                                  if (selected !=
-                                          LayoutDebugController.canvasBgId &&
-                                      !ctrl.keepAssetsDrawerOpen) {
-                                    ctrl.requestInspectorTab(4);
-                                  }
-                                  final isLayerAdd =
-                                      selected !=
-                                          LayoutDebugController.canvasBgId &&
-                                      ctrl.assetsAddAsLayer;
-                                  final isBgApplied =
-                                      !isLayerAdd &&
-                                      (ctrl.isContainerTarget(selected) ||
-                                          (_applyAsBg &&
-                                              !selected.endsWith(':Art')));
-                                  final msg = isLayerAdd
-                                      ? 'Layer ${ctrl.overrideFor(selected).extraImages.length} $selected par add hui (${ctrl.assetsNewLayerAbove ? 'Above' : 'Behind'})'
-                                      : 'Image $selected ke ${isBgApplied ? 'background' : 'front'} par lagi';
-                                  ScaffoldMessenger.of(context)
-                                    ..hideCurrentSnackBar()
-                                    ..showSnackBar(
-                                      SnackBar(
-                                        behavior: SnackBarBehavior.floating,
-                                        margin: EdgeInsets.only(
-                                          left: 16,
-                                          right: 16,
-                                          bottom:
-                                              (MediaQuery.sizeOf(context)
-                                                          .height -
-                                                      150)
-                                                  .clamp(160.0, 520.0),
-                                        ),
-                                        content: Text(msg),
-                                        duration: const Duration(
-                                          milliseconds: 1400,
-                                        ),
-                                        action: SnackBarAction(
-                                          label: isLayerAdd
-                                              ? 'Edit FX'
-                                              : 'Undo',
-                                          onPressed: isLayerAdd
-                                              ? () =>
-                                                    ctrl.requestInspectorTab(4)
-                                              : ctrl.undo,
-                                        ),
-                                      ),
-                                    );
-                                } else {
-                                  // Owner b69 (+b61 contract): nothing
-                                  // selected — insert the asset as a new
-                                  // image shape at centre (visible feedback,
-                                  // tap is never a no-op) AND queue it: the
-                                  // NEXT component tap receives the image
-                                  // inside that component, and the temp
-                                  // placeholder shape is then removed.
-                                  final shapeId = _insertAsLayer(ctrl, src);
-                                  if (shapeId != null) {
-                                    ctrl.queueAssetApply(
-                                      src,
-                                      _applyAsBg,
-                                      placeholderId: shapeId,
-                                    );
-                                  }
-                                }
-                              },
-                              onLongPress: isFile
-                                  ? () => _showMoveSheet(context, ctrl, src)
-                                  : null,
-                              child: tile,
-                            ),
-                          ),
-                          Positioned(
-                            right: 2,
-                            bottom: 2,
-                            child: InkWell(
-                              onTap: () => _insertAsLayer(ctrl, src),
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: const BoxDecoration(
-                                  color: Color(0xCC2563EB),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.add,
-                                  size: 10,
-                                  color: Colors.white,
-                                ),
+                                },
+                                onLongPress: isFile
+                                    ? () => _showMoveSheet(context, ctrl, src)
+                                    : null,
+                                child: tile,
                               ),
                             ),
-                          ),
-                          if (isFile)
                             Positioned(
                               top: 2,
-                              right: 2,
+                              left: 2,
                               child: InkWell(
-                                onTap: () => ctrl.deleteUploadedImage(src),
+                                onTap: () => _openStudioImageEditor(
+                                  context,
+                                  ctrl,
+                                  source: src,
+                                  targetId: selected,
+                                  asBackground: _applyAsBg,
+                                ),
                                 child: Container(
-                                  padding: const EdgeInsets.all(2),
+                                  padding: const EdgeInsets.all(2.5),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xCCEF4444),
+                                    color: Color(0xCCA855F7),
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
-                                    Icons.close,
+                                    Icons.content_cut_rounded,
                                     size: 9,
                                     color: Colors.white,
                                   ),
                                 ),
                               ),
                             ),
-                        ],
-                      );
-                    }
+                            Positioned(
+                              right: 2,
+                              bottom: 2,
+                              child: InkWell(
+                                onTap: () => _insertAsLayer(ctrl, src),
+                                child: Container(
+                                  padding: const EdgeInsets.all(2),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xCC2563EB),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.add,
+                                    size: 10,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (isFile)
+                              Positioned(
+                                top: 2,
+                                right: 2,
+                                child: InkWell(
+                                  onTap: () => ctrl.deleteUploadedImage(src),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xCCEF4444),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.close,
+                                      size: 9,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      }
 
-                    if (!_gridMode) {
-                      return SizedBox(
-                        height: 84,
-                        child: ListView.separated(
-                          key: const PageStorageKey('asset-drawer-row'),
-                          scrollDirection: Axis.horizontal,
-                          itemCount: allAssets.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 6),
-                          itemBuilder: (context, idx) => SizedBox(
-                            width: 78,
-                            child: buildTile(context, idx),
+                      if (!_gridMode) {
+                        return SizedBox(
+                          height: 84,
+                          child: ListView.separated(
+                            key: const PageStorageKey('asset-drawer-row'),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: allAssets.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 6),
+                            itemBuilder: (context, idx) => SizedBox(
+                              width: 78,
+                              child: buildTile(context, idx),
+                            ),
                           ),
-                        ),
+                        );
+                      }
+                      return GridView.builder(
+                        key: const PageStorageKey('asset-drawer-grid'),
+                        shrinkWrap: true,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              mainAxisSpacing: 5,
+                              crossAxisSpacing: 5,
+                              childAspectRatio: 1.0,
+                            ),
+                        itemCount: allAssets.length,
+                        itemBuilder: buildTile,
                       );
-                    }
-                    return GridView.builder(
-                      key: const PageStorageKey('asset-drawer-grid'),
-                      shrinkWrap: true,
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 4,
-                            mainAxisSpacing: 5,
-                            crossAxisSpacing: 5,
-                            childAspectRatio: 1.0,
-                          ),
-                      itemCount: allAssets.length,
-                      itemBuilder: buildTile,
-                    );
-                  },
-                ),
-              ),
-              if (selected != null &&
-                  selected != LayoutDebugController.canvasBgId) ...[
-                const SizedBox(height: 5),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _ActionChip(
-                        label: 'Zoom -',
-                        color: const Color(0xFF38BDF8),
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgScale: (ov.imgScale - 0.15).clamp(0.2, 4.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        label: 'Zoom +',
-                        color: const Color(0xFF22C55E),
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgScale: (ov.imgScale + 0.15).clamp(0.2, 4.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 4),
-                      _TabChip(
-                        label: '◀',
-                        active: false,
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgDx: (ov.imgDx - 4.0).clamp(-240.0, 240.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      _TabChip(
-                        label: '▲',
-                        active: false,
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgDy: (ov.imgDy - 4.0).clamp(-240.0, 240.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      _TabChip(
-                        label: '▼',
-                        active: false,
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgDy: (ov.imgDy + 4.0).clamp(-240.0, 240.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 3),
-                      _TabChip(
-                        label: '▶',
-                        active: false,
-                        onTap: () {
-                          final ov = ctrl.overrideFor(selected);
-                          ctrl.updateElement(
-                            selected,
-                            ov.copyWith(
-                              imgDx: (ov.imgDx + 4.0).clamp(-240.0, 240.0),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        label: 'Front+Ovfl',
-                        color: const Color(0xFFF59E0B),
-                        onTap: () => ctrl.promoteFrontOverflow([selected]),
-                      ),
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        label: 'Behind+Clip',
-                        color: const Color(0xFF94A3B8),
-                        onTap: () => ctrl.demoteBehindClip([selected]),
-                      ),
-                      const SizedBox(width: 4),
-                      _ActionChip(
-                        label: 'Edit FX',
-                        color: const Color(0xFF0EA5E9),
-                        onTap: () => ctrl.requestInspectorTab(4),
-                      ),
-                    ],
+                    },
                   ),
                 ),
+                if (selected != null &&
+                    selected != LayoutDebugController.canvasBgId) ...[
+                  const SizedBox(height: 5),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _ActionChip(
+                          label: 'Zoom -',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgScale: (ov.imgScale - 0.15).clamp(0.2, 4.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          label: 'Zoom +',
+                          color: const Color(0xFF22C55E),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgScale: (ov.imgScale + 0.15).clamp(0.2, 4.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          label: '◀',
+                          active: false,
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgDx: (ov.imgDx - 4.0).clamp(-240.0, 240.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _TabChip(
+                          label: '▲',
+                          active: false,
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgDy: (ov.imgDy - 4.0).clamp(-240.0, 240.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _TabChip(
+                          label: '▼',
+                          active: false,
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgDy: (ov.imgDy + 4.0).clamp(-240.0, 240.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _TabChip(
+                          label: '▶',
+                          active: false,
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                imgDx: (ov.imgDx + 4.0).clamp(-240.0, 240.0),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          label: 'Front+Ovfl',
+                          color: const Color(0xFFF59E0B),
+                          onTap: () => ctrl.promoteFrontOverflow([selected]),
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          label: 'Behind+Clip',
+                          color: const Color(0xFF94A3B8),
+                          onTap: () => ctrl.demoteBehindClip([selected]),
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          label: 'Edit FX',
+                          color: const Color(0xFF0EA5E9),
+                          onTap: () => ctrl.requestInspectorTab(4),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PhoneGalleryVaultView extends StatelessWidget {
+  const _PhoneGalleryVaultView({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final selIds = ctrl.gallerySelectedIds;
+    if (!ctrl.galleryPermitted) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Phone Gallery -> Protected Shared Vault',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                const Text(
+                  'Tap-tap karke photos select karo -> automatic /sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault aur Pictures/BADGYM_Studio mein permanent save honge (app delete par bhi safe).',
+                  style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _ActionChip(
+                      key: const ValueKey('gallery-grant-access-btn'),
+                      label: ctrl.galleryLoading
+                          ? 'Opening...'
+                          : 'Allow Gallery Access',
+                      color: const Color(0xFF22C55E),
+                      onTap: () =>
+                          ctrl.checkAndLoadGallery(requestPermission: true),
+                    ),
+                    _ActionChip(
+                      label: 'System Picker / ZIP',
+                      color: const Color(0xFF38BDF8),
+                      onTap: ctrl.pickAndUploadImage,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final albums = ctrl.galleryAlbums;
+    final images = ctrl.galleryImages;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Vault: /sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault · Tap = Multi-select · ✂️ = Cutout PNG',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: Color(0xFF7DD3FC), fontSize: 9),
+        ),
+        if (albums.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 24,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (final a in albums)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: '${a['name']} (${a['count']})',
+                      active: ctrl.selectedGalleryAlbum == a['id'],
+                      onTap: () => ctrl.loadGalleryAlbum('${a['id']}'),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 5),
+        Flexible(
+          child: images.isEmpty
+              ? Center(
+                  child: ctrl.galleryLoading
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : const Text(
+                          'Is album mein koi photo nahi mila.',
+                          style: TextStyle(color: Colors.white60, fontSize: 10),
+                        ),
+                )
+              : GridView.builder(
+                  key: const PageStorageKey('gallery-vault-grid'),
+                  shrinkWrap: true,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    mainAxisSpacing: 5,
+                    crossAxisSpacing: 5,
+                    childAspectRatio: 0.95,
+                  ),
+                  itemCount: images.length,
+                  itemBuilder: (context, idx) {
+                    final item = images[idx];
+                    final id = '${item['id']}';
+                    final isSel = selIds.contains(id);
+                    return Stack(
+                      children: [
+                        InkWell(
+                          borderRadius: BorderRadius.circular(9),
+                          onTap: () => ctrl.toggleGalleryImageSelection(id),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(
+                                color: isSel
+                                    ? const Color(0xFF22C55E)
+                                    : Colors.white24,
+                                width: isSel ? 2.0 : 1.0,
+                              ),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(7),
+                              child: FutureBuilder<Uint8List?>(
+                                future: ctrl.fetchGalleryThumbnail(id),
+                                builder: (_, snap) {
+                                  final bytes = snap.data;
+                                  if (bytes != null && bytes.isNotEmpty) {
+                                    return Image.memory(
+                                      bytes,
+                                      fit: BoxFit.cover,
+                                      width: double.infinity,
+                                      height: double.infinity,
+                                    );
+                                  }
+                                  return Container(
+                                    color: Colors.white10,
+                                    alignment: Alignment.center,
+                                    child: const Icon(
+                                      Icons.photo_outlined,
+                                      color: Colors.white38,
+                                      size: 20,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (isSel)
+                          const Positioned(
+                            top: 3,
+                            right: 3,
+                            child: CircleAvatar(
+                              radius: 8,
+                              backgroundColor: Color(0xFF22C55E),
+                              child: Icon(
+                                Icons.check,
+                                size: 11,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          bottom: 3,
+                          right: 3,
+                          child: InkWell(
+                            onTap: () async {
+                              final paths = await ctrl.importGalleryIdsToVault([
+                                id,
+                              ]);
+                              if (paths.isNotEmpty && context.mounted) {
+                                await _openStudioImageEditor(
+                                  context,
+                                  ctrl,
+                                  source: paths.first,
+                                  targetId: ctrl.selectedId,
+                                );
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: const BoxDecoration(
+                                color: Color(0xDDA855F7),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.content_cut_rounded,
+                                size: 10,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+        ),
+        const SizedBox(height: 5),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ActionChip(
+                key: const ValueKey('gallery-add-selected-btn'),
+                label: selIds.isEmpty
+                    ? 'Tap photos to select'
+                    : 'Add ${selIds.length} to Vault + Assets',
+                color: selIds.isEmpty
+                    ? const Color(0xFF64748B)
+                    : const Color(0xFF22C55E),
+                onTap: () async {
+                  if (selIds.isEmpty) return;
+                  final added = await ctrl.importSelectedGalleryImages();
+                  ctrl.setAssetsSourceTab(0);
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          '${added.length} photos Vault + Asset Pack mein add ho gayi!',
+                        ),
+                        duration: const Duration(milliseconds: 1600),
+                      ),
+                    );
+                },
+              ),
+              if (selIds.isNotEmpty) ...[
+                const SizedBox(width: 5),
+                _TabChip(
+                  label: 'Clear (${selIds.length})',
+                  active: false,
+                  onTap: ctrl.clearGallerySelection,
+                ),
+              ],
+              const SizedBox(width: 5),
+              _TabChip(
+                label: 'Refresh',
+                active: false,
+                onTap: () => ctrl.checkAndLoadGallery(requestPermission: false),
+              ),
+              const SizedBox(width: 5),
+              _TabChip(
+                label: 'Picker/ZIP',
+                active: false,
+                onTap: ctrl.pickAndUploadImage,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -10424,6 +10797,34 @@ class _CanvasBgFitRow extends StatelessWidget {
   }
 }
 
+Future<void> _openQuickPhotoLab(
+  BuildContext context,
+  LayoutDebugController ctrl,
+) async {
+  final sel = ctrl.selectedId;
+  String? src;
+  var asBg = false;
+  if (sel != null) {
+    final ov = ctrl.overrideFor(sel);
+    if (ov.imageSource != null && ov.imageSource!.isNotEmpty) {
+      src = ov.imageSource;
+    } else if (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty) {
+      src = ov.bgImageSource;
+      asBg = true;
+    }
+  }
+  src ??= ctrl.uploadedImages.isNotEmpty
+      ? ctrl.uploadedImages.first
+      : 'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp';
+  await _openStudioImageEditor(
+    context,
+    ctrl,
+    source: src,
+    targetId: sel,
+    asBackground: asBg,
+  );
+}
+
 Future<void> _openStudioImageEditor(
   BuildContext context,
   LayoutDebugController ctrl, {
@@ -10448,6 +10849,29 @@ Future<void> _openStudioImageEditor(
           asBackground: asBackground,
         );
       },
+      onSaveWithDestinations:
+          (png, w, h, {required saveToVault, required saveToGallery}) async {
+            final savedPath = await ctrl.saveEditedPngBytes(
+              png,
+              applyToId: targetId,
+              asBackground: asBackground,
+              saveToVault: saveToVault,
+              saveToGallery: saveToGallery,
+            );
+            if (!context.mounted || savedPath == null) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'PNG saved to Asset Pack'
+                    '${saveToVault ? ' + Shared Vault' : ''}'
+                    '${saveToGallery ? ' + Phone Gallery' : ''}!',
+                  ),
+                  duration: const Duration(milliseconds: 1700),
+                ),
+              );
+          },
     ),
   );
 }

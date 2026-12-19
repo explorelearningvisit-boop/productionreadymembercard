@@ -1218,6 +1218,25 @@ class LayoutDebugController extends ChangeNotifier {
   String? get activeDesignThemeName => _activeDesignThemeName;
   bool get quickThemeTrayOpen => _quickThemeTrayOpen;
   bool get featuresPanelOpen => _featuresPanelOpen;
+
+  // Owner b167: Assets Pack source tab (0 = Vault + PulseVault, 1 = Phone Gallery)
+  // plus multi-tap Phone Gallery browser backed by protected external vault.
+  int _assetsSourceTab = 0;
+  bool _galleryPermitted = false;
+  bool _galleryLoading = false;
+  List<Map<String, dynamic>> _galleryAlbums = const [];
+  List<Map<String, dynamic>> _galleryImages = const [];
+  String _selectedGalleryAlbum = '__all__';
+  final Set<String> _gallerySelectedIds = <String>{};
+  final Map<String, Uint8List> _galleryThumbCache = <String, Uint8List>{};
+
+  int get assetsSourceTab => _assetsSourceTab;
+  bool get galleryPermitted => _galleryPermitted;
+  bool get galleryLoading => _galleryLoading;
+  List<Map<String, dynamic>> get galleryAlbums => _galleryAlbums;
+  List<Map<String, dynamic>> get galleryImages => _galleryImages;
+  String get selectedGalleryAlbum => _selectedGalleryAlbum;
+  Set<String> get gallerySelectedIds => Set.unmodifiable(_gallerySelectedIds);
   bool get uiCloudScallop => _uiCloudScallop;
   bool get uiBoundaryOverflow => _uiBoundaryOverflow;
   bool get uiSquadBentoKpi => _uiSquadBentoKpi;
@@ -3068,6 +3087,138 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setAssetsSourceTab(int tab) {
+    final next = tab.clamp(0, 1);
+    if (_assetsSourceTab == next && _assetsTrayOpen) return;
+    _assetsSourceTab = next;
+    if (next == 1 && _galleryAlbums.isEmpty && !_galleryLoading) {
+      checkAndLoadGallery(requestPermission: false);
+    }
+    notifyListeners();
+  }
+
+  void openGalleryInAssetsTray() {
+    _closeOtherDrawers();
+    _assetsTrayOpen = true;
+    _assetsSourceTab = 1;
+    notifyListeners();
+    if (!_galleryLoading) {
+      checkAndLoadGallery(requestPermission: true);
+    }
+  }
+
+  Future<bool> checkAndLoadGallery({bool requestPermission = false}) async {
+    _galleryLoading = true;
+    notifyListeners();
+    try {
+      var ok =
+          await _channel.invokeMethod<bool>('checkGalleryPermission') ?? false;
+      if (!ok && requestPermission) {
+        ok =
+            await _channel.invokeMethod<bool>('requestGalleryPermission') ??
+            false;
+      }
+      _galleryPermitted = ok;
+      if (!ok) {
+        _galleryLoading = false;
+        notifyListeners();
+        return false;
+      }
+      final rawAlbums = await _channel.invokeListMethod<dynamic>(
+        'listGalleryAlbums',
+      );
+      _galleryAlbums = (rawAlbums ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      await loadGalleryAlbum(_selectedGalleryAlbum);
+      return true;
+    } catch (_) {
+      _galleryLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> loadGalleryAlbum(String albumId) async {
+    _selectedGalleryAlbum = albumId;
+    _galleryLoading = true;
+    notifyListeners();
+    try {
+      final rawItems = await _channel.invokeListMethod<dynamic>(
+        'listGalleryImages',
+        {'albumId': albumId, 'limit': 120, 'offset': 0},
+      );
+      _galleryImages = (rawItems ?? const [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+    } catch (_) {
+      _galleryImages = const [];
+    } finally {
+      _galleryLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<Uint8List?> fetchGalleryThumbnail(String id) async {
+    final cached = _galleryThumbCache[id];
+    if (cached != null) return cached;
+    try {
+      final bytes = await _channel.invokeMethod<Uint8List>(
+        'getGalleryThumbnail',
+        {'id': id, 'size': 220},
+      );
+      if (bytes != null && bytes.isNotEmpty) {
+        if (_galleryThumbCache.length > 240) {
+          _galleryThumbCache.remove(_galleryThumbCache.keys.first);
+        }
+        _galleryThumbCache[id] = bytes;
+      }
+      return bytes;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void toggleGalleryImageSelection(String id) {
+    if (!_gallerySelectedIds.remove(id)) {
+      _gallerySelectedIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void clearGallerySelection() {
+    if (_gallerySelectedIds.isEmpty) return;
+    _gallerySelectedIds.clear();
+    notifyListeners();
+  }
+
+  /// Imports tapped gallery IDs into local assets AND permanent phone vault
+  /// (`/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/`).
+  Future<List<String>> importGalleryIdsToVault(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    try {
+      final raw = await _channel.invokeListMethod<String>(
+        'importGalleryImages',
+        {
+          'ids': ids,
+          'folder': uploadTargetFolder.isEmpty ? 'gallery' : uploadTargetFolder,
+        },
+      );
+      final paths = raw ?? const <String>[];
+      _gallerySelectedIds.removeAll(ids);
+      await refreshUploadedImages();
+      notifyListeners();
+      return paths;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<String>> importSelectedGalleryImages() =>
+      importGalleryIdsToVault(_gallerySelectedIds.toList());
+
   void toggleLayersPanel() {
     _layersPanelOpen = !_layersPanelOpen;
     if (_layersPanelOpen) {
@@ -4552,12 +4703,19 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
-  Future<String?> _saveProcessedImage(String name, Uint8List bytes) async {
+  Future<String?> _saveProcessedImage(
+    String name,
+    Uint8List bytes, {
+    bool saveToVault = true,
+    bool saveToGallery = true,
+  }) async {
     try {
       return await _channel.invokeMethod<String>('saveProcessedImage', {
         'folder': 'edited',
         'name': name,
         'bytes': bytes,
+        'saveToVault': saveToVault,
+        'saveToGallery': saveToGallery,
       });
     } catch (_) {
       return null;
@@ -4624,15 +4782,20 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Persists PNG bytes produced by [StudioImageCutoutAndEditSheet] into the
-  /// `edited` library folder and applies them to [applyToId] when specified.
+  /// `edited` library folder (+ permanent phone Vault + Gallery PNG) and
+  /// applies them to [applyToId] when specified.
   Future<String?> saveEditedPngBytes(
     Uint8List pngBytes, {
     String? applyToId,
     bool asBackground = false,
+    bool saveToVault = true,
+    bool saveToGallery = true,
   }) async {
     final saved = await _saveProcessedImage(
       'studio_${DateTime.now().millisecondsSinceEpoch}.png',
       pngBytes,
+      saveToVault: saveToVault,
+      saveToGallery: saveToGallery,
     );
     if (saved == null) return null;
     await refreshUploadedImages();
