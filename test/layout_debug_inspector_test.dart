@@ -3122,11 +3122,10 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
-      ctrl.setEnabled(true);
-      await tester.pumpWidget(
-        MaterialApp(home: MemberDashboardScreen(initialIsCheckIn: true)),
-      );
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
 
       // 1. Leaves under bell & footer corners are now registered editable tags.
       expect(

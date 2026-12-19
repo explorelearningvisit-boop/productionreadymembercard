@@ -972,14 +972,11 @@ class LayoutDebugController extends ChangeNotifier {
     _multiSelected
       ..clear()
       ..addAll(cleaned);
-    _selectedId = cleaned.first;
-    _panelOpen = openInspector;
     if (openInspector) {
-      _assetsOpen = false;
-      _layersOpen = false;
-      _quickThemeOpen = false;
+      _assetsTrayOpen = false;
+      _quickThemeTrayOpen = false;
     }
-    notifyListeners();
+    selectElement(cleaned.first, openPanel: openInspector);
   }
 
   /// Aligns every multi-selected element's centre to the centre of the
