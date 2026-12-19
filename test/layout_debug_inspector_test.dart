@@ -2890,8 +2890,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('quick-theme-260-shades')));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('shade-family-neon')),
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('shade-family-neon')));
       await tester.pump();
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('shade-neon-12')),
+        120.0,
+        scrollable: find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(Scrollable),
+            )
+            .last,
+      );
       await tester.tap(find.byKey(const ValueKey('shade-neon-12')));
       await tester.pumpAndSettle();
       expect(ctrl.dashboardBgColor, 0xFFA600FF);

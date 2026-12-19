@@ -10710,7 +10710,9 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
               style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 9.5),
             ),
           const SizedBox(height: 6),
-          Row(
+          Wrap(
+            spacing: 4,
+            runSpacing: 4,
             children: [
               _TabChip(
                 key: const ValueKey('picker-tab-shades'),
@@ -10718,14 +10720,12 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
                 active: _tab == 0,
                 onTap: () => setState(() => _tab = 0),
               ),
-              const SizedBox(width: 4),
               _TabChip(
                 key: const ValueKey('picker-tab-gradients'),
                 label: 'Gradients (30)',
                 active: _tab == 1,
                 onTap: () => setState(() => _tab = 1),
               ),
-              const SizedBox(width: 4),
               _TabChip(
                 key: const ValueKey('picker-tab-hsv'),
                 label: 'HSV + Hex',
