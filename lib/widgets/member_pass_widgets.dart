@@ -4377,12 +4377,13 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                           ),
                                                         ),
                                                       ),
-                                                      if (dbg
-                                                              .overrideFor(
-                                                                'Pay+Promo:OfferSub',
-                                                              )
-                                                              .text !=
-                                                          null) ...[
+                                                      if ((dbg
+                                                                  .overrideFor(
+                                                                    'Pay+Promo:OfferSub',
+                                                                  )
+                                                                  .textOverride ??
+                                                              '')
+                                                          .isNotEmpty) ...[
                                                         const SizedBox(
                                                           height: 1.0,
                                                         ),
