@@ -2393,11 +2393,719 @@ class MemberIdentityCard extends StatelessWidget {
                     builder: (context) {
                       final infoTheme = dbg.effectiveDesignTheme;
                       final infoOv = dbg.overrideFor('Info');
-                      final clipInfo = infoOv.clipContent ?? true;
+                      final useInfoCardDeco =
+                          dbg.uiAuraPearlMode || infoTheme.isDarkPassCard;
+                      final clipInfo = infoOv.clipContent ?? false;
                       final darkInfo = infoTheme.isDarkPassCard;
-                      return Container(
+                      final stackBody = Stack(
                         clipBehavior: clipInfo ? Clip.antiAlias : Clip.none,
-                        decoration: (dbg.uiAuraPearlMode || darkInfo)
+                        children: [
+                          if (dbg.uiAuraPearlMode)
+                            Positioned(
+                              right: -4,
+                              bottom: -5,
+                              width: compact ? 46 : 54,
+                              height: compact ? 36 : 42,
+                              child: IgnorePointer(
+                                child: ClipRRect(
+                                  borderRadius: const BorderRadius.only(
+                                    bottomRight: Radius.circular(14),
+                                  ),
+                                  child: Image.asset(
+                                    'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.bottomRight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                child: SpringTapCard(
+                                  onTap: onTapProfile,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: InkWell(
+                                    key: const ValueKey(
+                                      'member-profile-button',
+                                    ),
+                                    onTap: onTapProfile,
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        DebugBoundsTag(
+                                          label: 'Portrait',
+                                          radius: 16,
+                                          isGraphic: true,
+                                          color: const Color(0xFFD97706),
+                                          child: SizedBox(
+                                            width: portraitSize,
+                                            height: portraitSize,
+                                            child: Stack(
+                                              clipBehavior: Clip.none,
+                                              children: [
+                                                Positioned(
+                                                  left: -3,
+                                                  right: -3,
+                                                  top: -3,
+                                                  bottom: -3,
+                                                  child: IgnorePointer(
+                                                    child: CustomPaint(
+                                                      painter:
+                                                          ScallopedBadgePainter(
+                                                            color: const Color(
+                                                              0x36B6E62E,
+                                                            ),
+                                                            strokeColor:
+                                                                const Color(
+                                                                  0x8816A34A,
+                                                                ),
+                                                            lobes: 14,
+                                                            cornerStickerColor:
+                                                                dbg.uiCloudScallop
+                                                                ? const Color(
+                                                                    0xFFFF6D3B,
+                                                                  )
+                                                                : null,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned.fill(
+                                                  child: DebugBoundsTag(
+                                                    label: 'Portrait:Plate',
+                                                    radius: 16,
+                                                    isGraphic: true,
+                                                    color: const Color(
+                                                      0xFFEAB308,
+                                                    ),
+                                                    child: Container(
+                                                      decoration: BoxDecoration(
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              16,
+                                                            ),
+                                                        boxShadow: const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x1A12251B,
+                                                            ),
+                                                            blurRadius: 4,
+                                                            offset: Offset(
+                                                              0,
+                                                              1.5,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      child: dbg
+                                                          .buildResolvedImage(
+                                                            'Portrait:Plate',
+                                                            'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                                            key: const ValueKey(
+                                                              'member-gold-photo-backplate',
+                                                            ),
+                                                            fit: BoxFit.contain,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  left: 3.0,
+                                                  right: 3.0,
+                                                  bottom: 3.0,
+                                                  top: -4,
+                                                  child: DebugBoundsTag(
+                                                    label: 'Portrait:Art',
+                                                    radius: 14,
+                                                    isGraphic: true,
+                                                    color: const Color(
+                                                      0xFF22C55E,
+                                                    ),
+                                                    child: ClipRRect(
+                                                      borderRadius:
+                                                          const BorderRadius.vertical(
+                                                            bottom:
+                                                                Radius.circular(
+                                                                  13.5,
+                                                                ),
+                                                          ),
+                                                      child: Transform.translate(
+                                                        offset: const Offset(
+                                                          0,
+                                                          2.0,
+                                                        ),
+                                                        child: dbg.buildResolvedImage(
+                                                          'Portrait:Art',
+                                                          dbg
+                                                                  .overrideFor(
+                                                                    'Portrait',
+                                                                  )
+                                                                  .imageSource ??
+                                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                          fit: BoxFit.contain,
+                                                          alignment: Alignment
+                                                              .bottomCenter,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Positioned(
+                                                  top: -3,
+                                                  right: -3,
+                                                  child: IgnorePointer(
+                                                    child: Container(
+                                                      width: compact ? 15 : 17,
+                                                      height: compact ? 15 : 17,
+                                                      decoration: BoxDecoration(
+                                                        gradient:
+                                                            const LinearGradient(
+                                                              colors: [
+                                                                Color(
+                                                                  0xFFFFE066,
+                                                                ),
+                                                                Color(
+                                                                  0xFFFFB703,
+                                                                ),
+                                                              ],
+                                                            ),
+                                                        shape: BoxShape.circle,
+                                                        border: Border.all(
+                                                          color: Colors.white,
+                                                          width: 1.0,
+                                                        ),
+                                                        boxShadow: const [
+                                                          BoxShadow(
+                                                            color: Color(
+                                                              0x33D97706,
+                                                            ),
+                                                            blurRadius: 4,
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      child: Icon(
+                                                        Icons
+                                                            .workspace_premium_rounded,
+                                                        color: const Color(
+                                                          0xFF451A03,
+                                                        ),
+                                                        size: compact
+                                                            ? 9.5
+                                                            : 11,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        SizedBox(width: compact ? 6 : 8),
+                                        Expanded(
+                                          child: DebugBoundsTag(
+                                            label: 'Info',
+                                            fontSize: compact ? 15.5 : 18.0,
+                                            color: const Color(0xFF4F46E5),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Flexible(
+                                                  child: Row(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      Expanded(
+                                                        child: LayoutBuilder(
+                                                          builder: (context, infoBox) {
+                                                            final cardTheme = dbg
+                                                                .effectiveDesignTheme;
+                                                            final cardIsClassic =
+                                                                cardTheme
+                                                                    .styleKind ==
+                                                                PosterStyleKind
+                                                                    .emeraldPearl;
+                                                            final cardInk =
+                                                                cardIsClassic
+                                                                ? MemberTheme
+                                                                      .ink
+                                                                : Color(
+                                                                    cardTheme
+                                                                        .primaryInk,
+                                                                  );
+                                                            final cardMuted =
+                                                                cardIsClassic
+                                                                ? MemberTheme
+                                                                      .muted
+                                                                : Color(
+                                                                    cardTheme
+                                                                        .mutedInk,
+                                                                  );
+                                                            final nameOv = dbg
+                                                                .overrideFor(
+                                                                  'Info',
+                                                                );
+                                                            final nameBase =
+                                                                ((compact
+                                                                            ? 15.5
+                                                                            : 18.0) +
+                                                                        nameOv
+                                                                            .fontSizeDelta)
+                                                                    .clamp(
+                                                                      10.0,
+                                                                      30.0,
+                                                                    );
+                                                            final namePainter = TextPainter(
+                                                              text: TextSpan(
+                                                                text: dbg
+                                                                    .effectiveText(
+                                                                      'Info',
+                                                                      member
+                                                                          .name,
+                                                                    ),
+                                                                style: TextStyle(
+                                                                  fontSize:
+                                                                      nameBase,
+                                                                  fontWeight:
+                                                                      nameOv
+                                                                          .resolvedFontWeight ??
+                                                                      FontWeight
+                                                                          .w800,
+                                                                  fontFamily: nameOv
+                                                                      .fontFamily,
+                                                                ),
+                                                              ),
+                                                              textDirection:
+                                                                  TextDirection
+                                                                      .ltr,
+                                                              maxLines: 1,
+                                                            )..layout();
+                                                            final nameScale =
+                                                                (infoBox
+                                                                        .maxWidth
+                                                                        .isFinite &&
+                                                                    infoBox.maxWidth >
+                                                                        0 &&
+                                                                    namePainter
+                                                                            .width >
+                                                                        infoBox
+                                                                            .maxWidth)
+                                                                ? infoBox.maxWidth /
+                                                                      namePainter
+                                                                          .width
+                                                                : 1.0;
+                                                            final nameFontSize =
+                                                                (nameBase /
+                                                                        nameScale)
+                                                                    .clamp(
+                                                                      10.0,
+                                                                      48.0,
+                                                                    );
+                                                            return FittedBox(
+                                                              fit: BoxFit
+                                                                  .scaleDown,
+                                                              alignment: Alignment
+                                                                  .centerLeft,
+                                                              child: SizedBox(
+                                                                width: infoBox
+                                                                    .maxWidth,
+                                                                child: Column(
+                                                                  crossAxisAlignment:
+                                                                      CrossAxisAlignment
+                                                                          .start,
+                                                                  mainAxisSize:
+                                                                      MainAxisSize
+                                                                          .min,
+                                                                  children: [
+                                                                    Row(
+                                                                      crossAxisAlignment:
+                                                                          CrossAxisAlignment
+                                                                              .center,
+                                                                      children: [
+                                                                        if (LayoutDebugController
+                                                                            .instance
+                                                                            .uiPurelyFlavorCaps) ...[
+                                                                          PurelyLeafSprout(
+                                                                            size:
+                                                                                compact
+                                                                                ? 13
+                                                                                : 15,
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                4,
+                                                                          ),
+                                                                        ],
+                                                                        Expanded(
+                                                                          child: DebugBoundsTag(
+                                                                            label: 'Info:Name',
+                                                                            fontSize:
+                                                                                nameFontSize,
+                                                                            color: const Color(
+                                                                              0xFF4F46E5,
+                                                                            ),
+                                                                            child: Builder(
+                                                                              builder: (context) {
+                                                                                final nameLayerOv = dbg.overrideFor(
+                                                                                  'Info:Name',
+                                                                                );
+                                                                                final nameText = dbg.effectiveText(
+                                                                                  'Info:Name',
+                                                                                  dbg.effectiveText('Info', member.name),
+                                                                                );
+                                                                                final nameColor = nameLayerOv.textColorValue != null
+                                                                                    ? Color(nameLayerOv.textColorValue!)
+                                                                                    : nameOv.textColorValue != null
+                                                                                    ? Color(nameOv.textColorValue!)
+                                                                                    : cardInk;
+                                                                                final effSize = (nameFontSize + nameLayerOv.fontSizeDelta).clamp(10.0, 48.0);
+                                                                                final effFont = nameLayerOv.fontFamily ?? nameOv.fontFamily ?? 'PlusJakartaSans';
+                                                                                final effWeight = nameLayerOv.resolvedFontWeight ?? nameOv.resolvedFontWeight ?? FontWeight.w900;
+                                                                                final baseNameStyle = TextStyle(
+                                                                                  color: nameColor,
+                                                                                  fontSize: effSize,
+                                                                                  height: 1.04,
+                                                                                  letterSpacing: -0.5,
+                                                                                  fontFamily: effFont,
+                                                                                  fontWeight: effWeight,
+                                                                                );
+                                                                                return FittedBox(
+                                                                                  fit: BoxFit.scaleDown,
+                                                                                  alignment: Alignment.centerLeft,
+                                                                                  child: dbg.uiTwoToneHeaders
+                                                                                      ? Text.rich(
+                                                                                          buildTwoToneTextSpan(
+                                                                                            text: nameText,
+                                                                                            baseStyle: baseNameStyle,
+                                                                                            highlightColor: Color(cardTheme.accentPrimary),
+                                                                                          ),
+                                                                                          maxLines: 1,
+                                                                                        )
+                                                                                      : Text(nameText, maxLines: 1, style: baseNameStyle),
+                                                                                );
+                                                                              },
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                        if (dbg
+                                                                            .uiAuraPearlMode) ...[
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                6,
+                                                                          ),
+                                                                          DebugBoundsTag(
+                                                                            label: 'StatusPill',
+                                                                            radius:
+                                                                                10,
+                                                                            fontSize:
+                                                                                compact
+                                                                                ? 8.5
+                                                                                : 9.2,
+                                                                            color: const Color(
+                                                                              0xFF16A34A,
+                                                                            ),
+                                                                            child: _DynamicPill(
+                                                                              key: const ValueKey(
+                                                                                'member-status-pill',
+                                                                              ),
+                                                                              studioId: 'StatusPill',
+                                                                              label: member.status,
+                                                                              gradient: statusGradient,
+                                                                              textColor: Colors.white,
+                                                                              leadingIcon: statusIcon,
+                                                                              compact: true,
+                                                                            ),
+                                                                          ),
+                                                                        ],
+                                                                        if (onTapUpdates !=
+                                                                                null &&
+                                                                            !useCompositeActivityShell)
+                                                                          SizedBox(
+                                                                            width:
+                                                                                compact
+                                                                                ? 28
+                                                                                : 34,
+                                                                          ),
+                                                                      ],
+                                                                    ),
+                                                                    SizedBox(
+                                                                      height:
+                                                                          compact
+                                                                          ? 1.0
+                                                                          : 2.0,
+                                                                    ),
+                                                                    FittedBox(
+                                                                      fit: BoxFit
+                                                                          .scaleDown,
+                                                                      alignment:
+                                                                          Alignment
+                                                                              .centerLeft,
+                                                                      child: Row(
+                                                                        mainAxisSize:
+                                                                            MainAxisSize.min,
+                                                                        children: [
+                                                                          Icon(
+                                                                            Icons.badge_outlined,
+                                                                            size:
+                                                                                compact
+                                                                                ? 9.5
+                                                                                : 11,
+                                                                            color:
+                                                                                cardMuted,
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                3,
+                                                                          ),
+                                                                          DebugBoundsTag(
+                                                                            label: 'Info:Badge',
+                                                                            child: Text(
+                                                                              dbg.effectiveText(
+                                                                                'Info:Badge',
+                                                                                member.memberBadge,
+                                                                              ),
+                                                                              maxLines: 1,
+                                                                              style: TextStyle(
+                                                                                color: dbg.overrideFor('Info:Badge').textColorValue != null
+                                                                                    ? Color(dbg.overrideFor('Info:Badge').textColorValue!)
+                                                                                    : cardInk,
+                                                                                fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                height: 1,
+                                                                                fontFamily: dbg.overrideFor('Info:Badge').fontFamily ?? dbg.overrideFor('Info').fontFamily,
+                                                                                fontWeight: dbg.overrideFor('Info:Badge').resolvedFontWeight ?? FontWeight.w700,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                5,
+                                                                          ),
+                                                                          Container(
+                                                                            width:
+                                                                                1,
+                                                                            height:
+                                                                                9,
+                                                                            color: cardMuted.withValues(
+                                                                              alpha: 0.5,
+                                                                            ),
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                5,
+                                                                          ),
+                                                                          Icon(
+                                                                            Icons.person_rounded,
+                                                                            size:
+                                                                                compact
+                                                                                ? 9.5
+                                                                                : 11,
+                                                                            color:
+                                                                                cardMuted,
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                2,
+                                                                          ),
+                                                                          DebugBoundsTag(
+                                                                            label: 'Info:Age',
+                                                                            child: Text(
+                                                                              dbg.effectiveText(
+                                                                                'Info:Age',
+                                                                                member.age,
+                                                                              ),
+                                                                              maxLines: 1,
+                                                                              style: TextStyle(
+                                                                                color: dbg.overrideFor('Info:Age').textColorValue != null
+                                                                                    ? Color(dbg.overrideFor('Info:Age').textColorValue!)
+                                                                                    : cardInk,
+                                                                                fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                height: 1,
+                                                                                fontFamily: dbg.overrideFor('Info:Age').fontFamily ?? dbg.overrideFor('Info').fontFamily,
+                                                                                fontWeight: dbg.overrideFor('Info:Age').resolvedFontWeight ?? FontWeight.w700,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                5,
+                                                                          ),
+                                                                          Icon(
+                                                                            Icons.male_rounded,
+                                                                            size:
+                                                                                compact
+                                                                                ? 9.5
+                                                                                : 11,
+                                                                            color:
+                                                                                cardMuted,
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                2,
+                                                                          ),
+                                                                          DebugBoundsTag(
+                                                                            label: 'Info:Gender',
+                                                                            child: Text(
+                                                                              dbg.effectiveText(
+                                                                                'Info:Gender',
+                                                                                member.gender,
+                                                                              ),
+                                                                              maxLines: 1,
+                                                                              style: TextStyle(
+                                                                                color: dbg.overrideFor('Info:Gender').textColorValue != null
+                                                                                    ? Color(dbg.overrideFor('Info:Gender').textColorValue!)
+                                                                                    : cardInk,
+                                                                                fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                height: 1,
+                                                                                fontFamily: dbg.overrideFor('Info:Gender').fontFamily ?? dbg.overrideFor('Info').fontFamily,
+                                                                                fontWeight: dbg.overrideFor('Info:Gender').resolvedFontWeight ?? FontWeight.w800,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                          if (!dbg
+                                                                              .uiAuraPearlMode) ...[
+                                                                            const SizedBox(
+                                                                              width: 6,
+                                                                            ),
+                                                                            DebugBoundsTag(
+                                                                              label: 'StatusPill',
+                                                                              radius: 10,
+                                                                              fontSize: compact ? 8.5 : 9.2,
+                                                                              color: const Color(
+                                                                                0xFF16A34A,
+                                                                              ),
+                                                                              child: SizedBox(
+                                                                                width: compact ? 64 : 72,
+                                                                                child: _DynamicPill(
+                                                                                  key: const ValueKey(
+                                                                                    'member-status-pill',
+                                                                                  ),
+                                                                                  studioId: 'StatusPill',
+                                                                                  label: member.status,
+                                                                                  gradient: statusGradient,
+                                                                                  textColor: Colors.white,
+                                                                                  leadingIcon: statusIcon,
+                                                                                  compact: true,
+                                                                                ),
+                                                                              ),
+                                                                            ),
+                                                                          ],
+                                                                        ],
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ),
+                                                            );
+                                                          },
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                SizedBox(
+                                                  height: compact ? 2 : 3.5,
+                                                ),
+                                                Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: DebugBoundsTag(
+                                                        label: 'PlanPill',
+                                                        radius: 14,
+                                                        fontSize: compact
+                                                            ? 10.2
+                                                            : 11.6,
+                                                        color: const Color(
+                                                          0xFFEAB308,
+                                                        ),
+                                                        child: ConstrainedBox(
+                                                          constraints:
+                                                              BoxConstraints(
+                                                                maxWidth:
+                                                                    compact
+                                                                    ? 148
+                                                                    : 168,
+                                                              ),
+                                                          child: InkWell(
+                                                            borderRadius:
+                                                                BorderRadius.circular(
+                                                                  14,
+                                                                ),
+                                                            onTap: onTapPassTag,
+                                                            child: _DynamicPill(
+                                                              key:
+                                                                  const ValueKey(
+                                                                    'member-plan-pill',
+                                                                  ),
+                                                              studioId:
+                                                                  'PlanPill',
+                                                              label:
+                                                                  member.plan,
+                                                              gradient: palette
+                                                                  .planBadgeGradient,
+                                                              textColor: palette
+                                                                  .planBadgeText,
+                                                              crownColor:
+                                                                  crownColor,
+                                                              isCrown: true,
+                                                              trailingIcon:
+                                                                  dbg.uiAuraPearlMode
+                                                                  ? Icons
+                                                                        .chevron_right_rounded
+                                                                  : Icons
+                                                                        .keyboard_arrow_down_rounded,
+                                                              compact: compact,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (onTapUpdates != null &&
+                              !useCompositeActivityShell)
+                            Positioned(
+                              top: -1,
+                              right: 0,
+                              child: DebugBoundsTag(
+                                label: 'BellBadge',
+                                radius: 20,
+                                color: const Color(0xFFDC2626),
+                                child: UpdatesBellBadge(
+                                  count: member.updatesCount,
+                                  label: member.updatesLabel,
+                                  compact: compact,
+                                  passEyelet: true,
+                                  showLabel: false,
+                                  onTap: onTapUpdates!,
+                                ),
+                              ),
+                            ),
+                        ],
+                      );
+                      return Container(
+                        clipBehavior: (useInfoCardDeco && clipInfo)
+                            ? Clip.antiAlias
+                            : Clip.none,
+                        decoration: useInfoCardDeco
                             ? BoxDecoration(
                                 gradient: LinearGradient(
                                   colors: darkInfo
@@ -2432,687 +3140,18 @@ class MemberIdentityCard extends StatelessWidget {
                                 ],
                               )
                             : null,
-                        padding: (dbg.uiAuraPearlMode || darkInfo)
+                        padding: useInfoCardDeco
                             ? EdgeInsets.symmetric(
                                 horizontal: compact ? 4 : 6,
                                 vertical: 2,
                               )
                             : EdgeInsets.zero,
-                        child: Stack(
-                          clipBehavior: clipInfo ? Clip.antiAlias : Clip.none,
-                          children: [
-                            if (dbg.uiAuraPearlMode)
-                              Positioned(
-                                right: -4,
-                                bottom: -5,
-                                width: compact ? 46 : 54,
-                                height: compact ? 36 : 42,
-                                child: IgnorePointer(
-                                  child: ClipRRect(
-                                    borderRadius: const BorderRadius.only(
-                                      bottomRight: Radius.circular(14),
-                                    ),
-                                    child: Image.asset(
-                                      'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Expanded(
-                                  child: SpringTapCard(
-                                    onTap: onTapProfile,
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: InkWell(
-                                      key: const ValueKey(
-                                        'member-profile-button',
-                                      ),
-                                      onTap: onTapProfile,
-                                      borderRadius: BorderRadius.circular(14),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.center,
-                                        children: [
-                                          DebugBoundsTag(
-                                            label: 'Portrait',
-                                            radius: 16,
-                                            isGraphic: true,
-                                            color: const Color(0xFFD97706),
-                                            child: SizedBox(
-                                              width: portraitSize,
-                                              height: portraitSize,
-                                              child: Stack(
-                                                clipBehavior: Clip.none,
-                                                children: [
-                                                  Positioned(
-                                                    left: -3,
-                                                    right: -3,
-                                                    top: -3,
-                                                    bottom: -3,
-                                                    child: IgnorePointer(
-                                                      child: CustomPaint(
-                                                        painter: ScallopedBadgePainter(
-                                                          color: const Color(
-                                                            0x36B6E62E,
-                                                          ),
-                                                          strokeColor:
-                                                              const Color(
-                                                                0x8816A34A,
-                                                              ),
-                                                          lobes: 14,
-                                                          cornerStickerColor:
-                                                              dbg.uiCloudScallop
-                                                              ? const Color(
-                                                                  0xFFFF6D3B,
-                                                                )
-                                                              : null,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  Positioned.fill(
-                                                    child: DebugBoundsTag(
-                                                      label: 'Portrait:Plate',
-                                                      radius: 16,
-                                                      isGraphic: true,
-                                                      color: const Color(
-                                                        0xFFEAB308,
-                                                      ),
-                                                      child: Container(
-                                                        decoration: BoxDecoration(
-                                                          borderRadius:
-                                                              BorderRadius.circular(
-                                                                16,
-                                                              ),
-                                                          boxShadow: const [
-                                                            BoxShadow(
-                                                              color: Color(
-                                                                0x1A12251B,
-                                                              ),
-                                                              blurRadius: 4,
-                                                              offset: Offset(
-                                                                0,
-                                                                1.5,
-                                                              ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        child: dbg
-                                                            .buildResolvedImage(
-                                                              'Portrait:Plate',
-                                                              'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                                              key:
-                                                                  const ValueKey(
-                                                                    'member-gold-photo-backplate',
-                                                                  ),
-                                                              fit: BoxFit
-                                                                  .contain,
-                                                            ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  Positioned(
-                                                    left: 3.0,
-                                                    right: 3.0,
-                                                    bottom: 3.0,
-                                                    top: -4,
-                                                    child: DebugBoundsTag(
-                                                      label: 'Portrait:Art',
-                                                      radius: 14,
-                                                      isGraphic: true,
-                                                      color: const Color(
-                                                        0xFF22C55E,
-                                                      ),
-                                                      child: ClipRRect(
-                                                        borderRadius:
-                                                            const BorderRadius.vertical(
-                                                              bottom:
-                                                                  Radius.circular(
-                                                                    13.5,
-                                                                  ),
-                                                            ),
-                                                        child: Transform.translate(
-                                                          offset: const Offset(
-                                                            0,
-                                                            2.0,
-                                                          ),
-                                                          child: dbg.buildResolvedImage(
-                                                            'Portrait:Art',
-                                                            dbg
-                                                                    .overrideFor(
-                                                                      'Portrait',
-                                                                    )
-                                                                    .imageSource ??
-                                                                'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                                            fit: BoxFit.contain,
-                                                            alignment: Alignment
-                                                                .bottomCenter,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  Positioned(
-                                                    top: -3,
-                                                    right: -3,
-                                                    child: IgnorePointer(
-                                                      child: Container(
-                                                        width: compact
-                                                            ? 15
-                                                            : 17,
-                                                        height: compact
-                                                            ? 15
-                                                            : 17,
-                                                        decoration: BoxDecoration(
-                                                          gradient:
-                                                              const LinearGradient(
-                                                                colors: [
-                                                                  Color(
-                                                                    0xFFFFE066,
-                                                                  ),
-                                                                  Color(
-                                                                    0xFFFFB703,
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                          shape:
-                                                              BoxShape.circle,
-                                                          border: Border.all(
-                                                            color: Colors.white,
-                                                            width: 1.0,
-                                                          ),
-                                                          boxShadow: const [
-                                                            BoxShadow(
-                                                              color: Color(
-                                                                0x33D97706,
-                                                              ),
-                                                              blurRadius: 4,
-                                                            ),
-                                                          ],
-                                                        ),
-                                                        child: Icon(
-                                                          Icons
-                                                              .workspace_premium_rounded,
-                                                          color: const Color(
-                                                            0xFF451A03,
-                                                          ),
-                                                          size: compact
-                                                              ? 9.5
-                                                              : 11,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                          SizedBox(width: compact ? 6 : 8),
-                                          Expanded(
-                                            child: DebugBoundsTag(
-                                              label: 'Info',
-                                              fontSize: compact ? 15.5 : 18.0,
-                                              color: const Color(0xFF4F46E5),
-                                              child: Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Flexible(
-                                                    child: Row(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .center,
-                                                      children: [
-                                                        Expanded(
-                                                          child: LayoutBuilder(
-                                                            builder: (context, infoBox) {
-                                                              final cardTheme =
-                                                                  dbg.effectiveDesignTheme;
-                                                              final cardIsClassic =
-                                                                  cardTheme
-                                                                      .styleKind ==
-                                                                  PosterStyleKind
-                                                                      .emeraldPearl;
-                                                              final cardInk =
-                                                                  cardIsClassic
-                                                                  ? MemberTheme
-                                                                        .ink
-                                                                  : Color(
-                                                                      cardTheme
-                                                                          .primaryInk,
-                                                                    );
-                                                              final cardMuted =
-                                                                  cardIsClassic
-                                                                  ? MemberTheme
-                                                                        .muted
-                                                                  : Color(
-                                                                      cardTheme
-                                                                          .mutedInk,
-                                                                    );
-                                                              final nameOv = dbg
-                                                                  .overrideFor(
-                                                                    'Info',
-                                                                  );
-                                                              final nameBase =
-                                                                  ((compact
-                                                                              ? 15.5
-                                                                              : 18.0) +
-                                                                          nameOv
-                                                                              .fontSizeDelta)
-                                                                      .clamp(
-                                                                        10.0,
-                                                                        30.0,
-                                                                      );
-                                                              final namePainter = TextPainter(
-                                                                text: TextSpan(
-                                                                  text: dbg
-                                                                      .effectiveText(
-                                                                        'Info',
-                                                                        member
-                                                                            .name,
-                                                                      ),
-                                                                  style: TextStyle(
-                                                                    fontSize:
-                                                                        nameBase,
-                                                                    fontWeight:
-                                                                        nameOv
-                                                                            .resolvedFontWeight ??
-                                                                        FontWeight
-                                                                            .w800,
-                                                                    fontFamily:
-                                                                        nameOv
-                                                                            .fontFamily,
-                                                                  ),
-                                                                ),
-                                                                textDirection:
-                                                                    TextDirection
-                                                                        .ltr,
-                                                                maxLines: 1,
-                                                              )..layout();
-                                                              final nameScale =
-                                                                  (infoBox
-                                                                          .maxWidth
-                                                                          .isFinite &&
-                                                                      infoBox.maxWidth >
-                                                                          0 &&
-                                                                      namePainter
-                                                                              .width >
-                                                                          infoBox
-                                                                              .maxWidth)
-                                                                  ? infoBox.maxWidth /
-                                                                        namePainter
-                                                                            .width
-                                                                  : 1.0;
-                                                              final nameFontSize =
-                                                                  (nameBase /
-                                                                          nameScale)
-                                                                      .clamp(
-                                                                        10.0,
-                                                                        48.0,
-                                                                      );
-                                                              return FittedBox(
-                                                                fit: BoxFit
-                                                                    .scaleDown,
-                                                                alignment: Alignment
-                                                                    .centerLeft,
-                                                                child: SizedBox(
-                                                                  width: infoBox
-                                                                      .maxWidth,
-                                                                  child: Column(
-                                                                    crossAxisAlignment:
-                                                                        CrossAxisAlignment
-                                                                            .start,
-                                                                    mainAxisSize:
-                                                                        MainAxisSize
-                                                                            .min,
-                                                                    children: [
-                                                                      Row(
-                                                                        crossAxisAlignment:
-                                                                            CrossAxisAlignment.center,
-                                                                        children: [
-                                                                          if (LayoutDebugController
-                                                                              .instance
-                                                                              .uiPurelyFlavorCaps) ...[
-                                                                            PurelyLeafSprout(
-                                                                              size: compact ? 13 : 15,
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 4,
-                                                                            ),
-                                                                          ],
-                                                                          Expanded(
-                                                                            child: DebugBoundsTag(
-                                                                              label: 'Info:Name',
-                                                                              fontSize: nameFontSize,
-                                                                              color: const Color(
-                                                                                0xFF4F46E5,
-                                                                              ),
-                                                                              child: Builder(
-                                                                                builder: (context) {
-                                                                                  final nameLayerOv = dbg.overrideFor(
-                                                                                    'Info:Name',
-                                                                                  );
-                                                                                  final nameText = dbg.effectiveText(
-                                                                                    'Info:Name',
-                                                                                    dbg.effectiveText('Info', member.name),
-                                                                                  );
-                                                                                  final nameColor = nameLayerOv.textColorValue != null
-                                                                                      ? Color(nameLayerOv.textColorValue!)
-                                                                                      : nameOv.textColorValue != null
-                                                                                      ? Color(nameOv.textColorValue!)
-                                                                                      : cardInk;
-                                                                                  final effSize = (nameFontSize + nameLayerOv.fontSizeDelta).clamp(10.0, 48.0);
-                                                                                  final effFont = nameLayerOv.fontFamily ?? nameOv.fontFamily ?? 'PlusJakartaSans';
-                                                                                  final effWeight = nameLayerOv.resolvedFontWeight ?? nameOv.resolvedFontWeight ?? FontWeight.w900;
-                                                                                  final baseNameStyle = TextStyle(
-                                                                                    color: nameColor,
-                                                                                    fontSize: effSize,
-                                                                                    height: 1.04,
-                                                                                    letterSpacing: -0.5,
-                                                                                    fontFamily: effFont,
-                                                                                    fontWeight: effWeight,
-                                                                                  );
-                                                                                  return FittedBox(
-                                                                                    fit: BoxFit.scaleDown,
-                                                                                    alignment: Alignment.centerLeft,
-                                                                                    child: dbg.uiTwoToneHeaders
-                                                                                        ? Text.rich(
-                                                                                            buildTwoToneTextSpan(
-                                                                                              text: nameText,
-                                                                                              baseStyle: baseNameStyle,
-                                                                                              highlightColor: Color(cardTheme.accentPrimary),
-                                                                                            ),
-                                                                                            maxLines: 1,
-                                                                                          )
-                                                                                        : Text(nameText, maxLines: 1, style: baseNameStyle),
-                                                                                  );
-                                                                                },
-                                                                              ),
-                                                                            ),
-                                                                          ),
-                                                                          if (dbg
-                                                                              .uiAuraPearlMode) ...[
-                                                                            const SizedBox(
-                                                                              width: 6,
-                                                                            ),
-                                                                            DebugBoundsTag(
-                                                                              label: 'StatusPill',
-                                                                              radius: 10,
-                                                                              fontSize: compact ? 8.5 : 9.2,
-                                                                              color: const Color(
-                                                                                0xFF16A34A,
-                                                                              ),
-                                                                              child: _DynamicPill(
-                                                                                key: const ValueKey(
-                                                                                  'member-status-pill',
-                                                                                ),
-                                                                                studioId: 'StatusPill',
-                                                                                label: member.status,
-                                                                                gradient: statusGradient,
-                                                                                textColor: Colors.white,
-                                                                                leadingIcon: statusIcon,
-                                                                                compact: true,
-                                                                              ),
-                                                                            ),
-                                                                          ],
-                                                                          if (onTapUpdates !=
-                                                                                  null &&
-                                                                              !useCompositeActivityShell)
-                                                                            SizedBox(
-                                                                              width: compact ? 28 : 34,
-                                                                            ),
-                                                                        ],
-                                                                      ),
-                                                                      SizedBox(
-                                                                        height:
-                                                                            compact
-                                                                            ? 1.0
-                                                                            : 2.0,
-                                                                      ),
-                                                                      FittedBox(
-                                                                        fit: BoxFit
-                                                                            .scaleDown,
-                                                                        alignment:
-                                                                            Alignment.centerLeft,
-                                                                        child: Row(
-                                                                          mainAxisSize:
-                                                                              MainAxisSize.min,
-                                                                          children: [
-                                                                            Icon(
-                                                                              Icons.badge_outlined,
-                                                                              size: compact ? 9.5 : 11,
-                                                                              color: cardMuted,
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 3,
-                                                                            ),
-                                                                            DebugBoundsTag(
-                                                                              label: 'Info:Badge',
-                                                                              child: Text(
-                                                                                dbg.effectiveText(
-                                                                                  'Info:Badge',
-                                                                                  member.memberBadge,
-                                                                                ),
-                                                                                maxLines: 1,
-                                                                                style: TextStyle(
-                                                                                  color: dbg.overrideFor('Info:Badge').textColorValue != null
-                                                                                      ? Color(dbg.overrideFor('Info:Badge').textColorValue!)
-                                                                                      : cardInk,
-                                                                                  fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(6.0, 26.0),
-                                                                                  height: 1,
-                                                                                  fontFamily: dbg.overrideFor('Info:Badge').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                  fontWeight: dbg.overrideFor('Info:Badge').resolvedFontWeight ?? FontWeight.w700,
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 5,
-                                                                            ),
-                                                                            Container(
-                                                                              width: 1,
-                                                                              height: 9,
-                                                                              color: cardMuted.withValues(
-                                                                                alpha: 0.5,
-                                                                              ),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 5,
-                                                                            ),
-                                                                            Icon(
-                                                                              Icons.person_rounded,
-                                                                              size: compact ? 9.5 : 11,
-                                                                              color: cardMuted,
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 2,
-                                                                            ),
-                                                                            DebugBoundsTag(
-                                                                              label: 'Info:Age',
-                                                                              child: Text(
-                                                                                dbg.effectiveText(
-                                                                                  'Info:Age',
-                                                                                  member.age,
-                                                                                ),
-                                                                                maxLines: 1,
-                                                                                style: TextStyle(
-                                                                                  color: dbg.overrideFor('Info:Age').textColorValue != null
-                                                                                      ? Color(dbg.overrideFor('Info:Age').textColorValue!)
-                                                                                      : cardInk,
-                                                                                  fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(6.0, 26.0),
-                                                                                  height: 1,
-                                                                                  fontFamily: dbg.overrideFor('Info:Age').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                  fontWeight: dbg.overrideFor('Info:Age').resolvedFontWeight ?? FontWeight.w700,
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 5,
-                                                                            ),
-                                                                            Icon(
-                                                                              Icons.male_rounded,
-                                                                              size: compact ? 9.5 : 11,
-                                                                              color: cardMuted,
-                                                                            ),
-                                                                            const SizedBox(
-                                                                              width: 2,
-                                                                            ),
-                                                                            DebugBoundsTag(
-                                                                              label: 'Info:Gender',
-                                                                              child: Text(
-                                                                                dbg.effectiveText(
-                                                                                  'Info:Gender',
-                                                                                  member.gender,
-                                                                                ),
-                                                                                maxLines: 1,
-                                                                                style: TextStyle(
-                                                                                  color: dbg.overrideFor('Info:Gender').textColorValue != null
-                                                                                      ? Color(dbg.overrideFor('Info:Gender').textColorValue!)
-                                                                                      : cardInk,
-                                                                                  fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(6.0, 26.0),
-                                                                                  height: 1,
-                                                                                  fontFamily: dbg.overrideFor('Info:Gender').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                  fontWeight: dbg.overrideFor('Info:Gender').resolvedFontWeight ?? FontWeight.w800,
-                                                                                ),
-                                                                              ),
-                                                                            ),
-                                                                            if (!dbg.uiAuraPearlMode) ...[
-                                                                              const SizedBox(
-                                                                                width: 6,
-                                                                              ),
-                                                                              DebugBoundsTag(
-                                                                                label: 'StatusPill',
-                                                                                radius: 10,
-                                                                                fontSize: compact ? 8.5 : 9.2,
-                                                                                color: const Color(0xFF16A34A),
-                                                                                child: SizedBox(
-                                                                                  width: compact ? 64 : 72,
-                                                                                  child: _DynamicPill(
-                                                                                    key: const ValueKey(
-                                                                                      'member-status-pill',
-                                                                                    ),
-                                                                                    studioId: 'StatusPill',
-                                                                                    label: member.status,
-                                                                                    gradient: statusGradient,
-                                                                                    textColor: Colors.white,
-                                                                                    leadingIcon: statusIcon,
-                                                                                    compact: true,
-                                                                                  ),
-                                                                                ),
-                                                                              ),
-                                                                            ],
-                                                                          ],
-                                                                        ),
-                                                                      ),
-                                                                    ],
-                                                                  ),
-                                                                ),
-                                                              );
-                                                            },
-                                                          ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                  SizedBox(
-                                                    height: compact ? 2 : 3.5,
-                                                  ),
-                                                  Row(
-                                                    children: [
-                                                      Flexible(
-                                                        child: DebugBoundsTag(
-                                                          label: 'PlanPill',
-                                                          radius: 14,
-                                                          fontSize: compact
-                                                              ? 10.2
-                                                              : 11.6,
-                                                          color: const Color(
-                                                            0xFFEAB308,
-                                                          ),
-                                                          child: ConstrainedBox(
-                                                            constraints:
-                                                                BoxConstraints(
-                                                                  maxWidth:
-                                                                      compact
-                                                                      ? 148
-                                                                      : 168,
-                                                                ),
-                                                            child: InkWell(
-                                                              borderRadius:
-                                                                  BorderRadius.circular(
-                                                                    14,
-                                                                  ),
-                                                              onTap:
-                                                                  onTapPassTag,
-                                                              child: _DynamicPill(
-                                                                key:
-                                                                    const ValueKey(
-                                                                      'member-plan-pill',
-                                                                    ),
-                                                                studioId:
-                                                                    'PlanPill',
-                                                                label:
-                                                                    member.plan,
-                                                                gradient: palette
-                                                                    .planBadgeGradient,
-                                                                textColor: palette
-                                                                    .planBadgeText,
-                                                                crownColor:
-                                                                    crownColor,
-                                                                isCrown: true,
-                                                                trailingIcon:
-                                                                    dbg.uiAuraPearlMode
-                                                                    ? Icons
-                                                                          .chevron_right_rounded
-                                                                    : Icons
-                                                                          .keyboard_arrow_down_rounded,
-                                                                compact:
-                                                                    compact,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            if (onTapUpdates != null &&
-                                !useCompositeActivityShell)
-                              Positioned(
-                                top: -1,
-                                right: 0,
-                                child: DebugBoundsTag(
-                                  label: 'BellBadge',
-                                  radius: 20,
-                                  color: const Color(0xFFDC2626),
-                                  child: UpdatesBellBadge(
-                                    count: member.updatesCount,
-                                    label: member.updatesLabel,
-                                    compact: compact,
-                                    passEyelet: true,
-                                    showLabel: false,
-                                    onTap: onTapUpdates!,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                        child: (clipInfo && !useInfoCardDeco)
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: stackBody,
+                              )
+                            : stackBody,
                       );
                     },
                   ),
