@@ -1738,6 +1738,9 @@ void main() {
       expect(ctrl.uiLimePillCta, isTrue);
 
       // 3. Apply Purely Clean 3D preset.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('feature-preset-purely')),
+      );
       await tester.tap(find.byKey(const ValueKey('feature-preset-purely')));
       await tester.pump();
       expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');

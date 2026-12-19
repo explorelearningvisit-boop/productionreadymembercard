@@ -10835,32 +10835,29 @@ class _UiUxFeaturesStrip extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _ActionChip(
-                key: const ValueKey('feature-preset-aura'),
-                label: 'Aura 9:50 Clean',
-                color: const Color(0xFF6366F1),
-                onTap: ctrl.applyAuraCleanPreset,
-              ),
-              const SizedBox(width: 5),
-              _ActionChip(
-                key: const ValueKey('feature-preset-happiloop'),
-                label: 'HappiLoop Full UX',
-                color: const Color(0xFF7C3AED),
-                onTap: ctrl.applyHappiLoopFullPreset,
-              ),
-              const SizedBox(width: 5),
-              _ActionChip(
-                key: const ValueKey('feature-preset-purely'),
-                label: 'Purely Clean 3D',
-                color: const Color(0xFF16A34A),
-                onTap: ctrl.applyPurelyStudioPreset,
-              ),
-            ],
-          ),
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            _ActionChip(
+              key: const ValueKey('feature-preset-aura'),
+              label: 'Aura 9:50 Clean',
+              color: const Color(0xFF6366F1),
+              onTap: ctrl.applyAuraCleanPreset,
+            ),
+            _ActionChip(
+              key: const ValueKey('feature-preset-happiloop'),
+              label: 'HappiLoop Full UX',
+              color: const Color(0xFF7C3AED),
+              onTap: ctrl.applyHappiLoopFullPreset,
+            ),
+            _ActionChip(
+              key: const ValueKey('feature-preset-purely'),
+              label: 'Purely Clean 3D',
+              color: const Color(0xFF16A34A),
+              onTap: ctrl.applyPurelyStudioPreset,
+            ),
+          ],
         ),
         const SizedBox(height: 5),
         Wrap(
