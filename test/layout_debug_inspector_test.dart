@@ -3186,6 +3186,8 @@ void main() {
         find.byKey(const ValueKey('header-undo-inspector')),
         findsOneWidget,
       );
+      await tester.tap(find.text('Text'));
+      await tester.pump();
       await tester.ensureVisible(find.text('4 KPI Values'));
       await tester.tap(find.text('4 KPI Values'));
       await tester.pump();

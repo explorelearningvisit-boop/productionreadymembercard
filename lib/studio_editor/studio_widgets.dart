@@ -4873,9 +4873,38 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     const SizedBox(width: 5),
                     _TabChip(
                       key: const ValueKey('assets-url-toggle'),
-                      label: '+URL/ZIP',
+                      label: '+URL',
                       active: _showUrlBar,
                       onTap: () => setState(() => _showUrlBar = !_showUrlBar),
+                    ),
+                    const SizedBox(width: 5),
+                    _TabChip(
+                      label: 'Backup ZIP',
+                      active: false,
+                      onTap: () async {
+                        final path = await ctrl.exportAssetsBackup();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              behavior: SnackBarBehavior.floating,
+                              margin: EdgeInsets.only(
+                                left: 16,
+                                right: 16,
+                                bottom:
+                                    (MediaQuery.sizeOf(context).height - 150)
+                                        .clamp(160.0, 520.0),
+                              ),
+                              content: Text(
+                                path == null
+                                    ? 'Backup fail ho gaya'
+                                    : 'Backup ready: $path',
+                              ),
+                              duration: const Duration(milliseconds: 1600),
+                            ),
+                          );
+                      },
                     ),
                   ],
                 ),
@@ -4930,35 +4959,6 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         label: _urlBusy ? '…' : 'Import',
                         active: false,
                         onTap: () => _importUrl(ctrl, context),
-                      ),
-                      const SizedBox(width: 5),
-                      _TabChip(
-                        label: 'Backup ZIP',
-                        active: false,
-                        onTap: () async {
-                          final path = await ctrl.exportAssetsBackup();
-                          if (!context.mounted) return;
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                behavior: SnackBarBehavior.floating,
-                                margin: EdgeInsets.only(
-                                  left: 16,
-                                  right: 16,
-                                  bottom:
-                                      (MediaQuery.sizeOf(context).height - 150)
-                                          .clamp(160.0, 520.0),
-                                ),
-                                content: Text(
-                                  path == null
-                                      ? 'Backup fail ho gaya'
-                                      : 'Backup ready: $path',
-                                ),
-                                duration: const Duration(milliseconds: 1600),
-                              ),
-                            );
-                        },
                       ),
                     ],
                   ),
