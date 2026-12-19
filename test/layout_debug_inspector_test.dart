@@ -3179,12 +3179,14 @@ void main() {
       expect(ctrl.overrideFor('PromoGfx').zLayer, 1);
 
       // 4. Smart 1-tap Multi-Group chip selects all 4 KPI Values at once.
+      if (ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
       ctrl.selectElement('Attend:Val');
       await tester.pump();
       expect(
         find.byKey(const ValueKey('header-undo-inspector')),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text('4 KPI Values'));
       await tester.tap(find.text('4 KPI Values'));
       await tester.pump();
       expect(ctrl.multiMode, isTrue);

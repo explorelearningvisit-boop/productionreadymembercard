@@ -6978,9 +6978,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ),
                 ),
               ],
-              const SizedBox(height: 4),
-              _MultiGroupQuickStrip(ctrl: ctrl),
-              const SizedBox(height: 4),
               if (selectedId != null) ...[
                 if (_tabIndex != 4 && _tabIndex != 1) ...[
                   const SizedBox(height: 4),
@@ -7036,21 +7033,29 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               Flexible(
                 child: SingleChildScrollView(
                   controller: _bodyScrollController,
-                  child: selectedId == null
-                      ? _buildGlobalSliders(ctrl)
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_tabIndex == 4 || _tabIndex == 1) ...[
-                              _appliedSummary(ctrl, selectedId, ov),
-                              const SizedBox(height: 6),
-                            ],
-                            _buildElementInspector(ctrl, selectedId, ov),
-                            const SizedBox(height: 6),
-                            _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
-                          ],
-                        ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (selectedId == null ||
+                          _tabIndex == 1 ||
+                          ctrl.multiMode) ...[
+                        _MultiGroupQuickStrip(ctrl: ctrl),
+                        const SizedBox(height: 5),
+                      ],
+                      if (selectedId == null)
+                        _buildGlobalSliders(ctrl)
+                      else ...[
+                        if (_tabIndex == 4 || _tabIndex == 1) ...[
+                          _appliedSummary(ctrl, selectedId, ov),
+                          const SizedBox(height: 6),
+                        ],
+                        _buildElementInspector(ctrl, selectedId, ov),
+                        const SizedBox(height: 6),
+                        _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ],
