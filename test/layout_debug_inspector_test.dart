@@ -2866,7 +2866,7 @@ void main() {
       });
 
       final ctrl = LayoutDebugController.instance;
-      await ctrl.resetAll();
+      ctrl.resetAll();
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
@@ -2907,7 +2907,7 @@ void main() {
       expect(ctrl.overrideFor('Progress:Bar').bgColorValue, 0xFFFF0099);
       expect(ctrl.overrideFor('Progress:Bar').bgGradientValue, 0xFFFF6A00);
 
-      await ctrl.resetAll();
+      ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));
       expect(tester.takeException(), isNull);
     },
