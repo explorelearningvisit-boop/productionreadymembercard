@@ -11426,12 +11426,15 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text(
                           'Poster & Design Themes',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -11452,26 +11455,46 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       ],
                     ),
                   ),
-                  _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
-                  if (ctrl.activeDesignThemeName != null || _targetId != null)
-                    _HeaderBtn(
-                      label: _targetId == null ? 'Reset' : 'Clear $_targetId',
-                      color: const Color(0xFFF87171),
-                      onTap: _targetId == null
-                          ? ctrl.resetDesignTheme
-                          : () => ctrl.resetTargetStyling(_targetId!),
-                    ),
-                  _TabChip(
-                    key: const ValueKey('ad-banner-toggle'),
-                    label: ctrl.showBottomPromoBanner ? 'Ad: ON' : 'Ad: OFF',
-                    active: ctrl.showBottomPromoBanner,
-                    onTap: ctrl.toggleBottomPromoBanner,
-                  ),
                   const SizedBox(width: 4),
-                  _HeaderBtn(
-                    label: 'Done',
-                    color: const Color(0xFF22C55E),
-                    onTap: ctrl.toggleQuickThemeTray,
+                  Expanded(
+                    flex: 3,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _HeaderUndoRedo(ctrl: ctrl, scope: 'theme'),
+                            if (ctrl.activeDesignThemeName != null ||
+                                _targetId != null)
+                              _HeaderBtn(
+                                label: _targetId == null
+                                    ? 'Reset'
+                                    : 'Clear $_targetId',
+                                color: const Color(0xFFF87171),
+                                onTap: _targetId == null
+                                    ? ctrl.resetDesignTheme
+                                    : () => ctrl.resetTargetStyling(_targetId!),
+                              ),
+                            _TabChip(
+                              key: const ValueKey('ad-banner-toggle'),
+                              label: ctrl.showBottomPromoBanner
+                                  ? 'Ad: ON'
+                                  : 'Ad: OFF',
+                              active: ctrl.showBottomPromoBanner,
+                              onTap: ctrl.toggleBottomPromoBanner,
+                            ),
+                            const SizedBox(width: 4),
+                            _HeaderBtn(
+                              label: 'Done',
+                              color: const Color(0xFF22C55E),
+                              onTap: ctrl.toggleQuickThemeTray,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
