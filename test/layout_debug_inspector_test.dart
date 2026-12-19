@@ -2906,6 +2906,8 @@ void main() {
             )
             .last,
       );
+      await tester.ensureVisible(find.byKey(const ValueKey('shade-neon-12')));
+      await tester.pump();
       await tester.tap(find.byKey(const ValueKey('shade-neon-12')));
       await tester.pump();
       expect(ctrl.dashboardBgColor, 0xFFA600FF);

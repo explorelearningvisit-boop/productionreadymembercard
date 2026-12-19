@@ -11337,6 +11337,18 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       onTap: () => setState(() => _showTuneFx = !_showTuneFx),
                     ),
                     const SizedBox(width: 6),
+                    _TabChip(
+                      key: const ValueKey('quick-theme-multi-toggle'),
+                      label: _multiMode ? 'Multi ✓' : '+ Multi',
+                      active: _multiMode,
+                      onTap: () => setState(() {
+                        _multiMode = !_multiMode;
+                        if (_multiMode && _targetId != null) {
+                          _multiTargets.add(_targetId!);
+                        }
+                      }),
+                    ),
+                    const SizedBox(width: 6),
                     _ActionChip(
                       key: const ValueKey('quick-theme-fresh-reset'),
                       label: 'Clean Cache',
@@ -11357,20 +11369,6 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       const Text(
                         'Target ',
                         style: TextStyle(color: Colors.white70, fontSize: 10),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 4),
-                        child: _TabChip(
-                          key: const ValueKey('quick-theme-multi-toggle'),
-                          label: _multiMode ? 'Multi ✓' : '+ Multi',
-                          active: _multiMode,
-                          onTap: () => setState(() {
-                            _multiMode = !_multiMode;
-                            if (_multiMode && _targetId != null) {
-                              _multiTargets.add(_targetId!);
-                            }
-                          }),
-                        ),
                       ),
                       for (final item in targetChips)
                         Padding(
