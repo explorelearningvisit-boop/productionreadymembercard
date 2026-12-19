@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
+import 'shade_catalog.dart';
 import 'studio_controller.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
@@ -7067,6 +7068,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             label: 'BG',
             selected: ctrl.dashboardBgColor,
             onSelect: ctrl.setDashboardBgColor,
+            onSelectGradient: (top, bot) {
+              ctrl.setDashboardBgColor(top);
+              ctrl.setDashboardBgGradient(bot);
+            },
           ),
           const SizedBox(height: 4),
           _ColorSwatchRow(
@@ -7630,6 +7635,20 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     c == null
                         ? tov.copyWith(clearBgColor: true)
                         : tov.copyWith(bgColorValue: c),
+                  );
+                }
+              },
+              onSelectGradient: (top, bot) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl
+                        .overrideFor(t)
+                        .copyWith(
+                          bgColorValue: top,
+                          bgGradientValue: bot,
+                          bgStrength: 1.0,
+                        ),
                   );
                 }
               },
@@ -9795,6 +9814,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           label: 'BG',
           selected: ctrl.dashboardBgColor,
           onSelect: ctrl.setDashboardBgColor,
+          onSelectGradient: (top, bot) {
+            ctrl.setDashboardBgColor(top);
+            ctrl.setDashboardBgGradient(bot);
+          },
         ),
         _ColorSwatchRow(
           label: 'BG2',
@@ -10094,111 +10117,201 @@ class _CanvasBgFitRow extends StatelessWidget {
   }
 }
 
+class _PickedStudioColor {
+  const _PickedStudioColor(this.color, {this.gradientTo});
+
+  final int color;
+  final int? gradientTo;
+}
+
 class _ColorSwatchRow extends StatelessWidget {
   const _ColorSwatchRow({
     required this.label,
     required this.selected,
     required this.onSelect,
+    this.onSelectGradient,
   });
 
   final String label;
   final int? selected;
   final ValueChanged<int?> onSelect;
+  final void Function(int top, int bottom)? onSelectGradient;
 
-  Future<void> _pickCustom(BuildContext context) async {
-    final picked = await showDialog<int>(
+  Future<void> _openPicker(BuildContext context, {int initialTab = 0}) async {
+    final picked = await showDialog<_PickedStudioColor>(
       context: context,
-      builder: (_) => _StudioColorPickerDialog(initial: selected ?? 0xFFFFFFFF),
+      builder: (_) => _StudioColorPickerDialog(
+        initial: selected ?? 0xFFFFFFFF,
+        initialTab: initialTab,
+        supportsGradient: onSelectGradient != null,
+      ),
     );
-    if (picked != null) onSelect(picked);
+    if (picked == null) return;
+    if (picked.gradientTo != null && onSelectGradient != null) {
+      onSelectGradient!(picked.color, picked.gradientTo!);
+    } else {
+      onSelect(picked.color);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Every theme's colours stay available: core set + all token sets +
-    // the active palette (deduped, order preserved).
     final ctrl = LayoutDebugController.instance;
     final merged = <int>[];
     for (final val in <int>[
       ...kStudioCoreSwatches,
-      for (final set in ctrl.tokenSets) ...set.colors,
       ...ctrl.activePalette,
+      for (final set in ctrl.tokenSets.where((s) => !s.builtin)) ...set.colors,
+      if (selected != null) selected!,
     ]) {
       if (!merged.contains(val)) merged.add(val);
     }
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 46,
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.white70, fontSize: 10),
-            ),
-          ),
-          InkWell(
-            onTap: () => onSelect(null),
-            child: Container(
-              width: 18,
-              height: 18,
-              margin: const EdgeInsets.only(right: 4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected == null
-                      ? const Color(0xFF06B6D4)
-                      : Colors.grey,
-                  width: 1.5,
+    final match = findStudioShade(selected);
+    final selectedTag = selected == null
+        ? null
+        : match != null
+        ? '${match.familyTitle} ${match.shade.fullLabel}'
+        : formatColorHex(selected!);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 46,
+                child: Text(
+                  label,
+                  style: const TextStyle(color: Colors.white70, fontSize: 10),
                 ),
               ),
-              child: const Icon(Icons.close, size: 11, color: Colors.white70),
-            ),
-          ),
-          for (final val in merged)
-            InkWell(
-              onTap: () => onSelect(val),
-              child: Container(
-                width: 18,
-                height: 18,
-                margin: const EdgeInsets.only(right: 4),
-                decoration: BoxDecoration(
-                  color: Color(val),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected == val
-                        ? const Color(0xFF22C55E)
-                        : Colors.white30,
-                    width: selected == val ? 2 : 1,
+              InkWell(
+                onTap: () => onSelect(null),
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected == null
+                          ? const Color(0xFF06B6D4)
+                          : Colors.grey,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    size: 11,
+                    color: Colors.white70,
                   ),
                 ),
               ),
-            ),
-          InkWell(
-            onTap: () => _pickCustom(context),
-            child: Container(
-              width: 18,
-              height: 18,
-              margin: const EdgeInsets.only(right: 4),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white54),
+              for (final val in merged)
+                InkWell(
+                  onTap: () => onSelect(val),
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    margin: const EdgeInsets.only(right: 4),
+                    decoration: BoxDecoration(
+                      color: Color(val),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected == val
+                            ? const Color(0xFF22C55E)
+                            : Colors.white30,
+                        width: selected == val ? 2 : 1,
+                      ),
+                    ),
+                  ),
+                ),
+              InkWell(
+                onTap: () => _openPicker(context, initialTab: 2),
+                child: Container(
+                  width: 18,
+                  height: 18,
+                  margin: const EdgeInsets.only(right: 4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white54),
+                  ),
+                  child: const Icon(Icons.add, size: 12, color: Colors.white70),
+                ),
               ),
-              child: const Icon(Icons.add, size: 12, color: Colors.white70),
+              InkWell(
+                key: ValueKey('open-shade-catalog-$label'),
+                borderRadius: BorderRadius.circular(9),
+                onTap: () => _openPicker(context, initialTab: 0),
+                child: Container(
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0EA5E9).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: const Color(0xFF38BDF8).withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.palette_outlined,
+                        size: 10.5,
+                        color: Color(0xFF7DD3FC),
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        onSelectGradient != null ? '260 + Grad' : '260 Shades',
+                        style: const TextStyle(
+                          color: Color(0xFFE0F2FE),
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (selectedTag != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 46, top: 2),
+            child: Text(
+              selectedTag,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF93C5FD),
+                fontSize: 8.5,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// Full HSV picker (the + chip) so any colour is reachable, not just the
-/// curated swatches.
+/// Multi-tab studio picker offering all 10 curated shade families (260 named
+/// shades with chart numbers + Hex codes), 30 auto-generated Silk/Neon/Pastel
+/// gradients, and full HSV sliders + manual `#RRGGBB` Hex entry.
 class _StudioColorPickerDialog extends StatefulWidget {
-  const _StudioColorPickerDialog({required this.initial});
+  const _StudioColorPickerDialog({
+    required this.initial,
+    this.initialTab = 0,
+    this.supportsGradient = false,
+  });
 
   final int initial;
+  final int initialTab;
+  final bool supportsGradient;
 
   @override
   State<_StudioColorPickerDialog> createState() =>
@@ -10207,11 +10320,78 @@ class _StudioColorPickerDialog extends StatefulWidget {
 
 class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
   late HSVColor _hsv;
+  late int _tab;
+  String? _selectedFamilyId;
+  late final TextEditingController _searchCtrl;
+  late final TextEditingController _hexCtrl;
+  String _query = '';
 
   @override
   void initState() {
     super.initState();
     _hsv = HSVColor.fromColor(Color(widget.initial));
+    _tab = widget.initialTab.clamp(0, 2);
+    _searchCtrl = TextEditingController();
+    _hexCtrl = TextEditingController(text: formatColorHex(widget.initial));
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _hexCtrl.dispose();
+    super.dispose();
+  }
+
+  void _syncHsv(HSVColor next) {
+    final argb = next.toColor().toARGB32();
+    setState(() {
+      _hsv = next;
+      _hexCtrl.text = formatColorHex(argb);
+    });
+  }
+
+  void _applyTypedHex(String raw) {
+    final clean = raw.replaceAll('#', '').trim().toUpperCase();
+    if (clean.length != 6) return;
+    final parsed = int.tryParse('FF$clean', radix: 16);
+    if (parsed == null) return;
+    setState(() => _hsv = HSVColor.fromColor(Color(parsed)));
+  }
+
+  List<({StudioShadeFamily family, StudioShade shade})> _filteredShades() {
+    final q = _query.trim().toLowerCase();
+    final out = <({StudioShadeFamily family, StudioShade shade})>[];
+    for (final fam in kStudioShadeFamilies) {
+      if (_selectedFamilyId != null && fam.id != _selectedFamilyId) continue;
+      for (final s in fam.shades) {
+        if (q.isEmpty ||
+            s.name.toLowerCase().contains(q) ||
+            s.numberLabel.contains(q) ||
+            s.hexCode.toLowerCase().contains(q) ||
+            fam.title.toLowerCase().contains(q)) {
+          out.add((family: fam, shade: s));
+        }
+      }
+    }
+    return out;
+  }
+
+  List<({StudioShadeFamily family, StudioGradientPreset preset})>
+  _filteredGradients() {
+    final q = _query.trim().toLowerCase();
+    final out = <({StudioShadeFamily family, StudioGradientPreset preset})>[];
+    for (final fam in kStudioShadeFamilies) {
+      if (_selectedFamilyId != null && fam.id != _selectedFamilyId) continue;
+      for (final g in fam.gradients) {
+        if (q.isEmpty ||
+            g.name.toLowerCase().contains(q) ||
+            g.subtitle.toLowerCase().contains(q) ||
+            fam.title.toLowerCase().contains(q)) {
+          out.add((family: fam, preset: g));
+        }
+      }
+    }
+    return out;
   }
 
   Widget _slider(
@@ -10254,65 +10434,420 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
     );
   }
 
+  Widget _familyFilterStrip() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: _TabChip(
+              label: 'All (260)',
+              active: _selectedFamilyId == null,
+              onTap: () => setState(() => _selectedFamilyId = null),
+            ),
+          ),
+          for (final fam in kStudioShadeFamilies)
+            Padding(
+              padding: const EdgeInsets.only(right: 4),
+              child: InkWell(
+                key: ValueKey('shade-family-${fam.id}'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => setState(() => _selectedFamilyId = fam.id),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _selectedFamilyId == fam.id
+                        ? Color(fam.badgeHex).withValues(alpha: 0.30)
+                        : Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _selectedFamilyId == fam.id
+                          ? Color(fam.badgeHex)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: Color(fam.badgeHex),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${fam.title} (${fam.shades.length})',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildShadeList() {
+    final items = _filteredShades();
+    if (items.isEmpty) {
+      return const Center(
+        child: Text(
+          'No matching shade found.',
+          style: TextStyle(color: Colors.white54, fontSize: 11),
+        ),
+      );
+    }
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (_, idx) {
+        final item = items[idx];
+        final s = item.shade;
+        final bgColor = Color(s.hexValue);
+        final ink = studioBestContrastInk(bgColor);
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: InkWell(
+            key: ValueKey('shade-${item.family.id}-${s.numberLabel}'),
+            borderRadius: BorderRadius.circular(9),
+            onTap: () =>
+                Navigator.of(context).pop(_PickedStudioColor(s.hexValue)),
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: bgColor,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ink.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      s.numberLabel,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      s.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (_selectedFamilyId == null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: Text(
+                        item.family.title,
+                        style: TextStyle(
+                          color: ink.withValues(alpha: 0.72),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  Text(
+                    s.hexCode,
+                    style: TextStyle(
+                      color: ink.withValues(alpha: 0.90),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGradientList() {
+    final items = _filteredGradients();
+    return ListView.builder(
+      itemCount: items.length,
+      itemBuilder: (_, idx) {
+        final item = items[idx];
+        final g = item.preset;
+        final ink = studioBestContrastInk(Color(g.topHex));
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: InkWell(
+            key: ValueKey('grad-${item.family.id}-${g.name}'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => Navigator.of(context).pop(
+              _PickedStudioColor(
+                g.topHex,
+                gradientTo: widget.supportsGradient ? g.bottomHex : null,
+              ),
+            ),
+            child: Container(
+              height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(g.topHex), Color(g.bottomHex)],
+                ),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${item.family.title} · ${g.name}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '${g.subtitle} (${formatColorHex(g.topHex)} → ${formatColorHex(g.bottomHex)})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: ink.withValues(alpha: 0.80),
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    widget.supportsGradient
+                        ? Icons.gradient_rounded
+                        : Icons.color_lens_rounded,
+                    size: 15,
+                    color: ink,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final color = _hsv.toColor();
-    final hex = color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2);
+    final argb = color.toARGB32();
+    final match = findStudioShade(argb);
     return AlertDialog(
-      backgroundColor: const Color(0xFF111827),
-      title: const Text(
-        'Custom colour',
-        style: TextStyle(color: Colors.white, fontSize: 13),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              height: 40,
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.white24),
+      backgroundColor: const Color(0xFF0F172A),
+      titlePadding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      contentPadding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Studio Color & 260 Shades',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-            ),
-            _slider(
-              'Hue',
-              _hsv.hue,
-              0,
-              360,
-              (v) => setState(() => _hsv = _hsv.withHue(v)),
-            ),
-            _slider(
-              'Sat',
-              _hsv.saturation,
-              0,
-              1,
-              (v) => setState(() => _hsv = _hsv.withSaturation(v)),
-            ),
-            _slider(
-              'Val',
-              _hsv.value,
-              0,
-              1,
-              (v) => setState(() => _hsv = _hsv.withValue(v)),
-            ),
+              Container(
+                width: 22,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(5),
+                  border: Border.all(color: Colors.white38),
+                ),
+              ),
+            ],
+          ),
+          if (match != null)
             Text(
-              '#${hex.toUpperCase()}',
-              style: const TextStyle(color: Colors.white54, fontSize: 10),
+              'Current: ${match.familyTitle} ${match.shade.fullLabel}',
+              style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 9.5),
             ),
-          ],
-        ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              _TabChip(
+                key: const ValueKey('picker-tab-shades'),
+                label: '260 Shades',
+                active: _tab == 0,
+                onTap: () => setState(() => _tab = 0),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                key: const ValueKey('picker-tab-gradients'),
+                label: 'Gradients (30)',
+                active: _tab == 1,
+                onTap: () => setState(() => _tab = 1),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                key: const ValueKey('picker-tab-hsv'),
+                label: 'HSV + Hex',
+                active: _tab == 2,
+                onTap: () => setState(() => _tab = 2),
+              ),
+            ],
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 340,
+        height: 310,
+        child: _tab == 2
+            ? SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    _slider(
+                      'Hue',
+                      _hsv.hue,
+                      0,
+                      360,
+                      (v) => _syncHsv(_hsv.withHue(v)),
+                    ),
+                    _slider(
+                      'Sat',
+                      _hsv.saturation,
+                      0,
+                      1,
+                      (v) => _syncHsv(_hsv.withSaturation(v)),
+                    ),
+                    _slider(
+                      'Val',
+                      _hsv.value,
+                      0,
+                      1,
+                      (v) => _syncHsv(_hsv.withValue(v)),
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _hexCtrl,
+                      onChanged: _applyTypedHex,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      decoration: InputDecoration(
+                        labelText: 'Hex (#RRGGBB)',
+                        labelStyle: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 10,
+                        ),
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.white.withValues(alpha: 0.06),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            : Column(
+                children: [
+                  TextField(
+                    controller: _searchCtrl,
+                    onChanged: (v) => setState(() => _query = v),
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                    decoration: InputDecoration(
+                      hintText: _tab == 0
+                          ? 'Search shade name, number (02), or #HEX...'
+                          : 'Search Silk, Neon, Strawberry, Water...',
+                      hintStyle: const TextStyle(
+                        color: Colors.white38,
+                        fontSize: 10,
+                      ),
+                      prefixIcon: const Icon(
+                        Icons.search_rounded,
+                        size: 16,
+                        color: Colors.white54,
+                      ),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 7,
+                      ),
+                      filled: true,
+                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  _familyFilterStrip(),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: _tab == 0 ? _buildShadeList() : _buildGradientList(),
+                  ),
+                ],
+              ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(color.toARGB32()),
-          child: const Text('Use'),
-        ),
+        if (_tab == 2)
+          TextButton(
+            onPressed: () =>
+                Navigator.of(context).pop(_PickedStudioColor(argb)),
+            child: const Text('Use'),
+          ),
       ],
     );
   }
@@ -10409,7 +10944,8 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
     ('KPIStats', 'KPI Row'),
     ('Rail', 'Vertical Rail'),
     ('Pay+Promo', 'Pay+Promo'),
-    ('Progress', 'Progress'),
+    ('Progress', 'Progress Card'),
+    ('Progress:Bar', 'Progress Bar'),
     ('TopActionRow', 'Top Strip'),
     ('PassFrame', 'PassFrame'),
     ('Workspace', 'Workspace'),
@@ -10542,6 +11078,30 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       label: 'Features (UI/UX)',
                       active: _trayTab == 1,
                       onTap: () => setState(() => _trayTab = 1),
+                    ),
+                    const SizedBox(width: 6),
+                    _ActionChip(
+                      key: const ValueKey('quick-theme-260-shades'),
+                      label: '260 Shades',
+                      color: const Color(0xFF38BDF8),
+                      onTap: () async {
+                        final picked = await showDialog<_PickedStudioColor>(
+                          context: context,
+                          builder: (_) => _StudioColorPickerDialog(
+                            initial: activeTheme.accentPrimary,
+                            supportsGradient:
+                                _applyMode == 'all' || _applyMode == 'bg',
+                          ),
+                        );
+                        if (picked != null) {
+                          ctrl.applyShadeColorToTarget(
+                            _targetId,
+                            picked.color,
+                            gradientToValue: picked.gradientTo,
+                            mode: _applyMode,
+                          );
+                        }
+                      },
                     ),
                     const SizedBox(width: 6),
                     _ActionChip(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'shade_catalog.dart';
+
 /// Computes WCAG 2.1 contrast ratio (`1.0..21.0`) between two opaque/blended colors.
 double studioContrastRatio(Color fg, Color bg) {
   final effectiveFg = fg.a < 0.99 ? Color.alphaBlend(fg, bg) : fg;
@@ -2015,6 +2017,7 @@ const kBuiltinTokenSets = <StudioTokenSet>[
       0xFFF3C677, // rose gold rim
     ],
   ),
+  ...kShadeTokenSets,
 ];
 
 /// Bundled font family choices shared between global & element text inspectors.
@@ -2799,4 +2802,5 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     fontFamily: 'PlusJakartaSans',
     radiusDelta: 2.0,
   ),
+  ...kShadeCollectionThemes,
 ];

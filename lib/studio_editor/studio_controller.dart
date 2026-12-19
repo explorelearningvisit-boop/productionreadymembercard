@@ -2004,6 +2004,77 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Applies a single shade or 2-stop gradient across the global canvas or a
+  /// specific target (`Info`, `KPIStats`, `Rail`, `Pay+Promo`, `Progress`, etc.)
+  /// respecting [mode] (`all`, `bg`, `border`, `text`, `fx`).
+  void applyShadeColorToTarget(
+    String? targetId,
+    int colorValue, {
+    int? gradientToValue,
+    String mode = 'all',
+  }) {
+    _recordUndo();
+    if (targetId == null) {
+      if (mode == 'border') {
+        _dashboardFrameColor = colorValue;
+      } else {
+        _dashboardBgColor = colorValue;
+        _dashboardBgGradient =
+            gradientToValue ??
+            Color.lerp(Color(colorValue), Colors.black, 0.12)!.toARGB32();
+      }
+      savePersisted();
+      notifyListeners();
+      return;
+    }
+
+    final targets = switch (targetId) {
+      'KPIStats' => const ['Attend', 'Workout', 'PayKPI', 'Body'],
+      'TopActionRow' => const ['CheckIn', 'Freeze'],
+      _ => [targetId],
+    };
+    final applyAll = mode == 'all';
+    final applyBg = applyAll || mode == 'bg';
+    final applyBorder = applyAll || mode == 'border';
+    final applyText = mode == 'text';
+    final applyFx = mode == 'fx';
+
+    for (final tid in targets) {
+      var ov = overrideFor(tid);
+      if (applyBg) {
+        ov = ov.copyWith(
+          bgColorValue: colorValue,
+          bgGradientValue: gradientToValue,
+          clearBgGradient: gradientToValue == null,
+          bgStrength: 1.0,
+        );
+      }
+      if (applyBorder) {
+        ov = ov.copyWith(
+          borderColorValue: colorValue,
+          borderWidth: ov.borderWidth ?? 1.5,
+        );
+      }
+      if (applyFx) {
+        ov = ov.copyWith(shadowColorValue: colorValue, shadowBlur: 10.0);
+      }
+      if (applyText || (applyAll && tid == 'Rail')) {
+        ov = ov.copyWith(textColorValue: colorValue);
+      }
+      _setOverrideDirect(tid, ov);
+    }
+    if (applyText) {
+      for (final cid in _themeChildTextIds(targetId)) {
+        _setOverrideDirect(
+          cid,
+          overrideFor(cid).copyWith(textColorValue: colorValue),
+        );
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
   void resetTargetStyling(String targetId) {
     _recordUndo();
     final ids = <String>{

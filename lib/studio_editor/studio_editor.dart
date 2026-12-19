@@ -4,6 +4,7 @@
 library;
 
 export 'poster_theme_painters.dart';
+export 'shade_catalog.dart';
 export 'studio_controller.dart';
 export 'studio_image_fx.dart';
 export 'studio_models.dart';

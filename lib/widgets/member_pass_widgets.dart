@@ -5054,15 +5054,21 @@ class MembershipProgressCard extends StatelessWidget {
                               0.0,
                               (barW - knob).clamp(0.0, barW),
                             );
-                        final primaryAccent =
-                            (isClassicPearl || dbg.uiEmeraldProgressBar)
+                        final barOv = dbg.overrideFor('Progress:Bar');
+                        final hasCustomBarColor = barOv.bgColorValue != null;
+                        final primaryAccent = hasCustomBarColor
+                            ? Color(barOv.bgColorValue!)
+                            : (isClassicPearl || dbg.uiEmeraldProgressBar)
                             ? const Color(0xFF00B956)
                             : Color(activeTheme.accentPrimary);
-                        final accentStart =
-                            (isClassicPearl || dbg.uiEmeraldProgressBar)
+                        final accentStart = hasCustomBarColor
+                            ? Color(barOv.bgColorValue!)
+                            : (isClassicPearl || dbg.uiEmeraldProgressBar)
                             ? const Color(0xFF4ADE80)
                             : Color.lerp(primaryAccent, Colors.white, 0.26)!;
-                        final accentEnd = primaryAccent;
+                        final accentEnd = barOv.bgGradientValue != null
+                            ? Color(barOv.bgGradientValue!)
+                            : primaryAccent;
                         return Stack(
                           clipBehavior: Clip.none,
                           children: [
@@ -5124,7 +5130,17 @@ class MembershipProgressCard extends StatelessWidget {
                                   child: Container(
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
-                                        colors: isClassicPearl
+                                        colors: hasCustomBarColor
+                                            ? [
+                                                accentStart,
+                                                Color.lerp(
+                                                  accentStart,
+                                                  accentEnd,
+                                                  0.5,
+                                                )!,
+                                                accentEnd,
+                                              ]
+                                            : isClassicPearl
                                             ? const [
                                                 Color(0xFF00E676),
                                                 Color(0xFF00C853),

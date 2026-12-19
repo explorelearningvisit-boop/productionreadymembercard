@@ -2830,4 +2830,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b164 10 shade families (260 shades + 30 gradients + 10 themes) wire into Theme tray & Studio color picker',
+    (tester) async {
+      // 1. Catalog completeness: 10 families, exact 260 numbered shades & 30 gradients.
+      expect(kStudioShadeFamilies.length, 10);
+      final totalShades = kStudioShadeFamilies.fold<int>(
+        0,
+        (sum, fam) => sum + fam.shades.length,
+      );
+      final totalGradients = kStudioShadeFamilies.fold<int>(
+        0,
+        (sum, fam) => sum + fam.gradients.length,
+      );
+      expect(totalShades, 260);
+      expect(totalGradients, 30);
+
+      final emerald = findStudioShade(0xFF046A38);
+      expect(emerald, isNotNull);
+      expect(emerald!.familyTitle, 'Green');
+      expect(emerald.shade.fullLabel, '02 Emerald Green · #046A38');
+
+      // All 10 new Shade Collection Themes & Token Sets exist in built-ins.
+      for (final t in kShadeCollectionThemes) {
+        expect(kBuiltinDesignThemes.any((b) => b.name == t.name), isTrue);
+        expect(kBuiltinTokenSets.any((s) => s.name == t.tokenSetName), isTrue);
+      }
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      await ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 2. Open Theme tray and apply one of the 10 new shade themes + custom shade/gradient.
+      await tester.tap(find.text('Theme').first);
+      await tester.pump();
+
+      final goldTheme = kShadeCollectionThemes.firstWhere(
+        (t) => t.name == 'Gold Silk 10',
+      );
+      ctrl.applyDesignTheme(goldTheme);
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.name, 'Gold Silk 10');
+      expect(ctrl.activeTokenSet.name, '10 Shades Gold');
+
+      // Open 260 Shades picker from Theme tray, select Neon -> Cyber Purple (#A600FF).
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('quick-theme-260-shades')),
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-theme-260-shades')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('shade-family-neon')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('shade-neon-12')));
+      await tester.pumpAndSettle();
+      expect(ctrl.dashboardBgColor, 0xFFA600FF);
+
+      // Verify Progress:Bar, Rail & KPIStats accept shades + gradients directly.
+      ctrl.applyShadeColorToTarget(
+        'Progress:Bar',
+        0xFFFF0099,
+        gradientToValue: 0xFFFF6A00,
+        mode: 'bg',
+      );
+      await tester.pump();
+      expect(ctrl.overrideFor('Progress:Bar').bgColorValue, 0xFFFF0099);
+      expect(ctrl.overrideFor('Progress:Bar').bgGradientValue, 0xFFFF6A00);
+
+      await ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
