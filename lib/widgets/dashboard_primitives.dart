@@ -257,14 +257,15 @@ class DashboardMetricTile extends StatelessWidget {
     Widget buildHeaderRow() {
       final lblId = '$tagId:Label';
       final lblOv = dbg.overrideFor(lblId);
+      final isAuraClean = dbg.uiAuraPearlMode && !isClassicPearl;
       final resolvedIconClr = lblOv.textColorValue != null
           ? Color(lblOv.textColorValue!)
-          : isClassicPearl
+          : (isClassicPearl || isAuraClean)
           ? (headerIconColor ?? valueColor)
           : Color(activeTheme.accentPrimary);
       final resolvedLblClr = lblOv.textColorValue != null
           ? Color(lblOv.textColorValue!)
-          : isClassicPearl
+          : (isClassicPearl || isAuraClean)
           ? (labelColor ?? MemberTheme.ink)
           : Color(activeTheme.kpiInk);
       return DebugBoundsTag(
@@ -278,20 +279,22 @@ class DashboardMetricTile extends StatelessWidget {
             horizontal: compact ? 3.5 : 4.5,
             vertical: compact ? 2.2 : 3.0,
           ),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                color.withValues(alpha: isClassicPearl ? 0.16 : 0.24),
-                color.withValues(alpha: 0.02),
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(7),
-              bottom: Radius.circular(4),
-            ),
-          ),
+          decoration: isAuraClean
+              ? null
+              : BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      color.withValues(alpha: isClassicPearl ? 0.16 : 0.24),
+                      color.withValues(alpha: 0.02),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(7),
+                    bottom: Radius.circular(4),
+                  ),
+                ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -302,7 +305,9 @@ class DashboardMetricTile extends StatelessWidget {
                   Icon(
                     dbg.effectiveIcon(lblId, headerIcon!),
                     color: resolvedIconClr,
-                    size: compact ? 10.5 : 12.0,
+                    size: isAuraClean
+                        ? (compact ? 12.0 : 14.0)
+                        : (compact ? 10.5 : 12.0),
                   ),
                   const SizedBox(width: 3),
                 ],
@@ -998,44 +1003,52 @@ class DashboardMetricTile extends StatelessWidget {
                                         2.5,
                                         compact ? 2.5 : 3.5,
                                       ),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            const Color(0xF2FFFFFF),
-                                            Color.lerp(
-                                              Colors.white,
-                                              color,
-                                              0.08,
-                                            )!.withValues(alpha: 0.86),
-                                            const Color(0xECFFFFFF),
-                                          ],
-                                          begin: Alignment.topLeft,
-                                          end: Alignment.bottomRight,
-                                        ),
-                                        borderRadius: BorderRadius.circular(11),
-                                        border: Border.all(
-                                          color: selected
-                                              ? color.withValues(alpha: 0.72)
-                                              : Colors.white.withValues(
-                                                  alpha: 0.90,
+                                      decoration:
+                                          (dbg.uiAuraPearlMode &&
+                                              !isClassicPearl &&
+                                              !selected)
+                                          ? null
+                                          : BoxDecoration(
+                                              gradient: LinearGradient(
+                                                colors: [
+                                                  const Color(0xF2FFFFFF),
+                                                  Color.lerp(
+                                                    Colors.white,
+                                                    color,
+                                                    0.08,
+                                                  )!.withValues(alpha: 0.86),
+                                                  const Color(0xECFFFFFF),
+                                                ],
+                                                begin: Alignment.topLeft,
+                                                end: Alignment.bottomRight,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
+                                              border: Border.all(
+                                                color: selected
+                                                    ? color.withValues(
+                                                        alpha: 0.72,
+                                                      )
+                                                    : Colors.white.withValues(
+                                                        alpha: 0.90,
+                                                      ),
+                                                width: selected ? 1.4 : 1.0,
+                                              ),
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: color.withValues(
+                                                    alpha: 0.14,
+                                                  ),
+                                                  blurRadius: 7,
+                                                  offset: const Offset(0, 2.5),
                                                 ),
-                                          width: selected ? 1.4 : 1.0,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: color.withValues(
-                                              alpha: 0.14,
+                                                const BoxShadow(
+                                                  color: Color(0xD8FFFFFF),
+                                                  blurRadius: 4,
+                                                  offset: Offset(-1.5, -1.5),
+                                                ),
+                                              ],
                                             ),
-                                            blurRadius: 7,
-                                            offset: const Offset(0, 2.5),
-                                          ),
-                                          const BoxShadow(
-                                            color: Color(0xD8FFFFFF),
-                                            blurRadius: 4,
-                                            offset: Offset(-1.5, -1.5),
-                                          ),
-                                        ],
-                                      ),
                                       child: Column(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
@@ -1056,19 +1069,27 @@ class DashboardMetricTile extends StatelessWidget {
                                     // the separate Advertiser zone below.
                                     Container(
                                       key: ValueKey('kpi-divider-$tagId'),
-                                      height: 1.7,
+                                      height: dbg.uiAuraPearlMode ? 0.8 : 1.7,
                                       margin: EdgeInsets.symmetric(
                                         horizontal: 0.0,
-                                        vertical: compact ? 2.0 : 2.5,
+                                        vertical: dbg.uiAuraPearlMode
+                                            ? 1.0
+                                            : (compact ? 2.0 : 2.5),
                                       ),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(2),
                                         gradient: LinearGradient(
-                                          colors: [
-                                            color.withValues(alpha: 0.45),
-                                            color.withValues(alpha: 0.90),
-                                            color.withValues(alpha: 0.45),
-                                          ],
+                                          colors: dbg.uiAuraPearlMode
+                                              ? const [
+                                                  Color(0x00FFFFFF),
+                                                  Color(0x33FFFFFF),
+                                                  Color(0x00FFFFFF),
+                                                ]
+                                              : [
+                                                  color.withValues(alpha: 0.45),
+                                                  color.withValues(alpha: 0.90),
+                                                  color.withValues(alpha: 0.45),
+                                                ],
                                         ),
                                       ),
                                     ),

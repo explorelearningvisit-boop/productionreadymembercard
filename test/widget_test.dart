@@ -132,14 +132,14 @@ void main() {
       expect(find.text('Active'), findsOneWidget);
       expect(find.text('SPARK\nPASS'), findsNothing);
       expect(find.byKey(const ValueKey('hanging-pass-tag')), findsNothing);
-      final maleRect = tester.getRect(find.text('Male'));
+      final nameRect = tester.getRect(find.text('Ashwani Kumar Singh'));
       final activeRect = tester.getRect(
         find.byKey(const ValueKey('member-status-pill')),
       );
       expect(
-        (activeRect.center.dy - maleRect.center.dy).abs(),
-        lessThan(6.0),
-        reason: 'Active pill must sit directly alongside Male metadata',
+        (activeRect.center.dy - nameRect.center.dy).abs(),
+        lessThan(8.0),
+        reason: 'Active pill must sit cleanly alongside Member Name in Aura 9:50 layout',
       );
       final bellRect = tester.getRect(
         find.byKey(const ValueKey('dashboard-notifications-button')),
@@ -163,6 +163,7 @@ void main() {
       );
       expect(paymentBannerAmount.style?.fontSize, 24.0);
       expect(paymentBannerAmount.style?.fontWeight, FontWeight.w900);
+      expect(find.text('1st December'), findsOneWidget);
       expect(find.text('8 Days Left'), findsWidgets);
       expect(find.text('amazon'), findsOneWidget);
       expect(
@@ -763,6 +764,21 @@ void main() {
           findsWidgets,
         );
 
+        expect(
+          find.byWidgetPredicate(
+            (w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName.contains(
+                  'corner_leaves_3d_cutout.png',
+                ),
+          ),
+          findsWidgets,
+        );
+        expect(
+          find.byKey(const ValueKey('unified-footer-dock')),
+          findsOneWidget,
+        );
         expect(find.text('Verified Plan'), findsOneWidget);
         expect(
           find.text('Live member data • Live sync not connected'),

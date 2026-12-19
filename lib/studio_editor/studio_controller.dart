@@ -90,16 +90,18 @@ class LayoutDebugController extends ChangeNotifier {
   double _kpiHeightDelta = 0.0;
   double _railWidthDelta = 0.0;
   bool _showBottomPromoBanner = false;
-  bool _uiCloudScallop = true;
+  bool _uiCloudScallop = false;
   bool _uiBoundaryOverflow = true;
   bool _uiSquadBentoKpi = false;
   bool _uiDiagonalMarquee = false;
   bool _uiLimePillCta = false;
-  bool _uiTwoToneHeaders = true;
+  bool _uiTwoToneHeaders = false;
   bool _uiRadialCallouts = true;
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
-  bool _uiPurelyFlavorCaps = true;
+  bool _uiPurelyFlavorCaps = false;
+  bool _uiAuraPearlMode = true;
+  bool _uiEmeraldProgressBar = true;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
@@ -1208,6 +1210,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool get uiPurelyGlass => _uiPurelyGlass;
   bool get uiAdvertiserStage => _uiAdvertiserStage;
   bool get uiPurelyFlavorCaps => _uiPurelyFlavorCaps;
+  bool get uiAuraPearlMode => _uiAuraPearlMode;
+  bool get uiEmeraldProgressBar => _uiEmeraldProgressBar;
 
   bool get anyUiUxFeatureActive =>
       _uiCloudScallop ||
@@ -1219,7 +1223,9 @@ class LayoutDebugController extends ChangeNotifier {
       _uiRadialCallouts ||
       _uiPurelyGlass ||
       _uiAdvertiserStage ||
-      _uiPurelyFlavorCaps;
+      _uiPurelyFlavorCaps ||
+      _uiAuraPearlMode ||
+      _uiEmeraldProgressBar;
 
   void setUiUxFeature(String key, bool value) {
     _recordUndo();
@@ -1244,6 +1250,10 @@ class LayoutDebugController extends ChangeNotifier {
         _uiAdvertiserStage = value;
       case 'purelyFlavorCaps':
         _uiPurelyFlavorCaps = value;
+      case 'auraPearlMode':
+        _uiAuraPearlMode = value;
+      case 'emeraldBar':
+        _uiEmeraldProgressBar = value;
     }
     savePersisted();
     notifyListeners();
@@ -1272,6 +1282,40 @@ class LayoutDebugController extends ChangeNotifier {
     _uiLimePillCta = true;
     _uiTwoToneHeaders = true;
     _uiRadialCallouts = true;
+    _uiAuraPearlMode = false;
+    _uiEmeraldProgressBar = false;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyAuraCleanPreset() {
+    final theme = kBuiltinDesignThemes.firstWhere(
+      (t) => t.name == 'Aura Pearl Glass',
+      orElse: () => kBuiltinDesignThemes.first,
+    );
+    _recordUndo();
+    _activeDesignThemeName = theme.name;
+    if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
+      _activeTokenSetName = theme.tokenSetName;
+    }
+    _dashboardBgColor = theme.canvasTop;
+    _dashboardBgGradient = theme.canvasBottom;
+    _dashboardFrameColor = theme.frameColor;
+    _dashboardFontFamily = theme.fontFamily;
+    _radiusDelta = theme.radiusDelta;
+    _borderWidthDelta = theme.borderWidthDelta;
+    _uiCloudScallop = false;
+    _uiBoundaryOverflow = true;
+    _uiSquadBentoKpi = false;
+    _uiDiagonalMarquee = false;
+    _uiLimePillCta = false;
+    _uiTwoToneHeaders = false;
+    _uiRadialCallouts = true;
+    _uiPurelyGlass = true;
+    _uiAdvertiserStage = true;
+    _uiPurelyFlavorCaps = false;
+    _uiAuraPearlMode = true;
+    _uiEmeraldProgressBar = true;
     savePersisted();
     notifyListeners();
   }
@@ -1302,6 +1346,8 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = true;
+    _uiAuraPearlMode = false;
+    _uiEmeraldProgressBar = false;
     savePersisted();
     notifyListeners();
   }
@@ -1319,6 +1365,8 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyGlass = false;
     _uiAdvertiserStage = false;
     _uiPurelyFlavorCaps = false;
+    _uiAuraPearlMode = false;
+    _uiEmeraldProgressBar = false;
     savePersisted();
     notifyListeners();
   }
@@ -1391,7 +1439,20 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.name == 'Purely Yogurt') {
+    if (theme.name == 'Aura Pearl Glass') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = true;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = true;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = true;
+      _uiEmeraldProgressBar = true;
+    } else if (theme.name == 'Purely Yogurt') {
       _uiCloudScallop = true;
       _uiBoundaryOverflow = true;
       _uiSquadBentoKpi = false;
@@ -1402,6 +1463,8 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = true;
       _uiAdvertiserStage = true;
       _uiPurelyFlavorCaps = true;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
     } else if (theme.name == 'HappiLoop Squad' ||
         theme.name == 'HappiLoop Cloud') {
       _uiCloudScallop = true;
@@ -1414,6 +1477,8 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = false;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
     } else if (theme.name == 'Spline 3D Bento') {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = true;
@@ -1425,6 +1490,8 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = true;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
     } else if (theme.name == 'Framer Motion Glass') {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = false;
@@ -1436,6 +1503,8 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = true;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
     } else {
       // Minimal, Porcelain, Obsidian, Emerald Pearl, Blinkit, Cobalt, etc.
       _uiCloudScallop = false;
@@ -1449,6 +1518,8 @@ class LayoutDebugController extends ChangeNotifier {
           theme.name == 'Porcelain Minimal' || theme.name == 'Emerald Pearl';
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = theme.name == 'Emerald Pearl';
     }
     savePersisted();
     notifyListeners();
@@ -2078,16 +2149,18 @@ class LayoutDebugController extends ChangeNotifier {
     _studioDeviceProfile =
         ((decoded['studioDeviceProfile'] as num?)?.toInt() ?? 0).clamp(0, 3);
     _previewWidth = _widthForDeviceProfile(_studioDeviceProfile);
-    _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? true;
+    _uiCloudScallop = (decoded['uiCloudScallop'] as bool?) ?? false;
     _uiBoundaryOverflow = (decoded['uiBoundaryOverflow'] as bool?) ?? true;
     _uiSquadBentoKpi = (decoded['uiSquadBentoKpi'] as bool?) ?? false;
     _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
-    _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? true;
+    _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
     _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? true;
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
-    _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? true;
+    _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
+    _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? true;
+    _uiEmeraldProgressBar = (decoded['uiEmeraldProgressBar'] as bool?) ?? true;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
@@ -4684,16 +4757,18 @@ class LayoutDebugController extends ChangeNotifier {
     _kpiHeightDelta = 0.0;
     _railWidthDelta = 0.0;
     _showBottomPromoBanner = false;
-    _uiCloudScallop = true;
+    _uiCloudScallop = false;
     _uiBoundaryOverflow = true;
     _uiSquadBentoKpi = false;
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
-    _uiTwoToneHeaders = true;
+    _uiTwoToneHeaders = false;
     _uiRadialCallouts = true;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
-    _uiPurelyFlavorCaps = true;
+    _uiPurelyFlavorCaps = false;
+    _uiAuraPearlMode = true;
+    _uiEmeraldProgressBar = true;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
     _dashboardFrameColor = null;
@@ -4968,7 +5043,9 @@ class LayoutDebugController extends ChangeNotifier {
       'uiRadialCallouts': _uiRadialCallouts,
       if (!_uiPurelyGlass) 'uiPurelyGlass': _uiPurelyGlass,
       if (!_uiAdvertiserStage) 'uiAdvertiserStage': _uiAdvertiserStage,
-      if (!_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
+      if (_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
+      if (!_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
+      if (!_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,

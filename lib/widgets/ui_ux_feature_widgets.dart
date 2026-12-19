@@ -216,12 +216,14 @@ class RadialBenefitHaloBar extends StatelessWidget {
     required this.accentColor,
     required this.secondaryColor,
     this.compact = false,
+    this.showArrows = true,
     super.key,
   });
 
   final Color accentColor;
   final Color secondaryColor;
   final bool compact;
+  final bool showArrows;
 
   @override
   Widget build(BuildContext context) {
@@ -275,14 +277,16 @@ class RadialBenefitHaloBar extends StatelessWidget {
           children: [
             for (var i = 0; i < items.length; i++) ...[
               if (i > 0)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2.5),
-                  child: Icon(
-                    Icons.arrow_forward_rounded,
-                    size: compact ? 8.5 : 9.5,
-                    color: secondaryColor.withValues(alpha: 0.7),
-                  ),
-                ),
+                showArrows
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                        child: Icon(
+                          Icons.arrow_forward_rounded,
+                          size: compact ? 8.5 : 9.5,
+                          color: secondaryColor.withValues(alpha: 0.7),
+                        ),
+                      )
+                    : const SizedBox(width: 4.5),
               Container(
                 padding: EdgeInsets.symmetric(
                   horizontal: compact ? 5.5 : 7.0,

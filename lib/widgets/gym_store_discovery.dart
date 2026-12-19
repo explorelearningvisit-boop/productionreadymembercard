@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
+import '../studio_editor/studio_controller.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
 import 'sponsored_campaign.dart';
@@ -38,10 +39,10 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     _StoreCategory('all', 'All', Icons.grid_view_rounded),
     _StoreCategory('protein', 'Protein', Icons.local_drink_outlined),
     _StoreCategory('creatine', 'Creatine', Icons.science_outlined),
-    _StoreCategory('pre-workout', 'Pre-Work…', Icons.bolt_rounded),
-    _StoreCategory('accessories', 'Access…', Icons.fitness_center_outlined),
-    _StoreCategory('training-gear', 'Training…', Icons.directions_run_rounded),
-    _StoreCategory('recovery', 'Recovery', Icons.spa_outlined),
+    _StoreCategory('pre-workout', 'Pre-Workout', Icons.bolt_rounded),
+    _StoreCategory('accessories', 'Accessories', Icons.fitness_center_outlined),
+    _StoreCategory('training-gear', 'Training', Icons.directions_run_rounded),
+    _StoreCategory('recovery', 'Recovery', Icons.favorite_rounded),
   ];
 
   static const _campaigns = <DashboardCampaign>[
@@ -131,20 +132,20 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         result = result.where(
           (item) => item.id == DashboardCampaigns.creatineWorkout.id,
         );
-      case 'Pre-Work…':
+      case 'Pre-Workout':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.hydration7up.id ||
               item.id == DashboardCampaigns.litchiDrink.id ||
               item.id == DashboardCampaigns.proteinYogurt.id,
         );
-      case 'Access…':
+      case 'Accessories':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.shakerAccessories.id ||
               item.id == DashboardCampaigns.beautyGrooming.id,
         );
-      case 'Training…':
+      case 'Training':
         result = result.where(
           (item) =>
               item.id == DashboardCampaigns.trainingGear.id ||
@@ -216,10 +217,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : 29.0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4E3),
+                  color: LayoutDebugController.instance.uiAuraPearlMode
+                      ? const Color(0xFFF1F5F9)
+                      : const Color(0xFFFFF4E3),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: const Color(0xFFE9D7FF),
+                    color: LayoutDebugController.instance.uiAuraPearlMode
+                        ? const Color(0xFFE2E8F0)
+                        : const Color(0xFFE9D7FF),
                     width: 1.15,
                   ),
                   boxShadow: const [
@@ -286,10 +291,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           height: 26,
                         ),
                         onPressed: () => _showCategorySheet(context),
-                        icon: const Icon(
-                          Icons.tune_rounded,
+                        icon: Icon(
+                          LayoutDebugController.instance.uiAuraPearlMode
+                              ? Icons.mic_none_rounded
+                              : Icons.tune_rounded,
                           size: 14,
-                          color: Color(0xFF7028D9),
+                          color: LayoutDebugController.instance.uiAuraPearlMode
+                              ? MemberTheme.muted
+                              : const Color(0xFF7028D9),
                         ),
                       ),
                   ],
@@ -328,17 +337,25 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   : compact
                   ? 38.0
                   : 44.0,
-              child: Row(
-                children: [
-                  for (var i = 0; i < _categories.length; i++)
-                    Expanded(
-                      child: _categoryTile(
-                        _categories[i],
-                        compact,
-                        tight: tightLayout,
-                      ),
-                    ),
-                ],
+              child: Builder(
+                builder: (context) {
+                  final visibleCats =
+                      LayoutDebugController.instance.uiAuraPearlMode
+                      ? _categories.skip(1).toList()
+                      : _categories;
+                  return Row(
+                    children: [
+                      for (var i = 0; i < visibleCats.length; i++)
+                        Expanded(
+                          child: _categoryTile(
+                            visibleCats[i],
+                            compact,
+                            tight: tightLayout,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
             if (featured != null)
@@ -399,13 +416,24 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                     : compact
                     ? 70.0
                     : 80.0,
-                child: ListView.separated(
-                  key: const ValueKey('gym-store-week-carousel'),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: week.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 5.5),
-                  itemBuilder: (context, index) =>
-                      _offerCard(week[index], compact, tight: tightLayout),
+                child: LayoutBuilder(
+                  builder: (context, wBox) {
+                    final cardW = LayoutDebugController.instance.uiAuraPearlMode
+                        ? ((wBox.maxWidth - 5.5) / 2.0).clamp(110.0, 180.0)
+                        : null;
+                    return ListView.separated(
+                      key: const ValueKey('gym-store-week-carousel'),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: week.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 5.5),
+                      itemBuilder: (context, index) => _offerCard(
+                        week[index],
+                        compact,
+                        tight: tightLayout,
+                        widthOverride: cardW,
+                      ),
+                    );
+                  },
                 ),
               ),
             ],
@@ -451,7 +479,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                   ? 50.0
                   : compact
                   ? 58.0
-                  : 68.0,
+                  : 66.0,
               child: picks.isEmpty
                   ? const Center(
                       child: Text(
@@ -461,6 +489,41 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                           fontSize: 10,
                         ),
                       ),
+                    )
+                  : (LayoutDebugController.instance.uiAuraPearlMode &&
+                        widget.onViewPlan != null &&
+                        !_picksExpanded &&
+                        _category == 'All' &&
+                        _query.trim().isEmpty &&
+                        picks.length >= 2)
+                  ? Row(
+                      children: [
+                        Expanded(
+                          flex: 38,
+                          child: _productCard(
+                            picks.first,
+                            compact,
+                            tight: tightLayout,
+                            fillWidth: true,
+                            showStars: true,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          flex: 28,
+                          child: Center(child: _viewPlanPill()),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          flex: 34,
+                          child: _productCard(
+                            picks.last,
+                            compact,
+                            tight: tightLayout,
+                            fillWidth: true,
+                          ),
+                        ),
+                      ],
                     )
                   : ListView.separated(
                       key: const ValueKey('gym-store-product-carousel'),
@@ -548,9 +611,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               ),
             ),
-            // Owner b156: reserve enough strip for the floating
-            // "View plan" pill + bottom debug bar.
-            const SizedBox(height: 46),
+            // Reserve strip only when View plan is overlaid in legacy/expanded modes.
+            if (!(LayoutDebugController.instance.uiAuraPearlMode &&
+                widget.onViewPlan != null &&
+                !_picksExpanded &&
+                _category == 'All' &&
+                _query.trim().isEmpty &&
+                picks.length >= 2))
+              const SizedBox(height: 46),
           ],
         );
         final body = constraints.hasBoundedHeight
@@ -561,7 +629,14 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                 ),
               )
             : content;
-        if (widget.onViewPlan == null) return body;
+        final inlineActive =
+            LayoutDebugController.instance.uiAuraPearlMode &&
+            widget.onViewPlan != null &&
+            !_picksExpanded &&
+            _category == 'All' &&
+            _query.trim().isEmpty &&
+            picks.length >= 2;
+        if (widget.onViewPlan == null || inlineActive) return body;
         return Stack(
           children: [
             body,
@@ -850,7 +925,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                         : compact
                         ? 14
                         : 16,
-                    color: selected ? Colors.white : const Color(0xFF0E7C44),
+                    color: selected
+                        ? Colors.white
+                        : LayoutDebugController.instance.uiAuraPearlMode
+                        ? switch (category.id) {
+                            'protein' => const Color(0xFF2563EB),
+                            'creatine' => const Color(0xFF0284C7),
+                            'pre-workout' => const Color(0xFF16A34A),
+                            'accessories' => const Color(0xFF1E3A8A),
+                            'training-gear' => const Color(0xFF15803D),
+                            _ => const Color(0xFF16A34A),
+                          }
+                        : const Color(0xFF0E7C44),
                   ),
                 ),
                 const SizedBox(height: 1.5),
@@ -1068,14 +1154,18 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaign campaign,
     bool compact, {
     bool tight = false,
+    bool fillWidth = false,
+    bool showStars = false,
   }) {
-    final imgW = compact ? 40.0 : 46.0;
+    final imgW = fillWidth ? (compact ? 24.0 : 28.0) : (compact ? 40.0 : 46.0);
     return InkWell(
       key: ValueKey('gym-store-product-${campaign.id}'),
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: SizedBox(
-        width: tight ? 98 : (compact ? 106 : 114),
+        width: fillWidth
+            ? double.infinity
+            : (tight ? 98 : (compact ? 106 : 114)),
         child: Stack(
           clipBehavior: Clip.none,
           children: [
@@ -1151,15 +1241,47 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
                               ),
                             ),
                             const SizedBox(height: 1.5),
-                            const Text(
-                              'Demo',
-                              style: TextStyle(
-                                color: MemberTheme.muted,
-                                fontSize: 8.8,
-                                height: 1,
-                                fontWeight: FontWeight.w600,
+                            if (showStars)
+                              const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.star_rounded,
+                                    color: Color(0xFFF59E0B),
+                                    size: 9,
+                                  ),
+                                  Icon(
+                                    Icons.star_rounded,
+                                    color: Color(0xFFF59E0B),
+                                    size: 9,
+                                  ),
+                                  Icon(
+                                    Icons.star_rounded,
+                                    color: Color(0xFFF59E0B),
+                                    size: 9,
+                                  ),
+                                  SizedBox(width: 2),
+                                  Text(
+                                    '4.8 (2.5k)',
+                                    style: TextStyle(
+                                      color: MemberTheme.muted,
+                                      fontSize: 7.4,
+                                      height: 1,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              const Text(
+                                'Demo',
+                                style: TextStyle(
+                                  color: MemberTheme.muted,
+                                  fontSize: 8.8,
+                                  height: 1,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),
@@ -1201,6 +1323,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     DashboardCampaign campaign,
     bool compact, {
     bool tight = false,
+    double? widthOverride,
   }) {
     final imgW = compact ? 38.0 : 44.0;
     final added = _added.contains(campaign.id);
@@ -1211,7 +1334,7 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
       borderRadius: BorderRadius.circular(11),
       onTap: () => _preview(campaign),
       child: SizedBox(
-        width: tight ? 126 : (compact ? 134 : 142),
+        width: widthOverride ?? (tight ? 126 : (compact ? 134 : 142)),
         child: Stack(
           clipBehavior: Clip.none,
           children: [

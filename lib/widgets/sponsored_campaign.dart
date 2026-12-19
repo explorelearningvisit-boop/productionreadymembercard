@@ -100,7 +100,7 @@ class CampaignFooterLabel extends StatelessWidget {
       final id = item.id.toLowerCase();
       if (id.contains('attendance')) {
         return (
-          const [Color(0xFFFBCFE8), Color(0xFFF472B6)],
+          const [Color(0xFFFFB8D6), Color(0xFFFF6BA8)],
           const Color(0xFF9D174D),
           Colors.white,
           const Color(0xFF3B0724),
@@ -108,8 +108,8 @@ class CampaignFooterLabel extends StatelessWidget {
       }
       if (id.contains('workout') || id.contains('creatine')) {
         return (
-          const [Color(0xFFBFDBFE), Color(0xFF60A5FA)],
-          const Color(0xFF1D4ED8),
+          const [Color(0xFFA5D8FF), Color(0xFF5FA8FF)],
+          const Color(0xFF1E3A8A),
           Colors.white,
           const Color(0xFF0F1E3D),
         );
@@ -123,8 +123,8 @@ class CampaignFooterLabel extends StatelessWidget {
         );
       }
       return (
-        const [Color(0xFFBBF7D0), Color(0xFF4ADE80)],
-        const Color(0xFF15803D),
+        const [Color(0xFFB6F66A), Color(0xFF57DF6E)],
+        const Color(0xFF14532D),
         Colors.white,
         const Color(0xFF062E18),
       );

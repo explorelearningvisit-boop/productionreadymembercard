@@ -1809,7 +1809,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
+      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
 
       // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
@@ -1881,7 +1881,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
+      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
       expect(
         find.byKey(const ValueKey('kpi-advertiser-stage')),
         findsOneWidget,
@@ -1977,6 +1977,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFC7CEFF);
+      expect(ctrl.uiAuraPearlMode, isTrue);
+      expect(ctrl.uiEmeraldProgressBar, isTrue);
+      expect(ctrl.uiCloudScallop, isFalse);
+      expect(ctrl.uiTwoToneHeaders, isFalse);
+      expect(ctrl.uiPurelyFlavorCaps, isFalse);
+
+      // Switching back to optional Purely Yogurt preset enables all legacy options cleanly.
+      ctrl.applyPurelyStudioPreset();
+      await tester.pump();
       expect(ctrl.effectiveDesignTheme.name, 'Purely Yogurt');
       expect(ctrl.effectiveDesignTheme.canvasTop, 0xFF28105B);
       expect(ctrl.uiCloudScallop, isTrue);

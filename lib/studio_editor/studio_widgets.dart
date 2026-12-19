@@ -2522,7 +2522,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                   ),
                 ),
               )
-            else
+            else if (!ctrl.uiAuraPearlMode || ctrl.enabled)
               Positioned(
                 left: (8 + ctrl.toolBarOffset.dx).clamp(
                   0.0,
@@ -10749,6 +10749,18 @@ class _UiUxFeaturesStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final featureToggles = <(String, String, bool, String)>[
       (
+        'auraPearlMode',
+        'Aura 9:50 Glass',
+        ctrl.uiAuraPearlMode,
+        'Clean frosted pass, full labels & unified footer',
+      ),
+      (
+        'emeraldBar',
+        'Emerald Bar +',
+        ctrl.uiEmeraldProgressBar,
+        'Green progress bar & + thumb',
+      ),
+      (
         'purelyGlass',
         'Purely Glass',
         ctrl.uiPurelyGlass,
@@ -10827,6 +10839,13 @@ class _UiUxFeaturesStrip extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
+              _ActionChip(
+                key: const ValueKey('feature-preset-aura'),
+                label: 'Aura 9:50 Clean',
+                color: const Color(0xFF6366F1),
+                onTap: ctrl.applyAuraCleanPreset,
+              ),
+              const SizedBox(width: 5),
               _ActionChip(
                 key: const ValueKey('feature-preset-happiloop'),
                 label: 'HappiLoop Full UX',

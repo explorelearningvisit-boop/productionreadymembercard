@@ -193,22 +193,46 @@ class PosterBackdropPainter extends CustomPainter {
           Paint()..color = secondary.withValues(alpha: 0.14),
         );
       case PosterStyleKind.purelyClean:
-        // Controlled royal-violet atmospheric depth (clean outer geometry, no chaotic waves).
-        canvas.drawCircle(
-          Offset(w * 0.85, h * 0.12),
-          w * 0.34,
-          Paint()..color = const Color(0xFF853BEF).withValues(alpha: 0.14),
-        );
-        canvas.drawCircle(
-          Offset(w * 0.15, h * 0.42),
-          w * 0.30,
-          Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.12),
-        );
-        canvas.drawCircle(
-          Offset(w * 0.84, h * 0.78),
-          w * 0.36,
-          Paint()..color = const Color(0xFF00B96B).withValues(alpha: 0.08),
-        );
+        if (theme.name == 'Aura Pearl Glass') {
+          // Luminous sky-periwinkle-lavender frosted glass atmosphere (9:50 target).
+          canvas.drawCircle(
+            Offset(w * 0.50, h * 0.14),
+            w * 0.56,
+            Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.42),
+          );
+          canvas.drawCircle(
+            Offset(w * 0.88, h * 0.18),
+            w * 0.38,
+            Paint()..color = const Color(0xFFA78BFA).withValues(alpha: 0.24),
+          );
+          canvas.drawCircle(
+            Offset(w * 0.12, h * 0.46),
+            w * 0.36,
+            Paint()..color = const Color(0xFF93C5FD).withValues(alpha: 0.26),
+          );
+          canvas.drawCircle(
+            Offset(w * 0.82, h * 0.82),
+            w * 0.42,
+            Paint()..color = const Color(0xFFC4B5FD).withValues(alpha: 0.28),
+          );
+        } else {
+          // Controlled royal-violet atmospheric depth (Purely Yogurt legacy theme).
+          canvas.drawCircle(
+            Offset(w * 0.85, h * 0.12),
+            w * 0.34,
+            Paint()..color = const Color(0xFF853BEF).withValues(alpha: 0.14),
+          );
+          canvas.drawCircle(
+            Offset(w * 0.15, h * 0.42),
+            w * 0.30,
+            Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.12),
+          );
+          canvas.drawCircle(
+            Offset(w * 0.84, h * 0.78),
+            w * 0.36,
+            Paint()..color = const Color(0xFF00B96B).withValues(alpha: 0.08),
+          );
+        }
     }
 
     if (showCloudScallop && theme.styleKind != PosterStyleKind.happiLoop) {

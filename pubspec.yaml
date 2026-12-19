@@ -1,7 +1,7 @@
 name: bad_gym_member_intelligence
 description: BAD GYM adaptive Gold, Spark and Silver member intelligence dashboard
 publish_to: none
-version: 1.0.5+162
+version: 1.0.5+163
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
@@ -47,6 +47,7 @@ flutter:
     - assets/material_pack/inbox/PulseVault/body_torso_front_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/freeze_ice_cubes_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png
+    - assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png
     - assets/material_pack/inbox/PulseVault/kpi_creatine_tall.png
     - assets/material_pack/inbox/PulseVault/kpi_camel_tall.png
     - assets/material_pack/inbox/PulseVault/kpi_fatloss_tall.png

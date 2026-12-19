@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/sample_member.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
+import '../studio_editor/studio_controller.dart';
 import '../theme/member_theme.dart';
 import 'dashboard_primitives.dart';
 import 'module_dashboard_views.dart';
@@ -638,36 +639,39 @@ class AttendancePanel extends StatelessWidget {
               ),
             ),
           ),
-          SizedBox(height: compact ? 2 : 4),
-          Padding(
-            padding: const EdgeInsets.only(right: 40),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF00B96B),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    'Live member data • Live sync not connected',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: const Color(0xFF655C76),
-                      fontSize: compact ? 10.0 : 11.0,
-                      fontWeight: FontWeight.w600,
+          if (!LayoutDebugController.instance.uiAuraPearlMode ||
+              LayoutDebugController.instance.enabled) ...[
+            SizedBox(height: compact ? 2 : 4),
+            Padding(
+              padding: const EdgeInsets.only(right: 40),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF00B96B),
+                      shape: BoxShape.circle,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Text(
+                      'Live member data • Live sync not connected',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: const Color(0xFF655C76),
+                        fontSize: compact ? 10.0 : 11.0,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

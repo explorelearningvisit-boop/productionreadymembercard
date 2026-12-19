@@ -312,6 +312,35 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           const Positioned.fill(
                             child: AuroraBackdrop(opacity: 0.15),
                           ),
+                          if (dbgCtrl.uiAuraPearlMode) ...[
+                            Positioned(
+                              left: -12,
+                              bottom: -10,
+                              width: 74,
+                              height: 68,
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: -12,
+                              bottom: -10,
+                              width: 74,
+                              height: 68,
+                              child: IgnorePointer(
+                                child: Transform.flip(
+                                  flipX: true,
+                                  child: Image.asset(
+                                    'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           Positioned(
                             top: -90,
                             right: -70,
@@ -635,6 +664,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 SizedBox(height: sectionGap),
                 if (_detailsExpanded)
                   Expanded(child: _expandedWorkspace(railWidth: railWidth)),
+                if (dbg.uiAuraPearlMode && !dbg.enabled) ...[
+                  const SizedBox(height: 3),
+                  _buildUnifiedFooterDock(dbg, tightHome),
+                ],
                 if (!_detailsExpanded)
                   Align(
                     alignment: Alignment.topCenter,
@@ -702,8 +735,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             key: const ValueKey('metric-attendance'),
             label: 'Attendance',
             displayLabel: 'Attendance',
-            headerIcon: Icons.directions_run_rounded,
-            headerIconColor: const Color(0xFFEF76A7),
+            headerIcon: Icons.calendar_month_rounded,
+            headerIconColor: const Color(0xFFEF4444),
             compact: compact,
             value: _member.attendance,
             trend: _member.attendanceTrend,
@@ -1068,6 +1101,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                             accentColor: Color(theme.accentPrimary),
                             secondaryColor: Color(theme.accentSecondary),
                             compact: contentHeight < 250,
+                            showArrows: !dbg.uiAuraPearlMode,
                           ),
                           const SizedBox(height: 4),
                         ],
@@ -1122,6 +1156,146 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
       case DashboardModule.body:
         return const Color(0xFF0E9B80);
     }
+  }
+
+  Widget _buildUnifiedFooterDock(LayoutDebugController dbg, bool compact) {
+    return Container(
+      key: const ValueKey('unified-footer-dock'),
+      height: compact ? 27.0 : 30.0,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.90),
+            const Color(0xFFF3F4FF).withValues(alpha: 0.86),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.95),
+          width: 1.1,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1E4338CA),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            label: 'Theme switcher',
+            button: true,
+            child: InkWell(
+              key: const ValueKey('quick-theme-button'),
+              onTap: dbg.toggleQuickThemeTray,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                height: compact ? 20 : 22,
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: dbg.quickThemeTrayOpen
+                        ? [
+                            Color(dbg.effectiveDesignTheme.accentSecondary),
+                            Color(dbg.effectiveDesignTheme.accentPrimary),
+                          ]
+                        : const [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x286D28D9),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.palette_rounded,
+                      size: 11.5,
+                      color: Colors.white,
+                    ),
+                    SizedBox(width: 3.5),
+                    Text(
+                      'Theme',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(width: 3.5),
+                    Icon(Icons.tune_rounded, size: 11, color: Colors.white),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 7),
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: Color(0xFF00B96B),
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Text(
+              'Live member data • Live sync not connected',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: const Color(0xFF1E1B4B),
+                fontSize: compact ? 9.4 : 10.2,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Semantics(
+            label: 'Studio toggle',
+            button: true,
+            child: InkWell(
+              key: const ValueKey('studio-toggle-button'),
+              onTap: dbg.toggleEnabled,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                width: compact ? 21 : 23,
+                height: compact ? 21 : 23,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: const Color(0xFFE2E8F0),
+                    width: 0.9,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x160F172A),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  size: 16,
+                  color: Color(0xFF1E1B4B),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _navigationRail({Color? railBgTop}) {

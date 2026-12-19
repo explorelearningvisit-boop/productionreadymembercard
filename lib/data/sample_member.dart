@@ -30,6 +30,7 @@ class MemberSample {
     this.freezeDateRange = '20 Dec – 26 Dec',
     this.freezeDaysLeft = '7 Days Left',
     this.paymentDueLabel = 'Payment Due',
+    this.paymentDueDate = '1st December',
     this.paymentOfferLead = 'Pay Now & Get',
     this.paymentOfferHighlight = '15% OFF',
     this.paymentOfferTail = 'on Renewal',
@@ -105,6 +106,7 @@ class MemberSample {
   final String freezeDateRange;
   final String freezeDaysLeft;
   final String paymentDueLabel;
+  final String paymentDueDate;
   final String paymentOfferLead;
   final String paymentOfferHighlight;
   final String paymentOfferTail;
@@ -144,6 +146,7 @@ class MemberSample {
     String? freezeDateRange,
     String? freezeDaysLeft,
     String? paymentDueLabel,
+    String? paymentDueDate,
     String? paymentOfferLead,
     String? paymentOfferHighlight,
     String? paymentOfferTail,
@@ -177,6 +180,7 @@ class MemberSample {
       freezeDateRange: freezeDateRange ?? this.freezeDateRange,
       freezeDaysLeft: freezeDaysLeft ?? this.freezeDaysLeft,
       paymentDueLabel: paymentDueLabel ?? this.paymentDueLabel,
+      paymentDueDate: paymentDueDate ?? this.paymentDueDate,
       paymentOfferLead: paymentOfferLead ?? this.paymentOfferLead,
       paymentOfferHighlight:
           paymentOfferHighlight ?? this.paymentOfferHighlight,
