@@ -5589,7 +5589,7 @@ class _PhoneGalleryVaultView extends StatelessWidget {
                         ),
                 )
               : GridView.builder(
-                  key: const PageStorageKey('gallery-vault-grid'),
+                  key: const ValueKey('gallery-vault-grid'),
                   shrinkWrap: true,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 4,
