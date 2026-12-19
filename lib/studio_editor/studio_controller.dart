@@ -4790,14 +4790,18 @@ class LayoutDebugController extends ChangeNotifier {
     bool asBackground = false,
     bool saveToVault = true,
     bool saveToGallery = true,
+    bool resetFolderToAll = true,
   }) async {
     final saved = await _saveProcessedImage(
-      'studio_${DateTime.now().millisecondsSinceEpoch}.png',
+      'cutout_${DateTime.now().millisecondsSinceEpoch}.png',
       pngBytes,
       saveToVault: saveToVault,
       saveToGallery: saveToGallery,
     );
     if (saved == null) return null;
+    if (resetFolderToAll) {
+      _selectedAssetFolder = allAssetFoldersKey;
+    }
     await refreshUploadedImages();
     if (applyToId != null && applyToId.isNotEmpty) {
       if (asBackground) {

@@ -5,13 +5,14 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
-/// Pure-Dart RGBA8888 pixel engine powering interactive Tap Magic Wand,
-/// Freehand Lasso Circle, Keep/Erase Brushes, Invert/Subject Cutout,
-/// Aspect/Free Crop, Bilinear Upscale/Resize, Auto-Trim Alpha, and Color Grading.
+/// Pure-Dart RGBA8888 pixel engine powering fast typed-buffer Tap Magic Wand,
+/// Global Color Match, Freehand Lasso, Keep/Erase/Restore Brushes, Morphological
+/// Edge Shrink/Expand, Auto Subject / Design Extract, Auto-Trim Alpha, Upscale,
+/// and Color Grading.
 class StudioBitmapEngine {
   StudioBitmapEngine._();
 
-  /// BFS flood-fill selection starting at ([seedX], [seedY]) within RGB
+  /// Fast BFS flood-fill selection starting at ([seedX], [seedY]) within RGB
   /// Euclidean distance <= [tolerance]. Adds or removes from [existingMask].
   static Uint8List floodFillSelectMask(
     Uint8List rgba,
@@ -23,10 +24,93 @@ class StudioBitmapEngine {
     Uint8List? existingMask,
     bool add = true,
   }) {
-    final mask = existingMask != null && existingMask.length == w * h
+    final total = w * h;
+    final mask = existingMask != null && existingMask.length == total
         ? Uint8List.fromList(existingMask)
-        : Uint8List(w * h);
-    if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return mask;
+        : Uint8List(total);
+    if (w <= 0 || h <= 0 || rgba.length < total * 4) return mask;
+    final sx = seedX.clamp(0, w - 1);
+    final sy = seedY.clamp(0, h - 1);
+    final startIdx = sy * w + sx;
+    final si = startIdx * 4;
+    final sr = rgba[si].toDouble();
+    final sg = rgba[si + 1].toDouble();
+    final sb = rgba[si + 2].toDouble();
+    final sa = rgba[si + 3];
+    final tolSq = tolerance * tolerance;
+
+    final visited = Uint8List(total);
+    final queue = Int32List(total);
+    var head = 0;
+    var tail = 0;
+    queue[tail++] = startIdx;
+    visited[startIdx] = 1;
+    final fillVal = add ? 255 : 0;
+
+    bool matches(int pxIdx) {
+      final i = pxIdx * 4;
+      if (sa < 12) return rgba[i + 3] < 20;
+      if (rgba[i + 3] < 12) return false;
+      final dr = rgba[i] - sr;
+      final dg = rgba[i + 1] - sg;
+      final db = rgba[i + 2] - sb;
+      return (dr * dr + dg * dg + db * db) <= tolSq;
+    }
+
+    while (head < tail) {
+      final idx = queue[head++];
+      mask[idx] = fillVal;
+      final x = idx % w;
+      final y = idx ~/ w;
+      if (x > 0) {
+        final n = idx - 1;
+        if (visited[n] == 0 && matches(n)) {
+          visited[n] = 1;
+          queue[tail++] = n;
+        }
+      }
+      if (x + 1 < w) {
+        final n = idx + 1;
+        if (visited[n] == 0 && matches(n)) {
+          visited[n] = 1;
+          queue[tail++] = n;
+        }
+      }
+      if (y > 0) {
+        final n = idx - w;
+        if (visited[n] == 0 && matches(n)) {
+          visited[n] = 1;
+          queue[tail++] = n;
+        }
+      }
+      if (y + 1 < h) {
+        final n = idx + w;
+        if (visited[n] == 0 && matches(n)) {
+          visited[n] = 1;
+          queue[tail++] = n;
+        }
+      }
+    }
+    return mask;
+  }
+
+  /// Selects ALL pixels matching the sampled color at ([seedX], [seedY]) across
+  /// the entire image (ideal for white gaps inside logos/handles).
+  static Uint8List selectSimilarColorMask(
+    Uint8List rgba,
+    int w,
+    int h,
+    int seedX,
+    int seedY, {
+    double tolerance = 44.0,
+    Uint8List? existingMask,
+    bool add = true,
+  }) {
+    final total = w * h;
+    final mask = existingMask != null && existingMask.length == total
+        ? Uint8List.fromList(existingMask)
+        : Uint8List(total);
+    if (w <= 0 || h <= 0 || rgba.length < total * 4) return mask;
     final sx = seedX.clamp(0, w - 1);
     final sy = seedY.clamp(0, h - 1);
     final si = (sy * w + sx) * 4;
@@ -35,58 +119,62 @@ class StudioBitmapEngine {
     final sb = rgba[si + 2].toDouble();
     final sa = rgba[si + 3];
     final tolSq = tolerance * tolerance;
+    final fillVal = add ? 255 : 0;
 
-    final visited = Uint8List(w * h);
-    final stack = <int>[sy * w + sx];
-    visited[sy * w + sx] = 1;
-
-    bool matches(int pxIdx) {
-      final i = pxIdx * 4;
+    for (var i = 0; i < total; i++) {
+      final p = i * 4;
       if (sa < 12) {
-        return rgba[i + 3] < 20;
+        if (rgba[p + 3] < 20) mask[i] = fillVal;
+        continue;
       }
-      if (rgba[i + 3] < 12) return false;
-      final dr = rgba[i] - sr;
-      final dg = rgba[i + 1] - sg;
-      final db = rgba[i + 2] - sb;
-      return (dr * dr + dg * dg + db * db) <= tolSq;
-    }
-
-    while (stack.isNotEmpty) {
-      final idx = stack.removeLast();
-      mask[idx] = add ? 255 : 0;
-      final x = idx % w;
-      final y = idx ~/ w;
-      if (x > 0) {
-        final n = idx - 1;
-        if (visited[n] == 0 && matches(n)) {
-          visited[n] = 1;
-          stack.add(n);
-        }
-      }
-      if (x + 1 < w) {
-        final n = idx + 1;
-        if (visited[n] == 0 && matches(n)) {
-          visited[n] = 1;
-          stack.add(n);
-        }
-      }
-      if (y > 0) {
-        final n = idx - w;
-        if (visited[n] == 0 && matches(n)) {
-          visited[n] = 1;
-          stack.add(n);
-        }
-      }
-      if (y + 1 < h) {
-        final n = idx + w;
-        if (visited[n] == 0 && matches(n)) {
-          visited[n] = 1;
-          stack.add(n);
-        }
+      if (rgba[p + 3] < 12) continue;
+      final dr = rgba[p] - sr;
+      final dg = rgba[p + 1] - sg;
+      final db = rgba[p + 2] - sb;
+      if ((dr * dr + dg * dg + db * db) <= tolSq) {
+        mask[i] = fillVal;
       }
     }
     return mask;
+  }
+
+  /// Erodes (`dilate = false`, removes white fringes) or dilates (`dilate = true`)
+  /// the selection mask by [radiusPx] pixels.
+  static Uint8List morphMask(
+    Uint8List mask,
+    int w,
+    int h, {
+    required bool dilate,
+    int radiusPx = 1,
+  }) {
+    final total = w * h;
+    if (w <= 0 || h <= 0 || mask.length != total) return mask;
+    final out = Uint8List.fromList(mask);
+    final r = radiusPx.clamp(1, 3);
+    for (var y = r; y < h - r; y++) {
+      final row = y * w;
+      for (var x = r; x < w - r; x++) {
+        final idx = row + x;
+        final cur = mask[idx] >= 128;
+        if (dilate && cur) continue;
+        if (!dilate && !cur) continue;
+        var hit = false;
+        for (var dy = -r; dy <= r && !hit; dy++) {
+          final nRow = (y + dy) * w;
+          for (var dx = -r; dx <= r; dx++) {
+            final nSel = mask[nRow + x + dx] >= 128;
+            if (dilate ? nSel : !nSel) {
+              hit = true;
+              break;
+            }
+          }
+        }
+        if (hit) {
+          out[idx] = dilate ? 255 : 0;
+        }
+      }
+    }
+    return out;
   }
 
   /// Ray-casting polygon selection inside normalized (`0..1`) lasso loop points.
@@ -151,7 +239,8 @@ class StudioBitmapEngine {
     return mask;
   }
 
-  /// Paints or erases a smooth capsule stroke between two normalized points.
+  /// Paints or erases a smooth capsule stroke between two normalized points
+  /// onto a selection mask.
   static Uint8List brushStrokeMask(
     Uint8List mask,
     int w,
@@ -197,6 +286,61 @@ class StudioBitmapEngine {
     return out;
   }
 
+  /// Paints transparency (`erase = true`) OR restores original pixels from
+  /// [baseRgba] (`erase = false`) directly along a normalized brush path.
+  static Uint8List directPixelBrushStroke(
+    Uint8List rgba,
+    Uint8List baseRgba,
+    int w,
+    int h,
+    List<Offset> normPts,
+    double radiusPx, {
+    required bool erase,
+  }) {
+    final out = Uint8List.fromList(rgba);
+    if (w <= 0 || h <= 0 || normPts.isEmpty) return out;
+    final r = radiusPx.clamp(1.5, math.max(w, h) * 0.25);
+    final rSq = r * r;
+    for (var s = 0; s < normPts.length; s++) {
+      final p0 = normPts[s];
+      final p1 = s + 1 < normPts.length ? normPts[s + 1] : p0;
+      final x0 = p0.dx.clamp(0.0, 1.0) * (w - 1);
+      final y0 = p0.dy.clamp(0.0, 1.0) * (h - 1);
+      final x1 = p1.dx.clamp(0.0, 1.0) * (w - 1);
+      final y1 = p1.dy.clamp(0.0, 1.0) * (h - 1);
+      final dx = x1 - x0;
+      final dy = y1 - y0;
+      final lenSq = dx * dx + dy * dy;
+      final minX = (math.min(x0, x1) - r).floor().clamp(0, w - 1);
+      final maxX = (math.max(x0, x1) + r).ceil().clamp(0, w - 1);
+      final minY = (math.min(y0, y1) - r).floor().clamp(0, h - 1);
+      final maxY = (math.max(y0, y1) + r).ceil().clamp(0, h - 1);
+      for (var y = minY; y <= maxY; y++) {
+        final row = y * w;
+        for (var x = minX; x <= maxX; x++) {
+          var t = lenSq > 0.0001
+              ? ((x - x0) * dx + (y - y0) * dy) / lenSq
+              : 0.0;
+          t = t.clamp(0.0, 1.0);
+          final px = x0 + t * dx;
+          final py = y0 + t * dy;
+          if ((x - px) * (x - px) + (y - py) * (y - py) <= rSq) {
+            final idx = (row + x) * 4;
+            if (erase) {
+              out[idx + 3] = 0;
+            } else if (idx + 3 < baseRgba.length) {
+              out[idx] = baseRgba[idx];
+              out[idx + 1] = baseRgba[idx + 1];
+              out[idx + 2] = baseRgba[idx + 2];
+              out[idx + 3] = baseRgba[idx + 3];
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
   /// Auto-detects connected border background pixels and returns a foreground
   /// selection mask (`255` = subject, `0` = background).
   static Uint8List autoSubjectMaskFromBorders(
@@ -205,8 +349,9 @@ class StudioBitmapEngine {
     int h, {
     double tolerance = 68.0,
   }) {
-    final mask = Uint8List(w * h);
-    if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return mask;
+    final total = w * h;
+    final mask = Uint8List(total);
+    if (w <= 0 || h <= 0 || rgba.length < total * 4) return mask;
     var sr = 0.0, sg = 0.0, sb = 0.0;
     var cnt = 0;
     for (final (cx, cy) in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]) {
@@ -220,8 +365,10 @@ class StudioBitmapEngine {
     }
     final cr = sr / cnt, cg = sg / cnt, cb = sb / cnt;
     final tolSq = tolerance * tolerance;
-    final isBgVisited = Uint8List(w * h);
-    final stack = <int>[];
+    final isBgVisited = Uint8List(total);
+    final queue = Int32List(total);
+    var head = 0;
+    var tail = 0;
 
     void trySeed(int x, int y) {
       final idx = y * w + x;
@@ -232,7 +379,7 @@ class StudioBitmapEngine {
       final db = rgba[i + 2] - cb;
       if (rgba[i + 3] < 20 || (dr * dr + dg * dg + db * db) <= tolSq) {
         isBgVisited[idx] = 1;
-        stack.add(idx);
+        queue[tail++] = idx;
       }
     }
 
@@ -244,8 +391,8 @@ class StudioBitmapEngine {
       trySeed(0, y);
       trySeed(w - 1, y);
     }
-    while (stack.isNotEmpty) {
-      final idx = stack.removeLast();
+    while (head < tail) {
+      final idx = queue[head++];
       final x = idx % w;
       final y = idx ~/ w;
       if (x > 0) trySeed(x - 1, y);
@@ -253,7 +400,7 @@ class StudioBitmapEngine {
       if (y > 0) trySeed(x, y - 1);
       if (y + 1 < h) trySeed(x, y + 1);
     }
-    for (var i = 0; i < w * h; i++) {
+    for (var i = 0; i < total; i++) {
       mask[i] = isBgVisited[i] == 0 ? 255 : 0;
     }
     return mask;
@@ -269,12 +416,13 @@ class StudioBitmapEngine {
     bool keepSelected = true,
     int featherPx = 1,
   }) {
+    final total = w * h;
     final out = Uint8List.fromList(rgba);
-    if (w <= 0 || h <= 0 || rgba.length < w * h * 4 || mask.length != w * h) {
+    if (w <= 0 || h <= 0 || rgba.length < total * 4 || mask.length != total) {
       return out;
     }
-    final alphaMask = Uint8List(w * h);
-    for (var i = 0; i < w * h; i++) {
+    final alphaMask = Uint8List(total);
+    for (var i = 0; i < total; i++) {
       final selected = mask[i] >= 128;
       alphaMask[i] = (keepSelected ? selected : !selected) ? 255 : 0;
     }
@@ -308,7 +456,7 @@ class StudioBitmapEngine {
       finalAlpha = feathered;
     }
 
-    for (var i = 0; i < w * h; i++) {
+    for (var i = 0; i < total; i++) {
       final origA = out[i * 4 + 3];
       out[i * 4 + 3] = ((origA * finalAlpha[i]) ~/ 255).clamp(0, 255);
     }
@@ -343,8 +491,8 @@ class StudioBitmapEngine {
     if (maxX < minX || maxY < minY) {
       return const Rect.fromLTWH(0, 0, 1, 1);
     }
-    final padX = math.max(1, (w * 0.02).round());
-    final padY = math.max(1, (h * 0.02).round());
+    final padX = math.max(1, (w * 0.015).round());
+    final padY = math.max(1, (h * 0.015).round());
     final l = ((minX - padX).clamp(0, w - 1)) / w;
     final t = ((minY - padY).clamp(0, h - 1)) / h;
     final r = ((maxX + 1 + padX).clamp(1, w)) / w;
@@ -454,7 +602,6 @@ class StudioBitmapEngine {
       var b = out[i + 2].toDouble();
 
       if (hasHue) {
-        // Luminance-preserving RGB hue rotation matrix.
         const k = 1.0 / 3.0;
         final sq3 = math.sqrt(k);
         final r2 =
@@ -474,7 +621,7 @@ class StudioBitmapEngine {
         b = b2;
       }
 
-      if ((warmth).abs() > 0.005) {
+      if (warmth.abs() > 0.005) {
         r += warmShift;
         b -= warmShift;
       }
@@ -610,10 +757,19 @@ class StudioBitmapEngine {
   }
 }
 
-enum _CutoutTool { wand, lasso, keepBrush, eraseBrush }
+enum _CutoutTool {
+  wand,
+  colorMatch,
+  lasso,
+  keepBrush,
+  eraseAlpha,
+  restoreBrush,
+  pan,
+}
 
-/// Full interactive Cutout, Crop/Upscale & Color Grading modal for any uploaded
-/// or bundled graphic inside the studio editor.
+/// Full precision Photo & Cutout Studio with responsive <=768px working buffer,
+/// GPU-drawn live strokes, 1x–6x Zoom + Pan, Restore/Erase Alpha brushes,
+/// Edge Shrink/Expand, Auto-Trim PNG, and dual Vault + Gallery save.
 class StudioImageCutoutAndEditSheet extends StatefulWidget {
   const StudioImageCutoutAndEditSheet({
     required this.initialRgba,
@@ -637,6 +793,7 @@ class StudioImageCutoutAndEditSheet extends StatefulWidget {
     int height, {
     required bool saveToVault,
     required bool saveToGallery,
+    bool applyToTarget,
   })?
   onSaveWithDestinations;
 
@@ -648,25 +805,33 @@ class StudioImageCutoutAndEditSheet extends StatefulWidget {
 class _StudioImageCutoutAndEditSheetState
     extends State<StudioImageCutoutAndEditSheet> {
   late Uint8List _rgba;
+  late Uint8List _cleanBaseRgba;
   late int _w;
   late int _h;
   late Uint8List _mask;
-  final List<({Uint8List rgba, int w, int h, Uint8List mask})> _undo = [];
+  final List<({Uint8List rgba, Uint8List base, int w, int h, Uint8List mask})>
+  _undo = [];
+  final List<({Uint8List rgba, Uint8List base, int w, int h, Uint8List mask})>
+  _redo = [];
 
   ui.Image? _previewImg;
   int _tab = 0; // 0 = Cutout, 1 = Crop & Size, 2 = Color & FX
   bool _saving = false;
   bool _saveToVault = true;
   bool _saveToGallery = true;
+  bool _autoTrimOnSave = true;
+
+  // Interactive Zoom & Pan
+  double _viewScale = 1.0;
+  Offset _viewOffset = Offset.zero;
 
   // Cutout tool parameters
   _CutoutTool _tool = _CutoutTool.wand;
-  double _tolerance = 52;
-  double _brushPx = 22;
+  double _tolerance = 48;
+  double _brushPx = 18;
   int _featherPx = 1;
   bool _wandSubtract = false;
-  List<Offset> _lassoPts = [];
-  Offset? _lastBrushPt;
+  List<Offset> _livePts = [];
 
   // Crop & Resize parameters (normalized 0..1)
   Rect _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
@@ -683,28 +848,55 @@ class _StudioImageCutoutAndEditSheetState
   @override
   void initState() {
     super.initState();
-    _rgba = Uint8List.fromList(widget.initialRgba);
-    _w = widget.initialWidth;
-    _h = widget.initialHeight;
+    final longEdge = math.max(widget.initialWidth, widget.initialHeight);
+    if (longEdge > 768) {
+      final scale = 768.0 / longEdge;
+      final nw = (widget.initialWidth * scale).round().clamp(32, 768);
+      final nh = (widget.initialHeight * scale).round().clamp(32, 768);
+      _rgba = StudioBitmapEngine.resizeRgbaBilinear(
+        widget.initialRgba,
+        widget.initialWidth,
+        widget.initialHeight,
+        nw,
+        nh,
+      );
+      _w = nw;
+      _h = nh;
+    } else {
+      _rgba = Uint8List.fromList(widget.initialRgba);
+      _w = widget.initialWidth;
+      _h = widget.initialHeight;
+    }
+    _cleanBaseRgba = Uint8List.fromList(_rgba);
     _mask = Uint8List(_w * _h);
     _rebuildPreview();
   }
 
   void _pushUndo() {
-    if (_undo.length > 14) _undo.removeAt(0);
+    if (_undo.length > 18) _undo.removeAt(0);
     _undo.add((
       rgba: Uint8List.fromList(_rgba),
+      base: Uint8List.fromList(_cleanBaseRgba),
       w: _w,
       h: _h,
       mask: Uint8List.fromList(_mask),
     ));
+    _redo.clear();
   }
 
   void _popUndo() {
     if (_undo.isEmpty) return;
+    _redo.add((
+      rgba: Uint8List.fromList(_rgba),
+      base: Uint8List.fromList(_cleanBaseRgba),
+      w: _w,
+      h: _h,
+      mask: Uint8List.fromList(_mask),
+    ));
     final prev = _undo.removeLast();
     setState(() {
       _rgba = prev.rgba;
+      _cleanBaseRgba = prev.base;
       _w = prev.w;
       _h = prev.h;
       _mask = prev.mask;
@@ -713,7 +905,28 @@ class _StudioImageCutoutAndEditSheetState
     _rebuildPreview();
   }
 
-  Uint8List _currentGradedRgba() {
+  void _popRedo() {
+    if (_redo.isEmpty) return;
+    _undo.add((
+      rgba: Uint8List.fromList(_rgba),
+      base: Uint8List.fromList(_cleanBaseRgba),
+      w: _w,
+      h: _h,
+      mask: Uint8List.fromList(_mask),
+    ));
+    final next = _redo.removeLast();
+    setState(() {
+      _rgba = next.rgba;
+      _cleanBaseRgba = next.base;
+      _w = next.w;
+      _h = next.h;
+      _mask = next.mask;
+      _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+    });
+    _rebuildPreview();
+  }
+
+  Uint8List _currentGradedRgba(Uint8List src) {
     final hasGrading =
         _brightness.abs() > 0.005 ||
         (_contrast - 1.0).abs() > 0.005 ||
@@ -721,9 +934,9 @@ class _StudioImageCutoutAndEditSheetState
         _hueDeg.abs() > 0.5 ||
         _warmth.abs() > 0.005 ||
         _sharpen > 0.01;
-    if (!hasGrading) return _rgba;
+    if (!hasGrading) return src;
     return StudioBitmapEngine.adjustImageColorsRgba(
-      _rgba,
+      src,
       _w,
       _h,
       brightness: _brightness,
@@ -736,18 +949,16 @@ class _StudioImageCutoutAndEditSheetState
   }
 
   Future<void> _rebuildPreview() async {
-    final graded = _currentGradedRgba();
+    final graded = _currentGradedRgba(_rgba);
     final overlayRgba = Uint8List.fromList(graded);
-    // Tint active selection mask cleanly in cyan so user sees selected area live.
     if (_tab == 0) {
       for (var i = 0; i < _w * _h; i++) {
         if (_mask[i] >= 128) {
           final p = i * 4;
-          overlayRgba[p] = ((overlayRgba[p] * 0.55) + 14).round().clamp(0, 255);
-          overlayRgba[p + 1] = ((overlayRgba[p + 1] * 0.55) + 92).round().clamp(
-            0,
-            255,
-          );
+          overlayRgba[p] = ((overlayRgba[p] * 0.55) + 12).round().clamp(0, 255);
+          overlayRgba[p + 1] = ((overlayRgba[p + 1] * 0.55) + 102)
+              .round()
+              .clamp(0, 255);
           overlayRgba[p + 2] = ((overlayRgba[p + 2] * 0.55) + 115)
               .round()
               .clamp(0, 255);
@@ -759,20 +970,59 @@ class _StudioImageCutoutAndEditSheetState
     setState(() => _previewImg = img);
   }
 
-  void _applyMaskAction({required bool keepSelected}) {
+  void _applyMaskAction({required bool keepSelected, bool trimAfter = false}) {
     final hasAny = _mask.any((v) => v >= 128);
     if (!hasAny) return;
     _pushUndo();
-    setState(() {
-      _rgba = StudioBitmapEngine.applyMaskCutout(
-        _rgba,
-        _w,
-        _h,
-        _mask,
-        keepSelected: keepSelected,
-        featherPx: _featherPx,
+    var nextRgba = StudioBitmapEngine.applyMaskCutout(
+      _rgba,
+      _w,
+      _h,
+      _mask,
+      keepSelected: keepSelected,
+      featherPx: _featherPx,
+    );
+    var nextW = _w;
+    var nextH = _h;
+    var nextBase = _cleanBaseRgba;
+    if (trimAfter) {
+      final rect = StudioBitmapEngine.computeAutoTrimRect(
+        nextRgba,
+        nextW,
+        nextH,
       );
+      final cropped = StudioBitmapEngine.cropRgba(nextRgba, nextW, nextH, rect);
+      final croppedBase = StudioBitmapEngine.cropRgba(
+        nextBase,
+        nextW,
+        nextH,
+        rect,
+      );
+      nextRgba = cropped.rgba;
+      nextBase = croppedBase.rgba;
+      nextW = cropped.width;
+      nextH = cropped.height;
+    }
+    setState(() {
+      _rgba = nextRgba;
+      _cleanBaseRgba = nextBase;
+      _w = nextW;
+      _h = nextH;
       _mask = Uint8List(_w * _h);
+      _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+      if (trimAfter) {
+        _viewScale = 1.0;
+        _viewOffset = Offset.zero;
+      }
+    });
+    _rebuildPreview();
+  }
+
+  void _morphSelectionMask({required bool dilate}) {
+    if (!_mask.any((v) => v >= 128)) return;
+    _pushUndo();
+    setState(() {
+      _mask = StudioBitmapEngine.morphMask(_mask, _w, _h, dilate: dilate);
     });
     _rebuildPreview();
   }
@@ -794,7 +1044,7 @@ class _StudioImageCutoutAndEditSheetState
         _rgba,
         _w,
         _h,
-        tolerance: _tolerance,
+        tolerance: _tolerance + 14,
       );
     });
     _rebuildPreview();
@@ -806,15 +1056,41 @@ class _StudioImageCutoutAndEditSheetState
       _rgba,
       _w,
       _h,
-      tolerance: _tolerance,
+      tolerance: _tolerance + 14,
       featherPx: _featherPx,
+    );
+    final maskTrim = StudioBitmapEngine.computeAutoTrimRect(
+      StudioBitmapEngine.applyMaskCutout(
+        _rgba,
+        _w,
+        _h,
+        StudioBitmapEngine.autoSubjectMaskFromBorders(
+          _rgba,
+          _w,
+          _h,
+          tolerance: _tolerance + 14,
+        ),
+        keepSelected: true,
+        featherPx: _featherPx,
+      ),
+      _w,
+      _h,
+    );
+    final croppedBase = StudioBitmapEngine.cropRgba(
+      _cleanBaseRgba,
+      _w,
+      _h,
+      maskTrim,
     );
     setState(() {
       _rgba = res.rgba;
+      _cleanBaseRgba = croppedBase.rgba;
       _w = res.width;
       _h = res.height;
       _mask = Uint8List(_w * _h);
       _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+      _viewScale = 1.0;
+      _viewOffset = Offset.zero;
     });
     _rebuildPreview();
   }
@@ -836,12 +1112,21 @@ class _StudioImageCutoutAndEditSheetState
     if (_cropRect == const Rect.fromLTWH(0, 0, 1, 1)) return;
     _pushUndo();
     final res = StudioBitmapEngine.cropRgba(_rgba, _w, _h, _cropRect);
+    final baseRes = StudioBitmapEngine.cropRgba(
+      _cleanBaseRgba,
+      _w,
+      _h,
+      _cropRect,
+    );
     setState(() {
       _rgba = res.rgba;
+      _cleanBaseRgba = baseRes.rgba;
       _w = res.width;
       _h = res.height;
       _mask = Uint8List(_w * _h);
       _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+      _viewScale = 1.0;
+      _viewOffset = Offset.zero;
     });
     _rebuildPreview();
   }
@@ -850,12 +1135,16 @@ class _StudioImageCutoutAndEditSheetState
     _pushUndo();
     final rect = StudioBitmapEngine.computeAutoTrimRect(_rgba, _w, _h);
     final res = StudioBitmapEngine.cropRgba(_rgba, _w, _h, rect);
+    final baseRes = StudioBitmapEngine.cropRgba(_cleanBaseRgba, _w, _h, rect);
     setState(() {
       _rgba = res.rgba;
+      _cleanBaseRgba = baseRes.rgba;
       _w = res.width;
       _h = res.height;
       _mask = Uint8List(_w * _h);
       _cropRect = const Rect.fromLTWH(0, 0, 1, 1);
+      _viewScale = 1.0;
+      _viewOffset = Offset.zero;
     });
     _rebuildPreview();
   }
@@ -863,10 +1152,10 @@ class _StudioImageCutoutAndEditSheetState
   void _resizeToLongEdge(int targetLongEdge) {
     final curLong = math.max(_w, _h);
     if (curLong <= 0) return;
-    final clampedLong = targetLongEdge.clamp(128, 3200);
+    final clampedLong = targetLongEdge.clamp(128, 2400);
     final scale = clampedLong / curLong;
-    final nw = (_w * scale).round().clamp(32, 3200);
-    final nh = (_h * scale).round().clamp(32, 3200);
+    final nw = (_w * scale).round().clamp(32, 2400);
+    final nh = (_h * scale).round().clamp(32, 2400);
     if (nw == _w && nh == _h) return;
     _pushUndo();
     setState(() {
@@ -878,6 +1167,13 @@ class _StudioImageCutoutAndEditSheetState
         nh,
         sharpenAmount: scale > 1.05 ? 0.35 : 0.0,
       );
+      _cleanBaseRgba = StudioBitmapEngine.resizeRgbaBilinear(
+        _cleanBaseRgba,
+        _w,
+        _h,
+        nw,
+        nh,
+      );
       _w = nw;
       _h = nh;
       _mask = Uint8List(_w * _h);
@@ -885,23 +1181,77 @@ class _StudioImageCutoutAndEditSheetState
     _rebuildPreview();
   }
 
-  Future<void> _saveAndFinish() async {
+  Future<void> _saveAndFinish({required bool applyToTarget}) async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      final finalRgba = _currentGradedRgba();
-      final png = await StudioBitmapEngine.rgbaToPngBytes(finalRgba, _w, _h);
+      var outRgba = _rgba;
+      var outW = _w;
+      var outH = _h;
+
+      // Auto-commit active cyan selection if user pressed Save right after selecting.
+      if (_mask.any((v) => v >= 128)) {
+        outRgba = StudioBitmapEngine.applyMaskCutout(
+          outRgba,
+          outW,
+          outH,
+          _mask,
+          keepSelected: true,
+          featherPx: _featherPx,
+        );
+      }
+
+      if (_autoTrimOnSave) {
+        final trimRect = StudioBitmapEngine.computeAutoTrimRect(
+          outRgba,
+          outW,
+          outH,
+        );
+        final trimmed = StudioBitmapEngine.cropRgba(
+          outRgba,
+          outW,
+          outH,
+          trimRect,
+        );
+        outRgba = trimmed.rgba;
+        outW = trimmed.width;
+        outH = trimmed.height;
+      }
+
+      final hasGrading =
+          _brightness.abs() > 0.005 ||
+          (_contrast - 1.0).abs() > 0.005 ||
+          (_saturation - 1.0).abs() > 0.005 ||
+          _hueDeg.abs() > 0.5 ||
+          _warmth.abs() > 0.005 ||
+          _sharpen > 0.01;
+      if (hasGrading) {
+        outRgba = StudioBitmapEngine.adjustImageColorsRgba(
+          outRgba,
+          outW,
+          outH,
+          brightness: _brightness,
+          contrast: _contrast,
+          saturation: _saturation,
+          hueDeg: _hueDeg,
+          warmth: _warmth,
+          sharpen: _sharpen,
+        );
+      }
+
+      final png = await StudioBitmapEngine.rgbaToPngBytes(outRgba, outW, outH);
       if (png != null) {
         if (widget.onSaveWithDestinations != null) {
           await widget.onSaveWithDestinations!(
             png,
-            _w,
-            _h,
+            outW,
+            outH,
             saveToVault: _saveToVault,
             saveToGallery: _saveToGallery,
+            applyToTarget: applyToTarget,
           );
         } else {
-          await widget.onSavePng(png, _w, _h);
+          await widget.onSavePng(png, outW, outH);
         }
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -928,6 +1278,25 @@ class _StudioImageCutoutAndEditSheetState
     });
   }
 
+  void _setZoom(double nextScale, Size boxSize) {
+    final clamped = nextScale.clamp(1.0, 6.0);
+    setState(() {
+      if (clamped <= 1.01) {
+        _viewScale = 1.0;
+        _viewOffset = Offset.zero;
+      } else {
+        final factor = clamped / _viewScale;
+        _viewScale = clamped;
+        final maxX = boxSize.width * (_viewScale - 1) * 0.55;
+        final maxY = boxSize.height * (_viewScale - 1) * 0.55;
+        _viewOffset = Offset(
+          (_viewOffset.dx * factor).clamp(-maxX, maxX),
+          (_viewOffset.dy * factor).clamp(-maxY, maxY),
+        );
+      }
+    });
+  }
+
   Widget _chip(
     String label, {
     bool active = false,
@@ -940,7 +1309,7 @@ class _StudioImageCutoutAndEditSheetState
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4.5),
         decoration: BoxDecoration(
           color: active
               ? color.withValues(alpha: 0.28)
@@ -952,7 +1321,7 @@ class _StudioImageCutoutAndEditSheetState
           label,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 10,
+            fontSize: 9.8,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -963,8 +1332,9 @@ class _StudioImageCutoutAndEditSheetState
   @override
   Widget build(BuildContext context) {
     final screenH = MediaQuery.of(context).size.height;
+    final hasSelection = _mask.any((v) => v >= 128);
     return Dialog(
-      insetPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       backgroundColor: const Color(0xFF090D16),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
@@ -972,9 +1342,9 @@ class _StudioImageCutoutAndEditSheetState
       ),
       child: SizedBox(
         width: double.maxFinite,
-        height: (screenH * 0.86).clamp(440.0, 740.0),
+        height: (screenH * 0.88).clamp(460.0, 760.0),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+          padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
           child: Column(
             children: [
               Row(
@@ -989,33 +1359,42 @@ class _StudioImageCutoutAndEditSheetState
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 12.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          '$_w × $_h px · Tap, Circle Lasso, Brush BG Remove, Crop & Grading',
+                          '$_w × $_h px · ${_viewScale.toStringAsFixed(1)}x Zoom${hasSelection ? ' · Selection active' : ''}',
                           style: const TextStyle(
                             color: Color(0xFF7DD3FC),
-                            fontSize: 9.5,
+                            fontSize: 9.2,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  if (_undo.isNotEmpty)
-                    _chip(
-                      'Undo',
-                      color: const Color(0xFFF59E0B),
-                      onTap: _popUndo,
-                    ),
+                  if (_undo.isNotEmpty) ...[
+                    _chip('↶', color: const Color(0xFFF59E0B), onTap: _popUndo),
+                    const SizedBox(width: 3),
+                  ],
+                  if (_redo.isNotEmpty) ...[
+                    _chip('↷', color: const Color(0xFF38BDF8), onTap: _popRedo),
+                    const SizedBox(width: 3),
+                  ],
+                  _chip(
+                    _saving ? '...' : 'Save PNG',
+                    active: true,
+                    color: const Color(0xFF0EA5E9),
+                    key: const ValueKey('image-studio-save-cutout-btn'),
+                    onTap: () => _saveAndFinish(applyToTarget: false),
+                  ),
                   const SizedBox(width: 4),
                   _chip(
-                    _saving ? 'Saving...' : 'Save & Apply',
+                    _saving ? '...' : 'Save & Apply',
                     active: true,
                     color: const Color(0xFF22C55E),
                     key: const ValueKey('image-studio-save-btn'),
-                    onTap: _saveAndFinish,
+                    onTap: () => _saveAndFinish(applyToTarget: true),
                   ),
                   const SizedBox(width: 4),
                   InkWell(
@@ -1027,41 +1406,65 @@ class _StudioImageCutoutAndEditSheetState
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  _chip(
-                    '1. Cutout / BG',
-                    active: _tab == 0,
-                    key: const ValueKey('image-studio-tab-cutout'),
-                    onTap: () {
-                      setState(() => _tab = 0);
-                      _rebuildPreview();
-                    },
-                  ),
-                  _chip(
-                    '2. Crop & Size',
-                    active: _tab == 1,
-                    key: const ValueKey('image-studio-tab-crop'),
-                    onTap: () {
-                      setState(() => _tab = 1);
-                      _rebuildPreview();
-                    },
-                  ),
-                  _chip(
-                    '3. Color & FX',
-                    active: _tab == 2,
-                    key: const ValueKey('image-studio-tab-color'),
-                    onTap: () {
-                      setState(() => _tab = 2);
-                      _rebuildPreview();
-                    },
-                  ),
-                ],
+              const SizedBox(height: 5),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _chip(
+                      '1. Cutout / BG',
+                      active: _tab == 0,
+                      key: const ValueKey('image-studio-tab-cutout'),
+                      onTap: () {
+                        setState(() => _tab = 0);
+                        _rebuildPreview();
+                      },
+                    ),
+                    const SizedBox(width: 5),
+                    _chip(
+                      '2. Crop & Size',
+                      active: _tab == 1,
+                      key: const ValueKey('image-studio-tab-crop'),
+                      onTap: () {
+                        setState(() => _tab = 1);
+                        _rebuildPreview();
+                      },
+                    ),
+                    const SizedBox(width: 5),
+                    _chip(
+                      '3. Color & FX',
+                      active: _tab == 2,
+                      key: const ValueKey('image-studio-tab-color'),
+                      onTap: () {
+                        setState(() => _tab = 2);
+                        _rebuildPreview();
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _chip(
+                      'Zoom -',
+                      onTap: () =>
+                          _setZoom(_viewScale - 0.6, const Size(320, 320)),
+                    ),
+                    const SizedBox(width: 4),
+                    _chip(
+                      'Zoom +',
+                      color: const Color(0xFF22C55E),
+                      onTap: () =>
+                          _setZoom(_viewScale + 0.7, const Size(320, 320)),
+                    ),
+                    if (_viewScale > 1.05) ...[
+                      const SizedBox(width: 4),
+                      _chip(
+                        '1x',
+                        color: const Color(0xFFF59E0B),
+                        onTap: () => _setZoom(1.0, const Size(320, 320)),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 5),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
@@ -1071,14 +1474,16 @@ class _StudioImageCutoutAndEditSheetState
                       builder: (context, box) {
                         final boxW = box.maxWidth;
                         final boxH = box.maxHeight;
-                        final scale = math.min(
+                        final fitScale = math.min(
                           boxW / math.max(1, _w),
                           boxH / math.max(1, _h),
                         );
-                        final dispW = _w * scale;
-                        final dispH = _h * scale;
-                        final dx = (boxW - dispW) / 2;
-                        final dy = (boxH - dispH) / 2;
+                        final baseDispW = _w * fitScale;
+                        final baseDispH = _h * fitScale;
+                        final dispW = baseDispW * _viewScale;
+                        final dispH = baseDispH * _viewScale;
+                        final dx = (boxW - dispW) / 2 + _viewOffset.dx;
+                        final dy = (boxH - dispH) / 2 + _viewOffset.dy;
 
                         Offset toNorm(Offset local) => Offset(
                           ((local.dx - dx) / math.max(1, dispW)).clamp(
@@ -1094,71 +1499,69 @@ class _StudioImageCutoutAndEditSheetState
                         return GestureDetector(
                           key: const ValueKey('image-studio-canvas'),
                           onTapDown: (d) {
-                            if (_tab != 0 || _tool != _CutoutTool.wand) return;
+                            if (_tab != 0) return;
                             final norm = toNorm(d.localPosition);
-                            _pushUndo();
-                            setState(() {
-                              _mask = StudioBitmapEngine.floodFillSelectMask(
-                                _rgba,
-                                _w,
-                                _h,
-                                (norm.dx * _w).floor(),
-                                (norm.dy * _h).floor(),
-                                tolerance: _tolerance,
-                                existingMask: _mask,
-                                add: !_wandSubtract,
-                              );
-                            });
-                            _rebuildPreview();
+                            if (_tool == _CutoutTool.wand) {
+                              _pushUndo();
+                              setState(() {
+                                _mask = StudioBitmapEngine.floodFillSelectMask(
+                                  _rgba,
+                                  _w,
+                                  _h,
+                                  (norm.dx * _w).floor(),
+                                  (norm.dy * _h).floor(),
+                                  tolerance: _tolerance,
+                                  existingMask: _mask,
+                                  add: !_wandSubtract,
+                                );
+                              });
+                              _rebuildPreview();
+                            } else if (_tool == _CutoutTool.colorMatch) {
+                              _pushUndo();
+                              setState(() {
+                                _mask =
+                                    StudioBitmapEngine.selectSimilarColorMask(
+                                      _rgba,
+                                      _w,
+                                      _h,
+                                      (norm.dx * _w).floor(),
+                                      (norm.dy * _h).floor(),
+                                      tolerance: _tolerance,
+                                      existingMask: _mask,
+                                      add: !_wandSubtract,
+                                    );
+                              });
+                              _rebuildPreview();
+                            }
                           },
                           onPanStart: (d) {
                             final norm = toNorm(d.localPosition);
-                            if (_tab == 0) {
+                            if (_tab == 0 && _tool != _CutoutTool.pan) {
                               _pushUndo();
-                              if (_tool == _CutoutTool.lasso) {
-                                setState(() => _lassoPts = [norm]);
-                              } else if (_tool == _CutoutTool.keepBrush ||
-                                  _tool == _CutoutTool.eraseBrush) {
-                                _lastBrushPt = norm;
-                                setState(() {
-                                  _mask = StudioBitmapEngine.brushStrokeMask(
-                                    _mask,
-                                    _w,
-                                    _h,
-                                    norm,
-                                    norm,
-                                    _brushPx,
-                                    erase: _tool == _CutoutTool.eraseBrush,
-                                  );
-                                });
-                                _rebuildPreview();
-                              }
+                              setState(() => _livePts = [norm]);
                             }
                           },
                           onPanUpdate: (d) {
+                            if (_tool == _CutoutTool.pan) {
+                              final maxX = boxW * (_viewScale - 1) * 0.55 + 40;
+                              final maxY = boxH * (_viewScale - 1) * 0.55 + 40;
+                              setState(() {
+                                _viewOffset = Offset(
+                                  (_viewOffset.dx + d.delta.dx).clamp(
+                                    -maxX,
+                                    maxX,
+                                  ),
+                                  (_viewOffset.dy + d.delta.dy).clamp(
+                                    -maxY,
+                                    maxY,
+                                  ),
+                                );
+                              });
+                              return;
+                            }
                             final norm = toNorm(d.localPosition);
                             if (_tab == 0) {
-                              if (_tool == _CutoutTool.lasso) {
-                                setState(
-                                  () => _lassoPts = [..._lassoPts, norm],
-                                );
-                              } else if (_tool == _CutoutTool.keepBrush ||
-                                  _tool == _CutoutTool.eraseBrush) {
-                                final prev = _lastBrushPt ?? norm;
-                                _lastBrushPt = norm;
-                                setState(() {
-                                  _mask = StudioBitmapEngine.brushStrokeMask(
-                                    _mask,
-                                    _w,
-                                    _h,
-                                    prev,
-                                    norm,
-                                    _brushPx,
-                                    erase: _tool == _CutoutTool.eraseBrush,
-                                  );
-                                });
-                                _rebuildPreview();
-                              }
+                              setState(() => _livePts = [..._livePts, norm]);
                             } else if (_tab == 1) {
                               final delta = Offset(
                                 d.delta.dx / math.max(1, dispW),
@@ -1183,21 +1586,57 @@ class _StudioImageCutoutAndEditSheetState
                             }
                           },
                           onPanEnd: (_) {
-                            _lastBrushPt = null;
-                            if (_tab == 0 &&
-                                _tool == _CutoutTool.lasso &&
-                                _lassoPts.length >= 3) {
+                            if (_tab != 0 || _livePts.isEmpty) return;
+                            final pts = List<Offset>.from(_livePts);
+                            if (_tool == _CutoutTool.lasso && pts.length >= 3) {
                               setState(() {
                                 _mask = StudioBitmapEngine.polygonSelectMask(
                                   _w,
                                   _h,
-                                  _lassoPts,
+                                  pts,
                                   existingMask: _mask,
                                   add: !_wandSubtract,
                                 );
-                                _lassoPts = [];
+                                _livePts = [];
                               });
                               _rebuildPreview();
+                            } else if (_tool == _CutoutTool.keepBrush) {
+                              var nextMask = _mask;
+                              for (var i = 0; i < pts.length; i++) {
+                                final prev = i > 0 ? pts[i - 1] : pts[i];
+                                nextMask = StudioBitmapEngine.brushStrokeMask(
+                                  nextMask,
+                                  _w,
+                                  _h,
+                                  prev,
+                                  pts[i],
+                                  _brushPx / _viewScale,
+                                  erase: _wandSubtract,
+                                );
+                              }
+                              setState(() {
+                                _mask = nextMask;
+                                _livePts = [];
+                              });
+                              _rebuildPreview();
+                            } else if (_tool == _CutoutTool.eraseAlpha ||
+                                _tool == _CutoutTool.restoreBrush) {
+                              setState(() {
+                                _rgba =
+                                    StudioBitmapEngine.directPixelBrushStroke(
+                                      _rgba,
+                                      _cleanBaseRgba,
+                                      _w,
+                                      _h,
+                                      pts,
+                                      _brushPx / _viewScale,
+                                      erase: _tool == _CutoutTool.eraseAlpha,
+                                    );
+                                _livePts = [];
+                              });
+                              _rebuildPreview();
+                            } else {
+                              setState(() => _livePts = []);
                             }
                           },
                           child: CustomPaint(
@@ -1205,7 +1644,17 @@ class _StudioImageCutoutAndEditSheetState
                             painter: _StudioCanvasPainter(
                               image: _previewImg,
                               imageRect: Rect.fromLTWH(dx, dy, dispW, dispH),
-                              lassoPoints: _lassoPts,
+                              lassoPoints: _livePts,
+                              strokeColor:
+                                  _tool == _CutoutTool.eraseAlpha ||
+                                      _wandSubtract
+                                  ? const Color(0xFFF43F5E)
+                                  : _tool == _CutoutTool.restoreBrush
+                                  ? const Color(0xFF22C55E)
+                                  : const Color(0xFF00F0FF),
+                              strokeWidth: _tool == _CutoutTool.lasso
+                                  ? 2.2
+                                  : (_brushPx * 0.45).clamp(2.5, 14.0),
                               cropRect: _tab == 1 ? _cropRect : null,
                             ),
                           ),
@@ -1215,9 +1664,9 @@ class _StudioImageCutoutAndEditSheetState
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 7),
               SizedBox(
-                height: 158,
+                height: 168,
                 child: SingleChildScrollView(
                   child: _tab == 0
                       ? _buildCutoutControls()
@@ -1248,6 +1697,12 @@ class _StudioImageCutoutAndEditSheetState
               onTap: () => setState(() => _tool = _CutoutTool.wand),
             ),
             _chip(
+              'Color Match',
+              active: _tool == _CutoutTool.colorMatch,
+              color: const Color(0xFF8B5CF6),
+              onTap: () => setState(() => _tool = _CutoutTool.colorMatch),
+            ),
+            _chip(
               'Circle Lasso',
               active: _tool == _CutoutTool.lasso,
               key: const ValueKey('cutout-tool-lasso'),
@@ -1260,15 +1715,38 @@ class _StudioImageCutoutAndEditSheetState
               onTap: () => setState(() => _tool = _CutoutTool.keepBrush),
             ),
             _chip(
-              'Erase Brush',
-              active: _tool == _CutoutTool.eraseBrush,
+              'Erase Alpha',
+              active: _tool == _CutoutTool.eraseAlpha,
               color: const Color(0xFFEF4444),
-              onTap: () => setState(() => _tool = _CutoutTool.eraseBrush),
+              key: const ValueKey('cutout-tool-erase-alpha'),
+              onTap: () => setState(() => _tool = _CutoutTool.eraseAlpha),
             ),
             _chip(
-              _wandSubtract ? 'Mode: Subtract' : 'Mode: Add',
-              active: _wandSubtract,
+              'Restore',
+              active: _tool == _CutoutTool.restoreBrush,
+              color: const Color(0xFF10B981),
+              key: const ValueKey('cutout-tool-restore'),
+              onTap: () => setState(() => _tool = _CutoutTool.restoreBrush),
+            ),
+            _chip(
+              '🖐 Pan',
+              active: _tool == _CutoutTool.pan,
               color: const Color(0xFFF59E0B),
+              onTap: () => setState(() => _tool = _CutoutTool.pan),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: [
+            _chip(
+              _wandSubtract ? '- Subtract' : '+ Add',
+              active: _wandSubtract,
+              color: _wandSubtract
+                  ? const Color(0xFFF43F5E)
+                  : const Color(0xFF22C55E),
               onTap: () => setState(() => _wandSubtract = !_wandSubtract),
             ),
             _chip(
@@ -1283,9 +1761,58 @@ class _StudioImageCutoutAndEditSheetState
               onTap: _extractDesignTransparentPng,
             ),
             _chip(
+              'Edge -1px',
+              color: const Color(0xFFF59E0B),
+              onTap: () => _morphSelectionMask(dilate: false),
+            ),
+            _chip(
+              'Edge +1px',
+              color: const Color(0xFF38BDF8),
+              onTap: () => _morphSelectionMask(dilate: true),
+            ),
+            _chip(
               'Sticker Rim',
               color: const Color(0xFFEAB308),
               onTap: _applyStickerOutline,
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Wrap(
+          spacing: 5,
+          runSpacing: 5,
+          children: [
+            _chip(
+              'Keep Selection (Cutout)',
+              active: true,
+              color: const Color(0xFF22C55E),
+              key: const ValueKey('cutout-keep-selection'),
+              onTap: () => _applyMaskAction(
+                keepSelected: true,
+                trimAfter: _autoTrimOnSave,
+              ),
+            ),
+            _chip(
+              'Delete Selection',
+              active: true,
+              color: const Color(0xFFF43F5E),
+              key: const ValueKey('cutout-delete-selection'),
+              onTap: () => _applyMaskAction(keepSelected: false),
+            ),
+            _chip('Invert', color: const Color(0xFF38BDF8), onTap: _invertMask),
+            _chip(
+              'Clear Mask',
+              color: const Color(0xFF64748B),
+              onTap: () {
+                setState(() => _mask = Uint8List(_w * _h));
+                _rebuildPreview();
+              },
+            ),
+            _chip(
+              _autoTrimOnSave ? '✓ Trim PNG' : 'Trim PNG',
+              active: _autoTrimOnSave,
+              color: const Color(0xFF8B5CF6),
+              onTap: () => setState(() => _autoTrimOnSave = !_autoTrimOnSave),
             ),
             _chip(
               _saveToVault ? '✓ Vault' : 'Vault',
@@ -1301,52 +1828,18 @@ class _StudioImageCutoutAndEditSheetState
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 5,
-          children: [
-            _chip(
-              'Keep Selection (Remove BG)',
-              active: true,
-              color: const Color(0xFF22C55E),
-              key: const ValueKey('cutout-keep-selection'),
-              onTap: () => _applyMaskAction(keepSelected: true),
-            ),
-            _chip(
-              'Delete Selection (Keep BG)',
-              active: true,
-              color: const Color(0xFFF43F5E),
-              key: const ValueKey('cutout-delete-selection'),
-              onTap: () => _applyMaskAction(keepSelected: false),
-            ),
-            _chip(
-              'Invert Mask',
-              color: const Color(0xFF38BDF8),
-              onTap: _invertMask,
-            ),
-            _chip(
-              'Clear Mask',
-              color: const Color(0xFF64748B),
-              onTap: () {
-                setState(() => _mask = Uint8List(_w * _h));
-                _rebuildPreview();
-              },
-            ),
-          ],
-        ),
         _smallSlider(
           'Tolerance',
           _tolerance,
-          10,
-          150,
+          8,
+          140,
           (v) => setState(() => _tolerance = v),
           labelText: _tolerance.round().toString(),
         ),
         _smallSlider(
           'Brush Size',
           _brushPx,
-          4,
+          3,
           64,
           (v) => setState(() => _brushPx = v),
           labelText: '${_brushPx.round()}px',
@@ -1475,68 +1968,66 @@ class _StudioImageCutoutAndEditSheetState
               },
             ),
             _chip(
-              'Vivid',
-              color: const Color(0xFFEC4899),
+              'Vivid Pop',
+              color: const Color(0xFF22C55E),
               onTap: () {
                 setState(() {
-                  _contrast = 1.18;
-                  _saturation = 1.35;
-                  _sharpen = 0.25;
+                  _brightness = 0.04;
+                  _contrast = 1.22;
+                  _saturation = 1.32;
+                  _sharpen = 0.3;
                 });
                 _rebuildPreview();
               },
             ),
             _chip(
-              'Warm Gold',
+              'Gold Warm',
               color: const Color(0xFFF59E0B),
               onTap: () {
                 setState(() {
-                  _warmth = 0.28;
-                  _saturation = 1.15;
+                  _brightness = 0.03;
+                  _contrast = 1.12;
+                  _saturation = 1.18;
+                  _warmth = 0.35;
                 });
                 _rebuildPreview();
               },
             ),
             _chip(
-              'Cool Ice',
+              'Cool Chrome',
               color: const Color(0xFF38BDF8),
               onTap: () {
                 setState(() {
-                  _warmth = -0.28;
-                  _contrast = 1.10;
-                });
-                _rebuildPreview();
-              },
-            ),
-            _chip(
-              'Crisp B&W',
-              color: const Color(0xFF94A3B8),
-              onTap: () {
-                setState(() {
-                  _saturation = 0.0;
-                  _contrast = 1.24;
+                  _contrast = 1.16;
+                  _saturation = 0.92;
+                  _warmth = -0.35;
                 });
                 _rebuildPreview();
               },
             ),
           ],
         ),
+        const SizedBox(height: 4),
+        _smallSlider('Bright', _brightness, -0.4, 0.4, (v) {
+          setState(() => _brightness = v);
+          _rebuildPreview();
+        }, labelText: '${(_brightness * 100).round()}%'),
+        _smallSlider('Contrast', _contrast, 0.5, 1.8, (v) {
+          setState(() => _contrast = v);
+          _rebuildPreview();
+        }, labelText: '${_contrast.toStringAsFixed(2)}x'),
+        _smallSlider('Saturate', _saturation, 0.0, 2.0, (v) {
+          setState(() => _saturation = v);
+          _rebuildPreview();
+        }, labelText: '${_saturation.toStringAsFixed(2)}x'),
         _smallSlider('Hue Shift', _hueDeg, -180, 180, (v) {
           setState(() => _hueDeg = v);
           _rebuildPreview();
         }, labelText: '${_hueDeg.round()}°'),
-        _smallSlider('Saturation', _saturation, 0.0, 2.0, (v) {
-          setState(() => _saturation = v);
+        _smallSlider('Warmth', _warmth, -1.0, 1.0, (v) {
+          setState(() => _warmth = v);
           _rebuildPreview();
-        }, labelText: '${(_saturation * 100).round()}%'),
-        _smallSlider('Contrast', _contrast, 0.5, 1.8, (v) {
-          setState(() => _contrast = v);
-          _rebuildPreview();
-        }, labelText: '${(_contrast * 100).round()}%'),
-        _smallSlider('Brightness', _brightness, -0.4, 0.4, (v) {
-          setState(() => _brightness = v);
-          _rebuildPreview();
-        }, labelText: '${(_brightness * 100).round()}%'),
+        }, labelText: _warmth.toStringAsFixed(2)),
         _smallSlider('Sharpen', _sharpen, 0.0, 1.2, (v) {
           setState(() => _sharpen = v);
           _rebuildPreview();
@@ -1604,17 +2095,20 @@ class _StudioCanvasPainter extends CustomPainter {
     required this.image,
     required this.imageRect,
     required this.lassoPoints,
+    required this.strokeColor,
+    required this.strokeWidth,
     required this.cropRect,
   });
 
   final ui.Image? image;
   final Rect imageRect;
   final List<Offset> lassoPoints;
+  final Color strokeColor;
+  final double strokeWidth;
   final Rect? cropRect;
 
   @override
   void paint(Canvas canvas, Size size) {
-    // Draw subtle transparency checkerboard inside imageRect.
     const cell = 10.0;
     canvas.save();
     canvas.clipRect(imageRect);
@@ -1654,9 +2148,11 @@ class _StudioCanvasPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..color = const Color(0xFF00F0FF)
+          ..color = strokeColor
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.2,
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = strokeWidth,
       );
     }
 
@@ -1682,5 +2178,7 @@ class _StudioCanvasPainter extends CustomPainter {
       oldDelegate.image != image ||
       oldDelegate.imageRect != imageRect ||
       oldDelegate.lassoPoints != lassoPoints ||
+      oldDelegate.strokeColor != strokeColor ||
+      oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.cropRect != cropRect;
 }

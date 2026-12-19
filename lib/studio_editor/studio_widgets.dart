@@ -2314,13 +2314,18 @@ class DebugInspectorOverlay extends StatelessWidget {
             // the barrier paints nothing, so shapes stay fully visible,
             // but every pointer (dashboard, image or shape) is resolved
             // by the one barrier hit-test instead of competing arenas.
-            if (ctrl.enabled)
-              for (final shape in ctrl.shapes)
-                Positioned(
-                  left: shape.x,
-                  top: shape.y,
+            // Owner b168: user-added shapes and floating PNG cutout layers
+            // must ALWAYS render at their exact canvas position even after
+            // Editing / Studio mode is turned OFF (never vanish or shift!).
+            for (final shape in ctrl.shapes)
+              Positioned(
+                left: shape.x,
+                top: shape.y,
+                child: IgnorePointer(
+                  ignoring: !ctrl.enabled || !ctrl.editMode,
                   child: _ShapeLayerItem(shape: shape),
                 ),
+              ),
             if (ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
                 child: Builder(
@@ -10854,10 +10859,17 @@ Future<void> _openStudioImageEditor(
         );
       },
       onSaveWithDestinations:
-          (png, w, h, {required saveToVault, required saveToGallery}) async {
+          (
+            png,
+            w,
+            h, {
+            required saveToVault,
+            required saveToGallery,
+            bool applyToTarget = true,
+          }) async {
             final savedPath = await ctrl.saveEditedPngBytes(
               png,
-              applyToId: targetId,
+              applyToId: applyToTarget ? targetId : null,
               asBackground: asBackground,
               saveToVault: saveToVault,
               saveToGallery: saveToGallery,
@@ -10868,11 +10880,12 @@ Future<void> _openStudioImageEditor(
               ..showSnackBar(
                 SnackBar(
                   content: Text(
-                    'PNG saved to Asset Pack'
+                    'PNG ($w×$h) saved to Asset Pack'
                     '${saveToVault ? ' + Shared Vault' : ''}'
-                    '${saveToGallery ? ' + Phone Gallery' : ''}!',
+                    '${saveToGallery ? ' + Gallery' : ''}'
+                    '${applyToTarget && targetId != null ? ' & $targetId par apply hua' : ''}!',
                   ),
-                  duration: const Duration(milliseconds: 1700),
+                  duration: const Duration(milliseconds: 1800),
                 ),
               );
           },

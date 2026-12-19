@@ -3368,4 +3368,123 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b168: Floating shape layers stay pinned at exact coordinates when Editing/Studio turns OFF + Precision ColorMatch/Morph/EraseAlpha/Restore & Save Cutout Auto-Trim',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      // 1. Add floating image/shape layer and verify it remains rendered at the EXACT
+      // same position after turning Studio OFF (never vanishes or drops down).
+      final shape = ctrl.addPresetComponent('badge');
+      expect(shape, isNotNull);
+      await tester.pump();
+      final editPos = tester.getTopLeft(find.text(shape!.text));
+      ctrl.toggleEnabled();
+      await tester.pump();
+      expect(ctrl.enabled, isFalse);
+      expect(find.text(shape.text), findsOneWidget);
+      final viewPos = tester.getTopLeft(find.text(shape.text));
+      expect(viewPos, equals(editPos));
+
+      // 2. Unit verify Precision Bitmap tools: ColorMatch, Morph (-1/+1), Direct EraseAlpha + Restore.
+      const w = 16;
+      const h = 16;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          final inside = x >= 4 && x <= 11 && y >= 4 && y <= 11;
+          rgba[i] = inside ? 220 : 250;
+          rgba[i + 1] = inside ? 30 : 250;
+          rgba[i + 2] = inside ? 50 : 250;
+          rgba[i + 3] = 255;
+        }
+      }
+      final base = Uint8List.fromList(rgba);
+      final cm = StudioBitmapEngine.selectSimilarColorMask(rgba, w, h, 8, 8);
+      expect(cm[8 * w + 8], 255);
+      expect(cm[0], 0);
+      final eroded = StudioBitmapEngine.morphMask(cm, w, h, dilate: false);
+      expect(eroded[4 * w + 4], 0);
+      final erased = StudioBitmapEngine.directPixelBrushStroke(
+        rgba,
+        base,
+        w,
+        h,
+        const [Offset(0.5, 0.5)],
+        3.0,
+        erase: true,
+      );
+      expect(erased[(8 * w + 8) * 4 + 3], 0);
+      final restored = StudioBitmapEngine.directPixelBrushStroke(
+        erased,
+        base,
+        w,
+        h,
+        const [Offset(0.5, 0.5)],
+        3.0,
+        erase: false,
+      );
+      expect(restored[(8 * w + 8) * 4 + 3], 255);
+
+      // 3. Auto-commit + Auto-Trim on Save Cutout PNG (does not overwrite widget).
+      var savedW = 0;
+      var savedH = 0;
+      var appliedFlag = true;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: rgba,
+              initialWidth: w,
+              initialHeight: h,
+              title: 'Attend:Art',
+              onSavePng: (_, __, ___) async {},
+              onSaveWithDestinations:
+                  (
+                    _,
+                    outW,
+                    outH, {
+                    required saveToVault,
+                    required saveToGallery,
+                    bool applyToTarget = true,
+                  }) async {
+                    savedW = outW;
+                    savedH = outH;
+                    appliedFlag = applyToTarget;
+                  },
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      // Select inside box with Tap Wand, then hit Save PNG without Apply.
+      final canvasBox = tester.getRect(
+        find.byKey(const ValueKey('image-studio-canvas')),
+      );
+      await tester.tapAt(canvasBox.center);
+      await tester.pump();
+      await tester.tap(
+        find.byKey(const ValueKey('image-studio-save-cutout-btn')),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(appliedFlag, isFalse);
+      expect(savedW, lessThan(w));
+      expect(savedH, lessThan(h));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
