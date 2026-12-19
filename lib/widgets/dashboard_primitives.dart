@@ -194,7 +194,19 @@ class DashboardMetricTile extends StatelessWidget {
     final radiusVal = (14.0 + dbg.radiusDelta).clamp(4.0, 28.0);
     final radius = BorderRadius.circular(radiusVal);
     final tileOv = dbg.overrideFor(tagId);
+    final artOv = dbg.overrideFor('$tagId:Art');
+    final explicitClip = tileOv.clipContent ?? artOv.clipContent;
+    final effectiveClip = explicitClip ?? !boundaryBreak;
+    final breakTileBounds = !effectiveClip;
     final isPurelyClean = activeTheme.styleKind == PosterStyleKind.purelyClean;
+    final isThemeKpi =
+        !isClassicPearl &&
+        activeTheme.name != 'Aura Pearl Glass' &&
+        activeTheme.name != 'Purely Yogurt' &&
+        !squadMode;
+    final themeKpiBg = Color(
+      activeTheme.kpiColors[kpiIdx % activeTheme.kpiColors.length],
+    );
     const categoryBorders = <Color>[
       Color(0xFFEF76A7),
       Color(0xFF3989ED),
@@ -213,6 +225,11 @@ class DashboardMetricTile extends StatelessWidget {
           ]
         : squadMode
         ? [squadTint, Color.lerp(squadTint, Colors.white, 0.16)!]
+        : isThemeKpi
+        ? [
+            themeKpiBg,
+            Color.lerp(themeKpiBg, Color(activeTheme.cardSurfaceBottom), 0.55)!,
+          ]
         : isPurelyClean
         ? purelyCategoryColors
         : isClassicPearl
@@ -225,6 +242,8 @@ class DashboardMetricTile extends StatelessWidget {
         : purelyCategoryColors;
     final activeGlowColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
+        : isThemeKpi
+        ? Color(activeTheme.accentPrimary)
         : isPurelyClean
         ? categoryBorders[kpiIdx % categoryBorders.length]
         : isClassicPearl
@@ -234,6 +253,8 @@ class DashboardMetricTile extends StatelessWidget {
         ? Color(tileOv.borderColorValue!)
         : selected
         ? activeGlowColor
+        : isThemeKpi
+        ? Color(activeTheme.cardBorder).withValues(alpha: 0.85)
         : isPurelyClean
         ? categoryBorders[kpiIdx % categoryBorders.length].withValues(
             alpha: 0.72,
@@ -260,11 +281,15 @@ class DashboardMetricTile extends StatelessWidget {
       final isAuraClean = dbg.uiAuraPearlMode && !isClassicPearl;
       final resolvedIconClr = lblOv.textColorValue != null
           ? Color(lblOv.textColorValue!)
+          : activeTheme.isDarkKpiCard
+          ? Color(activeTheme.accentSecondary)
           : (isClassicPearl || isAuraClean)
           ? (headerIconColor ?? valueColor)
           : Color(activeTheme.accentPrimary);
       final resolvedLblClr = lblOv.textColorValue != null
           ? Color(lblOv.textColorValue!)
+          : (isThemeKpi || activeTheme.isDarkKpiCard)
+          ? Color(activeTheme.kpiInk)
           : (isClassicPearl || isAuraClean)
           ? (labelColor ?? MemberTheme.ink)
           : Color(activeTheme.kpiInk);
@@ -392,6 +417,8 @@ class DashboardMetricTile extends StatelessWidget {
       final baseValFont = compact ? 17.0 : 21.5;
       final resolvedColor = valOv.textColorValue != null
           ? Color(valOv.textColorValue!)
+          : (activeTheme.isDarkKpiCard || isThemeKpi)
+          ? Color(activeTheme.kpiInk)
           : (isClassicPearl ||
                 label == 'Payment' ||
                 Color.lerp(Colors.white, color, 0.22)!.computeLuminance() >
@@ -689,15 +716,15 @@ class DashboardMetricTile extends StatelessWidget {
                     )
                   : ClipRRect(
                       borderRadius: radius,
-                      clipBehavior: boundaryBreak ? Clip.none : Clip.antiAlias,
+                      clipBehavior: effectiveClip ? Clip.antiAlias : Clip.none,
                       child: AnimatedContainer(
                         duration: reduceMotion
                             ? Duration.zero
                             : const Duration(milliseconds: 200),
                         curve: Curves.easeOutCubic,
-                        clipBehavior: boundaryBreak
-                            ? Clip.none
-                            : Clip.antiAlias,
+                        clipBehavior: effectiveClip
+                            ? Clip.antiAlias
+                            : Clip.none,
                         padding: EdgeInsets.fromLTRB(
                           3.0,
                           compact ? 2.5 : 3.5,
@@ -708,7 +735,7 @@ class DashboardMetricTile extends StatelessWidget {
                           gradient: LinearGradient(
                             colors: [
                               for (final c in colors)
-                                c.withValues(alpha: squadMode ? 0.94 : 0.78),
+                                c.withValues(alpha: squadMode ? 0.94 : 0.84),
                             ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -753,8 +780,6 @@ class DashboardMetricTile extends StatelessWidget {
                               '$tagId:Art',
                               dbg.effectiveImage(tagId, asset),
                             );
-                            final artOv = dbg.overrideFor('$tagId:Art');
-                            final artClip = artOv.clipContent ?? false;
                             final artImg = artSrc == null
                                 ? const SizedBox.shrink()
                                 : dbg.buildResolvedImage(
@@ -770,8 +795,52 @@ class DashboardMetricTile extends StatelessWidget {
                                 ? tileH * 0.49
                                 : tileH * 0.43;
                             final artBottomBase = compact ? 24.5 : 27.5;
+                            final artSlotWidget = Positioned(
+                              left: breakTileBounds ? -3 : 2,
+                              right: breakTileBounds ? -3 : 2,
+                              top: artOv.zLayer < 0
+                                  ? 0
+                                  : (breakTileBounds
+                                        ? (artTopBase - 6).clamp(12.0, tileH)
+                                        : artTopBase),
+                              bottom: artOv.zLayer < 0 ? 0 : artBottomBase,
+                              child: AnimatedScale(
+                                scale: selected
+                                    ? 1.04
+                                    : (breakTileBounds && artOv.zLayer >= 0)
+                                    ? 1.07
+                                    : 1.0,
+                                alignment: Alignment.center,
+                                duration: reduceMotion
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 220),
+                                curve: Curves.easeOutCubic,
+                                child: ArtworkEntrance(
+                                  key: ValueKey('artwork-$label'),
+                                  motion: metricMotion,
+                                  child: effectiveClip
+                                      ? ClipRRect(
+                                          borderRadius: radius,
+                                          child: DebugBoundsTag(
+                                            label: '$tagId:Art',
+                                            isGraphic: true,
+                                            color: const Color(0xFFF97316),
+                                            child: artImg,
+                                          ),
+                                        )
+                                      : DebugBoundsTag(
+                                          label: '$tagId:Art',
+                                          isGraphic: true,
+                                          color: const Color(0xFFF97316),
+                                          child: artImg,
+                                        ),
+                                ),
+                              ),
+                            );
                             return Stack(
-                              clipBehavior: Clip.none,
+                              clipBehavior: effectiveClip
+                                  ? Clip.antiAlias
+                                  : Clip.none,
                               children: [
                                 Positioned.fill(
                                   child: IgnorePointer(
@@ -789,6 +858,7 @@ class DashboardMetricTile extends StatelessWidget {
                                 ),
                                 // Owner b101: background asset layer.
                                 dbg.buildBgLayer(tagId, radius: radiusVal),
+                                if (artOv.zLayer < 0) artSlotWidget,
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: CustomPaint(
@@ -944,47 +1014,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
-                                // Reference layout (owner b56): the product
-                                // photography is cropped to the product and
-                                // scaled to fill the lower half at full height
-                                // so it reads as large as the reference art.
-                                Positioned(
-                                  left: boundaryBreak ? -3 : 2,
-                                  right: boundaryBreak ? -3 : 2,
-                                  top: boundaryBreak
-                                      ? (artTopBase - 6).clamp(12.0, tileH)
-                                      : artTopBase,
-                                  bottom: boundaryBreak
-                                      ? (artBottomBase - 3).clamp(0.0, tileH)
-                                      : artBottomBase,
-                                  child: AnimatedScale(
-                                    scale: selected
-                                        ? 1.05
-                                        : boundaryBreak
-                                        ? 1.07
-                                        : 1.0,
-                                    alignment: Alignment.center,
-                                    duration: reduceMotion
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 220),
-                                    curve: Curves.easeOutCubic,
-                                    child: ArtworkEntrance(
-                                      key: ValueKey('artwork-$label'),
-                                      motion: metricMotion,
-                                      child: DebugBoundsTag(
-                                        label: '$tagId:Art',
-                                        isGraphic: true,
-                                        color: const Color(0xFFF97316),
-                                        child: artClip
-                                            ? ClipRRect(
-                                                borderRadius: radius,
-                                                child: artImg,
-                                              )
-                                            : artImg,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                if (artOv.zLayer == 0) artSlotWidget,
                                 Column(
                                   children: [
                                     SizedBox(height: selected ? 1.0 : 0.5),
@@ -1010,15 +1040,41 @@ class DashboardMetricTile extends StatelessWidget {
                                           ? null
                                           : BoxDecoration(
                                               gradient: LinearGradient(
-                                                colors: [
-                                                  const Color(0xF2FFFFFF),
-                                                  Color.lerp(
-                                                    Colors.white,
-                                                    color,
-                                                    0.08,
-                                                  )!.withValues(alpha: 0.86),
-                                                  const Color(0xECFFFFFF),
-                                                ],
+                                                colors:
+                                                    activeTheme.isDarkKpiCard
+                                                    ? [
+                                                        Color(
+                                                          activeTheme
+                                                              .cardSurfaceTop,
+                                                        ).withValues(
+                                                          alpha: 0.88,
+                                                        ),
+                                                        Color(
+                                                          activeTheme
+                                                              .cardSurfaceBottom,
+                                                        ).withValues(
+                                                          alpha: 0.82,
+                                                        ),
+                                                      ]
+                                                    : [
+                                                        (isThemeKpi
+                                                                ? themeKpiBg
+                                                                : const Color(
+                                                                    0xF2FFFFFF,
+                                                                  ))
+                                                            .withValues(
+                                                              alpha: 0.92,
+                                                            ),
+                                                        Color.lerp(
+                                                          isThemeKpi
+                                                              ? themeKpiBg
+                                                              : Colors.white,
+                                                          color,
+                                                          0.08,
+                                                        )!.withValues(
+                                                          alpha: 0.86,
+                                                        ),
+                                                      ],
                                                 begin: Alignment.topLeft,
                                                 end: Alignment.bottomRight,
                                               ),
@@ -1109,6 +1165,7 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ],
                                 ),
+                                if (artOv.zLayer > 0) artSlotWidget,
                               ],
                             );
                           },

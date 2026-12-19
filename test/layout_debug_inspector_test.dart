@@ -2907,8 +2907,12 @@ void main() {
             .last,
       );
       await tester.tap(find.byKey(const ValueKey('shade-neon-12')));
-      await tester.pumpAndSettle();
+      await tester.pump();
       expect(ctrl.dashboardBgColor, 0xFFA600FF);
+      // Dialog stays open live for consecutive shade auditioning until Done.
+      expect(find.byKey(const ValueKey('picker-done-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('picker-done-btn')));
+      await tester.pumpAndSettle();
 
       // Verify Progress:Bar, Rail & KPIStats accept shades + gradients directly.
       ctrl.applyShadeColorToTarget(
@@ -2920,6 +2924,186 @@ void main() {
       await tester.pump();
       expect(ctrl.overrideFor('Progress:Bar').bgColorValue, 0xFFFF0099);
       expect(ctrl.overrideFor('Progress:Bar').bgGradientValue, 0xFFFF6A00);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b165 live non-closing multi-target Tune FX, strict synced Clip Inside, and Cutout/Crop/Color Photo Studio',
+    (tester) async {
+      // 1. Pure-Dart StudioBitmapEngine verification (Tap Wand, Lasso, Brush,
+      // Keep vs Delete Selection, AutoTrim, Crop, Resize, Hue/Sat/Contrast).
+      const w = 12;
+      const h = 12;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          final isSubject = x >= 4 && x <= 7 && y >= 4 && y <= 7;
+          rgba[i] = isSubject ? 220 : 20;
+          rgba[i + 1] = isSubject ? 40 : 120;
+          rgba[i + 2] = isSubject ? 60 : 230;
+          rgba[i + 3] = 255;
+        }
+      }
+
+      // Tap Wand inside subject -> keeps subject, removes blue background.
+      final wandMask = StudioBitmapEngine.floodFillSelectMask(
+        rgba,
+        w,
+        h,
+        5,
+        5,
+        tolerance: 30,
+      );
+      expect(wandMask[5 * w + 5], 255);
+      expect(wandMask[0], 0);
+
+      final keepSubj = StudioBitmapEngine.applyMaskCutout(
+        rgba,
+        w,
+        h,
+        wandMask,
+        keepSelected: true,
+        featherPx: 0,
+      );
+      expect(keepSubj[(5 * w + 5) * 4 + 3], 255);
+      expect(keepSubj[3], 0);
+
+      // Delete Selection (Keep BG / Invert): removes subject, keeps background.
+      final deleteSubj = StudioBitmapEngine.applyMaskCutout(
+        rgba,
+        w,
+        h,
+        wandMask,
+        keepSelected: false,
+        featherPx: 0,
+      );
+      expect(deleteSubj[(5 * w + 5) * 4 + 3], 0);
+      expect(deleteSubj[3], 255);
+
+      // Circle Lasso polygon selection around center square.
+      final lassoMask = StudioBitmapEngine.polygonSelectMask(w, h, const [
+        Offset(0.25, 0.25),
+        Offset(0.75, 0.25),
+        Offset(0.75, 0.75),
+        Offset(0.25, 0.75),
+      ]);
+      expect(lassoMask[5 * w + 5], 255);
+      expect(lassoMask[0], 0);
+
+      // Keep/Erase brush strokes + crop + resize + color grading.
+      final brushed = StudioBitmapEngine.brushStrokeMask(
+        Uint8List(w * h),
+        w,
+        h,
+        const Offset(0.1, 0.1),
+        const Offset(0.5, 0.5),
+        2.0,
+        erase: false,
+      );
+      expect(brushed[1 * w + 1], 255);
+
+      final trimRect = StudioBitmapEngine.computeAutoTrimRect(keepSubj, w, h);
+      final cropped = StudioBitmapEngine.cropRgba(keepSubj, w, h, trimRect);
+      expect(cropped.width, lessThan(w));
+      final upscaled = StudioBitmapEngine.resizeRgbaBilinear(
+        cropped.rgba,
+        cropped.width,
+        cropped.height,
+        24,
+        24,
+        sharpenAmount: 0.35,
+      );
+      expect(upscaled.length, 24 * 24 * 4);
+
+      final recolored = StudioBitmapEngine.adjustImageColorsRgba(
+        rgba,
+        w,
+        h,
+        hueDeg: 90,
+        saturation: 1.4,
+        contrast: 1.15,
+      );
+      expect(recolored[(5 * w + 5) * 4], isNot(rgba[(5 * w + 5) * 4]));
+
+      // 2. Multi-target + Tune FX + Candy Pop clean theme switch + Synced Clip Inside.
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // Apply stale tint on Body, then switch to Candy Pop 30 -> stale tint clears cleanly.
+      ctrl.applyShadeColorToTargets(const ['Body', 'CheckIn'], 0xFF013220);
+      final candyTheme = kShadeCollectionThemes.firstWhere(
+        (t) => t.name == 'Candy Pop 30',
+      );
+      ctrl.applyDesignTheme(candyTheme);
+      await tester.pump();
+      expect(ctrl.overrideFor('Body').bgColorValue, isNull);
+      expect(ctrl.overrideFor('CheckIn').bgColorValue, isNull);
+
+      // Multi-target color & intensity adjustment + Synced Clip Inside on Body.
+      ctrl.applyShadeColorToTargets(
+        const ['Attend', 'Body'],
+        0xFFE74694,
+        gradientToValue: 0xFF7A4BA4,
+        strength: 0.72,
+      );
+      expect(ctrl.overrideFor('Attend').bgStrength, closeTo(0.72, 0.01));
+      expect(ctrl.overrideFor('Body').bgColorValue, 0xFFE74694);
+
+      ctrl.setSyncedClipContent(const ['Body:Art'], true);
+      expect(ctrl.overrideFor('Body').clipContent, isTrue);
+      expect(ctrl.overrideFor('Body:Art').clipContent, isTrue);
+
+      // 3. Open Theme tray + Multi + Tune FX UI toggles cleanly.
+      await tester.tap(find.text('Theme').first);
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('quick-theme-tune-fx')),
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-theme-tune-fx')));
+      await tester.pump();
+      expect(find.text('Intensity'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('quick-theme-multi-toggle')),
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-theme-multi-toggle')));
+      await tester.pump();
+      expect(find.text('Multi ✓'), findsOneWidget);
+
+      // 4. Open interactive Cutout/Crop/Color Photo Studio widget sheet across all tabs.
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: rgba,
+              initialWidth: w,
+              initialHeight: h,
+              title: 'Body:Art',
+              onSavePng: (_, __, ___) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('image-studio-canvas')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('image-studio-tab-crop')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('image-studio-tab-color')));
+      await tester.pump();
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
 import 'shade_catalog.dart';
@@ -4511,6 +4512,26 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
             ),
             ListTile(
               leading: const Icon(
+                Icons.content_cut_rounded,
+                color: Color(0xFF38BDF8),
+                size: 18,
+              ),
+              title: const Text(
+                'Cutout / Crop / Edit Photo',
+                style: TextStyle(color: Colors.white, fontSize: 12),
+              ),
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await _openStudioImageEditor(
+                  context,
+                  ctrl,
+                  source: path,
+                  targetId: ctrl.selectedId,
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(
                 Icons.auto_fix_high_rounded,
                 color: Color(0xFFA855F7),
                 size: 18,
@@ -5811,6 +5832,56 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 label: '▶',
                 active: false,
                 onTap: () => patchDx((curDx + 4.0).clamp(-240.0, 240.0)),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Clip Inside',
+                active: ctrl.overrideFor(id).clipContent == true,
+                onTap: () => ctrl.setSyncedClipContent(targets, true),
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: 'Overflow',
+                active: ctrl.overrideFor(id).clipContent == false,
+                onTap: () => ctrl.setSyncedClipContent(targets, false),
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: 'Behind',
+                active: ctrl.overrideFor(id).zLayer < 0,
+                onTap: () {
+                  for (final t in targets) {
+                    ctrl.setZLayer(t, -1);
+                  }
+                },
+              ),
+              const SizedBox(width: 3),
+              _TabChip(
+                label: 'Front',
+                active: ctrl.overrideFor(id).zLayer > 0,
+                onTap: () {
+                  for (final t in targets) {
+                    ctrl.setZLayer(t, 1);
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
+                label: 'Cutout',
+                color: const Color(0xFF0EA5E9),
+                onTap: () async {
+                  final src = isBg
+                      ? ctrl.effectiveBgImage(id)
+                      : ctrl.effectiveImage(id, null);
+                  if (src == null || src.isEmpty) return;
+                  await _openStudioImageEditor(
+                    context,
+                    ctrl,
+                    source: src,
+                    targetId: id,
+                    asBackground: isBg,
+                  );
+                },
               ),
               const SizedBox(width: 4),
               _ActionChip(
@@ -7964,24 +8035,28 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 _TabChip(
                   label: 'Overflow',
                   active: ov.clipContent != true,
-                  onTap: () {
-                    for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl.overrideFor(t).copyWith(clipContent: false),
-                      );
-                    }
-                  },
+                  onTap: () => ctrl.setSyncedClipContent(targets, false),
                 ),
                 _TabChip(
                   label: 'Clip Inside',
                   active: ov.clipContent == true,
+                  onTap: () => ctrl.setSyncedClipContent(targets, true),
+                ),
+                _TabChip(
+                  label: 'Behind BG',
+                  active: ov.zLayer < 0,
                   onTap: () {
                     for (final t in targets) {
-                      ctrl.updateElement(
-                        t,
-                        ctrl.overrideFor(t).copyWith(clipContent: true),
-                      );
+                      ctrl.setZLayer(t, -1);
+                    }
+                  },
+                ),
+                _TabChip(
+                  label: 'Front',
+                  active: ov.zLayer > 0,
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.setZLayer(t, 1);
                     }
                   },
                 ),
@@ -8749,6 +8824,27 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     label: 'Send Back',
                     color: const Color(0xFF64748B),
                     onTap: () => ctrl.sendToBack(id),
+                  ),
+                  _ActionChip(
+                    key: const ValueKey('element-open-image-studio'),
+                    label: 'Cutout / Edit',
+                    color: const Color(0xFF0EA5E9),
+                    onTap: () async {
+                      final asBg =
+                          ov.bgImageSource != null &&
+                          ov.bgImageSource!.isNotEmpty;
+                      final src = asBg
+                          ? ov.bgImageSource!
+                          : (ctrl.effectiveImage(id, null) ??
+                                'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp');
+                      await _openStudioImageEditor(
+                        context,
+                        ctrl,
+                        source: src,
+                        targetId: id,
+                        asBackground: asBg,
+                      );
+                    },
                   ),
                   _ActionChip(
                     label: 'Remove BG',
@@ -10117,6 +10213,34 @@ class _CanvasBgFitRow extends StatelessWidget {
   }
 }
 
+Future<void> _openStudioImageEditor(
+  BuildContext context,
+  LayoutDebugController ctrl, {
+  required String source,
+  String? targetId,
+  bool asBackground = false,
+}) async {
+  final decoded = await ctrl.loadImageSourceRgba(source);
+  if (decoded == null || !context.mounted) return;
+  await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => StudioImageCutoutAndEditSheet(
+      initialRgba: decoded.rgba,
+      initialWidth: decoded.width,
+      initialHeight: decoded.height,
+      title: targetId ?? source.split('/').last,
+      onSavePng: (png, w, h) async {
+        await ctrl.saveEditedPngBytes(
+          png,
+          applyToId: targetId,
+          asBackground: asBackground,
+        );
+      },
+    ),
+  );
+}
+
 class _PickedStudioColor {
   const _PickedStudioColor(this.color, {this.gradientTo});
 
@@ -10140,10 +10264,13 @@ class _ColorSwatchRow extends StatelessWidget {
   Future<void> _openPicker(BuildContext context, {int initialTab = 0}) async {
     final picked = await showDialog<_PickedStudioColor>(
       context: context,
+      barrierColor: Colors.black26,
       builder: (_) => _StudioColorPickerDialog(
         initial: selected ?? 0xFFFFFFFF,
         initialTab: initialTab,
         supportsGradient: onSelectGradient != null,
+        onLiveSelect: (c) => onSelect(c),
+        onLiveSelectGradient: onSelectGradient,
       ),
     );
     if (picked == null) return;
@@ -10307,11 +10434,19 @@ class _StudioColorPickerDialog extends StatefulWidget {
     required this.initial,
     this.initialTab = 0,
     this.supportsGradient = false,
+    this.onLiveSelect,
+    this.onLiveSelectGradient,
+    this.initialIntensity,
+    this.onLiveIntensity,
   });
 
   final int initial;
   final int initialTab;
   final bool supportsGradient;
+  final ValueChanged<int>? onLiveSelect;
+  final void Function(int top, int bottom)? onLiveSelectGradient;
+  final double? initialIntensity;
+  final ValueChanged<double>? onLiveIntensity;
 
   @override
   State<_StudioColorPickerDialog> createState() =>
@@ -10325,6 +10460,8 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
   late final TextEditingController _searchCtrl;
   late final TextEditingController _hexCtrl;
   String _query = '';
+  bool _stayOpen = true;
+  late double _intensity;
 
   @override
   void initState() {
@@ -10333,6 +10470,9 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
     _tab = widget.initialTab.clamp(0, 2);
     _searchCtrl = TextEditingController();
     _hexCtrl = TextEditingController(text: formatColorHex(widget.initial));
+    _stayOpen =
+        widget.onLiveSelect != null || widget.onLiveSelectGradient != null;
+    _intensity = (widget.initialIntensity ?? 1.0).clamp(0.1, 1.0);
   }
 
   @override
@@ -10342,12 +10482,34 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
     super.dispose();
   }
 
+  void _emitOrClose(int color, {int? gradientTo}) {
+    final nextHsv = HSVColor.fromColor(Color(color));
+    setState(() {
+      _hsv = nextHsv;
+      _hexCtrl.text = formatColorHex(color);
+    });
+    if (_stayOpen &&
+        (widget.onLiveSelect != null || widget.onLiveSelectGradient != null)) {
+      if (gradientTo != null && widget.onLiveSelectGradient != null) {
+        widget.onLiveSelectGradient!(color, gradientTo);
+      } else {
+        widget.onLiveSelect?.call(color);
+      }
+      return;
+    }
+    Navigator.of(context)
+        .pop(_PickedStudioColor(color, gradientTo: gradientTo));
+  }
+
   void _syncHsv(HSVColor next) {
     final argb = next.toColor().toARGB32();
     setState(() {
       _hsv = next;
       _hexCtrl.text = formatColorHex(argb);
     });
+    if (_stayOpen) {
+      widget.onLiveSelect?.call(argb);
+    }
   }
 
   void _applyTypedHex(String raw) {
@@ -10356,6 +10518,9 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
     final parsed = int.tryParse('FF$clean', radix: 16);
     if (parsed == null) return;
     setState(() => _hsv = HSVColor.fromColor(Color(parsed)));
+    if (_stayOpen) {
+      widget.onLiveSelect?.call(parsed);
+    }
   }
 
   List<({StudioShadeFamily family, StudioShade shade})> _filteredShades() {
@@ -10522,8 +10687,7 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
           child: InkWell(
             key: ValueKey('shade-${item.family.id}-${s.numberLabel}'),
             borderRadius: BorderRadius.circular(9),
-            onTap: () =>
-                Navigator.of(context).pop(_PickedStudioColor(s.hexValue)),
+            onTap: () => _emitOrClose(s.hexValue),
             child: Container(
               height: 36,
               padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -10606,11 +10770,9 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
           child: InkWell(
             key: ValueKey('grad-${item.family.id}-${g.name}'),
             borderRadius: BorderRadius.circular(10),
-            onTap: () => Navigator.of(context).pop(
-              _PickedStudioColor(
-                g.topHex,
-                gradientTo: widget.supportsGradient ? g.bottomHex : null,
-              ),
+            onTap: () => _emitOrClose(
+              g.topHex,
+              gradientTo: widget.supportsGradient ? g.bottomHex : null,
             ),
             child: Container(
               height: 44,
@@ -10673,10 +10835,17 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
     final color = _hsv.toColor();
     final argb = color.toARGB32();
     final match = findStudioShade(argb);
+    final isLiveDocked =
+        widget.onLiveSelect != null || widget.onLiveSelectGradient != null;
     return AlertDialog(
-      backgroundColor: const Color(0xFF0F172A),
-      titlePadding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      contentPadding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      alignment: isLiveDocked ? Alignment.bottomCenter : Alignment.center,
+      insetPadding: isLiveDocked
+          ? const EdgeInsets.fromLTRB(8, 24, 8, 10)
+          : const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      backgroundColor: const Color(0xF20F172A),
+      titlePadding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      contentPadding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
+      actionsPadding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -10688,11 +10857,21 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
                   'Studio Color & 260 Shades',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
               ),
+              if (isLiveDocked)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: _TabChip(
+                    key: const ValueKey('picker-stay-open-toggle'),
+                    label: _stayOpen ? 'Stay Open: ON' : 'Auto Close',
+                    active: _stayOpen,
+                    onTap: () => setState(() => _stayOpen = !_stayOpen),
+                  ),
+                ),
               Container(
                 width: 22,
                 height: 16,
@@ -10709,7 +10888,12 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
               'Current: ${match.familyTitle} ${match.shade.fullLabel}',
               style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 9.5),
             ),
-          const SizedBox(height: 6),
+          if (widget.onLiveIntensity != null)
+            _slider('Int', _intensity, 0.15, 1.0, (v) {
+              setState(() => _intensity = v);
+              widget.onLiveIntensity!(v);
+            }),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 4,
             runSpacing: 4,
@@ -10737,8 +10921,8 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
         ],
       ),
       content: SizedBox(
-        width: 340,
-        height: 310,
+        width: 344,
+        height: isLiveDocked ? 232 : 300,
         child: _tab == 2
             ? SingleChildScrollView(
                 child: Column(
@@ -10839,10 +11023,11 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
       ),
       actions: [
         TextButton(
+          key: const ValueKey('picker-done-btn'),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(_stayOpen && isLiveDocked ? 'Done' : 'Cancel'),
         ),
-        if (_tab == 2)
+        if (_tab == 2 && !(_stayOpen && isLiveDocked))
           TextButton(
             onPressed: () =>
                 Navigator.of(context).pop(_PickedStudioColor(argb)),
@@ -10935,8 +11120,15 @@ class _QuickThemeTray extends StatefulWidget {
 
 class _QuickThemeTrayState extends State<_QuickThemeTray> {
   String? _targetId;
+  bool _multiMode = false;
+  final Set<String> _multiTargets = {};
   String _applyMode = 'all';
   int _trayTab = 0; // 0 = Themes, 1 = UI/UX Features
+  bool _showTuneFx = false;
+  double _tuneIntensity = 1.0;
+  double _tuneBorder = 1.5;
+  double _tuneRadius = 14.0;
+  double _tuneGlow = 8.0;
 
   static const _targetPresets = <(String?, String)>[
     (null, 'Whole App'),
@@ -10958,6 +11150,16 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
     ('text', 'Text/FG'),
     ('fx', '3D/Glow'),
   ];
+
+  List<String?> get _resolvedTargets => _multiMode
+      ? (_multiTargets.isEmpty ? [null] : _multiTargets.toList())
+      : [_targetId];
+
+  String get _targetSummary => _multiMode
+      ? (_multiTargets.isEmpty
+            ? 'Whole App (Multi)'
+            : '${_multiTargets.length} targets (${_multiTargets.take(2).join(', ')}...)')
+      : (_targetId ?? 'Whole App');
 
   @override
   void initState() {
@@ -11026,9 +11228,9 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                           ),
                         ),
                         Text(
-                          _targetId == null
+                          (_targetId == null && !_multiMode)
                               ? '${activeTheme.name} · ${activeTheme.subtitle}'
-                              : 'Target: $_targetId ($_applyMode) · tap any palette/font',
+                              : 'Target: $_targetSummary ($_applyMode) · live edit',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -11087,21 +11289,52 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                       onTap: () async {
                         final picked = await showDialog<_PickedStudioColor>(
                           context: context,
+                          barrierColor: Colors.black26,
                           builder: (_) => _StudioColorPickerDialog(
                             initial: activeTheme.accentPrimary,
                             supportsGradient:
                                 _applyMode == 'all' || _applyMode == 'bg',
+                            initialIntensity: _tuneIntensity,
+                            onLiveSelect: (c) => ctrl.applyShadeColorToTargets(
+                              _resolvedTargets,
+                              c,
+                              mode: _applyMode,
+                              strength: _tuneIntensity,
+                            ),
+                            onLiveSelectGradient: (top, bot) =>
+                                ctrl.applyShadeColorToTargets(
+                                  _resolvedTargets,
+                                  top,
+                                  gradientToValue: bot,
+                                  mode: _applyMode,
+                                  strength: _tuneIntensity,
+                                ),
+                            onLiveIntensity: (v) {
+                              setState(() => _tuneIntensity = v);
+                              ctrl.adjustTargetIntensity(
+                                _resolvedTargets,
+                                bgStrength: v,
+                              );
+                            },
                           ),
                         );
                         if (picked != null) {
-                          ctrl.applyShadeColorToTarget(
-                            _targetId,
+                          ctrl.applyShadeColorToTargets(
+                            _resolvedTargets,
                             picked.color,
                             gradientToValue: picked.gradientTo,
                             mode: _applyMode,
+                            strength: _tuneIntensity,
                           );
                         }
                       },
+                    ),
+                    const SizedBox(width: 6),
+                    _TabChip(
+                      key: const ValueKey('quick-theme-tune-fx'),
+                      label: _showTuneFx ? 'Tune FX ✓' : 'Tune FX',
+                      active: _showTuneFx,
+                      onTap: () => setState(() => _showTuneFx = !_showTuneFx),
                     ),
                     const SizedBox(width: 6),
                     _ActionChip(
@@ -11125,19 +11358,47 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                         'Target ',
                         style: TextStyle(color: Colors.white70, fontSize: 10),
                       ),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          key: const ValueKey('quick-theme-multi-toggle'),
+                          label: _multiMode ? 'Multi ✓' : '+ Multi',
+                          active: _multiMode,
+                          onTap: () => setState(() {
+                            _multiMode = !_multiMode;
+                            if (_multiMode && _targetId != null) {
+                              _multiTargets.add(_targetId!);
+                            }
+                          }),
+                        ),
+                      ),
                       for (final item in targetChips)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: _TabChip(
                             label: item.$2,
-                            active: _targetId == item.$1,
-                            onTap: () => setState(() => _targetId = item.$1),
+                            active: _multiMode
+                                ? (item.$1 == null
+                                      ? _multiTargets.isEmpty
+                                      : _multiTargets.contains(item.$1))
+                                : _targetId == item.$1,
+                            onTap: () => setState(() {
+                              if (_multiMode) {
+                                if (item.$1 == null) {
+                                  _multiTargets.clear();
+                                } else if (!_multiTargets.remove(item.$1!)) {
+                                  _multiTargets.add(item.$1!);
+                                }
+                              } else {
+                                _targetId = item.$1;
+                              }
+                            }),
                           ),
                         ),
                     ],
                   ),
                 ),
-                if (_targetId != null) ...[
+                if (_targetId != null || _multiTargets.isNotEmpty) ...[
                   const SizedBox(height: 5),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -11171,19 +11432,28 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                     itemBuilder: (_, idx) {
                       final t = kBuiltinDesignThemes[idx];
                       final selected =
-                          _targetId == null && activeTheme.name == t.name;
+                          _targetId == null &&
+                          !_multiMode &&
+                          activeTheme.name == t.name;
                       return InkWell(
                         key: ValueKey('quick-theme-${t.name}'),
                         borderRadius: BorderRadius.circular(12),
                         onTap: () {
-                          if (_targetId == null) {
+                          final targets = _resolvedTargets;
+                          if (targets.length == 1 && targets.first == null) {
                             ctrl.applyDesignTheme(t);
                           } else {
-                            ctrl.applyThemeToTarget(
-                              _targetId!,
-                              t,
-                              mode: _applyMode,
-                            );
+                            for (final tid in targets) {
+                              if (tid == null) {
+                                ctrl.applyDesignTheme(t);
+                              } else {
+                                ctrl.applyThemeToTarget(
+                                  tid,
+                                  t,
+                                  mode: _applyMode,
+                                );
+                              }
+                            }
                           }
                         },
                         child: Container(
@@ -11282,13 +11552,75 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                           child: _TabChip(
                             label: choice.$2,
                             active: currentFont == choice.$1,
-                            onTap: () =>
-                                ctrl.applyFontToTarget(_targetId, choice.$1),
+                            onTap: () {
+                              for (final tid in _resolvedTargets) {
+                                ctrl.applyFontToTarget(tid, choice.$1);
+                              }
+                            },
                           ),
                         ),
                     ],
                   ),
                 ),
+                if (_showTuneFx) ...[
+                  const SizedBox(height: 4),
+                  _SliderRow(
+                    label: 'Intensity',
+                    valueText: '${(_tuneIntensity * 100).round()}%',
+                    value: _tuneIntensity,
+                    min: 0.2,
+                    max: 1.0,
+                    onChanged: (v) {
+                      setState(() => _tuneIntensity = v);
+                      ctrl.adjustTargetIntensity(
+                        _resolvedTargets,
+                        bgStrength: v,
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Border',
+                    valueText: '${_tuneBorder.toStringAsFixed(1)}dp',
+                    value: _tuneBorder,
+                    min: 0.0,
+                    max: 4.5,
+                    onChanged: (v) {
+                      setState(() => _tuneBorder = v);
+                      ctrl.adjustTargetIntensity(
+                        _resolvedTargets,
+                        borderWidth: v,
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Radius',
+                    valueText: '${_tuneRadius.round()}dp',
+                    value: _tuneRadius,
+                    min: 4.0,
+                    max: 28.0,
+                    onChanged: (v) {
+                      setState(() => _tuneRadius = v);
+                      ctrl.adjustTargetIntensity(
+                        _resolvedTargets,
+                        borderRadius: v,
+                      );
+                    },
+                  ),
+                  _SliderRow(
+                    label: 'Glow',
+                    valueText: '${_tuneGlow.round()}dp',
+                    value: _tuneGlow,
+                    min: 0.0,
+                    max: 24.0,
+                    onChanged: (v) {
+                      setState(() => _tuneGlow = v);
+                      ctrl.adjustTargetIntensity(
+                        _resolvedTargets,
+                        shadowBlur: v,
+                      );
+                    },
+                  ),
+                ],
               ],
             ],
           ),

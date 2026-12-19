@@ -1506,7 +1506,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiAuraPearlMode = false;
       _uiEmeraldProgressBar = false;
     } else {
-      // Minimal, Porcelain, Obsidian, Emerald Pearl, Blinkit, Cobalt, etc.
+      // Minimal, Porcelain, Obsidian, Emerald Pearl, Blinkit, Cobalt, & Shade Collections.
       _uiCloudScallop = false;
       _uiBoundaryOverflow = false;
       _uiSquadBentoKpi = false;
@@ -1520,6 +1520,62 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyFlavorCaps = false;
       _uiAuraPearlMode = false;
       _uiEmeraldProgressBar = theme.name == 'Emerald Pearl';
+    }
+    // Clear stale manual color/tint overrides on theme-owned slots so the
+    // selected theme's full palette applies cleanly across the whole dashboard,
+    // while preserving uploaded images, custom copy, offsets, and clip settings.
+    const themeSlotIds = <String>[
+      'PassFrame',
+      'TopActionRow',
+      'CheckIn',
+      'CheckIn:Title',
+      'CheckIn:Time',
+      'Freeze',
+      'Freeze:Title',
+      'Freeze:Sub',
+      'Freeze:Date',
+      'Info',
+      'Info:Name',
+      'Info:Badge',
+      'Info:Age',
+      'Info:Gender',
+      'Pay+Promo',
+      'Progress',
+      'Progress:Bar',
+      'Progress:Days',
+      'Progress:Left',
+      'Progress:Pct',
+      'KPIStats',
+      'Attend',
+      'Attend:Label',
+      'Attend:Val',
+      'Workout',
+      'Workout:Label',
+      'Workout:Val',
+      'PayKPI',
+      'PayKPI:Label',
+      'PayKPI:Val',
+      'PayKPI:Due',
+      'Body',
+      'Body:Label',
+      'Body:Val',
+      'Rail',
+      'Workspace',
+    ];
+    for (final slotId in themeSlotIds) {
+      final cur = _overrides[slotId];
+      if (cur == null) continue;
+      _setOverrideDirect(
+        slotId,
+        cur.copyWith(
+          clearBgColor: true,
+          clearBgGradient: true,
+          clearBorderColor: true,
+          clearShadowColor: true,
+          clearTextColor: true,
+          clearFontFamily: true,
+        ),
+      );
     }
     savePersisted();
     notifyListeners();
@@ -2004,6 +2060,41 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Applies a single shade or 2-stop gradient across the global canvas or
+  /// one or more selected targets (`Info`, `KPIStats`, `Rail`, `Pay+Promo`,
+  /// `Progress`, `Progress:Bar`, etc.) respecting [mode] and [strength].
+  void applyShadeColorToTargets(
+    List<String?> targetIds,
+    int colorValue, {
+    int? gradientToValue,
+    String mode = 'all',
+    double strength = 1.0,
+  }) {
+    if (targetIds.isEmpty || targetIds.contains(null)) {
+      applyShadeColorToTarget(
+        null,
+        colorValue,
+        gradientToValue: gradientToValue,
+        mode: mode,
+        strength: strength,
+      );
+      if (targetIds.length <= 1) return;
+    }
+    _recordUndo();
+    for (final tid in targetIds) {
+      if (tid == null) continue;
+      _applySingleTargetColor(
+        tid,
+        colorValue,
+        gradientToValue: gradientToValue,
+        mode: mode,
+        strength: strength,
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
   /// Applies a single shade or 2-stop gradient across the global canvas or a
   /// specific target (`Info`, `KPIStats`, `Rail`, `Pay+Promo`, `Progress`, etc.)
   /// respecting [mode] (`all`, `bg`, `border`, `text`, `fx`).
@@ -2012,6 +2103,7 @@ class LayoutDebugController extends ChangeNotifier {
     int colorValue, {
     int? gradientToValue,
     String mode = 'all',
+    double strength = 1.0,
   }) {
     _recordUndo();
     if (targetId == null) {
@@ -2022,12 +2114,30 @@ class LayoutDebugController extends ChangeNotifier {
         _dashboardBgGradient =
             gradientToValue ??
             Color.lerp(Color(colorValue), Colors.black, 0.12)!.toARGB32();
+        _dashboardBgOpacity = strength.clamp(0.2, 1.0);
       }
       savePersisted();
       notifyListeners();
       return;
     }
+    _applySingleTargetColor(
+      targetId,
+      colorValue,
+      gradientToValue: gradientToValue,
+      mode: mode,
+      strength: strength,
+    );
+    savePersisted();
+    notifyListeners();
+  }
 
+  void _applySingleTargetColor(
+    String targetId,
+    int colorValue, {
+    int? gradientToValue,
+    String mode = 'all',
+    double strength = 1.0,
+  }) {
     final targets = switch (targetId) {
       'KPIStats' => const ['Attend', 'Workout', 'PayKPI', 'Body'],
       'TopActionRow' => const ['CheckIn', 'Freeze'],
@@ -2046,7 +2156,7 @@ class LayoutDebugController extends ChangeNotifier {
           bgColorValue: colorValue,
           bgGradientValue: gradientToValue,
           clearBgGradient: gradientToValue == null,
-          bgStrength: 1.0,
+          bgStrength: strength.clamp(0.05, 1.0),
         );
       }
       if (applyBorder) {
@@ -2056,7 +2166,7 @@ class LayoutDebugController extends ChangeNotifier {
         );
       }
       if (applyFx) {
-        ov = ov.copyWith(shadowColorValue: colorValue, shadowBlur: 10.0);
+        ov = ov.copyWith(shadowColorValue: colorValue, shadowBlur: 12.0);
       }
       if (applyText || (applyAll && tid == 'Rail')) {
         ov = ov.copyWith(textColorValue: colorValue);
@@ -2070,6 +2180,83 @@ class LayoutDebugController extends ChangeNotifier {
           overrideFor(cid).copyWith(textColorValue: colorValue),
         );
       }
+    }
+  }
+
+  /// Live intensity / border / glow manipulation for the active quick-theme
+  /// selection without closing any control panel.
+  void adjustTargetIntensity(
+    List<String?> targetIds, {
+    double? bgStrength,
+    double? borderWidth,
+    double? shadowBlur,
+    double? borderRadius,
+  }) {
+    if (targetIds.isEmpty || targetIds.contains(null)) {
+      if (bgStrength != null) _dashboardBgOpacity = bgStrength.clamp(0.2, 1.0);
+      if (borderWidth != null) {
+        _borderWidthDelta = (borderWidth - 1.4).clamp(-1.0, 3.6);
+      }
+      if (borderRadius != null) {
+        _radiusDelta = (borderRadius - 14.0).clamp(-10.0, 14.0);
+      }
+      if (targetIds.length <= 1) {
+        savePersisted();
+        notifyListeners();
+        return;
+      }
+    }
+    for (final id in targetIds) {
+      if (id == null) continue;
+      final expanded = switch (id) {
+        'KPIStats' => const ['Attend', 'Workout', 'PayKPI', 'Body'],
+        'TopActionRow' => const ['CheckIn', 'Freeze'],
+        _ => [id],
+      };
+      for (final tid in expanded) {
+        final cur = overrideFor(tid);
+        _setOverrideDirect(
+          tid,
+          cur.copyWith(
+            bgStrength: bgStrength?.clamp(0.05, 1.0),
+            borderWidth: borderWidth?.clamp(0.0, 5.0),
+            shadowBlur: shadowBlur?.clamp(0.0, 28.0),
+            borderRadius: borderRadius?.clamp(2.0, 32.0),
+          ),
+        );
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Syncs `clipContent` across both a card container (`Body`, `Attend`,
+  /// `CheckIn`, `Freeze`) and its child `:Art` slot so uploaded or scaled art
+  /// reliably stays inside the card rectangle when Clip Inside is chosen.
+  void setSyncedClipContent(List<String> targets, bool clip) {
+    _recordUndo();
+    final expanded = <String>{...targets};
+    for (final id in targets) {
+      if (id.endsWith(':Art')) {
+        expanded.add(id.substring(0, id.length - 4));
+      } else if (const [
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+        'CheckIn',
+        'Freeze',
+        'Portrait',
+      ].contains(id)) {
+        expanded.add('$id:Art');
+      }
+    }
+    for (final id in expanded) {
+      final cur = overrideFor(id);
+      _setOverrideDirect(
+        id,
+        cur.copyWith(clipContent: clip, bgInside: clip ? true : cur.bgInside),
+      );
     }
     savePersisted();
     notifyListeners();
@@ -4314,6 +4501,57 @@ class LayoutDebugController extends ChangeNotifier {
       applyBgImageToElement(id, saved);
     } else {
       applyImageToElement(id, saved);
+    }
+    return saved;
+  }
+
+  /// Decodes any local file path or bundled asset into raw RGBA8888 pixels
+  /// (bounded up to 1400px for responsive interactive editing).
+  Future<({Uint8List rgba, int width, int height})?> loadImageSourceRgba(
+    String source,
+  ) async {
+    try {
+      final Uint8List bytes;
+      if (source.startsWith('/') || source.startsWith('file://')) {
+        bytes = await File(source.replaceFirst('file://', '')).readAsBytes();
+      } else {
+        final data = await rootBundle.load(source);
+        bytes = data.buffer.asUint8List();
+      }
+      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
+      final frame = await codec.getNextFrame();
+      final img = frame.image;
+      final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (byteData == null) return null;
+      return (
+        rgba: byteData.buffer.asUint8List(),
+        width: img.width,
+        height: img.height,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Persists PNG bytes produced by [StudioImageCutoutAndEditSheet] into the
+  /// `edited` library folder and applies them to [applyToId] when specified.
+  Future<String?> saveEditedPngBytes(
+    Uint8List pngBytes, {
+    String? applyToId,
+    bool asBackground = false,
+  }) async {
+    final saved = await _saveProcessedImage(
+      'studio_${DateTime.now().millisecondsSinceEpoch}.png',
+      pngBytes,
+    );
+    if (saved == null) return null;
+    await refreshUploadedImages();
+    if (applyToId != null && applyToId.isNotEmpty) {
+      if (asBackground) {
+        applyBgImageToElement(applyToId, saved);
+      } else {
+        applyImageToElement(applyToId, saved);
+      }
     }
     return saved;
   }
