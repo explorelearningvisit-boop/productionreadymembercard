@@ -3112,4 +3112,97 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b166: PromoGfx Front+Ovfl unclips pass shells, corner leaves selectable, Multi-Groups + panel Undo/Redo + Assets 2-row Grid',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      ctrl.setEnabled(true);
+      await tester.pumpWidget(
+        MaterialApp(home: MemberDashboardScreen(initialIsCheckIn: true)),
+      );
+      await tester.pump();
+
+      // 1. Leaves under bell & footer corners are now registered editable tags.
+      expect(
+        ctrl.registeredIds,
+        containsAll([
+          'Info:Leaves',
+          'FooterLeaves:L',
+          'FooterLeaves:R',
+          'PromoGfx',
+        ]),
+      );
+
+      // 2. Promoting PromoGfx to Front+Ovfl unclips PromoGfx, Pay+Promo, PassFrame, and sets zLayer=1.
+      ctrl.addImageLayer(
+        'PromoGfx',
+        'assets/material_pack/inbox/PulseVault/01_member_bodybuilder.webp',
+        aboveContent: false,
+      );
+      ctrl.promoteFrontOverflow(const ['PromoGfx']);
+      await tester.pump();
+      expect(ctrl.overrideFor('PromoGfx').zLayer, 1);
+      expect(ctrl.overrideFor('PromoGfx').clipContent, isFalse);
+      expect(ctrl.overrideFor('Pay+Promo').clipContent, isFalse);
+      expect(ctrl.overrideFor('PassFrame').clipContent, isFalse);
+      expect(
+        ctrl.overrideFor('PromoGfx').extraImages.first.aboveContent,
+        isTrue,
+      );
+      expect(
+        ctrl.overrideFor('PromoGfx').extraImages.first.clipInside,
+        isFalse,
+      );
+
+      // 3. Inline Undo/Redo inside open Assets drawer + 2-Row Grid / 1-Row toggle.
+      await tester.tap(find.text('Assets'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('header-undo-assets')), findsOneWidget);
+      expect(find.byKey(const ValueKey('header-redo-assets')), findsOneWidget);
+      expect(find.byKey(const ValueKey('assets-grid-toggle')), findsOneWidget);
+      expect(find.text('2-Row Grid'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('assets-grid-toggle')));
+      await tester.pump();
+      expect(find.text('1-Row'), findsOneWidget);
+
+      // Tap inline Undo inside Assets drawer without closing it.
+      await tester.tap(find.byKey(const ValueKey('header-undo-assets')));
+      await tester.pump();
+      expect(ctrl.overrideFor('PromoGfx').zLayer, 0);
+      await tester.tap(find.byKey(const ValueKey('header-redo-assets')));
+      await tester.pump();
+      expect(ctrl.overrideFor('PromoGfx').zLayer, 1);
+
+      // 4. Smart 1-tap Multi-Group chip selects all 4 KPI Values at once.
+      ctrl.selectElement('Attend:Val');
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('header-undo-inspector')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('4 KPI Values'));
+      await tester.pump();
+      expect(ctrl.multiMode, isTrue);
+      expect(
+        ctrl.multiSelectedIds,
+        containsAll(['Attend:Val', 'Workout:Val', 'PayKPI:Val', 'Body:Val']),
+      );
+
+      // 5. Theme tray also exposes inline Undo/Redo.
+      await tester.tap(find.text('Theme').first);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('header-undo-theme')), findsOneWidget);
+      expect(find.byKey(const ValueKey('header-redo-theme')), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1083,12 +1083,14 @@ class DashboardMetricTile extends StatelessWidget {
                                               border: Border.all(
                                                 color: selected
                                                     ? color.withValues(
-                                                        alpha: 0.72,
+                                                        alpha: 0.84,
                                                       )
-                                                    : Colors.white.withValues(
-                                                        alpha: 0.90,
-                                                      ),
-                                                width: selected ? 1.4 : 1.0,
+                                                    : Color.lerp(
+                                                        Colors.white,
+                                                        color,
+                                                        0.34,
+                                                      )!,
+                                                width: selected ? 1.5 : 1.05,
                                               ),
                                               boxShadow: [
                                                 BoxShadow(

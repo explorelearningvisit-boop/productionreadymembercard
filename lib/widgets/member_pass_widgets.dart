@@ -71,7 +71,9 @@ class GoldMemberPassFrame extends StatelessWidget {
         children: [
           Container(
             key: const ValueKey('gold-member-pass-frame'),
-            clipBehavior: Clip.antiAlias,
+            clipBehavior: (frameOv.clipContent ?? false)
+                ? Clip.antiAlias
+                : Clip.none,
             padding: EdgeInsets.fromLTRB(
               compact ? 4.5 : 5.5,
               compact ? 4.0 : 5.0,
@@ -151,67 +153,82 @@ class GoldMemberPassFrame extends StatelessWidget {
                     ]
                   : MemberTheme.neuRaisedShadows,
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(frameRadius),
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-                child: Stack(
-                  fit: StackFit.passthrough,
-                  children: [
-                    if (!customBg && !hasBgImg)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: PosterPassCardPainter(theme: activeTheme),
-                          ),
-                        ),
-                      ),
-                    if (hasBgImg)
-                      dbg.buildBgLayer('PassFrame', radius: frameRadius),
-                    // Owner b133: gloss sirf classic pearl theme (ya explicit override)
-                    // par child ke PEECHE aur selectable `PassFrame:Gloss` tag mein
-                    // paint hoga — poster themes par blurry white rectangle band.
-                    Builder(
-                      builder: (context) {
-                        final glossOv = dbg.overrideFor('PassFrame:Gloss');
-                        final showGloss =
-                            isClassicPearl || glossOv.bgColorValue != null;
-                        if (!showGloss) return const SizedBox.shrink();
-                        final glossColor = glossOv.bgColorValue != null
-                            ? Color(glossOv.bgColorValue!)
-                            : Colors.white.withValues(alpha: 0.14);
-                        return Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          height: 120,
-                          child: IgnorePointer(
-                            child: DebugBoundsTag(
-                              label: 'PassFrame:Gloss',
-                              radius: frameRadius,
-                              color: const Color(0xFF38BDF8),
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: const [0.0, 1.0],
-                                    colors: [
-                                      glossColor,
-                                      glossColor.withValues(alpha: 0.0),
-                                    ],
+            child: Stack(
+              fit: StackFit.passthrough,
+              clipBehavior: (frameOv.clipContent ?? false)
+                  ? Clip.antiAlias
+                  : Clip.none,
+              children: [
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(frameRadius),
+                    child: BackdropFilter(
+                      filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (!customBg && !hasBgImg)
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  painter: PosterPassCardPainter(
+                                    theme: activeTheme,
                                   ),
                                 ),
                               ),
                             ),
+                          if (hasBgImg)
+                            dbg.buildBgLayer('PassFrame', radius: frameRadius),
+                          // Owner b133: gloss sirf classic pearl theme (ya explicit override)
+                          // par child ke PEECHE aur selectable `PassFrame:Gloss` tag mein
+                          // paint hoga — poster themes par blurry white rectangle band.
+                          Builder(
+                            builder: (context) {
+                              final glossOv = dbg.overrideFor(
+                                'PassFrame:Gloss',
+                              );
+                              final showGloss =
+                                  isClassicPearl ||
+                                  glossOv.bgColorValue != null;
+                              if (!showGloss) return const SizedBox.shrink();
+                              final glossColor = glossOv.bgColorValue != null
+                                  ? Color(glossOv.bgColorValue!)
+                                  : Colors.white.withValues(alpha: 0.14);
+                              return Positioned(
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 120,
+                                child: IgnorePointer(
+                                  child: DebugBoundsTag(
+                                    label: 'PassFrame:Gloss',
+                                    radius: frameRadius,
+                                    color: const Color(0xFF38BDF8),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          stops: const [0.0, 1.0],
+                                          colors: [
+                                            glossColor,
+                                            glossColor.withValues(alpha: 0.0),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     ),
-                    child,
-                  ],
+                  ),
                 ),
-              ),
+                child,
+              ],
             ),
           ),
           if (showTopUpdatesPill && onTapUpdates != null)
@@ -2407,14 +2424,22 @@ class MemberIdentityCard extends StatelessWidget {
                               width: compact ? 46 : 54,
                               height: compact ? 36 : 42,
                               child: IgnorePointer(
-                                child: ClipRRect(
-                                  borderRadius: const BorderRadius.only(
-                                    bottomRight: Radius.circular(14),
-                                  ),
-                                  child: Image.asset(
-                                    'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
-                                    fit: BoxFit.contain,
-                                    alignment: Alignment.bottomRight,
+                                ignoring: !dbg.enabled,
+                                child: DebugBoundsTag(
+                                  label: 'Info:Leaves',
+                                  radius: 14,
+                                  isGraphic: true,
+                                  color: const Color(0xFF10B981),
+                                  child: ClipRRect(
+                                    borderRadius: const BorderRadius.only(
+                                      bottomRight: Radius.circular(14),
+                                    ),
+                                    child: dbg.buildResolvedImage(
+                                      'Info:Leaves',
+                                      'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -3829,7 +3854,14 @@ class PaymentShakerPromoBanner extends StatelessWidget {
             Color(payOv.bgColorValue ?? activeTheme.accentPrimary)
                     .computeLuminance() <=
                 0.55;
-        final payClip = payOv.clipContent ?? true;
+        final promoOv = dbg.overrideFor('PromoGfx');
+        final promoWantsOverflow =
+            (promoOv.clipContent == false) ||
+            promoOv.zLayer > 0 ||
+            promoOv.extraImages.any((l) => l.aboveContent || !l.clipInside);
+        final payClip = promoOv.clipContent == true
+            ? true
+            : (payOv.clipContent ?? !promoWantsOverflow);
         return Stack(
           clipBehavior: payClip ? Clip.antiAlias : Clip.none,
           children: [
@@ -3841,7 +3873,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
               color: const Color(0xFFE11D48),
               child: Container(
                 key: const ValueKey('payment-creatine-row'),
-                clipBehavior: payClip ? Clip.antiAlias : Clip.none,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   gradient: hasPayThemeColor
                       ? LinearGradient(
@@ -4743,6 +4775,7 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                 bottom: -1 - dbg.graphicOffsetY,
                 width: (compact ? 78 : 90) * dbg.graphicScale,
                 child: IgnorePointer(
+                  ignoring: !dbg.enabled,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: RadialGradient(

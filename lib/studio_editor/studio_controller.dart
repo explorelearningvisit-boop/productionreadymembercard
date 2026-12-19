@@ -963,6 +963,25 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Selects a whole semantic group at once in Multi mode (e.g., all 4 KPI
+  /// cards or all 4 KPI value texts) so font/color/spacing tweaks land in 1 tap.
+  void selectMultiGroup(List<String> ids, {bool openInspector = true}) {
+    final cleaned = ids.where((e) => e.trim().isNotEmpty).toList();
+    if (cleaned.isEmpty) return;
+    _multiMode = true;
+    _multiSelected
+      ..clear()
+      ..addAll(cleaned);
+    _selectedId = cleaned.first;
+    _panelOpen = openInspector;
+    if (openInspector) {
+      _assetsOpen = false;
+      _layersOpen = false;
+      _quickThemeOpen = false;
+    }
+    notifyListeners();
+  }
+
   /// Aligns every multi-selected element's centre to the centre of the
   /// selection bounding box (Figma align), moving only along [horizontal].
   void alignMultiToCenter({required bool horizontal}) {
@@ -1169,6 +1188,8 @@ class LayoutDebugController extends ChangeNotifier {
   List<String> get registeredIds => List.unmodifiable(_registeredIds);
   bool get canUndo => _undoHistory.isNotEmpty;
   bool get canRedo => _redoHistory.isNotEmpty;
+  int get undoCount => _undoHistory.length;
+  int get redoCount => _redoHistory.length;
 
   double get fontScale => _fontScale;
   double get borderWidthDelta => _borderWidthDelta;
@@ -2256,6 +2277,78 @@ class LayoutDebugController extends ChangeNotifier {
       _setOverrideDirect(
         id,
         cur.copyWith(clipContent: clip, bgInside: clip ? true : cur.bgInside),
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Promotes graphic [targets] (and any child `:Art` / `+Layer` images) to
+  /// sit in front (`zLayer: 1`, `aboveContent: true`) with overflow enabled, and
+  /// unclips enclosing pass containers so cutouts (e.g., `PromoGfx` Camel or
+  /// KPI art) can overlap borders cleanly in 1 tap.
+  void promoteFrontOverflow(List<String> targets) {
+    _recordUndo();
+    final expanded = <String>{...targets};
+    for (final id in targets) {
+      if (id.endsWith(':Art')) {
+        expanded.add(id.substring(0, id.length - 4));
+      } else if (id == 'PromoGfx' || id == 'Pay+Promo') {
+        expanded.addAll(const ['PromoGfx', 'Pay+Promo', 'PassFrame']);
+      } else if (const [
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+        'CheckIn',
+        'Freeze',
+        'Portrait',
+      ].contains(id)) {
+        expanded.add('$id:Art');
+      }
+    }
+    for (final id in expanded) {
+      final cur = overrideFor(id);
+      final isShell = id == 'Pay+Promo' || id == 'PassFrame';
+      final nextLayers = cur.extraImages
+          .map((l) => l.copyWith(aboveContent: true, clipInside: false))
+          .toList();
+      _setOverrideDirect(
+        id,
+        cur.copyWith(
+          zLayer: isShell ? cur.zLayer : 1,
+          clipContent: false,
+          extraImages: nextLayers,
+        ),
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Pushes graphic [targets] (and `+Layer` images) behind content and clips
+  /// them inside their host box bounds.
+  void demoteBehindClip(List<String> targets) {
+    _recordUndo();
+    final expanded = <String>{...targets};
+    for (final id in targets) {
+      if (id.endsWith(':Art')) {
+        expanded.add(id.substring(0, id.length - 4));
+      }
+    }
+    for (final id in expanded) {
+      final cur = overrideFor(id);
+      final nextLayers = cur.extraImages
+          .map((l) => l.copyWith(aboveContent: false, clipInside: true))
+          .toList();
+      _setOverrideDirect(
+        id,
+        cur.copyWith(
+          zLayer: -1,
+          clipContent: true,
+          bgInside: true,
+          extraImages: nextLayers,
+        ),
       );
     }
     savePersisted();
