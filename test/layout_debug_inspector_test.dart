@@ -3477,7 +3477,11 @@ void main() {
       await tester.tap(
         find.byKey(const ValueKey('image-studio-save-cutout-btn')),
       );
-      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump();
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 250)),
+      );
+      await tester.pump();
       expect(appliedFlag, isFalse);
       expect(savedW, lessThan(w));
       expect(savedH, lessThan(h));
