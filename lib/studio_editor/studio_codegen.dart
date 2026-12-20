@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'studio_bridge_lint.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
 
@@ -270,6 +271,7 @@ class _StudioCodeDrawerPanelState extends State<StudioCodeDrawerPanel> {
     final code = switch (_langTab) {
       1 => StudioCodegenEngine.emitJetpackCompose(ctrl, targetId: id),
       2 => StudioCodegenEngine.emitAndroidXmlTokens(ctrl),
+      3 => StudioBridgeEngine.exportBridgePayloadJson(ctrl),
       _ => StudioCodegenEngine.emitFlutterDart(ctrl, targetId: id),
     };
 
@@ -324,6 +326,8 @@ class _StudioCodeDrawerPanelState extends State<StudioCodeDrawerPanel> {
                         tabBtn(1, 'Compose'),
                         const SizedBox(width: 4),
                         tabBtn(2, 'XML'),
+                        const SizedBox(width: 4),
+                        tabBtn(3, 'AI Bridge'),
                       ],
                     ),
                   ),

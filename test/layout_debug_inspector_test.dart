@@ -3906,4 +3906,94 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b173 Stage 6+7: XD Batch Data Binding, Live WCAG Canvas Linter, Google Stitch Multi-Section & StudioBridge AI JSON-RPC',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Canvas Linter detects intentional low-contrast text & Auto-Fix All repairs it.
+      ctrl.updateElement(
+        'CheckIn:Title',
+        const ElementOverride(
+          bgColorValue: 0xFF1E293B,
+          textColorValue: 0xFF334155,
+        ),
+      );
+      await tester.pump();
+      final preLint = StudioLintEngine.audit(ctrl);
+      expect(preLint.contrastWarnings, greaterThanOrEqualTo(1));
+
+      // 2. Pro -> Adobe XD -> Repeat Grid 2x2 + Batch Bind Gym Data + Auto-Fix All AA.
+      ctrl.selectElement('CheckIn:Title', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+      final xdTab = find.byKey(const ValueKey('pro-suite-tab-3'));
+      await tester.ensureVisible(xdTab);
+      await tester.tap(xdTab);
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('xd-canvas-lint-box')), findsOneWidget);
+      final fixAllBtn = find.byKey(const ValueKey('xd-lint-autofix-all'));
+      await tester.ensureVisible(fixAllBtn);
+      await tester.tap(fixAllBtn);
+      await tester.pump();
+      final postLint = StudioLintEngine.audit(ctrl);
+      expect(postLint.contrastWarnings, 0);
+
+      final gridBtn = find.byKey(const ValueKey('xd-repeat-2x2'));
+      await tester.ensureVisible(gridBtn);
+      await tester.tap(gridBtn);
+      await tester.pump();
+      final bindBtn = find.byKey(const ValueKey('xd-bind-gym'));
+      await tester.ensureVisible(bindBtn);
+      await tester.tap(bindBtn);
+      await tester.pump();
+      expect(ctrl.shapes.length, greaterThanOrEqualTo(4));
+      expect(ctrl.shapes.any((s) => s.text == 'HIIT 45m'), isTrue);
+
+      // 3. Pro -> Google Stitch -> Multi-Section Coaching Plans & Codegen AI Bridge tab.
+      final stitchTab = find.byKey(const ValueKey('pro-suite-tab-4'));
+      await tester.ensureVisible(stitchTab);
+      await tester.tap(stitchTab);
+      await tester.pump();
+      final multiBtn = find.byKey(const ValueKey('stitch-multi-coaching'));
+      await tester.ensureVisible(multiBtn);
+      await tester.tap(multiBtn);
+      await tester.pump();
+      expect(ctrl.lastStitchSummary, contains('Coaching Plans'));
+
+      // 4. StudioBridge Telemetry, LayoutTree, Atomic Patch & Codegen AI Bridge tab.
+      final patchRes = StudioBridgeEngine.applyPatch(ctrl, const [
+        {'op': 'setText', 'targetId': 'Workout:Title', 'text': 'STRENGTH'},
+        {'op': 'setClip', 'targetId': 'Workout:Art', 'clipContent': true},
+      ]);
+      expect(patchRes['appliedCount'], 2);
+      expect(ctrl.overrideFor('Workout:Title').textOverride, 'STRENGTH');
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-code-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-code-btn')));
+      await tester.pump();
+      final bridgeTab = find.byKey(const ValueKey('codegen-tab-3'));
+      await tester.ensureVisible(bridgeTab);
+      await tester.tap(bridgeTab);
+      await tester.pump();
+      expect(find.textContaining('badgym.studio_bridge/v1'), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -10,6 +10,7 @@ import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
 import 'shade_catalog.dart';
+import 'studio_bridge_lint.dart';
 import 'studio_codegen.dart';
 import 'studio_controller.dart';
 import 'studio_glass_chrome.dart';
@@ -14982,7 +14983,69 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                                   gap: 8.0,
                                 ),
                               ),
+                              _ActionChip(
+                                key: const ValueKey('xd-bind-gym'),
+                                label: 'Bind: Gym',
+                                color: const Color(0xFF10B981),
+                                onTap: () => ctrl.bindRepeatGridBatchData(
+                                  'HIIT 45m,Deadlift PR,Zone 2,Protein 165g,Sleep 8h,Streak 22d',
+                                ),
+                              ),
+                              _ActionChip(
+                                key: const ValueKey('xd-bind-offers'),
+                                label: 'Bind: Offers',
+                                color: const Color(0xFFF59E0B),
+                                onTap: () => ctrl.bindRepeatGridBatchData(
+                                  '5% SBI,Gold -20%,Free PT,Whey Deal,14d Freeze,VIP Gate',
+                                ),
+                              ),
                             ],
+                          ),
+                          const SizedBox(height: 6),
+                          Builder(
+                            builder: (_) {
+                              final lint = StudioLintEngine.audit(ctrl);
+                              return Container(
+                                key: const ValueKey('xd-canvas-lint-box'),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.28),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: lint.contrastWarnings == 0
+                                        ? const Color(0xFF10B981)
+                                              .withValues(alpha: 0.45)
+                                        : const Color(0xFFF59E0B)
+                                              .withValues(alpha: 0.6),
+                                  ),
+                                ),
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      'Canvas Lint ${lint.score}/100 · AA:${lint.contrastWarnings} · Hit:${lint.smallHitTargets}',
+                                      style: const TextStyle(
+                                        color: Color(0xFFBAE6FD),
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    if (lint.contrastWarnings > 0)
+                                      _ActionChip(
+                                        key: const ValueKey(
+                                          'xd-lint-autofix-all',
+                                        ),
+                                        label: 'Auto-Fix All AA',
+                                        color: const Color(0xFF22C55E),
+                                        onTap: ctrl.autoFixAllWcagContrast,
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
                           ),
                         ],
                       );
@@ -15100,6 +15163,40 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                           active: ctrl.studioDeviceProfile == dp.$1,
                           onTap: () => ctrl.setStudioDeviceProfile(dp.$1),
                         ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Stage 6/7 · Multi-Section AI Composer & StudioBridge Telemetry',
+                    style: TextStyle(
+                      color: Color(0xFF7DD3FC),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final ms in const [
+                        ('Hero Bento', 'hero', Color(0xFF8B5CF6)),
+                        ('Coaching Plans', 'coaching', Color(0xFF0EA5E9)),
+                        ('Split Analytics', 'split', Color(0xFF10B981)),
+                        ('Clear Stitch', 'clear', Color(0xFF64748B)),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('stitch-multi-${ms.$2}'),
+                          label: ms.$1,
+                          color: ms.$3,
+                          onTap: () => ctrl.applyStitchMultiSection(ms.$1),
+                        ),
+                      _ActionChip(
+                        key: const ValueKey('stitch-bridge-code-btn'),
+                        label: 'AI Bridge JSON',
+                        color: const Color(0xFF38BDF8),
+                        onTap: ctrl.toggleCodePanel,
+                      ),
                     ],
                   ),
                   if (ctrl.lastStitchSummary.isNotEmpty) ...[
