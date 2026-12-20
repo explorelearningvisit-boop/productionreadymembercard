@@ -874,6 +874,26 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     final userMsg = 'Command: $prompt\nScopedContext: ${jsonEncode(scoped)}';
 
     switch (_selectedModel) {
+      case StudioAiModelId.geminiHydrogen:
+      case StudioAiModelId.geminiHelium:
+      case StudioAiModelId.termuxBridge:
+        final uri = Uri.parse('$_termuxBridgeUrl/run');
+        final body = jsonEncode({
+          'prompt': prompt,
+          'cliTool': _selectedCliTool,
+          'modelId': _selectedLiveModelId,
+          'effort': _thinkingEffort,
+          'turbo': _turboMode,
+          'fullAccess': _fullAccess,
+          'executionMode': _executionMode,
+          'scopedContext': scoped,
+          'referenceImageBase64': refBase64,
+          'referenceImageMime': refMime,
+        });
+        final raw = await _postJson(uri, body: body, timeoutSeconds: 45);
+        _bridgeOnline = true;
+        return raw;
+
       case StudioAiModelId.geminiFlash:
       case StudioAiModelId.geminiPro:
         final parts = <Map<String, dynamic>>[
@@ -986,25 +1006,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         final choices = decoded['choices'] as List?;
         final msg = (choices?.first as Map?)?['message'] as Map?;
         return msg?['content']?.toString() ?? resp;
-
-      case StudioAiModelId.termuxBridge:
-        final uri = Uri.parse('$_termuxBridgeUrl/run');
-        final body = jsonEncode({
-          'prompt': prompt,
-          'cliTool': _selectedCliTool,
-          'scopedContext': scoped,
-          'referenceImageBase64': refBase64,
-          'referenceImageMime': refMime,
-        });
-        final raw = await _postJson(uri, body: body, timeoutSeconds: 45);
-        _bridgeOnline = true;
-        return raw;
     }
   }
 
   /// Launches a deep Termux CLI code scan/fix + optional Git push job on
-  /// `$_termuxBridgeUrl/code-task`, polls `GET /job/<id>` with live progress,
-  /// and records the result in [history].
+  /// `$_termuxBridgeUrl/code-task` with live capacity/thinking settings.
   Future<AiCopilotTurn> runTermuxCodeTask(
     LayoutDebugController ctrl,
     String rawCommand, {
@@ -1014,23 +1020,107 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         ? 'Scan lib/ for UI bugs on target ${ctrl.selectedId ?? "Canvas"}, fix cleanly, run dart format and flutter test'
         : rawCommand.trim();
     final targetId = ctrl.selectedId ?? 'Canvas';
-    _isBusy = true;
-    _lastError = null;
-    _progress = 0.12;
-    _stageLabel = 'Starting Termux CLI ($_selectedCliTool)...';
-    notifyListeners();
-
-    try {
-      final startUri = Uri.parse('$_termuxBridgeUrl/code-task');
-      final payload = jsonEncode({
+    return _runAsyncBridgeJob(
+      endpoint: '/code-task',
+      prompt: prompt,
+      targetId: targetId,
+      startStage:
+          'Starting AntiGem CLI ($_selectedLiveModelId · $_thinkingEffort)...',
+      doneStagePrefix: 'CLI Done',
+      maxPollSteps: 120,
+      payload: {
         'prompt': prompt,
         'targetId': targetId,
         'cliTool': _selectedCliTool,
+        'modelId': _selectedLiveModelId,
+        'effort': _thinkingEffort,
+        'turbo': _turboMode,
+        'fullAccess': _fullAccess,
         'autoPush': autoPush,
-      });
+      },
+    );
+  }
+
+  /// Re-generates or fine-tunes the selected target's artwork on AntiGem Termux
+  /// via `POST /image-task`.
+  Future<AiCopilotTurn> runTermuxImageTask(
+    LayoutDebugController ctrl, {
+    String fineTuneMode = 'fine_tune',
+    String? rawCommand,
+  }) async {
+    final targetId = ctrl.selectedId ?? 'Canvas';
+    final ov = ctrl.selectedId != null
+        ? ctrl.overrideFor(ctrl.selectedId!)
+        : null;
+    final assetPath = _referenceImagePath ?? ov?.imageAsset ?? '';
+    final prompt = (rawCommand != null && rawCommand.trim().isNotEmpty)
+        ? rawCommand.trim()
+        : 'Fine-tune and polish 3D cutout artwork for $targetId';
+    return _runAsyncBridgeJob(
+      endpoint: '/image-task',
+      prompt: prompt,
+      targetId: targetId,
+      startStage: 'Re-generating/Fine-tuning art for $targetId...',
+      doneStagePrefix: 'Art Done',
+      maxPollSteps: 100,
+      payload: {
+        'prompt': prompt,
+        'targetId': targetId,
+        'assetPath': assetPath,
+        'fineTuneMode': fineTuneMode,
+        'cliTool': _selectedCliTool,
+        'modelId': _selectedLiveModelId,
+        'effort': _thinkingEffort,
+      },
+      onJobDone: (job) {
+        final newAsset = job['assetPath']?.toString() ?? '';
+        if (newAsset.isNotEmpty) {
+          _referenceImagePath = newAsset;
+        }
+      },
+    );
+  }
+
+  /// Saves finalized `DESIGN_IR` into `assets/studio_default_design.json`,
+  /// bumps build number, pushes to GitHub CI, downloads the APK, and launches installer.
+  Future<AiCopilotTurn> runFinalizeAndBuildApk(
+    LayoutDebugController ctrl, {
+    String note = 'studio live finalize',
+  }) async {
+    final targetId = ctrl.selectedId ?? 'Canvas';
+    final specJson = ctrl.exportFullCodeSpecJson();
+    return _runAsyncBridgeJob(
+      endpoint: '/build-apk',
+      prompt: 'Finalize Design -> Build & Update APK',
+      targetId: targetId,
+      startStage: 'Saving DESIGN_IR & Starting APK Build...',
+      doneStagePrefix: 'APK Ready',
+      maxPollSteps: 220,
+      payload: {'specJson': specJson, 'note': note},
+    );
+  }
+
+  Future<AiCopilotTurn> _runAsyncBridgeJob({
+    required String endpoint,
+    required String prompt,
+    required String targetId,
+    required String startStage,
+    required String doneStagePrefix,
+    required int maxPollSteps,
+    required Map<String, dynamic> payload,
+    void Function(Map<String, dynamic> job)? onJobDone,
+  }) async {
+    _isBusy = true;
+    _lastError = null;
+    _progress = 0.10;
+    _stageLabel = startStage;
+    notifyListeners();
+
+    try {
+      final startUri = Uri.parse('$_termuxBridgeUrl$endpoint');
       final startRaw = await _postJson(
         startUri,
-        body: payload,
+        body: jsonEncode(payload),
         timeoutSeconds: 15,
       );
       final startJson = jsonDecode(startRaw) as Map<String, dynamic>;
@@ -1041,13 +1131,14 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
       _bridgeOnline = true;
       var status = 'queued';
-      var message = 'CLI task queued ($jobId)';
+      var message = 'Task queued ($jobId)';
       var cliUsed = startJson['cliTool']?.toString() ?? _selectedCliTool;
       var pushed = false;
       var commitSha = '';
+      Map<String, dynamic> lastJob = const {};
       var step = 0;
 
-      while (status != 'done' && status != 'error' && step < 120) {
+      while (status != 'done' && status != 'error' && step < maxPollSteps) {
         await Future<void>.delayed(const Duration(seconds: 2));
         step++;
         final jobRaw = await _getJson(
@@ -1055,8 +1146,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           timeoutSeconds: 8,
         );
         final job = jsonDecode(jobRaw) as Map<String, dynamic>;
-        status = job['status']?.toString() ?? status;
-        message = job['message']?.toString() ?? message;
+        lastJob = job;
+        status =
+            job['status']?.toString() ??
+            (job['done'] == true
+                ? (job['error'] != null ? 'error' : 'done')
+                : status);
+        message = (job['message'] ?? job['stage'])?.toString() ?? message;
         cliUsed = job['cliTool']?.toString() ?? cliUsed;
         pushed = job['pushed'] == true;
         commitSha = job['commitSha']?.toString() ?? '';
@@ -1068,15 +1164,16 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       if (status == 'error') {
         throw HttpException(message);
       }
+      onJobDone?.call(lastJob);
 
-      final pushNote = pushed
+      final pushNote = pushed && commitSha.isNotEmpty
           ? ' · Pushed ($commitSha)'
-          : ' · Local Repo Updated';
+          : '';
       final turn = AiCopilotTurn(
-        id: 'code_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'job_${DateTime.now().millisecondsSinceEpoch}',
         prompt: prompt,
         targetId: targetId,
-        modelLabel: 'Termux ($cliUsed)',
+        modelLabel: '$cliUsed · $_thinkingEffort',
         opsCount: pushed ? 1 : 0,
         savedTokensPercent: _lastSavedPercent,
         summary: '$message$pushNote',
@@ -1086,22 +1183,22 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       if (_history.length > 20) _history.removeLast();
       _progress = 1.0;
       _isBusy = false;
-      _stageLabel = 'CLI Done ($cliUsed)';
+      _stageLabel = '$doneStagePrefix ($cliUsed)';
       notifyListeners();
       return turn;
     } catch (e) {
       _lastError = '$e';
       _progress = 0.0;
       _isBusy = false;
-      _stageLabel = 'CLI Error';
+      _stageLabel = 'Bridge Error';
       final errTurn = AiCopilotTurn(
-        id: 'code_err_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'job_err_${DateTime.now().millisecondsSinceEpoch}',
         prompt: prompt,
         targetId: targetId,
-        modelLabel: 'Termux ($_selectedCliTool)',
+        modelLabel: 'Bridge ($_selectedCliTool)',
         opsCount: 0,
         savedTokensPercent: _lastSavedPercent,
-        summary: 'Termux CLI Error: $e',
+        summary: 'AntiGem Bridge Error: $e',
         timestampMs: DateTime.now().millisecondsSinceEpoch,
         isError: true,
       );
@@ -1196,8 +1293,14 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     _lastSavedPercent = 0;
     _referenceImagePath = null;
     _history.clear();
-    _selectedModel = StudioAiModelId.geminiFlash;
+    _selectedModel = StudioAiModelId.geminiHydrogen;
     _selectedCliTool = 'auto';
+    _selectedLiveModelId = 'google/gemini-4-hydrogen';
+    _thinkingEffort = 'high';
+    _turboMode = false;
+    _fullAccess = true;
+    _executionMode = 'auto';
+    _liveModels = kSeededAntiGemModels;
     _bridgeOnline = false;
     _bridgeProbing = false;
     _bridgeCliTools = const {};

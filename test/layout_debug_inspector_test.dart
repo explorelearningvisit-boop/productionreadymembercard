@@ -4348,4 +4348,89 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b182 AntiGem Gemini 4 Hydrogen/Helium, Thinking Capacity, Turbo, Full Access, Live Models & Build APK Controls',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance;
+      engine.resetForTest();
+      final collab = StudioCollabEngine.instance;
+      collab.resetForTest();
+      addTearDown(engine.resetForTest);
+      addTearDown(collab.resetForTest);
+
+      expect(
+        StudioAiModelId.geminiHydrogen.defaultModel,
+        'google/gemini-4-hydrogen',
+      );
+      expect(StudioAiModelId.geminiHelium.defaultModel, 'google/gemini-helium');
+      expect(engine.selectedModel, StudioAiModelId.geminiHydrogen);
+      expect(engine.thinkingEffort, 'high');
+      expect(engine.fullAccess, isTrue);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      ctrl.toggleEnabled();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('ai-termux-cli-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-capacity-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-live-models-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-regen-art-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-build-apk-btn')), findsOneWidget);
+
+      final xhighChip = find.byKey(const ValueKey('ai-effort-xhigh'));
+      await tester.ensureVisible(xhighChip);
+      await tester.pump();
+      await tester.tap(xhighChip);
+      await tester.pump();
+      expect(engine.thinkingEffort, 'xhigh');
+
+      final turboChip = find.byKey(const ValueKey('ai-turbo-toggle'));
+      await tester.ensureVisible(turboChip);
+      await tester.pump();
+      await tester.tap(turboChip);
+      await tester.pump();
+      expect(engine.turboMode, isTrue);
+
+      final accessChip = find.byKey(const ValueKey('ai-full-access-toggle'));
+      await tester.ensureVisible(accessChip);
+      await tester.pump();
+      await tester.tap(accessChip);
+      await tester.pump();
+      expect(engine.fullAccess, isFalse);
+
+      final heliumLive = find.byKey(
+        const ValueKey('ai-live-model-google/gemini-helium'),
+      );
+      await tester.ensureVisible(heliumLive);
+      await tester.pump();
+      await tester.tap(heliumLive);
+      await tester.pump();
+      expect(engine.selectedLiveModelId, 'google/gemini-helium');
+      expect(engine.selectedModel, StudioAiModelId.geminiHelium);
+
+      engine.resetForTest();
+      expect(engine.thinkingEffort, 'high');
+      expect(engine.turboMode, isFalse);
+      expect(engine.fullAccess, isTrue);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

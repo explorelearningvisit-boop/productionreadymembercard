@@ -15945,9 +15945,14 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
       StudioAiModelId.claudeSonnet => engine.anthropicKey,
       StudioAiModelId.gpt4o => engine.openAiKey,
       StudioAiModelId.customEndpoint => engine.customApiKey,
+      StudioAiModelId.geminiHydrogen ||
+      StudioAiModelId.geminiHelium ||
       StudioAiModelId.termuxBridge => '',
     };
-    _urlCtrl.text = engine.selectedModel == StudioAiModelId.termuxBridge
+    _urlCtrl.text =
+        (engine.selectedModel == StudioAiModelId.termuxBridge ||
+            engine.selectedModel == StudioAiModelId.geminiHydrogen ||
+            engine.selectedModel == StudioAiModelId.geminiHelium)
         ? engine.termuxBridgeUrl
         : engine.customEndpointUrl;
   }
@@ -16003,6 +16008,8 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
           customEndpointUrl: urlVal,
         );
         break;
+      case StudioAiModelId.geminiHydrogen:
+      case StudioAiModelId.geminiHelium:
       case StudioAiModelId.termuxBridge:
         engine.updateCredentials(termuxBridgeUrl: urlVal);
         break;
@@ -16135,28 +16142,32 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         onTap: () {
                           engine.setSelectedModel(model);
                           _syncCredentialInputs();
-                          if (model == StudioAiModelId.termuxBridge) {
+                          if (model == StudioAiModelId.termuxBridge ||
+                              model == StudioAiModelId.geminiHydrogen ||
+                              model == StudioAiModelId.geminiHelium) {
                             engine.probeTermuxBridge();
                           }
                         },
                       ),
                   ],
                 ),
-                if (engine.selectedModel == StudioAiModelId.termuxBridge) ...[
+                if (engine.selectedModel == StudioAiModelId.termuxBridge ||
+                    engine.selectedModel == StudioAiModelId.geminiHydrogen ||
+                    engine.selectedModel == StudioAiModelId.geminiHelium) ...[
                   const SizedBox(height: 6),
                   Container(
                     key: const ValueKey('ai-termux-cli-bar'),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
-                      vertical: 6,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xE60F172A),
+                      color: const Color(0xEC0F172A),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: engine.bridgeOnline
-                            ? const Color(0xFF22C55E).withValues(alpha: 0.70)
-                            : const Color(0xFFF59E0B).withValues(alpha: 0.70),
+                            ? const Color(0xFF22C55E).withValues(alpha: 0.75)
+                            : const Color(0xFFF59E0B).withValues(alpha: 0.75),
                       ),
                     ),
                     child: Column(
@@ -16178,16 +16189,16 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             Expanded(
                               child: Text(
                                 engine.bridgeOnline
-                                    ? 'Bridge Live · Claude ${engine.bridgeCliTools['claude'] == true ? '✓' : '·'} · OpenCode ${engine.bridgeCliTools['opencode'] == true ? '✓' : '·'} · Codex ${engine.bridgeCliTools['codex'] == true ? '✓' : '·'}'
+                                    ? 'AntiGem Live · ${engine.accountLabel}'
                                     : (engine.bridgeProbing
-                                          ? 'Checking AntiGem Termux Bridge...'
-                                          : 'Bridge Offline · Termux daemon start करें'),
+                                          ? 'Checking AntiGem Bridge...'
+                                          : 'Bridge Offline · Probe / Termux start'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Color(0xFFE2E8F0),
                                   fontSize: 9.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
@@ -16196,9 +16207,100 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                               key: const ValueKey('ai-bridge-probe-btn'),
                               label: engine.bridgeProbing ? '...' : 'Probe',
                               color: const Color(0xFF38BDF8),
-                              onTap: engine.probeTermuxBridge,
+                              onTap: () {
+                                engine.probeTermuxBridge();
+                                engine.refreshLiveModels();
+                              },
                             ),
                           ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Model: ${engine.selectedLiveModelId} · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'STD'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}'
+                          '${engine.memoryFileCount > 0 ? ' · Mem:${engine.memoryFileCount} (~${engine.memoryTokens}tok)' : ''}'
+                          '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF93C5FD),
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        SingleChildScrollView(
+                          key: const ValueKey('ai-capacity-bar'),
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final lvl in const [
+                                ('low', 'Low'),
+                                ('medium', 'Med'),
+                                ('high', 'High'),
+                                ('xhigh', 'XHigh'),
+                                ('max', 'Max'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: _TabChip(
+                                    key: ValueKey('ai-effort-${lvl.$1}'),
+                                    label: 'Think:${lvl.$2}',
+                                    active: engine.thinkingEffort == lvl.$1,
+                                    onTap: () =>
+                                        engine.setThinkingEffort(lvl.$1),
+                                  ),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: _TabChip(
+                                  key: const ValueKey('ai-turbo-toggle'),
+                                  label: engine.turboMode
+                                      ? '⚡ Turbo ON'
+                                      : 'Turbo Off',
+                                  active: engine.turboMode,
+                                  onTap: () =>
+                                      engine.setTurboMode(!engine.turboMode),
+                                ),
+                              ),
+                              _TabChip(
+                                key: const ValueKey('ai-full-access-toggle'),
+                                label: engine.fullAccess
+                                    ? '🔓 Full Access'
+                                    : '🔒 Safe Ask',
+                                active: engine.fullAccess,
+                                onTap: () =>
+                                    engine.setFullAccess(!engine.fullAccess),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        SingleChildScrollView(
+                          key: const ValueKey('ai-live-models-bar'),
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final item in engine.liveModels.take(12))
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: _TabChip(
+                                    key: ValueKey(
+                                      'ai-live-model-${item['id']}',
+                                    ),
+                                    label:
+                                        item['name']?.toString() ??
+                                        item['id'].toString(),
+                                    active:
+                                        engine.selectedLiveModelId ==
+                                        item['id']?.toString(),
+                                    onTap: () => engine.setSelectedLiveModelId(
+                                      item['id'].toString(),
+                                      cliTool: item['cliTool']?.toString(),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 5),
                         SingleChildScrollView(
@@ -16207,9 +16309,10 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             children: [
                               for (final tool in const [
                                 ('auto', 'Auto CLI'),
-                                ('claude', 'Claude CLI'),
                                 ('opencode', 'OpenCode'),
-                                ('codex', 'Codex CLI'),
+                                ('codex', 'Codex'),
+                                ('agy', 'AGY'),
+                                ('claude', 'Claude'),
                               ])
                                 Padding(
                                   padding: const EdgeInsets.only(right: 4),
@@ -16221,24 +16324,59 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                         engine.setSelectedCliTool(tool.$1),
                                   ),
                                 ),
-                              _ActionChip(
-                                key: const ValueKey('ai-code-push-btn'),
-                                label: engine.isBusy
-                                    ? 'Working...'
-                                    : 'Scan & Push',
-                                color: const Color(0xFF22C55E),
-                                onTap: () {
-                                  if (!engine.isBusy) {
-                                    engine.runTermuxCodeTask(
-                                      ctrl,
-                                      _promptCtrl.text,
-                                      autoPush: true,
-                                    );
-                                  }
-                                },
-                              ),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 5,
+                          runSpacing: 4,
+                          children: [
+                            _ActionChip(
+                              key: const ValueKey('ai-regen-art-btn'),
+                              label: '🎨 Re-Gen / Tune Art',
+                              color: const Color(0xFFA855F7),
+                              onTap: () {
+                                if (!engine.isBusy) {
+                                  engine.runTermuxImageTask(
+                                    ctrl,
+                                    rawCommand: _promptCtrl.text,
+                                  );
+                                }
+                              },
+                            ),
+                            _ActionChip(
+                              key: const ValueKey('ai-code-push-btn'),
+                              label: engine.isBusy
+                                  ? 'Working...'
+                                  : '⚡ Live Code + Push',
+                              color: const Color(0xFF22C55E),
+                              onTap: () {
+                                if (!engine.isBusy) {
+                                  engine.runTermuxCodeTask(
+                                    ctrl,
+                                    _promptCtrl.text,
+                                    autoPush: true,
+                                  );
+                                }
+                              },
+                            ),
+                            _ActionChip(
+                              key: const ValueKey('ai-build-apk-btn'),
+                              label: '📦 Finalize & Update APK',
+                              color: const Color(0xFF38BDF8),
+                              onTap: () {
+                                if (!engine.isBusy) {
+                                  engine.runFinalizeAndBuildApk(
+                                    ctrl,
+                                    note: _promptCtrl.text.trim().isEmpty
+                                        ? 'studio update'
+                                        : _promptCtrl.text.trim(),
+                                  );
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -16258,7 +16396,11 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (engine.selectedModel !=
-                            StudioAiModelId.termuxBridge)
+                                StudioAiModelId.termuxBridge &&
+                            engine.selectedModel !=
+                                StudioAiModelId.geminiHydrogen &&
+                            engine.selectedModel !=
+                                StudioAiModelId.geminiHelium)
                           TextField(
                             key: const ValueKey('ai-api-key-field'),
                             controller: _keyCtrl,
@@ -16283,7 +16425,11 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         if (engine.selectedModel ==
                                 StudioAiModelId.customEndpoint ||
                             engine.selectedModel ==
-                                StudioAiModelId.termuxBridge) ...[
+                                StudioAiModelId.termuxBridge ||
+                            engine.selectedModel ==
+                                StudioAiModelId.geminiHydrogen ||
+                            engine.selectedModel ==
+                                StudioAiModelId.geminiHelium) ...[
                           const SizedBox(height: 6),
                           TextField(
                             key: const ValueKey('ai-endpoint-url-field'),
@@ -16298,9 +16444,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                               fillColor: const Color(0xFF0B1220),
                               labelText:
                                   engine.selectedModel ==
-                                      StudioAiModelId.termuxBridge
-                                  ? 'Termux Bridge URL (http://127.0.0.1:8765)'
-                                  : 'OpenAI-Compatible Endpoint URL',
+                                      StudioAiModelId.customEndpoint
+                                  ? 'OpenAI-Compatible Endpoint URL'
+                                  : 'AntiGem Termux Bridge URL (http://127.0.0.1:8765)',
                               labelStyle: const TextStyle(
                                 color: Color(0xFFE2E8F0),
                                 fontSize: 10,
