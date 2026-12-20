@@ -4317,9 +4317,12 @@ void main() {
       expect(ctrl.aiPanelOpen, isTrue);
 
       // 5. Termux Bridge model reveals CLI tool chips (Auto/Claude/OpenCode/Codex) + Scan & Push.
-      await tester.tap(
-        find.byKey(const ValueKey('ai-model-chip-termuxBridge')),
+      final termuxChip = find.byKey(
+        const ValueKey('ai-model-chip-termuxBridge'),
       );
+      await tester.ensureVisible(termuxChip);
+      await tester.pump();
+      await tester.tap(termuxChip);
       await tester.pump();
       expect(find.byKey(const ValueKey('ai-termux-cli-bar')), findsOneWidget);
       expect(find.byKey(const ValueKey('ai-cli-chip-claude')), findsOneWidget);
@@ -4330,7 +4333,10 @@ void main() {
       expect(find.byKey(const ValueKey('ai-cli-chip-codex')), findsOneWidget);
       expect(find.byKey(const ValueKey('ai-code-push-btn')), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('ai-cli-chip-claude')));
+      final claudeChip = find.byKey(const ValueKey('ai-cli-chip-claude'));
+      await tester.ensureVisible(claudeChip);
+      await tester.pump();
+      await tester.tap(claudeChip);
       await tester.pump();
       expect(engine.selectedCliTool, 'claude');
 

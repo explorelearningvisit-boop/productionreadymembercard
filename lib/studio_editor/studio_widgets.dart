@@ -16098,28 +16098,24 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final model in StudioAiModelId.values)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 5),
-                          child: _TabChip(
-                            key: ValueKey('ai-model-chip-${model.name}'),
-                            label: model.shortLabel,
-                            active: engine.selectedModel == model,
-                            onTap: () {
-                              engine.setSelectedModel(model);
-                              _syncCredentialInputs();
-                              if (model == StudioAiModelId.termuxBridge) {
-                                engine.probeTermuxBridge();
-                              }
-                            },
-                          ),
-                        ),
-                    ],
-                  ),
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 4,
+                  children: [
+                    for (final model in StudioAiModelId.values)
+                      _TabChip(
+                        key: ValueKey('ai-model-chip-${model.name}'),
+                        label: model.shortLabel,
+                        active: engine.selectedModel == model,
+                        onTap: () {
+                          engine.setSelectedModel(model);
+                          _syncCredentialInputs();
+                          if (model == StudioAiModelId.termuxBridge) {
+                            engine.probeTermuxBridge();
+                          }
+                        },
+                      ),
+                  ],
                 ),
                 if (engine.selectedModel == StudioAiModelId.termuxBridge) ...[
                   const SizedBox(height: 6),
