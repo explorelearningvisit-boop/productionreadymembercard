@@ -11,6 +11,7 @@ import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
+import '../studio_editor/studio_ai_copilot.dart';
 import '../theme/member_theme.dart';
 import '../widgets/ambient_motion.dart';
 import '../widgets/attendance_panel.dart';
@@ -1305,6 +1306,71 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 color: const Color(0xFF1E1B4B),
                 fontSize: compact ? 9.4 : 10.2,
                 fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Semantics(
+            label: 'Open AI Copilot',
+            button: true,
+            child: InkWell(
+              key: const ValueKey('quick-ai-button'),
+              onTap: dbg.openAiPanel,
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                height: compact ? 20 : 22,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0EA5E9), Color(0xFF1D4ED8)],
+                  ),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 10,
+                      color: Colors.white,
+                    ),
+                    SizedBox(width: 2.5),
+                    Text(
+                      'AI',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Semantics(
+            label: 'Voice AI Command',
+            button: true,
+            child: InkWell(
+              key: const ValueKey('quick-voice-button'),
+              onTap: () {
+                dbg.openAiPanel();
+                StudioAiCopilotEngine.instance.startVoiceCommand(dbg);
+              },
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                width: compact ? 20 : 22,
+                height: compact ? 20 : 22,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF059669),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.mic_rounded,
+                  size: 11.5,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
