@@ -66,7 +66,6 @@ ARGS=(
   -a "$ACTION"
   --include-stopped-packages
   --receiver-foreground
-  --receiver-include-background
   --es type "$TYPE"
   --es title "$TITLE"
   --es body "$BODY"
