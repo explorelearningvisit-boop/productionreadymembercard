@@ -369,6 +369,14 @@ class ElementOverride {
     this.borderColorValue,
     this.bgColorValue,
     this.bgGradientValue,
+    this.bgGradientMidValue,
+    this.bgGradientAngleDeg = 90.0,
+    this.bgGradientType = 0,
+    this.padTop = 0.0,
+    this.padRight = 0.0,
+    this.padBottom = 0.0,
+    this.padLeft = 0.0,
+    this.layoutSizing = 0,
     this.borderWidth,
     this.borderTop,
     this.borderRight,
@@ -500,6 +508,14 @@ class ElementOverride {
   /// box paints a top→bottom gradient instead of the flat tint
   /// (owner b66: per-component colour combinations).
   final int? bgGradientValue;
+  final int? bgGradientMidValue;
+  final double bgGradientAngleDeg;
+  final int bgGradientType; // 0=Linear, 1=Radial, 2=Sweep
+  final double padTop;
+  final double padRight;
+  final double padBottom;
+  final double padLeft;
+  final int layoutSizing; // 0=Auto, 1=Hug, 2=Fill, 3=Fixed
   final double? borderWidth;
 
   /// Owner b75: per-side border widths (null = use [borderWidth]).
@@ -670,6 +686,14 @@ class ElementOverride {
       borderColorValue == null &&
       bgColorValue == null &&
       bgGradientValue == null &&
+      bgGradientMidValue == null &&
+      bgGradientAngleDeg == 90.0 &&
+      bgGradientType == 0 &&
+      padTop == 0.0 &&
+      padRight == 0.0 &&
+      padBottom == 0.0 &&
+      padLeft == 0.0 &&
+      layoutSizing == 0 &&
       borderWidth == null &&
       borderTop == null &&
       borderRight == null &&
@@ -887,6 +911,15 @@ class ElementOverride {
     bool clearBgColor = false,
     int? bgGradientValue,
     bool clearBgGradient = false,
+    int? bgGradientMidValue,
+    bool clearBgGradientMid = false,
+    double? bgGradientAngleDeg,
+    int? bgGradientType,
+    double? padTop,
+    double? padRight,
+    double? padBottom,
+    double? padLeft,
+    int? layoutSizing,
     double? borderWidth,
     double? borderTop,
     double? borderRight,
@@ -1023,6 +1056,16 @@ class ElementOverride {
       bgGradientValue: clearBgGradient
           ? null
           : (bgGradientValue ?? this.bgGradientValue),
+      bgGradientMidValue: clearBgGradientMid
+          ? null
+          : (bgGradientMidValue ?? this.bgGradientMidValue),
+      bgGradientAngleDeg: bgGradientAngleDeg ?? this.bgGradientAngleDeg,
+      bgGradientType: bgGradientType ?? this.bgGradientType,
+      padTop: padTop ?? this.padTop,
+      padRight: padRight ?? this.padRight,
+      padBottom: padBottom ?? this.padBottom,
+      padLeft: padLeft ?? this.padLeft,
+      layoutSizing: layoutSizing ?? this.layoutSizing,
       borderWidth: clearBorderWidth ? null : (borderWidth ?? this.borderWidth),
       borderTop: clearBorderSides ? null : (borderTop ?? this.borderTop),
       borderRight: clearBorderSides ? null : (borderRight ?? this.borderRight),
@@ -1152,6 +1195,16 @@ class ElementOverride {
     if (borderColorValue != null) 'borderColorValue': borderColorValue,
     if (bgColorValue != null) 'bgColorValue': bgColorValue,
     if (bgGradientValue != null) 'bgGradientValue': bgGradientValue,
+    if (bgGradientMidValue != null) 'bgGradientMidValue': bgGradientMidValue,
+    if (bgGradientAngleDeg != 90.0)
+      'bgGradientAngleDeg': double.parse(bgGradientAngleDeg.toStringAsFixed(1)),
+    if (bgGradientType != 0) 'bgGradientType': bgGradientType,
+    if (padTop != 0.0) 'padTop': double.parse(padTop.toStringAsFixed(1)),
+    if (padRight != 0.0) 'padRight': double.parse(padRight.toStringAsFixed(1)),
+    if (padBottom != 0.0)
+      'padBottom': double.parse(padBottom.toStringAsFixed(1)),
+    if (padLeft != 0.0) 'padLeft': double.parse(padLeft.toStringAsFixed(1)),
+    if (layoutSizing != 0) 'layoutSizing': layoutSizing,
     if (borderWidth != null)
       'borderWidth': double.parse(borderWidth!.toStringAsFixed(1)),
     if (borderTop != null)
@@ -1298,6 +1351,27 @@ class ElementOverride {
       borderColorValue: json['borderColorValue'] as int?,
       bgColorValue: json['bgColorValue'] as int?,
       bgGradientValue: json['bgGradientValue'] as int?,
+      bgGradientMidValue: json['bgGradientMidValue'] as int?,
+      bgGradientAngleDeg:
+          ((json['bgGradientAngleDeg'] as num?)?.toDouble() ?? 90.0).clamp(
+            0.0,
+            360.0,
+          ),
+      bgGradientType: ((json['bgGradientType'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        2,
+      ),
+      padTop: ((json['padTop'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 32.0),
+      padRight: ((json['padRight'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        32.0,
+      ),
+      padBottom: ((json['padBottom'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        32.0,
+      ),
+      padLeft: ((json['padLeft'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 32.0),
+      layoutSizing: ((json['layoutSizing'] as num?)?.toInt() ?? 0).clamp(0, 3),
       borderWidth: (json['borderWidth'] as num?)?.toDouble(),
       borderTop: (json['borderTop'] as num?)?.toDouble(),
       borderRight: (json['borderRight'] as num?)?.toDouble(),

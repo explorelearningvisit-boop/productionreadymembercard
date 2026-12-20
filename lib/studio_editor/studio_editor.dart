@@ -6,6 +6,7 @@ library;
 export 'image_studio_editor.dart';
 export 'poster_theme_painters.dart';
 export 'shade_catalog.dart';
+export 'studio_codegen.dart';
 export 'studio_controller.dart';
 export 'studio_glass_chrome.dart';
 export 'studio_image_fx.dart';

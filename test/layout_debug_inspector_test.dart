@@ -3702,4 +3702,90 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b171 Stage 2+3: Multi-stop Angle/Radial Gradient, Per-Side Auto-Layout Padding, Searchable/Filterable Layers & Live Flutter/Compose/XML Codegen Drawer',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Multi-stop Gradient + Angle + Radial/Sweep + Per-side Padding round-trip.
+      ctrl.updateElement(
+        'Workout',
+        const ElementOverride(
+          bgColorValue: 0xFF3B82F6,
+          bgGradientMidValue: 0xFF8B5CF6,
+          bgGradientValue: 0xFFEC4899,
+          bgGradientAngleDeg: 135.0,
+          bgGradientType: 1,
+          padTop: 6.0,
+          padRight: 8.0,
+          padBottom: 4.0,
+          padLeft: 8.0,
+          layoutSizing: 2,
+          bgWash: true,
+          bgStrength: 0.9,
+        ),
+      );
+      await tester.pump();
+      final decoded = ElementOverride.fromJson(
+        ctrl.overrideFor('Workout').toJson(),
+      );
+      expect(decoded.bgGradientMidValue, 0xFF8B5CF6);
+      expect(decoded.bgGradientAngleDeg, 135.0);
+      expect(decoded.bgGradientType, 1);
+      expect(decoded.padTop, 6.0);
+      expect(decoded.padLeft, 8.0);
+      expect(decoded.layoutSizing, 2);
+
+      // 2. Layers Search + Hidden/Locked filter + Show All / Unlock All.
+      ctrl.deleteElement('Attend');
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend').hidden, isTrue);
+      ctrl.toggleLayersPanel();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('layers-search-input')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('layers-search-input')),
+        'workout',
+      );
+      await tester.pump();
+      expect(find.textContaining('Workout'), findsWidgets);
+
+      await tester.tap(find.byKey(const ValueKey('layers-show-all-btn')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend').hidden, isFalse);
+
+      // 3. Open Live Dual Codegen Studio drawer via toolbar button & switch Flutter / Compose / XML.
+      ctrl.selectElement('Workout', openPanel: false);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-code-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-code-btn')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('code-preview-panel')), findsOneWidget);
+      expect(
+        StudioCodegenEngine.emitFlutterDart(ctrl, targetId: 'Workout'),
+        contains('RadialGradient'),
+      );
+      await tester.tap(find.byKey(const ValueKey('codegen-tab-1')));
+      await tester.pump();
+      expect(find.textContaining('@Composable'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('codegen-tab-2')));
+      await tester.pump();
+      expect(find.textContaining('<resources>'), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

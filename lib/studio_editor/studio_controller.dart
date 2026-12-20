@@ -56,6 +56,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _pagesPanelOpen = false;
   bool _featuresPanelOpen = false;
   bool _proToolsPanelOpen = false;
+  bool _codePanelOpen = false;
   bool _toolBarHidden = false;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
@@ -940,7 +941,32 @@ class LayoutDebugController extends ChangeNotifier {
   bool get toolBarHidden => _toolBarHidden;
   bool get snapToGrid => _snapToGrid;
   bool get proToolsPanelOpen => _proToolsPanelOpen;
+  bool get codePanelOpen => _enabled && _codePanelOpen;
   bool get keepAssetsDrawerOpen => _keepAssetsDrawerOpen;
+
+  void toggleCodePanel() {
+    _codePanelOpen = !_codePanelOpen;
+    if (_codePanelOpen) {
+      _closeOtherDrawers();
+      _codePanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  /// Restores every hidden element back onto the canvas in one tap.
+  void showAllHiddenElements() {
+    final toUnhide = <String>[
+      for (final entry in _overrides.entries)
+        if (entry.value.hidden) entry.key,
+    ];
+    if (toUnhide.isEmpty) return;
+    _recordUndo();
+    for (final id in toUnhide) {
+      _setOverrideDirect(id, overrideFor(id).copyWith(hidden: false));
+    }
+    savePersisted();
+    notifyListeners();
+  }
 
   void moveToolBarBy(Offset delta) {
     _toolBarOffset += delta;
@@ -3311,6 +3337,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pagesPanelOpen = false;
     _featuresPanelOpen = false;
     _proToolsPanelOpen = false;
+    _codePanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
@@ -3490,7 +3517,8 @@ class LayoutDebugController extends ChangeNotifier {
         _proToolsPanelOpen ||
         _featuresPanelOpen ||
         _quickThemeTrayOpen ||
-        _layersPanelOpen;
+        _layersPanelOpen ||
+        _codePanelOpen;
     if (_selectedId == id &&
         (id == null || (_panelExpanded && !blockedByModalDrawer)) &&
         !_layersPanelOpen) {
@@ -3510,6 +3538,7 @@ class LayoutDebugController extends ChangeNotifier {
         _proToolsPanelOpen = false;
         _featuresPanelOpen = false;
         _quickThemeTrayOpen = false;
+        _codePanelOpen = false;
         _panelMinimized = false;
         _panelExpanded = true;
         _requestedInspectorTab = switch (targetKindFor(id)) {

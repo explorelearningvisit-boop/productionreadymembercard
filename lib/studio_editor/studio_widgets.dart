@@ -10,6 +10,7 @@ import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
 import 'shade_catalog.dart';
+import 'studio_codegen.dart';
 import 'studio_controller.dart';
 import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
@@ -342,12 +343,23 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     final hasExtraLayers = hasExtraBehind || hasExtraAbove;
     final hasVisibleBgColor =
         (ov.bgColorValue != null && Color(ov.bgColorValue!).a > 0) ||
-        (ov.bgGradientValue != null && Color(ov.bgGradientValue!).a > 0);
+        (ov.bgGradientValue != null && Color(ov.bgGradientValue!).a > 0) ||
+        (ov.bgGradientMidValue != null && Color(ov.bgGradientMidValue!).a > 0);
     final hasCornerRadii =
         ov.rTL != null || ov.rTR != null || ov.rBR != null || ov.rBL != null;
-    if (ov.paddingDelta > 0.05) {
+    final hasPerSidePad =
+        ov.padTop > 0.05 ||
+        ov.padRight > 0.05 ||
+        ov.padBottom > 0.05 ||
+        ov.padLeft > 0.05;
+    if (ov.paddingDelta > 0.05 || hasPerSidePad) {
       out = Padding(
-        padding: EdgeInsets.all(ov.paddingDelta.clamp(0.0, 24.0)),
+        padding: EdgeInsets.fromLTRB(
+          (ov.paddingDelta + ov.padLeft).clamp(0.0, 48.0),
+          (ov.paddingDelta + ov.padTop).clamp(0.0, 48.0),
+          (ov.paddingDelta + ov.padRight).clamp(0.0, 48.0),
+          (ov.paddingDelta + ov.padBottom).clamp(0.0, 48.0),
+        ),
         child: out,
       );
     }
@@ -465,37 +477,56 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     if (shouldPaintTint) {
       final r2 = ov.borderRadius ?? widget.radius ?? 0.0;
       final strength = (ov.bgStrength ?? 0.6).clamp(0.0, 1.0);
-      Widget paintBg(double alpha) => Positioned.fill(
-        child: IgnorePointer(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(r2),
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: ov.bgGradientValue != null
-                    ? LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          ov.bgColorValue != null
-                              ? Color(ov.bgColorValue!).withValues(
-                                  alpha: Color(ov.bgColorValue!).a * alpha,
-                                )
-                              : const Color(0x00000000),
-                          Color(ov.bgGradientValue!).withValues(
-                            alpha: Color(ov.bgGradientValue!).a * alpha,
-                          ),
-                        ],
-                      )
-                    : null,
-                color: ov.bgGradientValue == null && ov.bgColorValue != null
-                    ? Color(ov.bgColorValue!)
-                          .withValues(alpha: Color(ov.bgColorValue!).a * alpha)
-                    : null,
+      Widget paintBg(double alpha) {
+        final hasGrad =
+            ov.bgGradientValue != null || ov.bgGradientMidValue != null;
+        final cTop = ov.bgColorValue != null
+            ? Color(ov.bgColorValue!)
+                  .withValues(alpha: Color(ov.bgColorValue!).a * alpha)
+            : const Color(0x00000000);
+        final cBot = ov.bgGradientValue != null
+            ? Color(ov.bgGradientValue!)
+                  .withValues(alpha: Color(ov.bgGradientValue!).a * alpha)
+            : cTop;
+        final gradColors = <Color>[
+          cTop,
+          if (ov.bgGradientMidValue != null)
+            Color(ov.bgGradientMidValue!)
+                .withValues(alpha: Color(ov.bgGradientMidValue!).a * alpha),
+          cBot,
+        ];
+        final rad = ov.bgGradientAngleDeg * math.pi / 180.0;
+        final dirX = math.cos(rad);
+        final dirY = math.sin(rad);
+        return Positioned.fill(
+          child: IgnorePointer(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(r2),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: hasGrad
+                      ? (ov.bgGradientType == 1
+                            ? RadialGradient(colors: gradColors, radius: 0.95)
+                            : ov.bgGradientType == 2
+                            ? SweepGradient(colors: gradColors)
+                            : LinearGradient(
+                                begin: Alignment(-dirX, -dirY),
+                                end: Alignment(dirX, dirY),
+                                colors: gradColors,
+                              ))
+                      : null,
+                  color: !hasGrad && ov.bgColorValue != null
+                      ? Color(
+                          ov.bgColorValue!,
+                        ).withValues(alpha: Color(ov.bgColorValue!).a * alpha)
+                      : null,
+                ),
               ),
             ),
           ),
-        ),
-      );
+        );
+      }
+
       out = Stack(
         fit: StackFit.passthrough,
         children: [paintBg(1.0), out, if (ov.bgWash) paintBg(strength)],
@@ -2863,6 +2894,11 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _ProToolsDrawerPanel(ctrl: ctrl),
                 title: 'Pro Studio · ${ctrl.selectedId ?? "Canvas"}',
               ),
+            if (ctrl.codePanelOpen)
+              floatingPanel(
+                StudioCodeDrawerPanel(ctrl: ctrl),
+                title: 'Live Codegen · Flutter & Compose',
+              ),
             StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
@@ -3086,6 +3122,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: 'Pro',
                           active: ctrl.proToolsPanelOpen,
                           onTap: ctrl.toggleProToolsPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-code-btn'),
+                          label: '</> Code',
+                          active: ctrl.codePanelOpen,
+                          onTap: ctrl.toggleCodePanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -4480,14 +4523,43 @@ class _ComponentHierarchyCard extends StatelessWidget {
   }
 }
 
-class _LayersDrawerPanel extends StatelessWidget {
+class _LayersDrawerPanel extends StatefulWidget {
   const _LayersDrawerPanel({required this.ctrl});
 
   final LayoutDebugController ctrl;
 
   @override
+  State<_LayersDrawerPanel> createState() => _LayersDrawerPanelState();
+}
+
+class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
+  final TextEditingController _searchCtrl = TextEditingController();
+  String _query = '';
+  int _filterMode = 0; // 0=All, 1=Images, 2=Text, 3=Hidden, 4=Locked
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ids = ctrl.registeredIds;
+    final ctrl = widget.ctrl;
+    final allIds = ctrl.registeredIds;
+    final ids = allIds.where((id) {
+      if (_query.isNotEmpty && !id.toLowerCase().contains(_query)) {
+        return false;
+      }
+      final ov = ctrl.overrideFor(id);
+      return switch (_filterMode) {
+        1 => ctrl.targetKindFor(id) == 'image',
+        2 => ctrl.targetKindFor(id) == 'text',
+        3 => ov.hidden,
+        4 => ov.locked,
+        _ => true,
+      };
+    }).toList();
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
@@ -4503,7 +4575,7 @@ class _LayersDrawerPanel extends StatelessWidget {
           ],
         ),
         child: Container(
-          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 270),
+          constraints: BoxConstraints(maxHeight: ctrl.panelSize?.height ?? 295),
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -4519,30 +4591,111 @@ class _LayersDrawerPanel extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'All Layers (${ids.length}) · Tap = Select · Row drag = Pack (child banao)',
+                      'Layers (${ids.length}/${allIds.length}) · Drag = Pack',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 11.5,
+                        fontSize: 11.2,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   _HeaderUndoRedo(ctrl: ctrl, scope: 'layers'),
+                  _HeaderBtn(
+                    key: const ValueKey('layers-show-all-btn'),
+                    label: 'Show All',
+                    color: const Color(0xFF34D399),
+                    onTap: ctrl.showAllHiddenElements,
+                  ),
+                  _HeaderBtn(
+                    key: const ValueKey('layers-unlock-all-btn'),
+                    label: 'Unlock',
+                    color: const Color(0xFFFACC15),
+                    onTap: ctrl.unlockAllElements,
+                  ),
                   TextButton(
                     onPressed: ctrl.resetAll,
                     style: TextButton.styleFrom(
                       foregroundColor: const Color(0xFFF87171),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
                       minimumSize: const Size(0, 22),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       visualDensity: VisualDensity.compact,
                     ),
-                    child: const Text(
-                      'Reset All',
-                      style: TextStyle(fontSize: 10),
+                    child: const Text('Reset', style: TextStyle(fontSize: 10)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 26,
+                      child: TextField(
+                        key: const ValueKey('layers-search-input'),
+                        controller: _searchCtrl,
+                        onChanged: (v) =>
+                            setState(() => _query = v.trim().toLowerCase()),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          hintText: 'Filter layers...',
+                          hintStyle: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
+                          prefixIcon: const Icon(
+                            Icons.search_rounded,
+                            size: 13,
+                            color: Colors.white54,
+                          ),
+                          prefixIconConstraints: const BoxConstraints(
+                            minWidth: 24,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 4,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white10,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(7),
+                            borderSide: const BorderSide(color: Colors.white24),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final f in const [
+                      (0, 'All'),
+                      (1, 'Images'),
+                      (2, 'Text'),
+                      (3, 'Hidden'),
+                      (4, 'Locked'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          key: ValueKey('layers-filter-${f.$1}'),
+                          label: f.$2,
+                          active: _filterMode == f.$1,
+                          onTap: () => setState(() => _filterMode = f.$1),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(height: 4),
               Flexible(
@@ -8933,6 +9086,67 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            const SizedBox(height: 4),
+            _ColorSwatchRow(
+              label: 'BG Mid',
+              selected: ov.bgGradientMidValue,
+              onSelect: (c) {
+                for (final t in targets) {
+                  final tov = ctrl.overrideFor(t);
+                  ctrl.updateElement(
+                    t,
+                    c == null
+                        ? tov.copyWith(clearBgGradientMid: true)
+                        : tov.copyWith(bgGradientMidValue: c),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Text(
+                  'Grad ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final g in const [
+                  (0, 'Linear'),
+                  (1, 'Radial'),
+                  (2, 'Sweep'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: ValueKey('grad-type-${g.$1}'),
+                      label: g.$2,
+                      active: ov.bgGradientType == g.$1,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(bgGradientType: g.$1),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+            _SliderRow(
+              label: 'Angle',
+              valueText: '${ov.bgGradientAngleDeg.round()}°',
+              value: ov.bgGradientAngleDeg,
+              min: 0,
+              max: 360,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(bgGradientAngleDeg: v),
+                  );
+                }
+              },
+            ),
             _SliderRow(
               label: 'BG Str',
               valueText:
@@ -10918,6 +11132,97 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     onTap: () => ctrl.apply3DPreset(targets, preset.$1),
                   ),
               ],
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Text(
+                  'Sizing ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final m in const [
+                  (0, 'Auto'),
+                  (1, 'Hug'),
+                  (2, 'Fill'),
+                  (3, 'Fixed'),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: ValueKey('layout-sizing-${m.$1}'),
+                      label: m.$2,
+                      active: ov.layoutSizing == m.$1,
+                      onTap: () {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(layoutSizing: m.$1),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+            _SliderRow(
+              label: 'Pad T',
+              valueText: '${ov.padTop.round()}dp',
+              value: ov.padTop,
+              min: 0,
+              max: 32,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(padTop: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Pad R',
+              valueText: '${ov.padRight.round()}dp',
+              value: ov.padRight,
+              min: 0,
+              max: 32,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(padRight: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Pad B',
+              valueText: '${ov.padBottom.round()}dp',
+              value: ov.padBottom,
+              min: 0,
+              max: 32,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(padBottom: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Pad L',
+              valueText: '${ov.padLeft.round()}dp',
+              value: ov.padLeft,
+              min: 0,
+              max: 32,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(padLeft: v),
+                  );
+                }
+              },
             ),
             const SizedBox(height: 6),
             const Align(
