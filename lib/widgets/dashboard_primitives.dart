@@ -565,6 +565,13 @@ class DashboardMetricTile extends StatelessWidget {
                           ? Duration.zero
                           : const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
+                      clipBehavior:
+                          (explicitClip == true ||
+                              (dbg.overrideFor('$tagId:Art').imageSource !=
+                                      null &&
+                                  explicitClip != false))
+                          ? Clip.antiAlias
+                          : Clip.none,
                       // Owner b128 REDESIGN: 3D tile — accent rim +
                       // layered float shadow + selected glow.
                       decoration: BoxDecoration(
@@ -593,13 +600,16 @@ class DashboardMetricTile extends StatelessWidget {
                           // Art image honours per-element overrides:
                           // Art-level source wins, then tile-level, then
                           // the bundled asset (owner b61 replace-in-place).
+                          final hasCustomArt =
+                              dbg.overrideFor('$tagId:Art').imageSource != null;
                           final shellArtSrc = dbg.effectiveImage(
                             '$tagId:Art',
                             dbg.effectiveImage(tagId, shellAsset),
                           );
                           final shellArtClip =
-                              dbg.overrideFor('$tagId:Art').clipContent ??
-                              false;
+                              artOv.clipContent ??
+                              tileOv.clipContent ??
+                              (hasCustomArt ? true : !boundaryBreak);
                           final shellArtImg = shellArtSrc == null
                               ? const SizedBox.shrink()
                               : dbg.buildResolvedImage(
@@ -640,7 +650,9 @@ class DashboardMetricTile extends StatelessWidget {
                             ),
                           );
                           return Stack(
-                            clipBehavior: Clip.none,
+                            clipBehavior: shellArtClip
+                                ? Clip.antiAlias
+                                : Clip.none,
                             children: [
                               // Owner b101: studio BG/asset image tile ke
                               // andar (content ke peeche) — opaque gradient

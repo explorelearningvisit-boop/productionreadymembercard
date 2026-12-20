@@ -70,6 +70,8 @@ class LayoutDebugController extends ChangeNotifier {
   /// Geometry is editor chrome, not design state — not persisted.
   Offset _panelOffset = Offset.zero;
   Size? _panelSize;
+  double _panelOpacity = 0.36;
+  bool _panelMinimized = false;
   double _previewWidth = 0;
 
   /// Set by the host screen: invoked with a dashboard module name when a
@@ -266,6 +268,37 @@ class LayoutDebugController extends ChangeNotifier {
   double get previewWidth => _previewWidth;
   Offset get panelOffset => _panelOffset;
   Size? get panelSize => _panelSize;
+  double get panelOpacity => _panelOpacity;
+  bool get panelMinimized => _panelMinimized;
+
+  void setPanelOpacity(double v) {
+    final next = v.clamp(0.10, 0.92);
+    if ((_panelOpacity - next).abs() < 0.005) return;
+    _panelOpacity = next;
+    notifyListeners();
+  }
+
+  void cyclePanelOpacity() {
+    if (_panelOpacity > 0.55) {
+      _panelOpacity = 0.14;
+    } else if (_panelOpacity > 0.26) {
+      _panelOpacity = 0.68;
+    } else {
+      _panelOpacity = 0.36;
+    }
+    notifyListeners();
+  }
+
+  void togglePanelMinimized() {
+    _panelMinimized = !_panelMinimized;
+    notifyListeners();
+  }
+
+  void closeActivePanel() {
+    _closeOtherDrawers();
+    _panelMinimized = false;
+    notifyListeners();
+  }
 
   void movePanelBy(Offset delta) {
     _panelOffset = Offset(
@@ -1103,6 +1136,150 @@ class LayoutDebugController extends ChangeNotifier {
     }
     savePersisted();
     notifyListeners();
+  }
+
+  /// Linearly changes the edge-to-edge gap between multi-selected neighbors
+  /// along [horizontal] by [gapDelta] px, keeping the first element anchored.
+  void applyLinearGapMulti({
+    required double gapDelta,
+    required bool horizontal,
+  }) {
+    final ids = _multiSelected.isNotEmpty
+        ? _multiSelected.toList()
+        : (_selectedId != null
+              ? componentGroupPeers(_selectedId!)
+              : <String>[]);
+    if (_multiSelected.isEmpty &&
+        _selectedId != null &&
+        !ids.contains(_selectedId)) {
+      ids.insert(0, _selectedId!);
+    }
+    final entries =
+        ids
+            .map((id) => (id, _measuredRects[id]))
+            .where((e) => e.$2 != null)
+            .toList()
+          ..sort(
+            (a, b) => horizontal
+                ? a.$2!.left.compareTo(b.$2!.left)
+                : a.$2!.top.compareTo(b.$2!.top),
+          );
+    if (entries.length < 2) return;
+    _recordUndo();
+    for (var i = 1; i < entries.length; i++) {
+      final id = entries[i].$1;
+      final ov = overrideFor(id);
+      if (ov.locked) continue;
+      final shift = gapDelta * i;
+      _overrides[id] = horizontal
+          ? ov.copyWith(dx: (ov.dx + shift).clamp(-600.0, 600.0))
+          : ov.copyWith(dy: (ov.dy + shift).clamp(-900.0, 900.0));
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Synchronizes font size, font family, text colour, or box width/height
+  /// across multi-selected widgets using [selectedId] (or first item) as style
+  /// reference so headings, labels, or CTA buttons match uniformly.
+  void syncTypographyAndStyleMulti({
+    bool syncFontSize = false,
+    bool syncFontFamily = false,
+    bool syncTextColor = false,
+    bool syncBoxSize = false,
+  }) {
+    final ids = _multiSelected.isNotEmpty
+        ? _multiSelected.toList()
+        : (_selectedId != null ? <String>[_selectedId!] : <String>[]);
+    if (ids.length < 2) return;
+    final refId = (_selectedId != null && ids.contains(_selectedId))
+        ? _selectedId!
+        : ids.first;
+    final refTextId = textTargetFor(refId);
+    final refTextOv = overrideFor(refTextId);
+    final refBoxOv = overrideFor(refId);
+    _recordUndo();
+    for (final rawId in ids) {
+      if (rawId == refId) continue;
+      if (syncFontSize || syncFontFamily || syncTextColor) {
+        final tId = textTargetFor(rawId);
+        var cur = overrideFor(tId);
+        if (!cur.locked) {
+          cur = cur.copyWith(
+            fontSizeDelta: syncFontSize
+                ? refTextOv.fontSizeDelta
+                : cur.fontSizeDelta,
+            fontFamily: syncFontFamily ? refTextOv.fontFamily : cur.fontFamily,
+            clearFontFamily: syncFontFamily && refTextOv.fontFamily == null,
+            textColorValue: syncTextColor
+                ? refTextOv.textColorValue
+                : cur.textColorValue,
+            clearTextColor: syncTextColor && refTextOv.textColorValue == null,
+          );
+          _setOverrideDirect(tId, cur);
+        }
+      }
+      if (syncBoxSize) {
+        final curBox = overrideFor(rawId);
+        if (!curBox.locked) {
+          _setOverrideDirect(
+            rawId,
+            curBox.copyWith(
+              widthScale: refBoxOv.widthScale,
+              heightScale: refBoxOv.heightScale,
+              scale: refBoxOv.scale,
+            ),
+          );
+        }
+      }
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Wraps the current selection (`selectedId` / `multiSelected`) inside a
+  /// draggable rectangular Parent Container (`Shape:rect*`) and attaches every
+  /// member as its child so moving/scaling the Parent moves all children.
+  StudioShape? createParentFrameFromSelection() {
+    final members = <String>{
+      if (_selectedId != null && _selectedId != canvasBgId) _selectedId!,
+      ..._multiSelected,
+    }.where((id) => _measuredRects.containsKey(id)).toList();
+    if (members.isEmpty) return null;
+    Rect? unionRect;
+    for (final id in members) {
+      final r = _measuredRects[id];
+      if (r == null) continue;
+      unionRect = unionRect == null ? r : unionRect.expandToInclude(r);
+    }
+    if (unionRect == null) return null;
+    final box = unionRect.inflate(8.0);
+    _recordUndo();
+    final frameId = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final frame = StudioShape(
+      id: frameId,
+      kind: StudioShapeKind.rect,
+      x: (box.left).clamp(4.0, 900.0),
+      y: (box.top).clamp(4.0, 1400.0),
+      width: box.width.clamp(40.0, 900.0),
+      height: box.height.clamp(30.0, 1200.0),
+      fillValue: 0x1A38BDF8,
+      strokeValue: 0xFF38BDF8,
+      strokeWidth: 1.5,
+      cornerRadius: 16.0,
+      text: '',
+    );
+    _shapes.insert(0, frame);
+    _overrides[frameId] = const ElementOverride(zLayer: -1);
+    for (final m in members) {
+      _userParents[m] = frameId;
+    }
+    _multiSelected.clear();
+    _multiMode = false;
+    selectElement(frameId);
+    savePersisted();
+    notifyListeners();
+    return frame;
   }
 
   void deleteMultiSelection() {
@@ -2815,8 +2992,23 @@ class LayoutDebugController extends ChangeNotifier {
   /// so tapping it automatically opens the matching editor controls.
   String targetKindFor(String id) {
     final ov = overrideFor(id);
-    if (id.endsWith(':Art') || id == 'Portrait' || id == 'PromoGfx') {
+    if (id.endsWith(':Art') ||
+        id.endsWith(':Leaves') ||
+        id.startsWith('FooterLeaves:') ||
+        id == 'Portrait' ||
+        id == 'PromoGfx') {
       return 'image';
+    }
+    if (id.startsWith('Shape:')) {
+      final shape = shapeById(id);
+      if (shape != null) {
+        if (shape.imageSource != null && shape.imageSource!.isNotEmpty) {
+          return 'image';
+        }
+        if (shape.kind == StudioShapeKind.text || shape.text.isNotEmpty) {
+          return 'text';
+        }
+      }
     }
     const textSuffixes = <String>{
       ':Title',
@@ -2844,6 +3036,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (id.endsWith(s)) return 'text';
     }
     if (id.endsWith(':Icon') ||
+        id.endsWith(':Chevron') ||
         id == 'Pay+Promo:Wallet' ||
         id == 'Progress:Crown' ||
         id == 'BellBadge' ||
@@ -3057,6 +3250,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pagesPanelOpen = false;
     _featuresPanelOpen = false;
     _proToolsPanelOpen = false;
+    _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
 
@@ -3231,8 +3425,13 @@ class LayoutDebugController extends ChangeNotifier {
   void reportViewport(Size size) => _viewport = size;
 
   void selectElement(String? id, {bool openPanel = true}) {
+    final blockedByModalDrawer =
+        _proToolsPanelOpen ||
+        _featuresPanelOpen ||
+        _quickThemeTrayOpen ||
+        _layersPanelOpen;
     if (_selectedId == id &&
-        (id == null || _panelExpanded) &&
+        (id == null || (_panelExpanded && !blockedByModalDrawer)) &&
         !_layersPanelOpen) {
       return;
     }
@@ -3246,13 +3445,19 @@ class LayoutDebugController extends ChangeNotifier {
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
       _pagesPanelOpen = false;
-      if (!_assetsTrayOpen) {
-        // Keep the lower half of the canvas visible: if the tap lands where
-        // the inspector would sit, show only the selection ring and let the
-        // owner open the inspector with the Tune pill when ready. A closed
-        // request also closes an already-open inspector so it never covers
-        // the element the owner just tapped in the lower canvas.
-        _panelExpanded = openPanel;
+      if (openPanel && !_assetsTrayOpen) {
+        _proToolsPanelOpen = false;
+        _featuresPanelOpen = false;
+        _quickThemeTrayOpen = false;
+        _panelMinimized = false;
+        _panelExpanded = true;
+        _requestedInspectorTab = switch (targetKindFor(id)) {
+          'text' => 1,
+          'box' => 2,
+          'icon' => 3,
+          'image' => 4,
+          _ => 0,
+        };
       }
     }
     notifyListeners();
@@ -3606,6 +3811,11 @@ class LayoutDebugController extends ChangeNotifier {
     var target = editable.first;
     final innermost = editable.last;
     if (editable.length > 1 &&
+        (innermost.endsWith(':Chevron') ||
+            innermost.endsWith(':Leaves') ||
+            innermost.startsWith('FooterLeaves:'))) {
+      target = innermost;
+    } else if (editable.length > 1 &&
         target != 'CheckIn' &&
         target != 'Freeze' &&
         (innermost.endsWith(':Name') ||
@@ -4144,13 +4354,36 @@ class LayoutDebugController extends ChangeNotifier {
     ['CheckIn', 'Freeze'],
   ];
 
-  /// Peer ids that belong to [id]'s smart group (empty when standalone).
+  /// Direct + transitive user-packed children inside [parentId] so moving or
+  /// scaling a Parent moves every attached child cleanly.
+  List<String> componentDescendantsOf(String parentId) {
+    final result = <String>[];
+    final visited = <String>{parentId};
+    final queue = <String>[parentId];
+    while (queue.isNotEmpty) {
+      final cur = queue.removeAt(0);
+      for (final entry in _userParents.entries) {
+        if (entry.value == cur && !visited.contains(entry.key)) {
+          visited.add(entry.key);
+          result.add(entry.key);
+          queue.add(entry.key);
+        }
+      }
+    }
+    return result;
+  }
+
+  /// Peer ids that belong to [id]'s smart group or Parent->Child container.
   List<String> componentGroupPeers(String id) {
     final peers = <String>{};
     for (final group in _componentGroups) {
       if (group.contains(id)) {
         peers.addAll(group.where((peer) => peer != id));
       }
+    }
+    // Move all children when a parent container is dragged/scaled.
+    for (final desc in componentDescendantsOf(id)) {
+      peers.add(desc);
     }
     // Owner b92: user-packed siblings (same parent) bhi saath move hote
     // hain — pack karne ke baad component kabhi alag nahi hota.
@@ -4159,7 +4392,13 @@ class LayoutDebugController extends ChangeNotifier {
       for (final e in _registeredIds) {
         if (e != id && _userParents[e] == parent) peers.add(e);
       }
-      if (_registeredIds.contains(parent)) peers.add(parent);
+      for (final s in _shapes) {
+        if (s.id != id && _userParents[s.id] == parent) peers.add(s.id);
+      }
+      if (_registeredIds.contains(parent) ||
+          _shapes.any((s) => s.id == parent)) {
+        peers.add(parent);
+      }
     }
     return peers.toList(growable: false);
   }

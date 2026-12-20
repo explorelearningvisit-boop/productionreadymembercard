@@ -3493,4 +3493,116 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b169: Universal glass/close/minimize/drag panels, Pro->Context auto-route on tap, Info:Leaves & Chevrons selectable, Attend:Art Clip Inside vs Overflow, Parent->Child & Linear Gap/Batch Sync',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. CheckIn:Chevron, Freeze:Chevron & Info:Leaves are registered and
+      // selectable by direct tap (no longer blocked under Row/InkWell).
+      expect(
+        ctrl.registeredIds,
+        containsAll(['CheckIn:Chevron', 'Freeze:Chevron', 'Info:Leaves']),
+      );
+      final leavesPos = ctrl.rectFor('Info:Leaves')!.center;
+      ctrl.selectOnPointerDown(leavesPos);
+      ctrl.handleCleanTap(leavesPos);
+      await tester.pump();
+      expect(ctrl.selectedId, 'Info:Leaves');
+      ctrl.deleteElement('Info:Leaves');
+      await tester.pump();
+      expect(ctrl.overrideFor('Info:Leaves').hidden, isTrue);
+
+      // 2. Opening Pro Studio adds unified Glass, Minimize, Close & Drag header;
+      // selecting an image widget auto-closes Pro Studio & opens Image quick controls.
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+      expect(ctrl.proToolsPanelOpen, isTrue);
+      expect(find.byKey(const ValueKey('panel-glass-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-minimize-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-close-btn')), findsOneWidget);
+
+      final startOp = ctrl.panelOpacity;
+      await tester.tap(find.byKey(const ValueKey('panel-glass-btn')));
+      await tester.pump();
+      expect(ctrl.panelOpacity, isNot(startOp));
+
+      await tester.tap(find.byKey(const ValueKey('panel-minimize-btn')));
+      await tester.pump();
+      expect(ctrl.panelMinimized, isTrue);
+      await tester.tap(find.byKey(const ValueKey('panel-minimize-btn')));
+      await tester.pump();
+      expect(ctrl.panelMinimized, isFalse);
+
+      ctrl.selectElement('Attend:Art', openPanel: true);
+      await tester.pump();
+      expect(ctrl.proToolsPanelOpen, isFalse);
+      expect(ctrl.panelExpanded, isTrue);
+      expect(
+        find.byKey(const ValueKey('studio-pinned-image-quick-dock')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('img-quick-clip-inside')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('img-quick-overflow')), findsOneWidget);
+
+      // Closing via unified X closes the inspector cleanly.
+      await tester.tap(find.byKey(const ValueKey('panel-close-btn')));
+      await tester.pump();
+      expect(ctrl.panelExpanded, isFalse);
+
+      // 3. Strict Clip Inside vs Overflow synced on Attend / Attend:Art.
+      ctrl.applyImageToElement(
+        'Attend:Art',
+        'assets/material_pack/inbox/PulseVault/13_blinkit_green_orb_3d.png',
+      );
+      ctrl.setSyncedClipContent(const ['Attend:Art'], true);
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend:Art').clipContent, isTrue);
+      expect(ctrl.overrideFor('Attend').clipContent, isTrue);
+      ctrl.setSyncedClipContent(const ['Attend:Art'], false);
+      await tester.pump();
+      expect(ctrl.overrideFor('Attend:Art').clipContent, isFalse);
+
+      // 4. Parent -> Child Frame Creation moves children when Parent moves,
+      // plus Linear Gap spacing & Batch Typography Sync.
+      ctrl.selectElement(null);
+      ctrl.setMultiMode(true);
+      ctrl.toggleMultiSelection('Attend');
+      ctrl.toggleMultiSelection('Workout');
+      ctrl.applyLinearGapMulti(gapDelta: 6.0, horizontal: true);
+      expect(ctrl.overrideFor('Workout').dx, closeTo(6.0, 0.1));
+
+      ctrl.syncTypographyAndStyleMulti(syncFontSize: true, syncTextColor: true);
+      final frame = ctrl.createParentFrameFromSelection();
+      expect(frame, isNotNull);
+      expect(
+        ctrl.componentDescendantsOf(frame!.id),
+        containsAll(['Attend', 'Workout']),
+      );
+      final beforeWorkoutDx = ctrl.overrideFor('Workout').dx;
+      ctrl.nudgeElement(frame.id, 10.0, 4.0);
+      expect(
+        ctrl.overrideFor('Workout').dx,
+        closeTo(beforeWorkoutDx + 10.0, 0.1),
+      );
+      expect(ctrl.overrideFor('Attend').dy, closeTo(4.0, 0.1));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

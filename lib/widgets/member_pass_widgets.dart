@@ -917,29 +917,40 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    if (!isUrgentAlert && !showSharedShell)
+                                    if (!isUrgentAlert &&
+                                        !showSharedShell &&
+                                        !dbg
+                                            .overrideFor('CheckIn:Chevron')
+                                            .hidden)
                                       Positioned(
                                         right: compact ? 4 : 6,
                                         top: compact ? 3 : 4.5,
                                         child: IgnorePointer(
-                                          child: Container(
-                                            width: compact ? 14 : 16,
-                                            height: compact ? 14 : 16,
-                                            decoration: const BoxDecoration(
-                                              color: Colors.white,
-                                              shape: BoxShape.circle,
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Color(0x260F172A),
-                                                  blurRadius: 3,
-                                                  offset: Offset(0, 1),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Icon(
-                                              Icons.chevron_right_rounded,
-                                              color: const Color(0xFF1E1B4B),
-                                              size: compact ? 11 : 13,
+                                          ignoring: !dbg.enabled,
+                                          child: DebugBoundsTag(
+                                            label: 'CheckIn:Chevron',
+                                            radius: compact ? 7 : 8,
+                                            isGraphic: true,
+                                            color: const Color(0xFF0EA5E9),
+                                            child: Container(
+                                              width: compact ? 14 : 16,
+                                              height: compact ? 14 : 16,
+                                              decoration: const BoxDecoration(
+                                                color: Colors.white,
+                                                shape: BoxShape.circle,
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Color(0x260F172A),
+                                                    blurRadius: 3,
+                                                    offset: Offset(0, 1),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Icon(
+                                                Icons.chevron_right_rounded,
+                                                color: const Color(0xFF1E1B4B),
+                                                size: compact ? 11 : 13,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1551,29 +1562,40 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                    if (!isUrgentAlert && !showSharedShell)
+                                    if (!isUrgentAlert &&
+                                        !showSharedShell &&
+                                        !dbg
+                                            .overrideFor('Freeze:Chevron')
+                                            .hidden)
                                       Positioned(
                                         right: compact ? 4 : 6,
                                         top: compact ? 3 : 4.5,
                                         child: IgnorePointer(
-                                          child: Container(
-                                            width: compact ? 14 : 16,
-                                            height: compact ? 14 : 16,
-                                            decoration: const BoxDecoration(
-                                              color: Colors.white,
-                                              shape: BoxShape.circle,
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Color(0x260F172A),
-                                                  blurRadius: 3,
-                                                  offset: Offset(0, 1),
-                                                ),
-                                              ],
-                                            ),
-                                            child: Icon(
-                                              Icons.chevron_right_rounded,
-                                              color: const Color(0xFF1E3A8A),
-                                              size: compact ? 11 : 13,
+                                          ignoring: !dbg.enabled,
+                                          child: DebugBoundsTag(
+                                            label: 'Freeze:Chevron',
+                                            radius: compact ? 7 : 8,
+                                            isGraphic: true,
+                                            color: const Color(0xFF0EA5E9),
+                                            child: Container(
+                                              width: compact ? 14 : 16,
+                                              height: compact ? 14 : 16,
+                                              decoration: const BoxDecoration(
+                                                color: Colors.white,
+                                                shape: BoxShape.circle,
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Color(0x260F172A),
+                                                    blurRadius: 3,
+                                                    offset: Offset(0, 1),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Icon(
+                                                Icons.chevron_right_rounded,
+                                                color: const Color(0xFF1E3A8A),
+                                                size: compact ? 11 : 13,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -2417,33 +2439,6 @@ class MemberIdentityCard extends StatelessWidget {
                       final stackBody = Stack(
                         clipBehavior: clipInfo ? Clip.antiAlias : Clip.none,
                         children: [
-                          if (dbg.uiAuraPearlMode)
-                            Positioned(
-                              right: -4,
-                              bottom: -5,
-                              width: compact ? 46 : 54,
-                              height: compact ? 36 : 42,
-                              child: IgnorePointer(
-                                ignoring: !dbg.enabled,
-                                child: DebugBoundsTag(
-                                  label: 'Info:Leaves',
-                                  radius: 14,
-                                  isGraphic: true,
-                                  color: const Color(0xFF10B981),
-                                  child: ClipRRect(
-                                    borderRadius: const BorderRadius.only(
-                                      bottomRight: Radius.circular(14),
-                                    ),
-                                    child: dbg.buildResolvedImage(
-                                      'Info:Leaves',
-                                      'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
-                                      fit: BoxFit.contain,
-                                      alignment: Alignment.bottomRight,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
@@ -3105,6 +3100,34 @@ class MemberIdentityCard extends StatelessWidget {
                               ),
                             ],
                           ),
+                          if (dbg.uiAuraPearlMode &&
+                              !dbg.overrideFor('Info:Leaves').hidden)
+                            Positioned(
+                              right: -4,
+                              bottom: -5,
+                              width: compact ? 46 : 54,
+                              height: compact ? 36 : 42,
+                              child: IgnorePointer(
+                                ignoring: !dbg.enabled,
+                                child: DebugBoundsTag(
+                                  label: 'Info:Leaves',
+                                  radius: 14,
+                                  isGraphic: true,
+                                  color: const Color(0xFF10B981),
+                                  child: ClipRRect(
+                                    borderRadius: const BorderRadius.only(
+                                      bottomRight: Radius.circular(14),
+                                    ),
+                                    child: dbg.buildResolvedImage(
+                                      'Info:Leaves',
+                                      'assets/material_pack/inbox/PulseVault/corner_leaves_3d_cutout.png',
+                                      fit: BoxFit.contain,
+                                      alignment: Alignment.bottomRight,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           if (onTapUpdates != null &&
                               !useCompositeActivityShell)
                             Positioned(

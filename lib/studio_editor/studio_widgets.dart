@@ -2214,6 +2214,168 @@ class _PanelResizeHandleState extends State<_PanelResizeHandle> {
   }
 }
 
+class _PanelChromeTopBar extends StatefulWidget {
+  const _PanelChromeTopBar({required this.ctrl, required this.title});
+
+  final LayoutDebugController ctrl;
+  final String title;
+
+  @override
+  State<_PanelChromeTopBar> createState() => _PanelChromeTopBarState();
+}
+
+class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
+  int? _pointerId;
+  Offset _lastPosition = Offset.zero;
+  Offset _downPosition = Offset.zero;
+  DateTime? _lastTapAt;
+
+  void _onDown(PointerDownEvent e) {
+    _pointerId = e.pointer;
+    _lastPosition = e.position;
+    _downPosition = e.position;
+  }
+
+  void _onMove(PointerMoveEvent e) {
+    if (e.pointer != _pointerId) return;
+    widget.ctrl.movePanelBy(e.position - _lastPosition);
+    _lastPosition = e.position;
+  }
+
+  void _onUp(PointerUpEvent e) {
+    if (e.pointer != _pointerId) return;
+    _pointerId = null;
+    final moved = (e.position - _downPosition).distance;
+    final now = DateTime.now();
+    final last = _lastTapAt;
+    if (moved < 8 &&
+        last != null &&
+        now.difference(last) < const Duration(milliseconds: 350)) {
+      widget.ctrl.resetPanelGeometry();
+    }
+    _lastTapAt = now;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final pct = (ctrl.panelOpacity * 100).round();
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.24),
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Listener(
+              key: const ValueKey('panel-drag-header'),
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: _onDown,
+              onPointerMove: _onMove,
+              onPointerUp: _onUp,
+              onPointerCancel: (_) => _pointerId = null,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.drag_indicator_rounded,
+                    size: 14,
+                    color: Colors.white60,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          InkWell(
+            key: const ValueKey('panel-glass-btn'),
+            onTap: ctrl.cyclePanelOpacity,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                'Glass $pct%',
+                style: const TextStyle(
+                  color: Color(0xFF7DD3FC),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
+            key: const ValueKey('panel-minimize-btn'),
+            onTap: ctrl.togglePanelMinimized,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              width: 22,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Icon(
+                ctrl.panelMinimized
+                    ? Icons.open_in_full_rounded
+                    : Icons.minimize_rounded,
+                size: 13,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
+            key: const ValueKey('panel-close-btn'),
+            onTap: ctrl.closeActivePanel,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              width: 22,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFEF4444).withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: const Color(0xFFF87171).withValues(alpha: 0.7),
+                ),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                size: 13,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Floating studio toolbar + layers sheet + asset drawer + contextual inspector.
 class DebugInspectorOverlay extends StatelessWidget {
   const DebugInspectorOverlay({super.key});
@@ -2237,8 +2399,9 @@ class DebugInspectorOverlay extends StatelessWidget {
           media.width,
           media.height - insets.top - insets.bottom,
         );
-        Widget floatingPanel(Widget child) {
+        Widget floatingPanel(Widget child, {required String title}) {
           final size = ctrl.panelSize;
+          final minimized = ctrl.panelMinimized;
           // Owner b69/b144/b150 repair: the bottom pill bar with Drag Bar + Pro
           // wraps up to 3 rows (~140dp) when visible, so docked panels sit cleanly
           // above it without lower controls getting obscured; drops to 46dp when hidden.
@@ -2251,30 +2414,46 @@ class DebugInspectorOverlay extends StatelessWidget {
           final w =
               (size?.width ?? (screen.width > 480 ? 440.0 : screen.width - 16))
                   .clamp(220.0, maxPanelW);
+          final panelBody = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _PanelChromeTopBar(ctrl: ctrl, title: title),
+              if (!minimized)
+                if (size != null) Expanded(child: child) else child,
+            ],
+          );
           final decorated = Stack(
             clipBehavior: Clip.none,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
                 child: BackdropFilter(
-                  filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  filter: ui.ImageFilter.blur(
+                    sigmaX: ctrl.panelOpacity < 0.22 ? 2.5 : 5.5,
+                    sigmaY: ctrl.panelOpacity < 0.22 ? 2.5 : 5.5,
+                  ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: const Color(0xBD090F1E),
+                      color: const Color(0xFF090F1E)
+                          .withValues(alpha: ctrl.panelOpacity),
                       borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.48),
+                      ),
                     ),
-                    child: child,
+                    child: panelBody,
                   ),
                 ),
               ),
-              Positioned(
-                right: 0,
-                bottom: 0,
-                child: _PanelResizeHandle(ctrl: ctrl),
-              ),
+              if (!minimized)
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: _PanelResizeHandle(ctrl: ctrl),
+                ),
             ],
           );
-          if (size == null) {
+          if (size == null || minimized) {
             final left = (8.0 + ctrl.panelOffset.dx).clamp(
               0.0,
               screen.width - w,
@@ -2419,21 +2598,47 @@ class DebugInspectorOverlay extends StatelessWidget {
                 child: _TapModeDragBarrier(ctrl: ctrl),
               ),
             if (ctrl.shapesPanelOpen)
-              floatingPanel(_ShapesDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _ShapesDrawerPanel(ctrl: ctrl),
+                title: 'Shapes & Vectors',
+              ),
             if (ctrl.quickThemeTrayOpen)
-              floatingPanel(_QuickThemeTray(ctrl: ctrl)),
+              floatingPanel(
+                _QuickThemeTray(ctrl: ctrl),
+                title: 'Themes & Visual Styles',
+              ),
             if (ctrl.layersPanelOpen)
-              floatingPanel(_LayersDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _LayersDrawerPanel(ctrl: ctrl),
+                title: 'Layers & Parent-Child Stack',
+              ),
             if (ctrl.assetsTrayOpen)
-              floatingPanel(_AssetDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _AssetDrawerPanel(ctrl: ctrl),
+                title: 'Assets Pack & Gallery',
+              ),
             if (ctrl.enabled && ctrl.panelExpanded)
-              floatingPanel(_StudioInspectorPanel(ctrl: ctrl)),
+              floatingPanel(
+                _StudioInspectorPanel(ctrl: ctrl),
+                title: ctrl.selectedId != null
+                    ? 'Properties · ${ctrl.selectedId}'
+                    : 'Live Inspector',
+              ),
             if (ctrl.pagesPanelOpen)
-              floatingPanel(_PagesDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _PagesDrawerPanel(ctrl: ctrl),
+                title: 'Pages & Snapshots',
+              ),
             if (ctrl.featuresPanelOpen)
-              floatingPanel(_FeaturesDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _FeaturesDrawerPanel(ctrl: ctrl),
+                title: 'UI/UX Features Lab',
+              ),
             if (ctrl.proToolsPanelOpen)
-              floatingPanel(_ProToolsDrawerPanel(ctrl: ctrl)),
+              floatingPanel(
+                _ProToolsDrawerPanel(ctrl: ctrl),
+                title: 'Pro Studio · ${ctrl.selectedId ?? "Canvas"}',
+              ),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -3528,7 +3733,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -3783,6 +3988,49 @@ List<Widget> _multiActionPills(LayoutDebugController ctrl) => [
     onTap: () => ctrl.spaceMulti(horizontal: false),
   ),
   const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Gap-',
+    active: false,
+    onTap: () => ctrl.applyLinearGapMulti(gapDelta: -4.0, horizontal: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Gap+',
+    active: false,
+    onTap: () => ctrl.applyLinearGapMulti(gapDelta: 4.0, horizontal: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'VGap+',
+    active: false,
+    onTap: () => ctrl.applyLinearGapMulti(gapDelta: 4.0, horizontal: false),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    key: const ValueKey('multi-parent-frame-btn'),
+    label: '+ParentBox',
+    active: false,
+    onTap: ctrl.createParentFrameFromSelection,
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Same A±',
+    active: false,
+    onTap: () => ctrl.syncTypographyAndStyleMulti(syncFontSize: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Same Clr',
+    active: false,
+    onTap: () => ctrl.syncTypographyAndStyleMulti(syncTextColor: true),
+  ),
+  const SizedBox(width: 3),
+  _MiniPill(
+    label: 'Same Box',
+    active: false,
+    onTap: () => ctrl.syncTypographyAndStyleMulti(syncBoxSize: true),
+  ),
+  const SizedBox(width: 3),
   _MiniPill(label: 'Delete', active: false, onTap: ctrl.deleteMultiSelection),
   const SizedBox(width: 3),
   _MiniPill(label: 'Done', active: true, onTap: () => ctrl.setMultiMode(false)),
@@ -3955,7 +4203,7 @@ class _LayersDrawerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final ids = ctrl.registeredIds;
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -4258,7 +4506,7 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
     final ctrl = widget.ctrl;
     final names = ctrl.pageNames;
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -4676,7 +4924,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
             .toList();
 
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -6262,6 +6510,70 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           child: Row(
             children: [
               _ActionChip(
+                label: 'W-',
+                color: const Color(0xFF38BDF8),
+                onTap: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(
+                        widthScale: (tov.widthScale - 0.1).clamp(0.15, 4.0),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 3),
+              _ActionChip(
+                label: 'W+',
+                color: const Color(0xFF22C55E),
+                onTap: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(
+                        widthScale: (tov.widthScale + 0.1).clamp(0.15, 4.0),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 3),
+              _ActionChip(
+                label: 'H-',
+                color: const Color(0xFF38BDF8),
+                onTap: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(
+                        heightScale: (tov.heightScale - 0.1).clamp(0.15, 4.0),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 3),
+              _ActionChip(
+                label: 'H+',
+                color: const Color(0xFF22C55E),
+                onTap: () {
+                  for (final t in targets) {
+                    final tov = ctrl.overrideFor(t);
+                    ctrl.updateElement(
+                      t,
+                      tov.copyWith(
+                        heightScale: (tov.heightScale + 0.1).clamp(0.15, 4.0),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
                 label: 'Q-Zoom-',
                 color: const Color(0xFF38BDF8),
                 onTap: () => patchScale((curScale - 0.15).clamp(0.2, 4.0)),
@@ -6298,12 +6610,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
               const SizedBox(width: 4),
               _TabChip(
+                key: const ValueKey('img-quick-clip-inside'),
                 label: 'Clip Inside',
                 active: ctrl.overrideFor(id).clipContent == true,
                 onTap: () => ctrl.setSyncedClipContent(targets, true),
               ),
               const SizedBox(width: 3),
               _TabChip(
+                key: const ValueKey('img-quick-overflow'),
                 label: 'Overflow',
                 active: ctrl.overrideFor(id).clipContent == false,
                 onTap: () => ctrl.setSyncedClipContent(targets, false),
@@ -6342,6 +6656,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
               const SizedBox(width: 4),
               _ActionChip(
+                label: 'Upload',
+                color: const Color(0xFFA855F7),
+                onTap: () => ctrl.pickAndUploadImage(asBackground: isBg),
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
                 label: 'Cutout',
                 color: const Color(0xFF0EA5E9),
                 onTap: () async {
@@ -6356,6 +6676,22 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     targetId: id,
                     asBackground: isBg,
                   );
+                },
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
+                label: 'Remove Img',
+                color: const Color(0xFFF87171),
+                onTap: () {
+                  for (final t in targets) {
+                    if (activeLayer != null && t == id) {
+                      ctrl.removeImageLayer(id, activeLayer.id);
+                    } else if (isBg) {
+                      ctrl.removeBgImageFromElement(t);
+                    } else {
+                      ctrl.removeImageFromElement(t);
+                    }
+                  }
                 },
               ),
               const SizedBox(width: 4),
@@ -7119,7 +7455,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
 
     return Material(
       key: const ValueKey('studio-inspector-panel'),
-      color: const Color(0xFF090D16).withValues(alpha: 0.22),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -11839,7 +12175,7 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
         : ctrl.overrideFor(_targetId!).fontFamily;
 
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.22),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(16),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -12452,7 +12788,7 @@ class _FeaturesDrawerPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFF090D16).withValues(alpha: 0.24),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
@@ -12553,7 +12889,7 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
 
     return Material(
       key: const ValueKey('pro-tools-panel'),
-      color: const Color(0xFF090D16).withValues(alpha: 0.28),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(14),
       elevation: 0,
       child: DefaultTextStyle.merge(
