@@ -2823,8 +2823,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTapDown: (details) =>
                           ctrl.selectOnPointerDown(details.globalPosition),
-                      onTapUp: (details) =>
-                          ctrl.handleCleanTap(details.globalPosition),
+                      onTapUp: (details) {
+                        if (ctrl.penDrawMode) {
+                          ctrl.addPenPointAtCanvas(details.localPosition);
+                        } else {
+                          ctrl.handleCleanTap(details.globalPosition);
+                        }
+                      },
                       onScaleStart: (details) {
                         if (ctrl.multiMode) {
                           ctrl.beginLassoDrag(
@@ -3710,15 +3715,50 @@ class _ShapeLayerItem extends StatelessWidget {
                       painter: _PenShapePainter(
                         points: shape.points,
                         closed: shape.penClosed,
+                        smooth: shape.penSmooth,
                         fill: Color(shape.fillValue),
                         gradientTo: shape.fillGradientValue == null
                             ? null
                             : Color(shape.fillGradientValue!),
                         stroke: Color(shape.strokeValue),
                         strokeWidth: shape.strokeWidth,
+                        shadowBlur: shape.shadowBlur,
+                        shadowColor: Color(shape.shadowColorValue),
+                        showHandles:
+                            ctrl.enabled &&
+                            ctrl.editMode &&
+                            ctrl.selectedId == shape.id,
+                        activePointIndex: ctrl.penPointIndex,
                       ),
                     ),
                   ),
+                  if ((ctrl.overrideFor(shape.id).imageSource ?? '').isNotEmpty)
+                    Positioned.fill(
+                      child: ClipPath(
+                        clipper: _PenVectorClipper(
+                          points: shape.points,
+                          closed: shape.penClosed,
+                          smooth: shape.penSmooth,
+                        ),
+                        child: Builder(
+                          builder: (_) {
+                            final ov = ctrl.overrideFor(shape.id);
+                            final src = ov.imageSource!;
+                            return Opacity(
+                              opacity: ov.imageOpacity.clamp(0.0, 1.0),
+                              child: src.startsWith('assets/')
+                                  ? Image.asset(src, fit: BoxFit.cover)
+                                  : Image.file(
+                                      File(src),
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const SizedBox.shrink(),
+                                    ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
                   if (textChild != null) Center(child: textChild),
                 ],
               ),
@@ -4220,62 +4260,173 @@ class _LineShapePainter extends CustomPainter {
       old.color != color || old.strokeWidth != strokeWidth;
 }
 
-/// Bottom drawer for creating and managing free-form shapes.
-/// Free-form pen path: normalised anchors scaled into the shape box,
-/// filled when closed, stroked with round joins (b57).
-class _PenShapePainter extends CustomPainter {
-  const _PenShapePainter({
+/// Builds straight vector segments or smooth Catmull-Rom cubic Bezier curves
+/// across normalized anchors for Figma-style Pen drawing & vector masking.
+Path _buildPenVectorPath(
+  List<Offset> points,
+  Size size, {
+  required bool closed,
+  required bool smooth,
+}) {
+  final path = Path();
+  if (points.length < 2) return path;
+  final pts = [
+    for (final p in points) Offset(p.dx * size.width, p.dy * size.height),
+  ];
+  if (!smooth || pts.length < 3) {
+    path.moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 1; i < pts.length; i++) {
+      path.lineTo(pts[i].dx, pts[i].dy);
+    }
+    if (closed) path.close();
+    return path;
+  }
+
+  path.moveTo(pts.first.dx, pts.first.dy);
+  final segCount = closed ? pts.length : pts.length - 1;
+  for (var i = 0; i < segCount; i++) {
+    final p0 = pts[(i - 1 + pts.length) % pts.length];
+    final p1 = pts[i];
+    final p2 = pts[(i + 1) % pts.length];
+    final p3 = pts[(i + 2) % pts.length];
+    final prev = (!closed && i == 0) ? p1 : p0;
+    final next = (!closed && i + 2 >= pts.length) ? p2 : p3;
+    final c1 = Offset(
+      p1.dx + (p2.dx - prev.dx) / 6.0,
+      p1.dy + (p2.dy - prev.dy) / 6.0,
+    );
+    final c2 = Offset(
+      p2.dx - (next.dx - p1.dx) / 6.0,
+      p2.dy - (next.dy - p1.dy) / 6.0,
+    );
+    path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, p2.dx, p2.dy);
+  }
+  if (closed) path.close();
+  return path;
+}
+
+class _PenVectorClipper extends CustomClipper<Path> {
+  const _PenVectorClipper({
     required this.points,
     required this.closed,
-    required this.fill,
-    this.gradientTo,
-    required this.stroke,
-    required this.strokeWidth,
+    required this.smooth,
   });
 
   final List<Offset> points;
   final bool closed;
+  final bool smooth;
+
+  @override
+  Path getClip(Size size) =>
+      _buildPenVectorPath(points, size, closed: closed, smooth: smooth);
+
+  @override
+  bool shouldReclip(_PenVectorClipper oldClipper) =>
+      oldClipper.points != points ||
+      oldClipper.closed != closed ||
+      oldClipper.smooth != smooth;
+}
+
+/// Bottom drawer for creating and managing free-form shapes.
+/// Free-form pen path: cubic Bezier curves when smooth, solid or linear
+/// gradient fill when closed, drop shadow, rounded joins & anchor handles.
+class _PenShapePainter extends CustomPainter {
+  const _PenShapePainter({
+    required this.points,
+    required this.closed,
+    this.smooth = true,
+    required this.fill,
+    this.gradientTo,
+    required this.stroke,
+    required this.strokeWidth,
+    this.shadowBlur = 0.0,
+    this.shadowColor = const Color(0x66000000),
+    this.showHandles = false,
+    this.activePointIndex = 0,
+  });
+
+  final List<Offset> points;
+  final bool closed;
+  final bool smooth;
   final Color fill;
   final Color? gradientTo;
   final Color stroke;
   final double strokeWidth;
+  final double shadowBlur;
+  final Color shadowColor;
+  final bool showHandles;
+  final int activePointIndex;
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
-    final path = Path();
-    for (var i = 0; i < points.length; i++) {
-      final pt = Offset(points[i].dx * size.width, points[i].dy * size.height);
-      if (i == 0) {
-        path.moveTo(pt.dx, pt.dy);
-      } else {
-        path.lineTo(pt.dx, pt.dy);
-      }
-    }
-    if (closed) path.close();
-    if (closed) {
-      final fillPaint = Paint()..style = PaintingStyle.fill;
-      if (gradientTo != null) {
-        fillPaint.shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(size.width, size.height),
-          [fill, gradientTo!],
-        );
-      } else {
-        fillPaint.color = fill;
-      }
-      canvas.drawPath(path, fillPaint);
-    }
-    if (strokeWidth > 0) {
-      canvas.drawPath(
-        path,
-        Paint()
-          ..color = stroke
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth
-          ..strokeJoin = StrokeJoin.round
-          ..strokeCap = StrokeCap.round,
+    if (points.isEmpty) return;
+    if (points.length >= 2) {
+      final path = _buildPenVectorPath(
+        points,
+        size,
+        closed: closed,
+        smooth: smooth,
       );
+      if (shadowBlur > 0.5) {
+        canvas.drawPath(
+          path.shift(const Offset(0, 3)),
+          Paint()
+            ..color = shadowColor
+            ..style = closed ? PaintingStyle.fill : PaintingStyle.stroke
+            ..strokeWidth = math.max(strokeWidth, 2.0)
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, shadowBlur),
+        );
+      }
+      if (closed) {
+        final fillPaint = Paint()..style = PaintingStyle.fill;
+        if (gradientTo != null) {
+          fillPaint.shader = ui.Gradient.linear(
+            Offset.zero,
+            Offset(size.width, size.height),
+            [fill, gradientTo!],
+          );
+        } else {
+          fillPaint.color = fill;
+        }
+        canvas.drawPath(path, fillPaint);
+      }
+      final effectiveStroke = strokeWidth > 0
+          ? strokeWidth
+          : (closed ? 0.0 : 2.5);
+      if (effectiveStroke > 0) {
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = stroke
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = effectiveStroke
+            ..strokeJoin = StrokeJoin.round
+            ..strokeCap = StrokeCap.round,
+        );
+      }
+    }
+
+    if (showHandles) {
+      for (var i = 0; i < points.length; i++) {
+        final pt = Offset(
+          points[i].dx * size.width,
+          points[i].dy * size.height,
+        );
+        final active = i == activePointIndex;
+        canvas.drawCircle(
+          pt,
+          active ? 5.5 : 4.0,
+          Paint()..color = active ? const Color(0xFF06B6D4) : Colors.white,
+        );
+        canvas.drawCircle(
+          pt,
+          active ? 5.5 : 4.0,
+          Paint()
+            ..color = const Color(0xFF0F172A)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4,
+        );
+      }
     }
   }
 
@@ -4283,10 +4434,14 @@ class _PenShapePainter extends CustomPainter {
   bool shouldRepaint(_PenShapePainter oldDelegate) =>
       oldDelegate.points != points ||
       oldDelegate.closed != closed ||
+      oldDelegate.smooth != smooth ||
       oldDelegate.fill != fill ||
       oldDelegate.gradientTo != gradientTo ||
       oldDelegate.stroke != stroke ||
-      oldDelegate.strokeWidth != strokeWidth;
+      oldDelegate.strokeWidth != strokeWidth ||
+      oldDelegate.shadowBlur != shadowBlur ||
+      oldDelegate.showHandles != showHandles ||
+      oldDelegate.activePointIndex != activePointIndex;
 }
 
 class _ShapesDrawerPanel extends StatelessWidget {
@@ -4407,7 +4562,29 @@ class _ShapesDrawerPanel extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _TabChip(
+                      key: const ValueKey('shapes-pen-draw-btn'),
+                      label: ctrl.penDrawMode
+                          ? '✏️ Pen Draw ON (Canvas टैप करें)'
+                          : '✏️ Pen Draw on Canvas',
+                      active: ctrl.penDrawMode,
+                      onTap: ctrl.togglePenDrawMode,
+                    ),
+                    const SizedBox(width: 6),
+                    const Expanded(
+                      child: Text(
+                        'Multi-layer Bezier curve · Color/Asset/Shadow',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: Colors.white60, fontSize: 9),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: Text(
@@ -11157,7 +11334,35 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       onTap: () =>
                           ctrl.setPenClosed(shape.id, !shape.penClosed),
                     ),
+                    _TabChip(
+                      key: const ValueKey('pen-smooth-toggle'),
+                      label: shape.penSmooth ? 'Bezier Curve' : 'Sharp Lines',
+                      active: shape.penSmooth,
+                      onTap: () =>
+                          ctrl.setPenSmooth(shape.id, !shape.penSmooth),
+                    ),
+                    _TabChip(
+                      key: const ValueKey('pen-draw-canvas-toggle'),
+                      label: ctrl.penDrawMode ? 'Draw Canvas ✓' : 'Draw Canvas',
+                      active: ctrl.penDrawMode,
+                      onTap: ctrl.togglePenDrawMode,
+                    ),
+                    _ActionChip(
+                      label: '+ Clip Asset',
+                      color: const Color(0xFFA855F7),
+                      onTap: () => ctrl.openAssetsTrayFor(shape.id),
+                    ),
                   ],
+                ),
+                _SliderRow(
+                  key: const ValueKey('pen-shadow-slider'),
+                  label: 'Shadow',
+                  valueText: '${shape.shadowBlur.toStringAsFixed(0)}dp',
+                  value: shape.shadowBlur.clamp(0.0, 24.0),
+                  min: 0,
+                  max: 24,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(shadowBlur: v)),
                 ),
               ],
               if (shape.kind == StudioShapeKind.rect ||
@@ -16028,6 +16233,30 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
     return ListenableBuilder(
       listenable: engine,
       builder: (context, _) {
+        if (engine.lastVoiceTranscript.isNotEmpty) {
+          final spoken = engine.lastVoiceTranscript;
+          engine.consumeLastVoiceTranscript();
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && _promptCtrl.text != spoken) {
+              _promptCtrl.text = spoken;
+              _promptCtrl.selection = TextSelection.collapsed(
+                offset: spoken.length,
+              );
+            }
+          });
+        }
+        final activeMeta = engine.liveModels
+            .cast<Map<String, dynamic>?>()
+            .firstWhere(
+              (m) => m?['id']?.toString() == engine.selectedLiveModelId,
+              orElse: () => null,
+            );
+        final activeName =
+            activeMeta?['name']?.toString() ?? engine.selectedModel.label;
+        final activeRating = activeMeta?['rating']?.toString() ?? '9.9';
+        final activeSpeed =
+            activeMeta?['speed']?.toString() ??
+            (engine.turboMode ? 'Turbo' : 'Deep');
         final scoped = StudioBridgeEngine.exportScopedElementContext(
           ctrl,
           hasReferenceImage: engine.referenceImagePath != null,
@@ -16120,14 +16349,69 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${engine.selectedModel.label} · ${engine.stageLabel}',
+                  '$activeName · ★$activeRating · $activeSpeed · ${engine.stageLabel}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: Color(0xFFE2E8F0),
                     fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('ai-copilot-prompt-field'),
+                        controller: _promptCtrl,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'कमांड लिखें या बोलें (e.g. "glass 18dp" / "freeze emerald")',
+                          hintStyle: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 10.5,
+                          ),
+                          filled: true,
+                          fillColor: Color(0xE60B1220),
+                          border: OutlineInputBorder(),
+                        ),
+                        onSubmitted: _runPrompt,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    _ActionChip(
+                      key: const ValueKey('ai-voice-mic-btn'),
+                      label: engine.isVoiceListening
+                          ? 'Listening...'
+                          : '🎙️ Voice',
+                      color: engine.isVoiceListening
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFF38BDF8),
+                      onTap: () {
+                        if (engine.isVoiceListening) {
+                          engine.stopVoiceCommand();
+                        } else {
+                          engine.startVoiceCommand(ctrl);
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                    _ActionChip(
+                      key: const ValueKey('ai-copilot-run-btn'),
+                      label: engine.isBusy ? 'Send ⏳' : 'Send ➤',
+                      color: const Color(0xFF22C55E),
+                      onTap: () {
+                        if (!engine.isBusy) {
+                          _runPrompt(_promptCtrl.text);
+                        }
+                      },
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -16216,15 +16500,40 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Model: ${engine.selectedLiveModelId} · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'STD'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}'
-                          '${engine.memoryFileCount > 0 ? ' · Mem:${engine.memoryFileCount} (~${engine.memoryTokens}tok)' : ''}'
+                          'Model: $activeName (★$activeRating · $activeSpeed) · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'DEEP'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}\n'
+                          'Session: ${engine.sessionTitle}${engine.archivedContextFiles > 0 ? ' · CompCtx:${engine.archivedContextFiles} (~${engine.compressedContextTokens}tok)' : ''}'
                           '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}',
-                          maxLines: 2,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFF93C5FD),
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _TabChip(
+                                key: const ValueKey('ai-auto-send-toggle'),
+                                label: engine.autoSendVoice
+                                    ? 'Voice Auto-Send ✓'
+                                    : 'Voice Manual Send',
+                                active: engine.autoSendVoice,
+                                onTap: () => engine.setAutoSendVoice(
+                                  !engine.autoSendVoice,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              _TabChip(
+                                label:
+                                    'OpenCode ${engine.authReady['opencode'] != false ? '✓' : '·'} · Codex ${engine.authReady['codex'] == true ? '✓' : '·'} · AGY ✓ · Claude ${engine.authReady['claude'] == true ? '✓' : 'Login'}',
+                                active: engine.bridgeOnline,
+                                onTap: engine.probeTermuxBridge,
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -16288,8 +16597,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                       'ai-live-model-${item['id']}',
                                     ),
                                     label:
-                                        item['name']?.toString() ??
-                                        item['id'].toString(),
+                                        '★${item['rating'] ?? '9.0'} ${item['name'] ?? item['id']} · ${item['speed'] ?? 'Fast'}/${item['costTier'] ?? 'Pro'}',
                                     active:
                                         engine.selectedLiveModelId ==
                                         item['id']?.toString(),
@@ -16575,61 +16883,6 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                           _runPrompt(preset.$2);
                         },
                       ),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('ai-copilot-prompt-field'),
-                        controller: _promptCtrl,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                        ),
-                        decoration: const InputDecoration(
-                          isDense: true,
-                          hintText: 'छोटा कमांड लिखें (e.g. "glass 18dp" / "zoom clip")',
-                          hintStyle: TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 10.5,
-                          ),
-                          filled: true,
-                          fillColor: Color(0xE60B1220),
-                          border: OutlineInputBorder(),
-                        ),
-                        onSubmitted: _runPrompt,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    _ActionChip(
-                      key: const ValueKey('ai-voice-mic-btn'),
-                      label: engine.isVoiceListening
-                          ? 'Listening...'
-                          : '🎙️ Voice',
-                      color: engine.isVoiceListening
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF38BDF8),
-                      onTap: () {
-                        if (engine.isVoiceListening) {
-                          engine.stopVoiceCommand();
-                        } else {
-                          engine.startVoiceCommand(ctrl);
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 4),
-                    _HeaderBtn(
-                      key: const ValueKey('ai-copilot-run-btn'),
-                      label: engine.isBusy ? '...' : 'Run Live',
-                      color: const Color(0xFF22C55E),
-                      onTap: () {
-                        if (!engine.isBusy) {
-                          _runPrompt(_promptCtrl.text);
-                        }
-                      },
-                    ),
                   ],
                 ),
                 if (engine.isVoiceListening) ...[

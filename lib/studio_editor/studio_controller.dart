@@ -47,6 +47,7 @@ class LayoutDebugController extends ChangeNotifier {
   String _activeTokenSetName = kBuiltinTokenSets.first.name;
   double _nudgeStep = 1.0;
   int _penPointIndex = 0;
+  bool _penDrawMode = false;
 
   /// Lasso drag-select trace (overlay-local points; [_lassoOrigin] maps
   /// them into global measured-rect space for the hit test).
@@ -1105,6 +1106,70 @@ class LayoutDebugController extends ChangeNotifier {
     final shape = shapeById(shapeId);
     if (shape == null) return;
     updateShape(shape.copyWith(penClosed: closed));
+  }
+
+  bool get penDrawMode => _penDrawMode;
+
+  void setPenDrawMode(bool enabled) {
+    if (_penDrawMode == enabled) return;
+    _penDrawMode = enabled;
+    notifyListeners();
+  }
+
+  void togglePenDrawMode() => setPenDrawMode(!_penDrawMode);
+
+  void setPenSmooth(String shapeId, bool smooth) {
+    final shape = shapeById(shapeId);
+    if (shape == null) return;
+    updateShape(shape.copyWith(penSmooth: smooth));
+  }
+
+  /// Drops a normalized anchor point directly where the user tapped on canvas.
+  /// Auto-creates a [StudioShapeKind.pen] layer if none is currently selected.
+  void addPenPointAtCanvas(Offset canvasPos) {
+    StudioShape? penShape =
+        (_selectedId != null &&
+            shapeById(_selectedId!)?.kind == StudioShapeKind.pen)
+        ? shapeById(_selectedId!)
+        : null;
+    if (penShape == null) {
+      final w =
+          (_viewportSize.width > 120 ? _viewportSize.width : 360.0) * 0.78;
+      final h = 180.0;
+      final boxX = (canvasPos.dx - w / 2).clamp(8.0, 220.0);
+      final boxY = (canvasPos.dy - h / 2).clamp(40.0, 520.0);
+      final created = addShape(StudioShapeKind.pen);
+      penShape = created.copyWith(
+        x: boxX,
+        y: boxY,
+        width: w,
+        height: h,
+        points: [
+          Offset(
+            ((canvasPos.dx - boxX) / w).clamp(0.05, 0.95),
+            ((canvasPos.dy - boxY) / h).clamp(0.05, 0.95),
+          ),
+        ],
+        penClosed: false,
+        penSmooth: true,
+        strokeWidth: 2.5,
+      );
+      _penPointIndex = 0;
+      updateShape(penShape);
+      return;
+    }
+
+    if (penShape.points.length >= 16) return;
+    final normX = ((canvasPos.dx - penShape.x) / math.max(24.0, penShape.width))
+        .clamp(0.0, 1.0);
+    final normY =
+        ((canvasPos.dy - penShape.y) / math.max(24.0, penShape.height)).clamp(
+          0.0,
+          1.0,
+        );
+    final nextPts = [...penShape.points, Offset(normX, normY)];
+    _penPointIndex = nextPts.length - 1;
+    updateShape(penShape.copyWith(points: nextPts));
   }
 
   // --- Nudge step (b57 on-screen pad sizes) ---
@@ -6040,6 +6105,7 @@ class LayoutDebugController extends ChangeNotifier {
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _nudgeStep = 1.0;
     _penPointIndex = 0;
+    _penDrawMode = false;
     cancelLassoDrag();
     _multiSelected.clear();
     _multiMode = false;

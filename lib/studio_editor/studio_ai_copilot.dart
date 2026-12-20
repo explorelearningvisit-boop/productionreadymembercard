@@ -84,55 +84,87 @@ enum StudioAiModelId {
 }
 
 /// Curated fallback catalog mirroring AntiGem's active CLI & Antigravity
-/// models (`jarvis_list_models` / `opencode models`) before bridge probe completes.
+/// models with benchmark ratings, speed tags & token cost indicators.
 const List<Map<String, dynamic>> kSeededAntiGemModels = [
   {
     'id': 'google/gemini-4-hydrogen',
     'name': 'Gemini 4 Hydrogen',
     'agent': 'antigem',
     'cliTool': 'opencode',
+    'rating': 9.9,
+    'badge': '#1 Top Flagship',
+    'speed': 'Deep',
+    'costTier': 'Pro · Low Tok',
   },
   {
     'id': 'google/gemini-helium',
     'name': 'Gemini Helium',
     'agent': 'antigem',
     'cliTool': 'opencode',
-  },
-  {
-    'id': 'google/gemini-3.8-flash',
-    'name': 'Gemini 3.8 Flash',
-    'agent': 'gemini',
-    'cliTool': 'opencode',
-  },
-  {
-    'id': 'google/gemini-3.1-pro-preview',
-    'name': 'Gemini 3.1 Pro',
-    'agent': 'gemini',
-    'cliTool': 'opencode',
-  },
-  {
-    'id': 'openai/gpt-6-astra-ultrafast',
-    'name': 'GPT-6 Astra Ultrafast',
-    'agent': 'opencode',
-    'cliTool': 'opencode',
+    'rating': 9.7,
+    'badge': '#2 Visual Pro',
+    'speed': 'Fast',
+    'costTier': 'Pro',
   },
   {
     'id': 'gpt-6-luna',
     'name': 'Codex GPT-6 Luna',
     'agent': 'codex',
     'cliTool': 'codex',
+    'rating': 9.6,
+    'badge': 'Top Code',
+    'speed': 'Deep',
+    'costTier': 'Codex Free',
+  },
+  {
+    'id': 'google/gemini-3.8-flash',
+    'name': 'Gemini 3.8 Flash',
+    'agent': 'gemini',
+    'cliTool': 'opencode',
+    'rating': 9.5,
+    'badge': '#3 Balanced',
+    'speed': 'Fast',
+    'costTier': 'Low Tok',
+  },
+  {
+    'id': 'google/gemini-4-neon',
+    'name': 'Gemini 4 Neon',
+    'agent': 'antigem',
+    'cliTool': 'opencode',
+    'rating': 9.4,
+    'badge': 'Neon UI',
+    'speed': 'Fast',
+    'costTier': 'Pro',
   },
   {
     'id': 'opencode/deepseek-v4.1-flash-free',
     'name': 'DeepSeek V4.1 Flash',
     'agent': 'opencode',
     'cliTool': 'opencode',
+    'rating': 9.4,
+    'badge': 'Free Top',
+    'speed': 'Fast',
+    'costTier': 'Free',
+  },
+  {
+    'id': 'openai/gpt-6-astra-ultrafast',
+    'name': 'GPT-6 Astra Ultrafast',
+    'agent': 'opencode',
+    'cliTool': 'opencode',
+    'rating': 9.3,
+    'badge': 'Turbo #1',
+    'speed': 'Turbo',
+    'costTier': 'Low Tok',
   },
   {
     'id': 'opencode/muse-ember-1.1-free',
     'name': 'Muse Ember 1.1',
     'agent': 'opencode',
     'cliTool': 'opencode',
+    'rating': 9.1,
+    'badge': 'Free UI',
+    'speed': 'Fast',
+    'costTier': 'Free',
   },
 ];
 
@@ -192,6 +224,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   int _memoryTokens = 0;
   String _repoVersion = '';
   String _repoHead = '';
+  String _sessionTitle = 'BAD GYM · AntiGem Live Copilot';
+  String _sessionId = '';
+  int _archivedContextFiles = 0;
+  int _compressedContextTokens = 0;
+  Map<String, bool> _authReady = const {};
+  bool _autoSendVoice = true;
+  String _lastVoiceTranscript = '';
   bool _allowLocalHeuristicFallback = true;
 
   bool _configLoaded = false;
@@ -229,6 +268,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   int get memoryTokens => _memoryTokens;
   String get repoVersion => _repoVersion;
   String get repoHead => _repoHead;
+  String get sessionTitle => _sessionTitle;
+  String get sessionId => _sessionId;
+  int get archivedContextFiles => _archivedContextFiles;
+  int get compressedContextTokens => _compressedContextTokens;
+  Map<String, bool> get authReady => Map.unmodifiable(_authReady);
+  bool get autoSendVoice => _autoSendVoice;
+  String get lastVoiceTranscript => _lastVoiceTranscript;
   bool get allowLocalHeuristicFallback => _allowLocalHeuristicFallback;
 
   bool get isBusy => _isBusy;
@@ -338,6 +384,17 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     if (mode == 'plan') _fullAccess = false;
     notifyListeners();
     saveConfig();
+  }
+
+  void setAutoSendVoice(bool value) {
+    if (_autoSendVoice == value) return;
+    _autoSendVoice = value;
+    notifyListeners();
+  }
+
+  /// Clears stored voice transcript preview after syncing into text controller.
+  void consumeLastVoiceTranscript() {
+    _lastVoiceTranscript = '';
   }
 
   void updateCredentials({
@@ -478,10 +535,23 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         }
         _repoVersion = telem['pubspecVersion']?.toString() ?? _repoVersion;
         _repoHead = telem['repoHead']?.toString() ?? _repoHead;
+        _sessionTitle = telem['sessionTitle']?.toString() ?? _sessionTitle;
+        _sessionId = telem['sessionId']?.toString() ?? _sessionId;
+        final authRaw = telem['auth'] as Map?;
+        if (authRaw != null) {
+          _authReady = {
+            for (final entry in authRaw.entries)
+              entry.key.toString(): entry.value == true,
+          };
+        }
         final mem = telem['memory'] as Map?;
         if (mem != null) {
           _memoryFileCount = (mem['fileCount'] as num?)?.toInt() ?? 0;
           _memoryTokens = (mem['approxTokens'] as num?)?.toInt() ?? 0;
+          _archivedContextFiles =
+              (mem['archivedContextFiles'] as num?)?.toInt() ?? 0;
+          _compressedContextTokens =
+              (mem['compressedContextTokens'] as num?)?.toInt() ?? 0;
         }
       }
       final modelsRaw = decoded['models'] as List?;
@@ -762,7 +832,14 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       );
       notifyListeners();
       if (spoken != null && spoken.trim().isNotEmpty) {
-        await runCommand(ctrl, spoken, voiceTranscript: spoken);
+        _lastVoiceTranscript = spoken.trim();
+        notifyListeners();
+        if (_autoSendVoice) {
+          await runCommand(ctrl, spoken, voiceTranscript: spoken);
+        } else {
+          _stageLabel = 'Voice Ready · Send दबाएं';
+          notifyListeners();
+        }
       } else {
         _stageLabel = 'Voice Cancelled';
         notifyListeners();
@@ -890,7 +967,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           'referenceImageBase64': refBase64,
           'referenceImageMime': refMime,
         });
-        final raw = await _postJson(uri, body: body, timeoutSeconds: 45);
+        final raw = await _postJson(uri, body: body, timeoutSeconds: 90);
         _bridgeOnline = true;
         return raw;
 
@@ -1236,9 +1313,14 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       ..connectionTimeout = Duration(seconds: timeoutSeconds);
     try {
       final req = await client.postUrl(uri);
-      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      final encoded = utf8.encode(body);
+      req.headers.set(
+        HttpHeaders.contentTypeHeader,
+        'application/json; charset=utf-8',
+      );
+      req.contentLength = encoded.length;
       headers.forEach(req.headers.set);
-      req.add(utf8.encode(body));
+      req.add(encoded);
       final res = await req.close().timeout(Duration(seconds: timeoutSeconds));
       final text = await res.transform(utf8.decoder).join();
       if (res.statusCode < 200 || res.statusCode >= 300) {
@@ -1305,6 +1387,12 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     _bridgeOnline = false;
     _bridgeProbing = false;
     _bridgeCliTools = const {};
+    _sessionId = '';
+    _archivedContextFiles = 0;
+    _compressedContextTokens = 0;
+    _authReady = const {};
+    _autoSendVoice = true;
+    _lastVoiceTranscript = '';
     _geminiKey = '';
     _openAiKey = '';
     _anthropicKey = '';

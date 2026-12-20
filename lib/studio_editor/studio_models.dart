@@ -1732,6 +1732,9 @@ class StudioShape {
     this.fontSize = 14,
     this.points = const [],
     this.penClosed = true,
+    this.penSmooth = true,
+    this.shadowBlur = 0.0,
+    this.shadowColorValue = 0x66000000,
     this.glass = false,
     this.boolOpIndex = 0,
     this.boolSecondaryKind,
@@ -1765,6 +1768,13 @@ class StudioShape {
   /// Pen path close-back-to-first-anchor flag (pen kind only).
   final bool penClosed;
 
+  /// Smooth Catmull-Rom cubic Bezier curve interpolation vs straight segments.
+  final bool penSmooth;
+
+  /// Soft drop shadow radius & color for vector paths/shapes.
+  final double shadowBlur;
+  final int shadowColorValue;
+
   /// Frosted-glass fill (rect/ellipse): translucent gradient over a
   /// backdrop blur instead of a solid fill.
   final bool glass;
@@ -1793,6 +1803,9 @@ class StudioShape {
     double? fontSize,
     List<Offset>? points,
     bool? penClosed,
+    bool? penSmooth,
+    double? shadowBlur,
+    int? shadowColorValue,
     bool? glass,
     int? boolOpIndex,
     StudioShapeKind? boolSecondaryKind,
@@ -1816,6 +1829,9 @@ class StudioShape {
     fontSize: fontSize ?? this.fontSize,
     points: points ?? this.points,
     penClosed: penClosed ?? this.penClosed,
+    penSmooth: penSmooth ?? this.penSmooth,
+    shadowBlur: shadowBlur ?? this.shadowBlur,
+    shadowColorValue: shadowColorValue ?? this.shadowColorValue,
     glass: glass ?? this.glass,
     boolOpIndex: boolOpIndex ?? this.boolOpIndex,
     boolSecondaryKind: boolSecondaryKind ?? this.boolSecondaryKind,
@@ -1846,6 +1862,10 @@ class StudioShape {
           ],
       ],
     if (kind == StudioShapeKind.pen) 'penClosed': penClosed,
+    if (kind == StudioShapeKind.pen && !penSmooth) 'penSmooth': false,
+    if (shadowBlur > 0)
+      'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
+    if (shadowBlur > 0) 'shadowColor': shadowColorValue,
     if (glass) 'glass': true,
     if (boolOpIndex != 0) 'boolOpIndex': boolOpIndex,
     if (boolSecondaryKind != null) 'boolSecondary': boolSecondaryKind!.name,
@@ -1877,6 +1897,12 @@ class StudioShape {
       fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 96),
       points: _penPointsFromJson(json['penPoints']),
       penClosed: json['penClosed'] as bool? ?? true,
+      penSmooth: json['penSmooth'] as bool? ?? true,
+      shadowBlur: ((json['shadowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        36.0,
+      ),
+      shadowColorValue: json['shadowColor'] as int? ?? 0x66000000,
       glass: json['glass'] as bool? ?? false,
       boolOpIndex: ((json['boolOpIndex'] as num?)?.toInt() ?? 0).clamp(0, 4),
       boolSecondaryKind: secName == null

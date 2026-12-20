@@ -192,15 +192,164 @@ class StudioBridgeEngine {
     return null;
   }
 
+  /// Maps dashboard component IDs to their real Flutter source location,
+  /// displayed data fields, and active graphic assets so AI sees exact UI context.
+  static const Map<String, Map<String, String>> kElementSourceRegistry = {
+    'CheckIn': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_TopRoutineBar)',
+      'role': 'Daily gym check-in action card with fingerprint badge & time',
+      'data': 'CHECK-IN · Today, 6:20 AM · Powered by blinkit',
+      'art': 'Purple protein shaker 3D cutout',
+    },
+    'Freeze': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_TopRoutineBar)',
+      'role': 'Membership freeze preview card with discount offer badge',
+      'data':
+          'FREEZE · Stay Cool • Pause Plan · 12 Dec - 18 Dec · UP TO 20% OFF',
+      'art': 'Ice cube 3D cutout',
+    },
+    'Profile': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_MemberPassHeader)',
+      'role':
+          'Member identity header, avatar halo, active status & bell alerts',
+      'data': 'Ashwani Kumar Singh · BG215 · 28 yrs · Gold Plan · Active',
+      'art': 'Member avatar & bell badge + botanical leaf accent',
+    },
+    'Payment': {
+      'source':
+          'lib/screens/member_dashboard_screen.dart (_PaymentSponsorStrip)',
+      'role': 'Payment due banner paired with sponsor offer rail',
+      'data': 'Payment Due ₹500 Due · 1st December',
+      'art': 'Wallet icon + SBI / Amazon sponsor artwork',
+    },
+    'Membership': {
+      'source':
+          'lib/screens/member_dashboard_screen.dart (_MembershipProgress)',
+      'role': 'Membership progress rail and days-left countdown',
+      'data': 'Membership 22 / 30 Days · 8 Days Left · 73%',
+      'art': 'Emerald/Gold progress indicator track',
+    },
+    'Attendance': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_KpiGrid)',
+      'role': 'Attendance KPI card with lock/unlock art & CTA button',
+      'data': 'Attendance · ▲ +6% · 81% · Get Fit More',
+      'art': 'Attend:Art cutout layer',
+    },
+    'Workout': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_KpiGrid)',
+      'role': 'Workout duration KPI card with boost CTA',
+      'data': 'Workout · ▲ +12% · 58 min · Boost Now',
+      'art': 'Workout:Art dumbbell/cutout layer',
+    },
+    'Body': {
+      'source': 'lib/screens/member_dashboard_screen.dart (_KpiGrid)',
+      'role': 'Body weight KPI card with physique art & progress CTA',
+      'data': 'Body · ▼ -0.8 kg · 69.5 kg · Progress',
+      'art': 'Physique 3D cutout',
+    },
+  };
+
+  /// Returns exact UI/source/data/image metadata for [target] plus a compact
+  /// summary of the active dashboard state.
+  static Map<String, dynamic> describeDashboardContext(
+    LayoutDebugController ctrl,
+    String? target,
+  ) {
+    final baseKey = target == null ? 'Canvas' : target.split(':').first;
+    final reg = kElementSourceRegistry[baseKey];
+    final targetOv = target == null ? null : ctrl.overrideFor(target);
+    return {
+      'activeElement': target ?? 'Canvas',
+      'baseSection': baseKey,
+      'editingEnabled': ctrl.enabled,
+      'penDrawMode': ctrl.penDrawMode,
+      'registeredElements': ctrl.registeredIds.length,
+      'vectorShapesCount': ctrl.shapes.length,
+      if (reg != null) ...reg,
+      if (targetOv != null &&
+          ((targetOv.imageSource ?? '').isNotEmpty ||
+              (targetOv.bgImageSource ?? '').isNotEmpty ||
+              targetOv.extraImages.isNotEmpty))
+        'attachedImages': [
+          if ((targetOv.imageSource ?? '').isNotEmpty) targetOv.imageSource,
+          if ((targetOv.bgImageSource ?? '').isNotEmpty) targetOv.bgImageSource,
+          for (final l in targetOv.extraImages) l.source,
+        ],
+    };
+  }
+
+  /// Auto-corrects common spelling/voice dictation mistakes and infers a
+  /// target element when the prompt explicitly mentions a dashboard section.
+  static (String corrected, String? inferredTarget) autoCorrectCommand(
+    LayoutDebugController ctrl,
+    String raw,
+  ) {
+    var text = raw.trim();
+    const replacements = <String, String>{
+      'boder': 'border',
+      'bordar': 'border',
+      'redius': 'radius',
+      'radious': 'radius',
+      'blar': 'blur',
+      'blure': 'blur',
+      'glas ': 'glass ',
+      'glasy': 'glass',
+      'glassy': 'glass',
+      'emrald': 'emerald',
+      'emerald ': 'emerald ',
+      'purpal': 'purple',
+      'shimer': 'shimmer',
+      'puls ': 'pulse ',
+      'zom': 'zoom',
+      'joom': 'zoom',
+      'chck in': 'checkin',
+      'check in': 'checkin',
+      'frige': 'freeze',
+      'freez ': 'freeze ',
+      'atendance': 'attendance',
+      'work out': 'workout',
+      'bada': 'big',
+      'chota': 'small',
+      'andar': 'inside',
+      'bahar': 'overflow',
+    };
+    var lower = text.toLowerCase();
+    for (final entry in replacements.entries) {
+      if (lower.contains(entry.key)) {
+        lower = lower.replaceAll(entry.key, entry.value);
+      }
+    }
+
+    String? inferredTarget;
+    for (final candidate in const [
+      'CheckIn',
+      'Freeze',
+      'Payment',
+      'Membership',
+      'Attendance',
+      'Workout',
+      'Body',
+      'Profile',
+    ]) {
+      if (lower.contains(candidate.toLowerCase()) &&
+          ctrl.registeredIds.contains(candidate)) {
+        inferredTarget = candidate;
+        break;
+      }
+    }
+    return (lower, inferredTarget);
+  }
+
   /// Packs ONLY the tapped element's micro-context (`boundsDp`, `override`,
-  /// `parentId`, nearby siblings) instead of the entire app tree, typically
-  /// cutting prompt tokens by 75–92%.
+  /// `parentId`, source widget role & data, nearby siblings) instead of the
+  /// entire app tree, typically cutting prompt tokens by 75–92%.
   static Map<String, dynamic> exportScopedElementContext(
     LayoutDebugController ctrl, {
     String? prompt,
     bool hasReferenceImage = false,
   }) {
-    final target = ctrl.selectedId;
+    final auto = prompt == null ? null : autoCorrectCommand(ctrl, prompt);
+    final target = ctrl.selectedId ?? auto?.$2;
     final fullPayload = exportBridgePayloadJson(ctrl);
     final fullTokens = math.max(1, (fullPayload.length / 4).ceil());
 
@@ -227,12 +376,13 @@ class StudioBridgeEngine {
     final targetRect = target == null ? null : ctrl.rectFor(target);
     final targetOv = target == null ? null : ctrl.overrideFor(target);
     final scoped = <String, dynamic>{
-      'protocol': 'badgym.scoped_copilot/v1',
+      'protocol': 'badgym.scoped_copilot/v2',
       'viewportDp': {
         'w': double.parse(ctrl.viewportSize.width.toStringAsFixed(1)),
         'h': double.parse(ctrl.viewportSize.height.toStringAsFixed(1)),
       },
       'themeName': ctrl.activeDesignThemeName ?? 'Neon Iron Default',
+      'dashboardContext': describeDashboardContext(ctrl, target),
       'target': target == null
           ? {'id': 'Canvas', 'kind': 'canvas'}
           : {
@@ -251,7 +401,7 @@ class StudioBridgeEngine {
             },
       'nearby': nearby,
       'hasReferenceImage': hasReferenceImage,
-      if (prompt != null && prompt.isNotEmpty) 'prompt': prompt,
+      if (auto != null && auto.$1.isNotEmpty) 'prompt': auto.$1,
     };
 
     final encoded = jsonEncode(scoped);
@@ -476,11 +626,11 @@ class StudioBridgeEngine {
     final q = command.trim().toLowerCase();
     if (q.isEmpty) return true;
     final hasVisualKeyword = RegExp(
-      r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|padding|shadow)\b',
+      r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|padding|shadow)\b',
     ).hasMatch(q);
     if (hasVisualKeyword) return false;
     final isChat = RegExp(
-      r'\b(hello|hi|hey|namaste|working|work|hear|hearing|capable|status|ready|online|ping|check|test|help|kaise|kya|sun|bolo|baat|batao)\b',
+      r'\b(hello|hi|hey|namaste|working|work|hear|hearing|capable|status|ready|online|ping|check|test|help|kaise|kya|sun|pa|rahe|jud|gaya|bolo|baat|batao)\b',
     ).hasMatch(q);
     return isChat || q.endsWith('?');
   }
@@ -490,11 +640,12 @@ class StudioBridgeEngine {
     LayoutDebugController ctrl,
     String command,
   ) {
-    if (isConversationalPrompt(command)) {
+    final auto = autoCorrectCommand(ctrl, command);
+    final q = auto.$1;
+    if (isConversationalPrompt(q)) {
       return const [];
     }
-    final q = command.trim().toLowerCase();
-    final target = ctrl.selectedId ?? 'Workout';
+    final target = ctrl.selectedId ?? auto.$2 ?? 'Workout';
     final ops = <Map<String, dynamic>>[];
 
     if (q.contains('contrast') || q.contains('wcag')) {

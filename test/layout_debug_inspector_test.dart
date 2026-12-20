@@ -4433,4 +4433,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b183 Auto-Correct + CheckIn Source Context + Send UI + Rated Models + Figma Bezier Pen Draw Mode',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance;
+      engine.resetForTest();
+      final collab = StudioCollabEngine.instance;
+      collab.resetForTest();
+      addTearDown(engine.resetForTest);
+      addTearDown(collab.resetForTest);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      ctrl.toggleEnabled();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Typo auto-correction + dashboard CheckIn source/data awareness
+      final auto = StudioBridgeEngine.autoCorrectCommand(
+        ctrl,
+        'frige boder redius 20dp',
+      );
+      expect(auto.$1, contains('freeze border radius'));
+      expect(auto.$2, 'Freeze');
+
+      ctrl.selectElement('CheckIn', openPanel: false);
+      final scoped = StudioBridgeEngine.exportScopedElementContext(
+        ctrl,
+        prompt: 'glasy blar',
+      );
+      final dashCtx = scoped['dashboardContext'] as Map<String, dynamic>;
+      expect(dashCtx['activeElement'], 'CheckIn');
+      expect(dashCtx['source'].toString(), contains('member_dashboard_screen'));
+      expect(dashCtx['data'].toString(), contains('CHECK-IN'));
+
+      // 2. Open AI Copilot Drawer: confirm Send button, Auto-Send toggle & rated chip ★9.9 render cleanly
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('ai-copilot-run-btn')), findsOneWidget);
+      expect(find.textContaining('Send ➤'), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-auto-send-toggle')), findsOneWidget);
+      expect(find.textContaining('★9.9'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ai-auto-send-toggle')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-auto-send-toggle')));
+      await tester.pump();
+      expect(engine.autoSendVoice, isFalse);
+
+      // 3. Figma Bezier Pen Tool: draw mode creates smooth curved shape + shadow & toggles curve/sharp
+      ctrl.setPenDrawMode(true);
+      expect(ctrl.penDrawMode, isTrue);
+      ctrl.addPenPointAtCanvas(const Offset(80, 180));
+      ctrl.addPenPointAtCanvas(const Offset(180, 140));
+      ctrl.addPenPointAtCanvas(const Offset(240, 220));
+      await tester.pump();
+
+      final penShape = ctrl.shapes.firstWhere(
+        (s) => s.kind == StudioShapeKind.pen,
+      );
+      expect(penShape.points.length, 3);
+      expect(penShape.penSmooth, isTrue);
+
+      ctrl.setPenSmooth(penShape.id, false);
+      ctrl.updateShape(ctrl.shapeById(penShape.id)!.copyWith(shadowBlur: 12.0));
+      await tester.pump();
+      final updatedPen = ctrl.shapeById(penShape.id)!;
+      expect(updatedPen.penSmooth, isFalse);
+      expect(updatedPen.shadowBlur, closeTo(12.0, 0.1));
+
+      // JSON round-trip preserves penSmooth & shadowBlur cleanly
+      final rt = StudioShape.fromJson(updatedPen.toJson());
+      expect(rt.penSmooth, isFalse);
+      expect(rt.shadowBlur, closeTo(12.0, 0.1));
+
+      ctrl.resetAll();
+      expect(ctrl.penDrawMode, isFalse);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
