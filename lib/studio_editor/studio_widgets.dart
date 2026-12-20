@@ -2240,15 +2240,15 @@ class _ToolBarResizeHandleState extends State<_ToolBarResizeHandle> {
       },
       onPointerCancel: (_) => _pointerId = null,
       child: const SizedBox(
-        width: 24,
-        height: 20,
+        width: 18,
+        height: 18,
         child: Align(
           alignment: Alignment.bottomRight,
           child: Padding(
-            padding: EdgeInsets.only(right: 4, bottom: 3),
+            padding: EdgeInsets.only(right: 3, bottom: 3),
             child: Icon(
               Icons.open_in_full_rounded,
-              size: 11,
+              size: 10,
               color: Colors.white60,
             ),
           ),
@@ -2642,7 +2642,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                     ? 46.0
                     : ctrl.toolBarMinimized
                     ? 48.0
-                    : 174.0)
+                    : 184.0)
               : 42.0;
           final maxPanelW = (screen.width - 4) < 220.0
               ? 220.0
@@ -3353,7 +3353,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                                                   const EdgeInsets.fromLTRB(
                                                     6,
                                                     4,
-                                                    6,
+                                                    24,
                                                     6,
                                                   ),
                                               child: wrapPills,
@@ -4590,8 +4590,11 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
               Row(
                 children: [
                   Expanded(
+                    flex: 2,
                     child: Text(
-                      'Layers (${ids.length}/${allIds.length}) · Drag = Pack',
+                      ids.length == allIds.length
+                          ? 'All Layers (${allIds.length}) · Drag = Pack'
+                          : 'All Layers (${ids.length}/${allIds.length}) · Drag = Pack',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -4601,29 +4604,49 @@ class _LayersDrawerPanelState extends State<_LayersDrawerPanel> {
                       ),
                     ),
                   ),
-                  _HeaderUndoRedo(ctrl: ctrl, scope: 'layers'),
-                  _HeaderBtn(
-                    key: const ValueKey('layers-show-all-btn'),
-                    label: 'Show All',
-                    color: const Color(0xFF34D399),
-                    onTap: ctrl.showAllHiddenElements,
-                  ),
-                  _HeaderBtn(
-                    key: const ValueKey('layers-unlock-all-btn'),
-                    label: 'Unlock',
-                    color: const Color(0xFFFACC15),
-                    onTap: ctrl.unlockAllElements,
-                  ),
-                  TextButton(
-                    onPressed: ctrl.resetAll,
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFF87171),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      minimumSize: const Size(0, 22),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
+                  const SizedBox(width: 4),
+                  Expanded(
+                    flex: 3,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _HeaderUndoRedo(ctrl: ctrl, scope: 'layers'),
+                            _HeaderBtn(
+                              key: const ValueKey('layers-show-all-btn'),
+                              label: 'Show All',
+                              color: const Color(0xFF34D399),
+                              onTap: ctrl.showAllHiddenElements,
+                            ),
+                            _HeaderBtn(
+                              key: const ValueKey('layers-unlock-all-btn'),
+                              label: 'Unlock',
+                              color: const Color(0xFFFACC15),
+                              onTap: ctrl.unlockAllElements,
+                            ),
+                            TextButton(
+                              onPressed: ctrl.resetAll,
+                              style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xFFF87171),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5,
+                                ),
+                                minimumSize: const Size(0, 22),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              child: const Text(
+                                'Reset',
+                                style: TextStyle(fontSize: 10),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: const Text('Reset', style: TextStyle(fontSize: 10)),
                   ),
                 ],
               ),
@@ -9103,34 +9126,39 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               },
             ),
             const SizedBox(height: 4),
-            Row(
-              children: [
-                const Text(
-                  'Grad ',
-                  style: TextStyle(color: Colors.white70, fontSize: 10),
-                ),
-                for (final g in const [
-                  (0, 'Linear'),
-                  (1, 'Radial'),
-                  (2, 'Sweep'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: _TabChip(
-                      key: ValueKey('grad-type-${g.$1}'),
-                      label: g.$2,
-                      active: ov.bgGradientType == g.$1,
-                      onTap: () {
-                        for (final t in targets) {
-                          ctrl.updateElement(
-                            t,
-                            ctrl.overrideFor(t).copyWith(bgGradientType: g.$1),
-                          );
-                        }
-                      },
-                    ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Grad ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
-              ],
+                  for (final g in const [
+                    (0, 'Linear'),
+                    (1, 'Radial'),
+                    (2, 'Sweep'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('grad-type-${g.$1}'),
+                        label: g.$2,
+                        active: ov.bgGradientType == g.$1,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(bgGradientType: g.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
             _SliderRow(
               label: 'Angle',
@@ -11134,35 +11162,38 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ],
             ),
             const SizedBox(height: 6),
-            Row(
-              children: [
-                const Text(
-                  'Sizing ',
-                  style: TextStyle(color: Colors.white70, fontSize: 10),
-                ),
-                for (final m in const [
-                  (0, 'Auto'),
-                  (1, 'Hug'),
-                  (2, 'Fill'),
-                  (3, 'Fixed'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: _TabChip(
-                      key: ValueKey('layout-sizing-${m.$1}'),
-                      label: m.$2,
-                      active: ov.layoutSizing == m.$1,
-                      onTap: () {
-                        for (final t in targets) {
-                          ctrl.updateElement(
-                            t,
-                            ctrl.overrideFor(t).copyWith(layoutSizing: m.$1),
-                          );
-                        }
-                      },
-                    ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Sizing ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
-              ],
+                  for (final m in const [
+                    (0, 'Auto'),
+                    (1, 'Hug'),
+                    (2, 'Fill'),
+                    (3, 'Fixed'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('layout-sizing-${m.$1}'),
+                        label: m.$2,
+                        active: ov.layoutSizing == m.$1,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl.overrideFor(t).copyWith(layoutSizing: m.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
             _SliderRow(
               label: 'Pad T',

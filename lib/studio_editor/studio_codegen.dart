@@ -304,12 +304,21 @@ class _StudioCodeDrawerPanelState extends State<StudioCodeDrawerPanel> {
           children: [
             Row(
               children: [
-                tabBtn(0, 'Flutter Dart'),
-                const SizedBox(width: 4),
-                tabBtn(1, 'Compose Kotlin'),
-                const SizedBox(width: 4),
-                tabBtn(2, 'Android XML'),
-                const Spacer(),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        tabBtn(0, 'Flutter'),
+                        const SizedBox(width: 4),
+                        tabBtn(1, 'Compose'),
+                        const SizedBox(width: 4),
+                        tabBtn(2, 'XML'),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
                 InkWell(
                   key: const ValueKey('codegen-copy-btn'),
                   onTap: () {
