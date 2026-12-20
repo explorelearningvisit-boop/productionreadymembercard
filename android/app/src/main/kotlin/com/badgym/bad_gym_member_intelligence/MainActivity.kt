@@ -1047,7 +1047,10 @@ class MainActivity : FlutterActivity() {
         resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, selection, arrayOf(fileName))
         val values = ContentValues().apply {
           put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-          put(MediaStore.Downloads.MIME_TYPE, "application/json")
+          put(
+            MediaStore.Downloads.MIME_TYPE,
+            if (fileName.endsWith(".md", true)) "text/markdown" else "application/json",
+          )
           put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
         val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)

@@ -1499,6 +1499,8 @@ class _StudioResizeHandle extends StatelessWidget {
         ),
       ),
     );
+    if (onLongPress == null) return button;
+    return GestureDetector(onLongPress: onLongPress, child: button);
   }
 }
 
@@ -8422,6 +8424,27 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                                   ),
                                 );
                               },
+                              // Owner b180: long-press = design file wapas
+                              // import (clipboard me paste ki hui .md).
+                              onLongPress: () async {
+                                final data = await Clipboard.getData(
+                                  'text/plain',
+                                );
+                                final ok = data?.text == null
+                                    ? false
+                                    : ctrl.importDesignDecisions(data!.text!);
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context)
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        ok ? 'Design file import ho gayi' : 'Clipboard me design file JSON nahi mila',
+                                      ),
+                                      duration: const Duration(seconds: 2),
+                                    ),
+                                  );
+                              },
                             ),
                             if (selectedId != null)
                               _HeaderBtn(
@@ -11982,16 +12005,18 @@ class _HeaderBtn extends StatelessWidget {
     required this.label,
     required this.color,
     this.onTap,
+    this.onLongPress,
     super.key,
   });
 
   final String label;
   final Color color;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(
+    final button = TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
         backgroundColor: Color.lerp(

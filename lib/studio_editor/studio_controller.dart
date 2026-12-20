@@ -833,6 +833,17 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Imports a portable `DESIGN_IR` / `BADGYM_STUDIO_SPEC` JSON snapshot cleanly.
+  /// Owner b180: design file (Markdown) import — extracts the fenced JSON
+  /// block so the exported BADGYM_DESIGN_DECISIONS.md can be pasted back.
+  bool importDesignDecisions(String raw) {
+    final fence = raw.indexOf('```json');
+    if (fence < 0) return importSpecJson(raw);
+    final start = raw.indexOf('\n', fence);
+    final end = start < 0 ? -1 : raw.indexOf('```', start);
+    if (start < 0 || end < 0) return false;
+    return importSpecJson(raw.substring(start + 1, end).trim());
+  }
+
   bool importSpecJson(String rawJson, {bool restorePages = true}) {
     try {
       final decoded = jsonDecode(rawJson);
@@ -5847,6 +5858,15 @@ class LayoutDebugController extends ChangeNotifier {
         ..writeln()
         ..writeln('## Global tweaks')
         ..writeln();
+      String fmt(String key, Object? v) {
+        if (v is int &&
+            (key.toLowerCase().contains('color') ||
+                key.toLowerCase().contains('bg'))) {
+          return '#${v.toRadixString(16).padLeft(8, '0').toUpperCase()}';
+        }
+        return '$v';
+      }
+
       for (final key in [
         'fontScale',
         'borderWidthDelta',
@@ -5865,7 +5885,7 @@ class LayoutDebugController extends ChangeNotifier {
         'dashboardBgFit',
         'dashboardBgOpacity',
       ]) {
-        if (map.containsKey(key)) md.writeln('- $key: ${map[key]}');
+        if (map.containsKey(key)) md.writeln('- $key: ${fmt(key, map[key])}');
       }
       final elements = map['elements'] as Map<String, dynamic>?;
       if (elements != null && elements.isNotEmpty) {
@@ -5969,6 +5989,8 @@ class LayoutDebugController extends ChangeNotifier {
         _dashboardFontFamily != null ||
         _activeDesignThemeName != null ||
         _dashboardBgImage != null ||
+        _dashboardBgFit != 0 ||
+        _dashboardBgOpacity != 1.0 ||
         _overrides.isNotEmpty ||
         _userParents.isNotEmpty ||
         _shapes.isNotEmpty;
@@ -6003,6 +6025,8 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = null;
     _activeDesignThemeName = null;
     _dashboardBgImage = null;
+    _dashboardBgFit = 0;
+    _dashboardBgOpacity = 1.0;
     _overrides.clear();
     _userParents.clear();
     _shapes.clear();
