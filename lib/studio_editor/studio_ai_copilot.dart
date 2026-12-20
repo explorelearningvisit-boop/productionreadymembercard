@@ -1052,7 +1052,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     final ov = ctrl.selectedId != null
         ? ctrl.overrideFor(ctrl.selectedId!)
         : null;
-    final assetPath = _referenceImagePath ?? ov?.imageAsset ?? '';
+    final assetPath =
+        _referenceImagePath ?? ov?.imageSource ?? ov?.bgImageSource ?? '';
     final prompt = (rawCommand != null && rawCommand.trim().isNotEmpty)
         ? rawCommand.trim()
         : 'Fine-tune and polish 3D cutout artwork for $targetId';
