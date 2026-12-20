@@ -578,7 +578,7 @@ class LayoutDebugController extends ChangeNotifier {
   int applyStitchMultiSection(String template) {
     _recordUndo(force: true);
     if (template == 'Clear Stitch') {
-      _shapes.removeWhere((s) => s.text?.startsWith('Stitch:') == true);
+      _shapes.removeWhere((s) => s.text.startsWith('Stitch:'));
       _lastStitchSummary = 'Cleared Stitch generated sections';
       savePersisted();
       notifyListeners();
@@ -3736,6 +3736,7 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Size get viewportSize => _viewport;
   void reportViewport(Size size) => _viewport = size;
 
   void selectElement(String? id, {bool openPanel = true}) {
@@ -4941,101 +4942,6 @@ class LayoutDebugController extends ChangeNotifier {
       if (srcOv != null) _overrides[copy.id] = srcOv;
     }
     if (created.isNotEmpty) _selectedId = created.last.id;
-    savePersisted();
-    notifyListeners();
-    return created;
-  }
-
-  /// Adobe XD Batch Data Binding: populates Repeat Grid shape cells with
-  /// distinct domain labels from [itemsCsv] (creating a 2x2 grid if none exist).
-  int bindRepeatGridBatchData(String itemsCsv) {
-    final labels = itemsCsv
-        .split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-    if (labels.isEmpty) return 0;
-    final targets = _shapes
-        .where((s) => s.kind == StudioShapeKind.rect)
-        .toList();
-    if (targets.isEmpty) {
-      final spawned = createRepeatGrid(cols: 2, rows: 2, itemsCsv: itemsCsv);
-      return spawned.length;
-    }
-    _recordUndo();
-    var count = 0;
-    for (var i = 0; i < targets.length; i++) {
-      final shape = targets[i];
-      final nextLabel = labels[i % labels.length];
-      final idx = _shapes.indexWhere((s) => s.id == shape.id);
-      if (idx >= 0) {
-        _shapes[idx] = shape.copyWith(text: nextLabel);
-        _setOverrideDirect(
-          '${shape.id}:Text',
-          overrideFor('${shape.id}:Text').copyWith(textOverride: nextLabel),
-        );
-        count++;
-      }
-    }
-    savePersisted();
-    notifyListeners();
-    return count;
-  }
-
-  /// Google Stitch Multi-Section Composer: generates coordinated header +
-  /// bento/analytics cards for multi-section layouts on canvas.
-  int applyStitchMultiSection(String template) {
-    _recordUndo(force: true);
-    if (template == 'Clear Stitch') {
-      _shapes.removeWhere((s) => s.text?.startsWith('Stitch:') == true);
-      _lastStitchSummary = 'Cleared Stitch generated sections';
-      savePersisted();
-      notifyListeners();
-      return 0;
-    }
-    final spec = switch (template) {
-      'Coaching Plans' => [
-        ('Personal PT', '₹2,499/mo', 0xFF7C3AED),
-        ('Strength Pro', '₹1,499/mo', 0xFF0EA5E9),
-        ('Hypertrophy', '12 Weeks', 0xFF10B981),
-      ],
-      'Split Analytics' => [
-        ('VO2 Max · 54', '+8% Week', 0xFF0284C7),
-        ('PR Deadlift', '185 kg', 0xFFF59E0B),
-        ('Recovery', '92% Ready', 0xFF22C55E),
-      ],
-      _ => [
-        ('Hero Focus', 'Streak 22d', 0xFF8B5CF6),
-        ('Macros', '165g Protein', 0xFF10B981),
-        ('Coach Sync', 'Live 6:30 PM', 0xFF38BDF8),
-      ],
-    };
-    final w = (_viewport.width - 32).clamp(240.0, 420.0);
-    final cols = spec.length;
-    final cellW = ((w - (cols - 1) * 8.0) / cols).clamp(76.0, 140.0);
-    var created = 0;
-    for (var i = 0; i < cols; i++) {
-      final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
-      final item = spec[i];
-      final shape = StudioShape(
-        id: id,
-        kind: StudioShapeKind.rect,
-        x: 16.0 + i * (cellW + 8.0),
-        y: 248.0,
-        width: cellW,
-        height: 54.0,
-        fillValue: item.$3,
-        fillGradientValue: 0xFF0F172A,
-        text: 'Stitch: ${item.$1}\n${item.$2}',
-        fontSize: 10.5,
-        glass: true,
-      );
-      _shapes.add(shape);
-      registerElement(id);
-      registerElement('$id:Text');
-      created++;
-    }
-    _lastStitchSummary = 'Stitch Multi-Section: $template ($created modules)';
     savePersisted();
     notifyListeners();
     return created;

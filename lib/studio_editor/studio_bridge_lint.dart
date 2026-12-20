@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'studio_controller.dart';
-import 'studio_models.dart';
 
 /// Single real-time UI/UX issue flagged by [StudioLintEngine] on the live
 /// canvas (`contrast`, `hitTarget`, or `bounds`).
@@ -63,7 +62,7 @@ class StudioLintEngine {
     var contrastWarns = 0;
     var smallTargets = 0;
     var boundsWarns = 0;
-    final vp = ctrl.viewport;
+    final vp = ctrl.viewportSize;
 
     for (final id in ctrl.registeredIds) {
       final ov = ctrl.overrideFor(id);
@@ -116,7 +115,9 @@ class StudioLintEngine {
     }
 
     final penalty =
-        contrastWarns * 7 + math.min(20, smallTargets * 2) + boundsWarns * 8;
+        contrastWarns * 7 +
+        math.min<int>(20, smallTargets * 2) +
+        boundsWarns * 8;
     final score = (100 - penalty).clamp(15, 100);
     return StudioLintReport(
       score: score,
@@ -136,8 +137,10 @@ class StudioBridgeEngine {
     final lint = StudioLintEngine.audit(ctrl);
     return {
       'protocol': 'badgym.studio_bridge/v1',
-      'screenWidthDp': double.parse(ctrl.viewport.width.toStringAsFixed(1)),
-      'screenHeightDp': double.parse(ctrl.viewport.height.toStringAsFixed(1)),
+      'screenWidthDp': double.parse(ctrl.viewportSize.width.toStringAsFixed(1)),
+      'screenHeightDp': double.parse(
+        ctrl.viewportSize.height.toStringAsFixed(1),
+      ),
       'themeName': ctrl.activeDesignThemeName ?? 'Neon Iron Default',
       'wireframeMode': ctrl.wireframeMode,
       'selectedElement': ctrl.selectedId,
