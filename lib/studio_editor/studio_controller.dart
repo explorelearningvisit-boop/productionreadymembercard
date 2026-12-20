@@ -349,6 +349,16 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
+  double _studioScrollPreviewPx = 0.0;
+  double get studioScrollPreviewPx => _studioScrollPreviewPx;
+
+  void setStudioScrollPreviewPx(double px) {
+    final clamped = px.clamp(0.0, 400.0);
+    if ((clamped - _studioScrollPreviewPx).abs() < 0.1) return;
+    _studioScrollPreviewPx = clamped;
+    notifyListeners();
+  }
+
   void toggleHudBanner() {
     _showHudBanner = !_showHudBanner;
     notifyListeners();
@@ -2024,6 +2034,103 @@ class LayoutDebugController extends ChangeNotifier {
           pressScale: 1.0,
           animOnce: false,
         ),
+      };
+      _setOverrideDirect(id, next);
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Stage 4 Framer/Spline Scroll-3D Storytelling presets with Sticky Pause Range.
+  void applyScrollStoryPreset(List<String> targets, String preset) {
+    _recordUndo();
+    for (final id in targets) {
+      final cur = overrideFor(id);
+      final next = switch (preset) {
+        'Swim + Pause' => cur.copyWith(
+          scrollStoryEnabled: true,
+          scrollStartPx: 0.0,
+          scrollEndPx: 260.0,
+          scrollPauseStart: 0.35,
+          scrollPauseEnd: 0.65,
+          scrollEndDx: 28.0,
+          scrollEndDy: 72.0,
+          scrollEndScale: 0.88,
+          scrollEndRotateY: 18.0,
+          scrollEndRotateZ: 6.0,
+          scrollEndOpacity: 0.95,
+        ),
+        '3D Orbit' => cur.copyWith(
+          scrollStoryEnabled: true,
+          scrollStartPx: 0.0,
+          scrollEndPx: 240.0,
+          scrollPauseStart: 0.30,
+          scrollPauseEnd: 0.55,
+          scrollEndDx: -18.0,
+          scrollEndDy: 48.0,
+          scrollEndScale: 1.12,
+          scrollEndRotateY: -36.0,
+          scrollEndRotateZ: -8.0,
+          scrollEndOpacity: 1.0,
+        ),
+        'Sticky Dock' => cur.copyWith(
+          scrollStoryEnabled: true,
+          scrollStartPx: 20.0,
+          scrollEndPx: 220.0,
+          scrollPauseStart: 0.25,
+          scrollPauseEnd: 0.75,
+          scrollEndDx: 0.0,
+          scrollEndDy: 96.0,
+          scrollEndScale: 0.78,
+          scrollEndRotateY: 0.0,
+          scrollEndRotateZ: 0.0,
+          scrollEndOpacity: 0.9,
+        ),
+        _ => cur.copyWith(
+          scrollStoryEnabled: false,
+          scrollStartPx: 0.0,
+          scrollEndPx: 240.0,
+          scrollPauseStart: 0.0,
+          scrollPauseEnd: 0.0,
+          scrollEndDx: 0.0,
+          scrollEndDy: 0.0,
+          scrollEndScale: 1.0,
+          scrollEndRotateY: 0.0,
+          scrollEndRotateZ: 0.0,
+          scrollEndOpacity: 1.0,
+        ),
+      };
+      _setOverrideDirect(id, next);
+    }
+    if (preset == 'Clear Story') {
+      _studioScrollPreviewPx = 0.0;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Stage 4/5 Spline 3D Directional Light Azimuth & Extrude presets.
+  void applyLightPreset(List<String> targets, String preset) {
+    _recordUndo();
+    for (final id in targets) {
+      final cur = overrideFor(id);
+      final next = switch (preset) {
+        'Top-Left' => cur.copyWith(
+          lightAzimuthDeg: 315.0,
+          extrudeDepth: cur.extrudeDepth > 0.5 ? cur.extrudeDepth : 8.0,
+          specularSheen: cur.specularSheen > 0.1 ? cur.specularSheen : 0.45,
+        ),
+        'Top-Right' => cur.copyWith(
+          lightAzimuthDeg: 45.0,
+          extrudeDepth: cur.extrudeDepth > 0.5 ? cur.extrudeDepth : 8.0,
+          specularSheen: cur.specularSheen > 0.1 ? cur.specularSheen : 0.45,
+        ),
+        'Rim Back' => cur.copyWith(
+          lightAzimuthDeg: 180.0,
+          extrudeDepth: 12.0,
+          fresnelRim: cur.fresnelRim > 0.1 ? cur.fresnelRim : 0.55,
+        ),
+        _ => cur.copyWith(lightAzimuthDeg: 315.0, extrudeDepth: 0.0),
       };
       _setOverrideDirect(id, next);
     }
@@ -5689,6 +5796,7 @@ class LayoutDebugController extends ChangeNotifier {
     _pendingAssetSrc = null;
     _pendingPlaceholderId = null;
     _selectedId = null;
+    _studioScrollPreviewPx = 0.0;
     _editMode = true;
     _lastTapPosition = null;
     _lastTapTarget = null;

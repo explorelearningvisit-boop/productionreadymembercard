@@ -3788,4 +3788,114 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b172 Stage 4: Scroll-3D Storytelling Sticky Pause math, live Timeline Scrub, 3D Extrude + Light Azimuth & JSON',
+    (tester) async {
+      // 1. Verify deterministic Sticky Pause math holds cleanly at 0.5 across 35%..65%.
+      expect(
+        computeScrollStoryProgress(
+          0,
+          startPx: 0,
+          endPx: 200,
+          pauseStart: 0.35,
+          pauseEnd: 0.65,
+        ),
+        closeTo(0.0, 0.001),
+      );
+      expect(
+        computeScrollStoryProgress(
+          80, // 40% (inside 35%..65% sticky pause zone)
+          startPx: 0,
+          endPx: 200,
+          pauseStart: 0.35,
+          pauseEnd: 0.65,
+        ),
+        closeTo(0.5, 0.001),
+      );
+      expect(
+        computeScrollStoryProgress(
+          120, // 60% (still held inside 35%..65% sticky pause zone)
+          startPx: 0,
+          endPx: 200,
+          pauseStart: 0.35,
+          pauseEnd: 0.65,
+        ),
+        closeTo(0.5, 0.001),
+      );
+      expect(
+        computeScrollStoryProgress(
+          200,
+          startPx: 0,
+          endPx: 200,
+          pauseStart: 0.35,
+          pauseEnd: 0.65,
+        ),
+        closeTo(1.0, 0.001),
+      );
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 2. Open Pro -> Framer -> activate Swim + Pause Storyline & Scrub timeline live.
+      ctrl.selectElement('CheckIn', openPanel: false);
+      ctrl.toggleProToolsPanel();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('pro-suite-tab-1')));
+      await tester.pump();
+
+      final swimBtn = find.byKey(const ValueKey('framer-story-swim'));
+      await tester.ensureVisible(swimBtn);
+      await tester.tap(swimBtn);
+      await tester.pump();
+
+      final ov = ctrl.overrideFor('CheckIn');
+      expect(ov.scrollStoryEnabled, isTrue);
+      expect(ov.scrollPauseStart, closeTo(0.35, 0.01));
+      expect(ov.scrollPauseEnd, closeTo(0.65, 0.01));
+      expect(ov.scrollEndDy, closeTo(72.0, 0.1));
+      expect(find.byType(StudioScrollStoryWrapper), findsOneWidget);
+
+      ctrl.setStudioScrollPreviewPx(130.0); // midpoint of 0..260dp
+      await tester.pump();
+      expect(ctrl.studioScrollPreviewPx, closeTo(130.0, 0.1));
+      expect(
+        StudioCodegenEngine.emitFlutterDart(ctrl, targetId: 'CheckIn'),
+        contains('Scroll-3D Story'),
+      );
+
+      // 3. Switch to Pro -> Spline 3D -> apply Top-Left directional light & extrude.
+      await tester.tap(find.byKey(const ValueKey('pro-suite-tab-2')));
+      await tester.pump();
+      final lightBtn = find.byKey(const ValueKey('spline-light-tl'));
+      await tester.ensureVisible(lightBtn);
+      await tester.tap(lightBtn);
+      await tester.pump();
+      expect(ctrl.overrideFor('CheckIn').extrudeDepth, closeTo(8.0, 0.1));
+      expect(ctrl.overrideFor('CheckIn').lightAzimuthDeg, closeTo(315.0, 0.1));
+
+      // 4. Verify JSON serialization preserves all Scroll-3D & Light/Extrude fields.
+      final exported = ctrl.exportJson();
+      expect(exported, contains('"scrollStoryEnabled": true'));
+      expect(exported, contains('"scrollPauseStart": 0.35'));
+      expect(exported, contains('"extrudeDepth": 8'));
+      ctrl.resetAll();
+      expect(ctrl.studioScrollPreviewPx, 0.0);
+      expect(ctrl.importJson(exported), isTrue);
+      expect(ctrl.overrideFor('CheckIn').scrollStoryEnabled, isTrue);
+      expect(ctrl.overrideFor('CheckIn').extrudeDepth, closeTo(8.0, 0.1));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

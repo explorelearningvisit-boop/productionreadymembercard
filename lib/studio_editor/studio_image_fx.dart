@@ -725,3 +725,121 @@ class _StudioLookAt3DWrapperState extends State<StudioLookAt3DWrapper> {
     );
   }
 }
+
+/// Computes normalized `[0..1]` progress for scroll-3D storytelling across
+/// `[startPx..endPx]`, holding flat at `0.5` inside optional sticky pause
+/// zone `[pauseStart..pauseEnd]` (`0..1` normalized range).
+double computeScrollStoryProgress(
+  double scrollPx, {
+  required double startPx,
+  required double endPx,
+  double pauseStart = 0.0,
+  double pauseEnd = 0.0,
+}) {
+  final span = math.max(1.0, endPx - startPx);
+  final raw = ((scrollPx - startPx) / span).clamp(0.0, 1.0);
+  if (pauseEnd > pauseStart + 0.01 && pauseStart > 0.0 && pauseEnd < 1.0) {
+    if (raw <= pauseStart) {
+      return Curves.easeOutCubic.transform(raw / pauseStart) * 0.5;
+    }
+    if (raw <= pauseEnd) {
+      return 0.5;
+    }
+    final afterSpan = math.max(0.01, 1.0 - pauseEnd);
+    return 0.5 +
+        Curves.easeInOutCubic.transform((raw - pauseEnd) / afterSpan) * 0.5;
+  }
+  return Curves.easeInOutCubic.transform(raw);
+}
+
+/// Framer + Spline Scroll-3D Storytelling Engine: smoothly animates any card,
+/// badge, or 3D cutout across a scroll track (`dx`, `dy`, `scale`, `3D yaw Y`,
+/// `spin Z`, `opacity`) with an optional Sticky Pause Range. Driven by both
+/// real dashboard scroll and the Studio Timeline Scrub slider.
+class StudioScrollStoryWrapper extends StatefulWidget {
+  const StudioScrollStoryWrapper({
+    super.key,
+    required this.override,
+    required this.previewScrollPx,
+    required this.child,
+  });
+
+  final ElementOverride override;
+  final double previewScrollPx;
+  final Widget child;
+
+  @override
+  State<StudioScrollStoryWrapper> createState() =>
+      _StudioScrollStoryWrapperState();
+}
+
+class _StudioScrollStoryWrapperState extends State<StudioScrollStoryWrapper> {
+  ScrollPosition? _position;
+  double _realScrollPx = 0.0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final nextPos = Scrollable.maybeOf(context)?.position;
+    if (nextPos != _position) {
+      _position?.removeListener(_onScroll);
+      _position = nextPos;
+      _position?.addListener(_onScroll);
+      _onScroll();
+    }
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    final px = _position?.pixels ?? 0.0;
+    if ((px - _realScrollPx).abs() > 0.3) {
+      setState(() => _realScrollPx = px);
+    }
+  }
+
+  @override
+  void dispose() {
+    _position?.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ov = widget.override;
+    final effectivePx = math.max(_realScrollPx, widget.previewScrollPx);
+    final t = computeScrollStoryProgress(
+      effectivePx,
+      startPx: ov.scrollStartPx,
+      endPx: ov.scrollEndPx,
+      pauseStart: ov.scrollPauseStart,
+      pauseEnd: ov.scrollPauseEnd,
+    );
+    if (t <= 0.001) return widget.child;
+
+    final tx = ov.scrollEndDx * t;
+    final ty = ov.scrollEndDy * t;
+    final sc = (1.0 + (ov.scrollEndScale - 1.0) * t).clamp(0.2, 2.5);
+    final ry = ov.scrollEndRotateY * t * math.pi / 180.0;
+    final rz = ov.scrollEndRotateZ * t * math.pi / 180.0;
+    final op = (1.0 + (ov.scrollEndOpacity - 1.0) * t).clamp(0.05, 1.0);
+
+    final m = Matrix4.identity()
+      ..setEntry(3, 2, ov.perspectiveDepth)
+      ..rotateY(ry)
+      ..rotateZ(rz)
+      ..scaleByDouble(sc, sc, 1.0, 1.0);
+
+    Widget res = Transform(
+      alignment: Alignment.center,
+      transform: m,
+      child: widget.child,
+    );
+    if (tx.abs() > 0.05 || ty.abs() > 0.05) {
+      res = Transform.translate(offset: Offset(tx, ty), child: res);
+    }
+    if (op < 0.995) {
+      res = Opacity(opacity: op, child: res);
+    }
+    return res;
+  }
+}

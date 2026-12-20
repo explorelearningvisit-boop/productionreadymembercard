@@ -105,6 +105,16 @@ class StudioCodegenEngine {
         '            boxShadow: const [BoxShadow(blurRadius: ${ov.shadowBlur.toStringAsFixed(1)}, color: Color(${_hexArgb(ov.shadowColorValue ?? 0x33000000)}))],',
       );
     }
+    if (ov.scrollStoryEnabled) {
+      buf.writeln(
+        '    // Scroll-3D Story: [${ov.scrollStartPx.round()}..${ov.scrollEndPx.round()}dp] pause ${(ov.scrollPauseStart * 100).round()}-${(ov.scrollPauseEnd * 100).round()}% -> dx ${ov.scrollEndDx.round()}, dy ${ov.scrollEndDy.round()}, yaw ${ov.scrollEndRotateY.round()}°',
+      );
+    }
+    if (ov.extrudeDepth > 0.1) {
+      buf.writeln(
+        '    // 3D Extrude: ${ov.extrudeDepth.toStringAsFixed(1)}dp · Light ${ov.lightAzimuthDeg.round()}°',
+      );
+    }
     buf
       ..writeln('          ),')
       ..writeln(

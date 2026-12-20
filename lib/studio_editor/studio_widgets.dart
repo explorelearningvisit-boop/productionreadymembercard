@@ -861,11 +861,46 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         );
       }
     }
+    if (ov.extrudeDepth > 0.1) {
+      final azRad = ov.lightAzimuthDeg * math.pi / 180.0;
+      final shDx = -math.cos(azRad);
+      final shDy = -math.sin(azRad);
+      out = DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(ov.borderRadius ?? 14.0),
+          boxShadow: [
+            BoxShadow(
+              color: Color(ov.borderColorValue ?? 0xFF0F172A)
+                  .withValues(alpha: 0.72),
+              blurRadius: 0.5,
+              spreadRadius: 0.0,
+              offset: Offset(
+                shDx * (ov.extrudeDepth * 0.45),
+                shDy * (ov.extrudeDepth * 0.45),
+              ),
+            ),
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.36),
+              blurRadius: ov.extrudeDepth * 0.9,
+              offset: Offset(shDx * ov.extrudeDepth, shDy * ov.extrudeDepth),
+            ),
+          ],
+        ),
+        child: out,
+      );
+    }
     if (ov.dx != 0.0 || ov.dy != 0.0) {
       out = Transform.translate(offset: Offset(ov.dx, ov.dy), child: out);
     }
     if (ov.scrollParallax.abs() > 0.01) {
       out = StudioScrollParallaxWrapper(factor: ov.scrollParallax, child: out);
+    }
+    if (ov.scrollStoryEnabled) {
+      out = StudioScrollStoryWrapper(
+        override: ov,
+        previewScrollPx: ctrl.studioScrollPreviewPx,
+        child: out,
+      );
     }
     if (ov.zLayer == 1) {
       out = Container(
@@ -14317,6 +14352,125 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         ),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Stage 4 · Scroll-3D Storytelling & Sticky Pause Timeline',
+                    style: TextStyle(
+                      color: Color(0xFF7DD3FC),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      _TabChip(
+                        key: const ValueKey('framer-scroll-story-toggle'),
+                        label: ov.scrollStoryEnabled
+                            ? 'Scroll-3D ✓'
+                            : 'Scroll-3D Off',
+                        active: ov.scrollStoryEnabled,
+                        onTap: () {
+                          final next = !ov.scrollStoryEnabled;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(scrollStoryEnabled: next),
+                            );
+                          }
+                        },
+                      ),
+                      for (final sp in const [
+                        ('Swim + Pause', 'swim', Color(0xFF38BDF8)),
+                        ('3D Orbit', 'orbit', Color(0xFFA855F7)),
+                        ('Sticky Dock', 'dock', Color(0xFF10B981)),
+                        ('Clear Story', 'clear', Color(0xFF64748B)),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('framer-story-${sp.$2}'),
+                          label: sp.$1,
+                          color: sp.$3,
+                          onTap: () =>
+                              ctrl.applyScrollStoryPreset(targets, sp.$1),
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    key: const ValueKey('framer-story-scrub'),
+                    label: 'Scrub Y',
+                    valueText:
+                        '${ctrl.studioScrollPreviewPx.round()}dp (${(computeScrollStoryProgress(ctrl.studioScrollPreviewPx, startPx: ov.scrollStartPx, endPx: ov.scrollEndPx, pauseStart: ov.scrollPauseStart, pauseEnd: ov.scrollPauseEnd) * 100).round()}%)',
+                    value: ctrl.studioScrollPreviewPx,
+                    min: 0.0,
+                    max: 360.0,
+                    onChanged: ctrl.setStudioScrollPreviewPx,
+                  ),
+                  if (ov.scrollStoryEnabled) ...[
+                    _SliderRow(
+                      label: 'Swim X',
+                      valueText: '${ov.scrollEndDx.round()}dp',
+                      value: ov.scrollEndDx,
+                      min: -200.0,
+                      max: 200.0,
+                      onChanged: (v) {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(scrollEndDx: v),
+                          );
+                        }
+                      },
+                    ),
+                    _SliderRow(
+                      label: 'Swim Y',
+                      valueText: '${ov.scrollEndDy.round()}dp',
+                      value: ov.scrollEndDy,
+                      min: -240.0,
+                      max: 240.0,
+                      onChanged: (v) {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(scrollEndDy: v),
+                          );
+                        }
+                      },
+                    ),
+                    _SliderRow(
+                      label: 'End 3D Yaw',
+                      valueText: '${ov.scrollEndRotateY.round()}°',
+                      value: ov.scrollEndRotateY,
+                      min: -180.0,
+                      max: 180.0,
+                      onChanged: (v) {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(scrollEndRotateY: v),
+                          );
+                        }
+                      },
+                    ),
+                    _SliderRow(
+                      label: 'End Scale',
+                      valueText: '${ov.scrollEndScale.toStringAsFixed(2)}×',
+                      value: ov.scrollEndScale,
+                      min: 0.3,
+                      max: 2.0,
+                      onChanged: (v) {
+                        for (final t in targets) {
+                          ctrl.updateElement(
+                            t,
+                            ctrl.overrideFor(t).copyWith(scrollEndScale: v),
+                          );
+                        }
+                      },
+                    ),
+                  ],
                 ] else if (_suiteTab == 2) ...[
                   const Text(
                     'Spline 3D: Live 3D Pitch/Yaw Camera, Isometric Depth & Lighting',
@@ -14579,6 +14733,64 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                         onTap: () => ctrl.cloneSplinePattern('grid'),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Stage 4/5 · Directional Light Azimuth & 3D Extrude',
+                    style: TextStyle(
+                      color: Color(0xFF93C5FD),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final lp in const [
+                        ('Top-Left', 'tl', Color(0xFF38BDF8)),
+                        ('Top-Right', 'tr', Color(0xFF0EA5E9)),
+                        ('Rim Back', 'rim', Color(0xFFA855F7)),
+                        ('Flat', 'flat', Color(0xFF64748B)),
+                      ])
+                        _ActionChip(
+                          key: ValueKey('spline-light-${lp.$2}'),
+                          label: lp.$1,
+                          color: lp.$3,
+                          onTap: () => ctrl.applyLightPreset(targets, lp.$1),
+                        ),
+                    ],
+                  ),
+                  _SliderRow(
+                    label: 'Light °',
+                    valueText: '${ov.lightAzimuthDeg.round()}°',
+                    value: ov.lightAzimuthDeg,
+                    min: 0.0,
+                    max: 360.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(lightAzimuthDeg: v),
+                        );
+                      }
+                    },
+                  ),
+                  _SliderRow(
+                    label: '3D Extrude',
+                    valueText: '${ov.extrudeDepth.toStringAsFixed(1)}dp',
+                    value: ov.extrudeDepth,
+                    min: 0.0,
+                    max: 24.0,
+                    onChanged: (v) {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl.overrideFor(t).copyWith(extrudeDepth: v),
+                        );
+                      }
+                    },
                   ),
                 ] else if (_suiteTab == 3) ...[
                   const Text(

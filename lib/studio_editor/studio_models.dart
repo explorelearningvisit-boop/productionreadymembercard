@@ -461,6 +461,19 @@ class ElementOverride {
     this.matcapPreset = 0,
     this.fresnelRim = 0.0,
     this.followCursor3D = false,
+    this.scrollStoryEnabled = false,
+    this.scrollStartPx = 0.0,
+    this.scrollEndPx = 240.0,
+    this.scrollPauseStart = 0.0,
+    this.scrollPauseEnd = 0.0,
+    this.scrollEndDx = 0.0,
+    this.scrollEndDy = 0.0,
+    this.scrollEndScale = 1.0,
+    this.scrollEndRotateY = 0.0,
+    this.scrollEndRotateZ = 0.0,
+    this.scrollEndOpacity = 1.0,
+    this.lightAzimuthDeg = 315.0,
+    this.extrudeDepth = 0.0,
   });
 
   final double dx;
@@ -658,10 +671,29 @@ class ElementOverride {
   final bool variantToggleEnabled;
 
   /// Spline 3D Material Capture surface (`0=None, 1=Chrome, 2=Clay, 3=Emerald, 4=Hologram`),
-  /// Fresnel edge glow intensity (`0..1`), and live Look-At / Follow Cursor 3D tilt.
+  /// Fresnel edge glow intensity (`0..1`), live Look-At / Follow Cursor 3D tilt,
+  /// Directional Light Azimuth (`0..360°`), and 3D Extrude thickness (`0..24dp`).
   final int matcapPreset;
   final double fresnelRim;
   final bool followCursor3D;
+  final double lightAzimuthDeg;
+  final double extrudeDepth;
+
+  /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
+  /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
+  /// scale (`scrollEndScale`), and opacity across `[scrollStartPx..scrollEndPx]`
+  /// with optional sticky pause zone `[scrollPauseStart..scrollPauseEnd]`.
+  final bool scrollStoryEnabled;
+  final double scrollStartPx;
+  final double scrollEndPx;
+  final double scrollPauseStart;
+  final double scrollPauseEnd;
+  final double scrollEndDx;
+  final double scrollEndDy;
+  final double scrollEndScale;
+  final double scrollEndRotateY;
+  final double scrollEndRotateZ;
+  final double scrollEndOpacity;
 
   bool get isDefault =>
       dx == 0.0 &&
@@ -777,7 +809,20 @@ class ElementOverride {
       !variantToggleEnabled &&
       matcapPreset == 0 &&
       fresnelRim == 0.0 &&
-      !followCursor3D;
+      !followCursor3D &&
+      !scrollStoryEnabled &&
+      scrollStartPx == 0.0 &&
+      (scrollEndPx - 240.0).abs() < 0.01 &&
+      scrollPauseStart == 0.0 &&
+      scrollPauseEnd == 0.0 &&
+      scrollEndDx == 0.0 &&
+      scrollEndDy == 0.0 &&
+      scrollEndScale == 1.0 &&
+      scrollEndRotateY == 0.0 &&
+      scrollEndRotateZ == 0.0 &&
+      scrollEndOpacity == 1.0 &&
+      (lightAzimuthDeg - 315.0).abs() < 0.01 &&
+      extrudeDepth == 0.0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -878,6 +923,19 @@ class ElementOverride {
     matcapPreset: source.matcapPreset,
     fresnelRim: source.fresnelRim,
     followCursor3D: source.followCursor3D,
+    scrollStoryEnabled: source.scrollStoryEnabled,
+    scrollStartPx: source.scrollStartPx,
+    scrollEndPx: source.scrollEndPx,
+    scrollPauseStart: source.scrollPauseStart,
+    scrollPauseEnd: source.scrollPauseEnd,
+    scrollEndDx: source.scrollEndDx,
+    scrollEndDy: source.scrollEndDy,
+    scrollEndScale: source.scrollEndScale,
+    scrollEndRotateY: source.scrollEndRotateY,
+    scrollEndRotateZ: source.scrollEndRotateZ,
+    scrollEndOpacity: source.scrollEndOpacity,
+    lightAzimuthDeg: source.lightAzimuthDeg,
+    extrudeDepth: source.extrudeDepth,
   );
 
   ElementOverride copyWith({
@@ -1018,6 +1076,19 @@ class ElementOverride {
     int? matcapPreset,
     double? fresnelRim,
     bool? followCursor3D,
+    bool? scrollStoryEnabled,
+    double? scrollStartPx,
+    double? scrollEndPx,
+    double? scrollPauseStart,
+    double? scrollPauseEnd,
+    double? scrollEndDx,
+    double? scrollEndDy,
+    double? scrollEndScale,
+    double? scrollEndRotateY,
+    double? scrollEndRotateZ,
+    double? scrollEndOpacity,
+    double? lightAzimuthDeg,
+    double? extrudeDepth,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -1164,6 +1235,19 @@ class ElementOverride {
       matcapPreset: matcapPreset ?? this.matcapPreset,
       fresnelRim: fresnelRim ?? this.fresnelRim,
       followCursor3D: followCursor3D ?? this.followCursor3D,
+      scrollStoryEnabled: scrollStoryEnabled ?? this.scrollStoryEnabled,
+      scrollStartPx: scrollStartPx ?? this.scrollStartPx,
+      scrollEndPx: scrollEndPx ?? this.scrollEndPx,
+      scrollPauseStart: scrollPauseStart ?? this.scrollPauseStart,
+      scrollPauseEnd: scrollPauseEnd ?? this.scrollPauseEnd,
+      scrollEndDx: scrollEndDx ?? this.scrollEndDx,
+      scrollEndDy: scrollEndDy ?? this.scrollEndDy,
+      scrollEndScale: scrollEndScale ?? this.scrollEndScale,
+      scrollEndRotateY: scrollEndRotateY ?? this.scrollEndRotateY,
+      scrollEndRotateZ: scrollEndRotateZ ?? this.scrollEndRotateZ,
+      scrollEndOpacity: scrollEndOpacity ?? this.scrollEndOpacity,
+      lightAzimuthDeg: lightAzimuthDeg ?? this.lightAzimuthDeg,
+      extrudeDepth: extrudeDepth ?? this.extrudeDepth,
     );
   }
 
@@ -1321,6 +1405,31 @@ class ElementOverride {
     if (fresnelRim != 0.0)
       'fresnelRim': double.parse(fresnelRim.toStringAsFixed(2)),
     if (followCursor3D) 'followCursor3D': true,
+    if (scrollStoryEnabled) 'scrollStoryEnabled': true,
+    if (scrollStartPx != 0.0)
+      'scrollStartPx': double.parse(scrollStartPx.toStringAsFixed(1)),
+    if ((scrollEndPx - 240.0).abs() >= 0.1)
+      'scrollEndPx': double.parse(scrollEndPx.toStringAsFixed(1)),
+    if (scrollPauseStart != 0.0)
+      'scrollPauseStart': double.parse(scrollPauseStart.toStringAsFixed(2)),
+    if (scrollPauseEnd != 0.0)
+      'scrollPauseEnd': double.parse(scrollPauseEnd.toStringAsFixed(2)),
+    if (scrollEndDx != 0.0)
+      'scrollEndDx': double.parse(scrollEndDx.toStringAsFixed(1)),
+    if (scrollEndDy != 0.0)
+      'scrollEndDy': double.parse(scrollEndDy.toStringAsFixed(1)),
+    if (scrollEndScale != 1.0)
+      'scrollEndScale': double.parse(scrollEndScale.toStringAsFixed(2)),
+    if (scrollEndRotateY != 0.0)
+      'scrollEndRotateY': double.parse(scrollEndRotateY.toStringAsFixed(1)),
+    if (scrollEndRotateZ != 0.0)
+      'scrollEndRotateZ': double.parse(scrollEndRotateZ.toStringAsFixed(1)),
+    if (scrollEndOpacity != 1.0)
+      'scrollEndOpacity': double.parse(scrollEndOpacity.toStringAsFixed(2)),
+    if ((lightAzimuthDeg - 315.0).abs() >= 0.5)
+      'lightAzimuthDeg': double.parse(lightAzimuthDeg.toStringAsFixed(0)),
+    if (extrudeDepth != 0.0)
+      'extrudeDepth': double.parse(extrudeDepth.toStringAsFixed(1)),
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -1550,6 +1659,41 @@ class ElementOverride {
         1.0,
       ),
       followCursor3D: json['followCursor3D'] == true,
+      scrollStoryEnabled: json['scrollStoryEnabled'] == true,
+      scrollStartPx: ((json['scrollStartPx'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        800.0,
+      ),
+      scrollEndPx: ((json['scrollEndPx'] as num?)?.toDouble() ?? 240.0).clamp(
+        20.0,
+        1200.0,
+      ),
+      scrollPauseStart: ((json['scrollPauseStart'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 0.95),
+      scrollPauseEnd: ((json['scrollPauseEnd'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 0.98),
+      scrollEndDx: ((json['scrollEndDx'] as num?)?.toDouble() ?? 0.0).clamp(
+        -320.0,
+        320.0,
+      ),
+      scrollEndDy: ((json['scrollEndDy'] as num?)?.toDouble() ?? 0.0).clamp(
+        -420.0,
+        420.0,
+      ),
+      scrollEndScale: ((json['scrollEndScale'] as num?)?.toDouble() ?? 1.0)
+          .clamp(0.2, 2.5),
+      scrollEndRotateY: ((json['scrollEndRotateY'] as num?)?.toDouble() ?? 0.0)
+          .clamp(-180.0, 180.0),
+      scrollEndRotateZ: ((json['scrollEndRotateZ'] as num?)?.toDouble() ?? 0.0)
+          .clamp(-180.0, 180.0),
+      scrollEndOpacity: ((json['scrollEndOpacity'] as num?)?.toDouble() ?? 1.0)
+          .clamp(0.0, 1.0),
+      lightAzimuthDeg: ((json['lightAzimuthDeg'] as num?)?.toDouble() ?? 315.0)
+          .clamp(0.0, 360.0),
+      extrudeDepth: ((json['extrudeDepth'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        24.0,
+      ),
     );
   }
 }
