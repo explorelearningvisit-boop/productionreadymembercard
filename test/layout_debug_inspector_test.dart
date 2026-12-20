@@ -3849,7 +3849,9 @@ void main() {
       ctrl.selectElement('CheckIn', openPanel: false);
       ctrl.toggleProToolsPanel();
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('pro-suite-tab-1')));
+      final framerTab = find.byKey(const ValueKey('pro-suite-tab-1'));
+      await tester.ensureVisible(framerTab);
+      await tester.tap(framerTab);
       await tester.pump();
 
       final swimBtn = find.byKey(const ValueKey('framer-story-swim'));
@@ -3873,7 +3875,9 @@ void main() {
       );
 
       // 3. Switch to Pro -> Spline 3D -> apply Top-Left directional light & extrude.
-      await tester.tap(find.byKey(const ValueKey('pro-suite-tab-2')));
+      final splineTab = find.byKey(const ValueKey('pro-suite-tab-2'));
+      await tester.ensureVisible(splineTab);
+      await tester.tap(splineTab);
       await tester.pump();
       final lightBtn = find.byKey(const ValueKey('spline-light-tl'));
       await tester.ensureVisible(lightBtn);
