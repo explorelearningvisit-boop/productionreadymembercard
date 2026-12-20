@@ -5665,6 +5665,17 @@ class LayoutDebugController extends ChangeNotifier {
     _lastTapTarget = null;
     _lastTapLayers.clear();
     _quickThemeTrayOpen = false;
+    _assetsSourceTab = 0;
+    _panelOpacity = 0.34;
+    _panelMinimized = false;
+    _panelMaximized = false;
+    _glassSkin = 0;
+    _toolBarMinimized = false;
+    _toolBarMaximized = false;
+    _toolBarSize = null;
+    _toolBarOffset = Offset.zero;
+    _showHudBanner = true;
+    _closeOtherDrawers();
     savePersisted();
     notifyListeners();
   }
