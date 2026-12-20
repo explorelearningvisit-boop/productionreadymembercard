@@ -70,8 +70,14 @@ class LayoutDebugController extends ChangeNotifier {
   /// Geometry is editor chrome, not design state — not persisted.
   Offset _panelOffset = Offset.zero;
   Size? _panelSize;
-  double _panelOpacity = 0.36;
+  double _panelOpacity = 0.34;
   bool _panelMinimized = false;
+  bool _panelMaximized = false;
+  int _glassSkin = 0; // 0=Frost, 1=Clear, 2=Smoke
+  bool _toolBarMinimized = false;
+  bool _toolBarMaximized = false;
+  Size? _toolBarSize;
+  bool _showHudBanner = true;
   double _previewWidth = 0;
 
   /// Set by the host screen: invoked with a dashboard module name when a
@@ -270,6 +276,12 @@ class LayoutDebugController extends ChangeNotifier {
   Size? get panelSize => _panelSize;
   double get panelOpacity => _panelOpacity;
   bool get panelMinimized => _panelMinimized;
+  bool get panelMaximized => _panelMaximized;
+  int get glassSkin => _glassSkin;
+  bool get toolBarMinimized => _toolBarMinimized;
+  bool get toolBarMaximized => _toolBarMaximized;
+  Size? get toolBarSize => _toolBarSize;
+  bool get showHudBanner => _showHudBanner;
 
   void setPanelOpacity(double v) {
     final next = v.clamp(0.10, 0.92);
@@ -284,19 +296,67 @@ class LayoutDebugController extends ChangeNotifier {
     } else if (_panelOpacity > 0.26) {
       _panelOpacity = 0.68;
     } else {
-      _panelOpacity = 0.36;
+      _panelOpacity = 0.34;
     }
+    notifyListeners();
+  }
+
+  void cycleGlassSkin() {
+    _glassSkin = (_glassSkin + 1) % 3;
     notifyListeners();
   }
 
   void togglePanelMinimized() {
     _panelMinimized = !_panelMinimized;
+    if (_panelMinimized) _panelMaximized = false;
+    notifyListeners();
+  }
+
+  void togglePanelMaximized() {
+    _panelMaximized = !_panelMaximized;
+    if (_panelMaximized) _panelMinimized = false;
+    notifyListeners();
+  }
+
+  void toggleToolBarMinimized() {
+    _toolBarMinimized = !_toolBarMinimized;
+    if (_toolBarMinimized) _toolBarMaximized = false;
+    notifyListeners();
+  }
+
+  void toggleToolBarMaximized() {
+    _toolBarMaximized = !_toolBarMaximized;
+    if (_toolBarMaximized) _toolBarMinimized = false;
+    notifyListeners();
+  }
+
+  void resizeToolBarBy(Offset delta) {
+    final cur =
+        _toolBarSize ?? Size((_viewport.width - 16).clamp(220.0, 760.0), 140.0);
+    _toolBarSize = Size(
+      (cur.width + delta.dx).clamp(200.0, 960.0),
+      (cur.height + delta.dy).clamp(64.0, 520.0),
+    );
+    notifyListeners();
+  }
+
+  void resetToolBarGeometry() {
+    _toolBarOffset = Offset.zero;
+    _toolBarSize = null;
+    _toolBarMaximized = false;
+    _toolBarMinimized = false;
+    notifyListeners();
+  }
+
+  void toggleHudBanner() {
+    _showHudBanner = !_showHudBanner;
     notifyListeners();
   }
 
   void closeActivePanel() {
     _closeOtherDrawers();
     _panelMinimized = false;
+    _panelMaximized = false;
     notifyListeners();
   }
 

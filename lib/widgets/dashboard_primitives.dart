@@ -195,8 +195,16 @@ class DashboardMetricTile extends StatelessWidget {
     final radius = BorderRadius.circular(radiusVal);
     final tileOv = dbg.overrideFor(tagId);
     final artOv = dbg.overrideFor('$tagId:Art');
-    final explicitClip = tileOv.clipContent ?? artOv.clipContent;
-    final effectiveClip = explicitClip ?? !boundaryBreak;
+    final hasCustomTileOrArtImg =
+        (artOv.imageSource != null && artOv.imageSource!.isNotEmpty) ||
+        (tileOv.imageSource != null && tileOv.imageSource!.isNotEmpty) ||
+        tileOv.bgImageSource != null ||
+        artOv.bgImageSource != null ||
+        artOv.extraImages.isNotEmpty ||
+        tileOv.extraImages.isNotEmpty;
+    final explicitClip = artOv.clipContent ?? tileOv.clipContent;
+    final effectiveClip =
+        explicitClip ?? (hasCustomTileOrArtImg ? true : !boundaryBreak);
     final breakTileBounds = !effectiveClip;
     final isPurelyClean = activeTheme.styleKind == PosterStyleKind.purelyClean;
     final isThemeKpi =
@@ -565,13 +573,7 @@ class DashboardMetricTile extends StatelessWidget {
                           ? Duration.zero
                           : const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
-                      clipBehavior:
-                          (explicitClip == true ||
-                              (dbg.overrideFor('$tagId:Art').imageSource !=
-                                      null &&
-                                  explicitClip != false))
-                          ? Clip.antiAlias
-                          : Clip.none,
+                      clipBehavior: effectiveClip ? Clip.antiAlias : Clip.none,
                       // Owner b128 REDESIGN: 3D tile — accent rim +
                       // layered float shadow + selected glow.
                       decoration: BoxDecoration(
@@ -600,16 +602,11 @@ class DashboardMetricTile extends StatelessWidget {
                           // Art image honours per-element overrides:
                           // Art-level source wins, then tile-level, then
                           // the bundled asset (owner b61 replace-in-place).
-                          final hasCustomArt =
-                              dbg.overrideFor('$tagId:Art').imageSource != null;
                           final shellArtSrc = dbg.effectiveImage(
                             '$tagId:Art',
                             dbg.effectiveImage(tagId, shellAsset),
                           );
-                          final shellArtClip =
-                              artOv.clipContent ??
-                              tileOv.clipContent ??
-                              (hasCustomArt ? true : !boundaryBreak);
+                          final shellArtClip = effectiveClip;
                           final shellArtImg = shellArtSrc == null
                               ? const SizedBox.shrink()
                               : dbg.buildResolvedImage(

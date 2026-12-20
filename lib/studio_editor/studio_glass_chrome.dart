@@ -1,0 +1,233 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+
+import 'studio_controller.dart';
+
+/// Shared Crystal-Glass chrome palette & blur tuning used by both the main
+/// `Drag Bar` toolbar and every floating drawer (`Frost Pearl`, `Crystal Clear`,
+/// and `Smoke Glass`).
+class StudioGlassSpec {
+  const StudioGlassSpec({
+    required this.gradientTop,
+    required this.gradientBottom,
+    required this.borderColor,
+    required this.headerFill,
+    required this.blurSigma,
+    required this.label,
+  });
+
+  final Color gradientTop;
+  final Color gradientBottom;
+  final Color borderColor;
+  final Color headerFill;
+  final double blurSigma;
+  final String label;
+
+  static StudioGlassSpec resolve(int skin, double opacity) {
+    final op = opacity.clamp(0.10, 0.92);
+    switch (skin) {
+      case 1: // Crystal Clear: ultra-clean optical glass
+        return StudioGlassSpec(
+          gradientTop: const Color(0xFFE0F2FE).withValues(alpha: op * 0.65),
+          gradientBottom: const Color(0xFF0F172A).withValues(alpha: op * 0.52),
+          borderColor: Colors.white.withValues(alpha: 0.45),
+          headerFill: const Color(0xFF0F172A).withValues(alpha: 0.22),
+          blurSigma: 3.5,
+          label: 'Clear',
+        );
+      case 2: // Smoke Glass: soft midnight contrast when editing bright themes
+        return StudioGlassSpec(
+          gradientTop: const Color(0xFF0B1120).withValues(alpha: op),
+          gradientBottom: const Color(0xFF1E1B4B).withValues(alpha: op * 0.92),
+          borderColor: const Color(0xFF38BDF8).withValues(alpha: 0.55),
+          headerFill: Colors.black.withValues(alpha: 0.28),
+          blurSigma: 6.5,
+          label: 'Smoke',
+        );
+      default: // 0 = Frost Pearl: bright luminous pearl-indigo frost
+        return StudioGlassSpec(
+          gradientTop: const Color(0xFF1E293B).withValues(alpha: op * 0.85),
+          gradientBottom: const Color(0xFF312E81).withValues(alpha: op * 0.68),
+          borderColor: const Color(0xFFBAE6FD).withValues(alpha: 0.68),
+          headerFill: const Color(0xFF0F172A).withValues(alpha: op * 0.65),
+          blurSigma: 7.5,
+          label: 'Frost',
+        );
+    }
+  }
+}
+
+/// Live canvas telemetry ribbon showing exact `dp`, `sp`, shift deltas,
+/// clip/overflow state, border/fill hex, and Parent->Child relationship in real
+/// time whenever an element is selected or dragged.
+class StudioTelemetryHudRibbon extends StatelessWidget {
+  const StudioTelemetryHudRibbon({super.key, required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = ctrl.selectedId;
+    if (!ctrl.enabled || !ctrl.showHudBanner || id == null) {
+      return const SizedBox.shrink();
+    }
+    final ov = ctrl.overrideFor(id);
+    final rect = ctrl.rectFor(id);
+    final sz = rect?.size ?? ctrl.sizeFor(id);
+    final parentId = ctrl.componentParentOf(id);
+    final spec = StudioGlassSpec.resolve(ctrl.glassSkin, ctrl.panelOpacity);
+
+    final isClipped =
+        id == 'PassFrame' || id == LayoutDebugController.canvasBgId
+        ? (ov.clipContent == true)
+        : (ov.clipContent ?? true);
+
+    final effectiveScale = ov.imgScale != 1.0 ? ov.imgScale : ov.scale;
+    final hasFont =
+        ctrl.targetKindFor(id) == 'text' || ov.fontSizeDelta.abs() > 0.01;
+    final fontSp = (14.0 + ov.fontSizeDelta).clamp(6.0, 96.0);
+    final activeHex = ov.bgColorValue != null
+        ? '#${(ov.bgColorValue! & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}'
+        : ov.textColorValue != null
+        ? '#${(ov.textColorValue! & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}'
+        : null;
+
+    Widget chip(String text, {Color color = Colors.white, Color? bg}) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: bg ?? Colors.black.withValues(alpha: 0.28),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: color.withValues(alpha: 0.35), width: 0.7),
+        ),
+        child: Text(
+          text,
+          style: TextStyle(
+            color: color,
+            fontSize: 9.0,
+            fontWeight: FontWeight.w700,
+            height: 1.1,
+          ),
+        ),
+      );
+    }
+
+    return Positioned(
+      left: 8,
+      right: 8,
+      top: 4,
+      child: Center(
+        child: ClipRRect(
+          key: const ValueKey('studio-telemetry-hud'),
+          borderRadius: BorderRadius.circular(10),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(
+              sigmaX: spec.blurSigma,
+              sigmaY: spec.blurSigma,
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [spec.gradientTop, spec.gradientBottom],
+                ),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: spec.borderColor, width: 0.9),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    chip(
+                      id,
+                      color: const Color(0xFF7DD3FC),
+                      bg: const Color(0xFF0284C7).withValues(alpha: 0.28),
+                    ),
+                    const SizedBox(width: 4),
+                    InkWell(
+                      key: const ValueKey('hud-clip-toggle'),
+                      onTap: () => ctrl.setSyncedClipContent([id], !isClipped),
+                      borderRadius: BorderRadius.circular(6),
+                      child: chip(
+                        isClipped ? 'Clip:IN' : 'Ovfl:ON',
+                        color: isClipped
+                            ? const Color(0xFF86EFAC)
+                            : const Color(0xFFFDBA74),
+                        bg:
+                            (isClipped
+                                    ? const Color(0xFF16A34A)
+                                    : const Color(0xFFD97706))
+                                .withValues(alpha: 0.28),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    chip(
+                      'Δ(${ov.dx >= 0 ? '+' : ''}${ov.dx.toStringAsFixed(0)},${ov.dy >= 0 ? '+' : ''}${ov.dy.toStringAsFixed(0)})dp',
+                      color: const Color(0xFFFDE68A),
+                    ),
+                    if (sz != null) ...[
+                      const SizedBox(width: 4),
+                      chip(
+                        '${sz.width.toStringAsFixed(0)}×${sz.height.toStringAsFixed(0)}dp',
+                      ),
+                    ],
+                    if (rect != null) ...[
+                      const SizedBox(width: 4),
+                      chip(
+                        'X:${rect.left.toStringAsFixed(0)} Y:${rect.top.toStringAsFixed(0)}',
+                      ),
+                    ],
+                    const SizedBox(width: 4),
+                    chip('${effectiveScale.toStringAsFixed(2)}x'),
+                    if (hasFont) ...[
+                      const SizedBox(width: 4),
+                      chip(
+                        '${fontSp.toStringAsFixed(1)}sp',
+                        color: const Color(0xFFC4B5FD),
+                      ),
+                    ],
+                    if (ov.borderWidth != null) ...[
+                      const SizedBox(width: 4),
+                      chip('B:${ov.borderWidth!.toStringAsFixed(1)}dp'),
+                    ],
+                    if (activeHex != null) ...[
+                      const SizedBox(width: 4),
+                      chip(activeHex),
+                    ],
+                    if (parentId != null) ...[
+                      const SizedBox(width: 4),
+                      InkWell(
+                        onTap: () => ctrl.selectElement(parentId),
+                        borderRadius: BorderRadius.circular(6),
+                        child: chip(
+                          '↑$parentId',
+                          color: const Color(0xFF5EEAD4),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 4),
+                    InkWell(
+                      key: const ValueKey('hud-close-btn'),
+                      onTap: ctrl.toggleHudBanner,
+                      borderRadius: BorderRadius.circular(6),
+                      child: const Padding(
+                        padding: EdgeInsets.all(2),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 12,
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

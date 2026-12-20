@@ -3605,4 +3605,101 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b170 Stage 1: Crystal-Glass Resizable Drag Bar, Maximize/Skin/HUD dp+sp Ribbon, Strict Auto-Clip on Workout/Assets & Clip Inside toggle',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Crystal-Glass Drag Bar chrome with Skin/Minimize/Maximize/Close & Resize handle.
+      expect(
+        find.byKey(const ValueKey('studio-toolbar-glass')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('toolbar-skin-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('toolbar-minimize-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('toolbar-maximize-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('toolbar-resize-handle')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('toolbar-skin-btn')));
+      await tester.pump();
+      expect(ctrl.glassSkin, 1);
+
+      await tester.tap(find.byKey(const ValueKey('toolbar-maximize-btn')));
+      await tester.pump();
+      expect(ctrl.toolBarMaximized, isTrue);
+      await tester.tap(find.byKey(const ValueKey('toolbar-maximize-btn')));
+      await tester.pump();
+      expect(ctrl.toolBarMaximized, isFalse);
+
+      ctrl.resizeToolBarBy(const Offset(24, 30));
+      expect(ctrl.toolBarSize, isNotNull);
+
+      // 2. Live Telemetry HUD shows dp coordinates, WxH dp, Δ move, sp font & Clip:IN toggle.
+      ctrl.selectElement('Workout:Art', openPanel: true);
+      ctrl.applyImageToElement(
+        'Workout:Art',
+        'assets/material_pack/inbox/PulseVault/13_blinkit_green_orb_3d.png',
+      );
+      ctrl.nudgeElement('Workout:Art', 8, -4);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('studio-telemetry-hud')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Δ(+8,-4)dp'), findsOneWidget);
+      expect(find.byKey(const ValueKey('hud-clip-toggle')), findsOneWidget);
+      expect(find.text('Clip:IN'), findsOneWidget);
+
+      // 3. Tapping HUD Clip:IN toggles strict synced Overflow <-> Clip Inside on Workout + Workout:Art.
+      await tester.tap(find.byKey(const ValueKey('hud-clip-toggle')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Workout:Art').clipContent, isFalse);
+      expect(ctrl.overrideFor('Workout').clipContent, isFalse);
+      expect(find.text('Ovfl:ON'), findsOneWidget);
+
+      // 4. Assets drawer exposes visible Clip Inside / Overflow pills directly in 360dp width.
+      ctrl.toggleAssetsTray();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('assets-clip-inside-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('assets-overflow-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('assets-clip-inside-btn')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Workout:Art').clipContent, isTrue);
+
+      // 5. Panel Maximize button expands and restores floating drawers cleanly.
+      await tester.tap(find.byKey(const ValueKey('panel-maximize-btn')));
+      await tester.pump();
+      expect(ctrl.panelMaximized, isTrue);
+      await tester.tap(find.byKey(const ValueKey('panel-maximize-btn')));
+      await tester.pump();
+      expect(ctrl.panelMaximized, isFalse);
+
+      ctrl.resetToolBarGeometry();
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -11,6 +11,7 @@ import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
 import 'shade_catalog.dart';
 import 'studio_controller.dart';
+import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
 
@@ -367,10 +368,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
               bottomLeft: Radius.circular(ov.rBL ?? r),
             )
           : (r > 0 ? BorderRadius.circular(r) : null);
+      final defaultClip =
+          hasCornerRadii ||
+          ((hasFrontImg || hasBgImg || hasExtraLayers) &&
+              widget.label != 'PassFrame' &&
+              widget.label != 'Workspace');
+      final effectiveInnerClip = ov.clipContent ?? defaultClip;
       out = Container(
-        clipBehavior: (ov.clipContent ?? hasCornerRadii)
-            ? Clip.antiAlias
-            : Clip.none,
+        clipBehavior: effectiveInnerClip ? Clip.antiAlias : Clip.none,
         decoration: BoxDecoration(
           // Owner b68: the tint/gradient is NO LONGER painted here —
           // most components carry their own opaque decoration, so a
@@ -420,9 +425,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: (hasBgImg || hasFrontImg || hasExtraLayers)
             ? Stack(
                 fit: StackFit.passthrough,
-                clipBehavior: (ov.clipContent ?? false)
-                    ? Clip.antiAlias
-                    : Clip.none,
+                clipBehavior: effectiveInnerClip ? Clip.antiAlias : Clip.none,
                 children: [
                   if (hasBgImg) ctrl.buildBgLayer(widget.label, radius: r),
                   if (hasFrontImg)
@@ -2024,52 +2027,200 @@ class _ToolBarGripHandle extends StatefulWidget {
 class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
   int? _pointerId;
   Offset _lastPosition = Offset.zero;
+  Offset _downPosition = Offset.zero;
+  DateTime? _lastTapAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final spec = StudioGlassSpec.resolve(ctrl.glassSkin, ctrl.panelOpacity);
+    final pct = (ctrl.panelOpacity * 100).round();
+
+    Widget miniIconBtn({
+      required Key key,
+      required IconData icon,
+      required VoidCallback onTap,
+      Color? bg,
+    }) {
+      return InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
+          width: 19,
+          height: 17,
+          margin: const EdgeInsets.only(left: 3),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: bg ?? Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: Colors.white24, width: 0.7),
+          ),
+          child: Icon(icon, size: 11, color: Colors.white),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: spec.headerFill,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(11)),
+        border: Border(
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Listener(
+              key: const ValueKey('toolbar-drag-handle'),
+              behavior: HitTestBehavior.opaque,
+              onPointerDown: (event) {
+                _pointerId = event.pointer;
+                _lastPosition = event.position;
+                _downPosition = event.position;
+              },
+              onPointerMove: (event) {
+                if (event.pointer != _pointerId) return;
+                final d = event.position - _lastPosition;
+                ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
+                _lastPosition = event.position;
+              },
+              onPointerUp: (event) {
+                if (event.pointer != _pointerId) return;
+                _pointerId = null;
+                final moved = (event.position - _downPosition).distance;
+                final now = DateTime.now();
+                if (moved < 8 &&
+                    _lastTapAt != null &&
+                    now.difference(_lastTapAt!) <
+                        const Duration(milliseconds: 350)) {
+                  ctrl.resetToolBarGeometry();
+                }
+                _lastTapAt = now;
+              },
+              onPointerCancel: (_) => _pointerId = null,
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.drag_indicator_rounded,
+                    size: 12,
+                    color: Colors.white70,
+                  ),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      ctrl.toolBarSize != null
+                          ? 'Drag Bar · ${ctrl.toolBarSize!.width.round()}×${ctrl.toolBarSize!.height.round()}dp'
+                          : 'Drag Bar',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          InkWell(
+            key: const ValueKey('toolbar-skin-btn'),
+            onTap: ctrl.cycleGlassSkin,
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(color: Colors.white24, width: 0.7),
+              ),
+              child: Text(
+                '${spec.label} $pct%',
+                style: const TextStyle(
+                  color: Color(0xFFBAE6FD),
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          miniIconBtn(
+            key: const ValueKey('toolbar-minimize-btn'),
+            icon: ctrl.toolBarMinimized
+                ? Icons.expand_less_rounded
+                : Icons.minimize_rounded,
+            onTap: ctrl.toggleToolBarMinimized,
+          ),
+          miniIconBtn(
+            key: const ValueKey('toolbar-maximize-btn'),
+            icon: ctrl.toolBarMaximized
+                ? Icons.fullscreen_exit_rounded
+                : Icons.open_in_full_rounded,
+            onTap: ctrl.toggleToolBarMaximized,
+          ),
+          miniIconBtn(
+            key: const ValueKey('toolbar-close-btn'),
+            icon: Icons.close_rounded,
+            bg: const Color(0xFFEF4444).withValues(alpha: 0.34),
+            onTap: ctrl.toggleToolBarHidden,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolBarResizeHandle extends StatefulWidget {
+  const _ToolBarResizeHandle({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_ToolBarResizeHandle> createState() => _ToolBarResizeHandleState();
+}
+
+class _ToolBarResizeHandleState extends State<_ToolBarResizeHandle> {
+  int? _pointerId;
+  Offset _lastPosition = Offset.zero;
 
   @override
   Widget build(BuildContext context) {
     return Listener(
+      key: const ValueKey('toolbar-resize-handle'),
       behavior: HitTestBehavior.opaque,
-      onPointerDown: (event) {
-        _pointerId = event.pointer;
-        _lastPosition = event.position;
+      onPointerDown: (e) {
+        _pointerId = e.pointer;
+        _lastPosition = e.position;
       },
-      onPointerMove: (event) {
-        if (event.pointer != _pointerId) return;
-        final d = event.position - _lastPosition;
-        // Toolbar is positioned via `bottom:`, so dragging up (-dy) increases bottom inset.
-        widget.ctrl.moveToolBarBy(Offset(d.dx, -d.dy));
-        _lastPosition = event.position;
+      onPointerMove: (e) {
+        if (e.pointer != _pointerId) return;
+        final d = e.position - _lastPosition;
+        widget.ctrl.resizeToolBarBy(Offset(d.dx, -d.dy));
+        _lastPosition = e.position;
       },
-      onPointerUp: (event) {
-        if (event.pointer == _pointerId) _pointerId = null;
+      onPointerUp: (e) {
+        if (e.pointer == _pointerId) _pointerId = null;
       },
       onPointerCancel: (_) => _pointerId = null,
-      child: Container(
-        width: double.infinity,
-        height: 22,
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.white38,
-                borderRadius: BorderRadius.circular(99),
-              ),
+      child: const SizedBox(
+        width: 24,
+        height: 20,
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: Padding(
+            padding: EdgeInsets.only(right: 4, bottom: 3),
+            child: Icon(
+              Icons.open_in_full_rounded,
+              size: 11,
+              color: Colors.white60,
             ),
-            const SizedBox(width: 6),
-            const Text(
-              'Drag Bar',
-              style: TextStyle(
-                color: Colors.white54,
-                fontSize: 8.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -2260,13 +2411,14 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     final pct = (ctrl.panelOpacity * 100).round();
+    final spec = StudioGlassSpec.resolve(ctrl.glassSkin, ctrl.panelOpacity);
     return Container(
       height: 30,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.24),
+        color: spec.headerFill,
         border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.14)),
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.16)),
         ),
       ),
       child: Row(
@@ -2304,6 +2456,28 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
             ),
           ),
           InkWell(
+            key: const ValueKey('panel-skin-btn'),
+            onTap: ctrl.cycleGlassSkin,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Text(
+                spec.label,
+                style: const TextStyle(
+                  color: Color(0xFFE0F2FE),
+                  fontSize: 8.8,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
             key: const ValueKey('panel-glass-btn'),
             onTap: ctrl.cyclePanelOpacity,
             borderRadius: BorderRadius.circular(6),
@@ -2321,6 +2495,31 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                   fontSize: 9,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          InkWell(
+            key: const ValueKey('panel-maximize-btn'),
+            onTap: ctrl.togglePanelMaximized,
+            borderRadius: BorderRadius.circular(6),
+            child: Container(
+              width: 22,
+              height: 20,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: ctrl.panelMaximized
+                    ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
+                    : Colors.white.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Icon(
+                ctrl.panelMaximized
+                    ? Icons.fullscreen_exit_rounded
+                    : Icons.fullscreen_rounded,
+                size: 13,
+                color: Colors.white,
               ),
             ),
           ),
@@ -2402,24 +2601,31 @@ class DebugInspectorOverlay extends StatelessWidget {
         Widget floatingPanel(Widget child, {required String title}) {
           final size = ctrl.panelSize;
           final minimized = ctrl.panelMinimized;
-          // Owner b69/b144/b150 repair: the bottom pill bar with Drag Bar + Pro
-          // wraps up to 3 rows (~140dp) when visible, so docked panels sit cleanly
-          // above it without lower controls getting obscured; drops to 46dp when hidden.
+          final maximized = ctrl.panelMaximized && !minimized;
+          final spec = StudioGlassSpec.resolve(
+            ctrl.glassSkin,
+            ctrl.panelOpacity,
+          );
           final baseBottom = ctrl.enabled
               ? (ctrl.toolBarHidden ? 46.0 : 146.0)
               : 42.0;
           final maxPanelW = (screen.width - 4) < 220.0
               ? 220.0
               : (screen.width - 4);
-          final w =
-              (size?.width ?? (screen.width > 480 ? 440.0 : screen.width - 16))
-                  .clamp(220.0, maxPanelW);
+          final w = maximized
+              ? maxPanelW
+              : (size?.width ??
+                        (screen.width > 480 ? 440.0 : screen.width - 16))
+                    .clamp(220.0, maxPanelW);
           final panelBody = Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               _PanelChromeTopBar(ctrl: ctrl, title: title),
               if (!minimized)
-                if (size != null) Expanded(child: child) else child,
+                if (size != null || maximized)
+                  Expanded(child: child)
+                else
+                  child,
             ],
           );
           final decorated = Stack(
@@ -2429,17 +2635,18 @@ class DebugInspectorOverlay extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 child: BackdropFilter(
                   filter: ui.ImageFilter.blur(
-                    sigmaX: ctrl.panelOpacity < 0.22 ? 2.5 : 5.5,
-                    sigmaY: ctrl.panelOpacity < 0.22 ? 2.5 : 5.5,
+                    sigmaX: spec.blurSigma,
+                    sigmaY: spec.blurSigma,
                   ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF090F1E)
-                          .withValues(alpha: ctrl.panelOpacity),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: const Color(0xFF38BDF8).withValues(alpha: 0.48),
+                      gradient: LinearGradient(
+                        colors: [spec.gradientTop, spec.gradientBottom],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: spec.borderColor, width: 1.0),
                     ),
                     child: panelBody,
                   ),
@@ -2453,6 +2660,15 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
             ],
           );
+          if (maximized) {
+            return Positioned(
+              left: 2,
+              right: 2,
+              top: 38,
+              bottom: baseBottom,
+              child: decorated,
+            );
+          }
           if (size == null || minimized) {
             final left = (8.0 + ctrl.panelOffset.dx).clamp(
               0.0,
@@ -2643,6 +2859,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                 _ProToolsDrawerPanel(ctrl: ctrl),
                 title: 'Pro Studio · ${ctrl.selectedId ?? "Canvas"}',
               ),
+            StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
                 !ctrl.panelExpanded)
@@ -2739,331 +2956,392 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
               )
             else if (!ctrl.uiAuraPearlMode || ctrl.enabled)
-              Positioned(
-                left: (8 + ctrl.toolBarOffset.dx).clamp(
-                  0.0,
-                  math.max(0.0, screen.width - 140),
-                ),
-                bottom: (4 + ctrl.toolBarOffset.dy).clamp(
-                  4.0,
-                  math.max(4.0, screen.height - 96),
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: math.max(0.0, screen.width - 16),
-                  ),
-                  // Owner b74: all pills packed in ONE bordered
-                  // container with a drag grip on top — drag it anywhere
-                  // on screen out of the editing area (like panels).
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.72),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFF334155)),
+              Builder(
+                builder: (context) {
+                  final glass = StudioGlassSpec.resolve(
+                    ctrl.glassSkin,
+                    ctrl.panelOpacity,
+                  );
+                  final tbMaxW = (screen.width - 8).clamp(200.0, 960.0);
+                  final tbW = ctrl.toolBarMaximized
+                      ? tbMaxW
+                      : ctrl.toolBarSize?.width.clamp(200.0, tbMaxW);
+                  final tbH = ctrl.toolBarMaximized
+                      ? (screen.height * 0.44).clamp(160.0, 380.0)
+                      : ctrl.toolBarSize?.height.clamp(
+                          64.0,
+                          screen.height - 60,
+                        );
+                  final wrapPills = Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 3,
+                    runSpacing: 4,
+                    children: [
+                      if (ctrl.enabled) ...[
+                        _MiniPill(
+                          label: ctrl.editMode ? 'Editing ✓' : 'Edit',
+                          active: ctrl.editMode,
+                          onTap: ctrl.toggleEditMode,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showGrid ? 'Grid' : 'NoGrid',
+                          active: ctrl.showGrid,
+                          onTap: ctrl.toggleGrid,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Box',
+                          active: ctrl.showBounds,
+                          onTap: ctrl.toggleBounds,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showAllTags ? 'Tags:All' : 'Tags:Sel',
+                          active: ctrl.showAllTags,
+                          onTap: ctrl.toggleShowAllTags,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.canvasZoomEnabled ? 'Zoom:ON' : 'Zoom',
+                          active: ctrl.canvasZoomEnabled,
+                          onTap: ctrl.toggleCanvasZoom,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.previewWidth == 0
+                              ? 'W:Auto'
+                              : 'W:${ctrl.previewWidth.toInt()}',
+                          active: ctrl.previewWidth > 0,
+                          onTap: ctrl.cyclePreviewWidth,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Layers',
+                          active: ctrl.layersPanelOpen,
+                          onTap: ctrl.toggleLayersPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Assets',
+                          active:
+                              ctrl.assetsTrayOpen && ctrl.assetsSourceTab == 0,
+                          onTap: () {
+                            if (ctrl.assetsTrayOpen &&
+                                ctrl.assetsSourceTab != 0) {
+                              ctrl.setAssetsSourceTab(0);
+                            } else {
+                              ctrl.setAssetsSourceTab(0);
+                              ctrl.toggleAssetsTray();
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-gallery-btn'),
+                          label: 'Gallery',
+                          active:
+                              ctrl.assetsTrayOpen && ctrl.assetsSourceTab == 1,
+                          onTap: ctrl.openGalleryInAssetsTray,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-photolab-btn'),
+                          label: 'PhotoLab',
+                          active: false,
+                          onTap: () => _openQuickPhotoLab(context, ctrl),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Shapes',
+                          active: ctrl.shapesPanelOpen,
+                          onTap: ctrl.toggleShapesPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.multiMode
+                              ? 'Multi:${ctrl.multiSelectedIds.length}'
+                              : 'Multi',
+                          active: ctrl.multiMode,
+                          onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Pages',
+                          active: ctrl.pagesPanelOpen,
+                          onTap: ctrl.togglePagesPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Features',
+                          active: ctrl.featuresPanelOpen,
+                          onTap: ctrl.toggleFeaturesPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Pro',
+                          active: ctrl.proToolsPanelOpen,
+                          onTap: ctrl.toggleProToolsPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.showHudBanner ? 'HUD ✓' : 'HUD',
+                          active: ctrl.showHudBanner,
+                          onTap: ctrl.toggleHudBanner,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Undo',
+                          active: ctrl.canUndo,
+                          onTap: () {
+                            if (ctrl.canUndo) ctrl.undo();
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'Redo',
+                          active: ctrl.canRedo,
+                          onTap: () {
+                            if (ctrl.canRedo) ctrl.redo();
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: ctrl.panelExpanded ? 'Hide' : 'Tune',
+                          active: ctrl.panelExpanded,
+                          onTap: ctrl.togglePanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          label: 'HideBar',
+                          active: false,
+                          onTap: ctrl.toggleToolBarHidden,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      if (!ctrl.enabled) ...[
+                        Semantics(
+                          label: 'Theme switcher',
+                          button: true,
+                          child: InkWell(
+                            key: const ValueKey('quick-theme-button'),
+                            onTap: ctrl.toggleQuickThemeTray,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: ctrl.quickThemeTrayOpen
+                                      ? [
+                                          Color(
+                                            ctrl
+                                                .effectiveDesignTheme
+                                                .accentSecondary,
+                                          ),
+                                          Color(
+                                            ctrl
+                                                .effectiveDesignTheme
+                                                .accentPrimary,
+                                          ),
+                                        ]
+                                      : const [
+                                          Color(0xFF7028D9),
+                                          Color(0xFF28105B),
+                                        ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFFE9D7FF)
+                                      .withValues(alpha: 0.72),
+                                  width: 1.0,
+                                ),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x3328105B),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          Color(
+                                            ctrl.effectiveDesignTheme.canvasTop,
+                                          ),
+                                          Color(
+                                            ctrl
+                                                .effectiveDesignTheme
+                                                .accentPrimary,
+                                          ),
+                                        ],
+                                      ),
+                                      border: Border.all(
+                                        color: Colors.white70,
+                                        width: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Text(
+                                    'Theme',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      Semantics(
+                        label: 'Studio toggle',
+                        button: true,
+                        child: InkWell(
+                          key: const ValueKey('studio-toggle-button'),
+                          onTap: ctrl.toggleEnabled,
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            width: 20,
+                            height: 20,
+                            decoration: BoxDecoration(
+                              color: ctrl.enabled
+                                  ? const Color(0xFF0F172A)
+                                        .withValues(alpha: 0.92)
+                                  : const Color(0xFF0F172A)
+                                        .withValues(alpha: 0.55),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: ctrl.enabled
+                                    ? const Color(0xFF22C55E)
+                                    : Colors.white54,
+                                width: 0.9,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.tune_rounded,
+                              size: 12,
+                              color: ctrl.enabled
+                                  ? const Color(0xFFBFE33A)
+                                  : Colors.white70,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                  return Positioned(
+                    left: ctrl.toolBarMaximized
+                        ? 4.0
+                        : (8 + ctrl.toolBarOffset.dx).clamp(
+                            0.0,
+                            math.max(0.0, screen.width - 140),
+                          ),
+                    bottom: (4 + ctrl.toolBarOffset.dy).clamp(
+                      4.0,
+                      math.max(4.0, screen.height - 96),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        // Grip only while the studio is on — when DBG is
-                        // off the bar must stay a slim single pill row or
-                        // it covers the rail's bottom icon (real taps +
-                        // widget tests hit it).
-                        if (ctrl.enabled) _ToolBarGripHandle(ctrl: ctrl),
-                        Wrap(
-                          alignment: WrapAlignment.end,
-                          spacing: 3,
-                          runSpacing: 4,
-                          children: [
-                            if (ctrl.enabled) ...[
-                              _MiniPill(
-                                // Owner b67: the old label read "Edit" in BOTH
-                                // states, so tapping it to "enter edit" actually
-                                // switched editing OFF — the recurring "select
-                                // hi nahi hota" report. State is now explicit.
-                                label: ctrl.editMode ? 'Editing ✓' : 'Edit',
-                                active: ctrl.editMode,
-                                onTap: ctrl.toggleEditMode,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.showGrid ? 'Grid' : 'NoGrid',
-                                active: ctrl.showGrid,
-                                onTap: ctrl.toggleGrid,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Box',
-                                active: ctrl.showBounds,
-                                onTap: ctrl.toggleBounds,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.showAllTags
-                                    ? 'Tags:All'
-                                    : 'Tags:Sel',
-                                active: ctrl.showAllTags,
-                                onTap: ctrl.toggleShowAllTags,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.canvasZoomEnabled
-                                    ? 'Zoom:ON'
-                                    : 'Zoom',
-                                active: ctrl.canvasZoomEnabled,
-                                onTap: ctrl.toggleCanvasZoom,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.previewWidth == 0
-                                    ? 'W:Auto'
-                                    : 'W:${ctrl.previewWidth.toInt()}',
-                                active: ctrl.previewWidth > 0,
-                                onTap: ctrl.cyclePreviewWidth,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Layers',
-                                active: ctrl.layersPanelOpen,
-                                onTap: ctrl.toggleLayersPanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Assets',
-                                active:
-                                    ctrl.assetsTrayOpen &&
-                                    ctrl.assetsSourceTab == 0,
-                                onTap: () {
-                                  if (ctrl.assetsTrayOpen &&
-                                      ctrl.assetsSourceTab != 0) {
-                                    ctrl.setAssetsSourceTab(0);
-                                  } else {
-                                    ctrl.setAssetsSourceTab(0);
-                                    ctrl.toggleAssetsTray();
-                                  }
-                                },
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                key: const ValueKey('toolbar-gallery-btn'),
-                                label: 'Gallery',
-                                active:
-                                    ctrl.assetsTrayOpen &&
-                                    ctrl.assetsSourceTab == 1,
-                                onTap: ctrl.openGalleryInAssetsTray,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                key: const ValueKey('toolbar-photolab-btn'),
-                                label: 'PhotoLab',
-                                active: false,
-                                onTap: () => _openQuickPhotoLab(context, ctrl),
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Shapes',
-                                active: ctrl.shapesPanelOpen,
-                                onTap: ctrl.toggleShapesPanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.multiMode
-                                    ? 'Multi:${ctrl.multiSelectedIds.length}'
-                                    : 'Multi',
-                                active: ctrl.multiMode,
-                                onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Pages',
-                                active: ctrl.pagesPanelOpen,
-                                onTap: ctrl.togglePagesPanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Features',
-                                active: ctrl.featuresPanelOpen,
-                                onTap: ctrl.toggleFeaturesPanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Pro',
-                                active: ctrl.proToolsPanelOpen,
-                                onTap: ctrl.toggleProToolsPanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Undo',
-                                active: ctrl.canUndo,
-                                onTap: () {
-                                  if (ctrl.canUndo) ctrl.undo();
-                                },
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'Redo',
-                                active: ctrl.canRedo,
-                                onTap: () {
-                                  if (ctrl.canRedo) ctrl.redo();
-                                },
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: ctrl.panelExpanded ? 'Hide' : 'Tune',
-                                active: ctrl.panelExpanded,
-                                onTap: ctrl.togglePanel,
-                              ),
-                              const SizedBox(width: 3),
-                              _MiniPill(
-                                label: 'HideBar',
-                                active: false,
-                                onTap: ctrl.toggleToolBarHidden,
-                              ),
-                              const SizedBox(width: 3),
-                            ],
-                            // 1-tap Theme & Visual Language switcher pill cleanly
-                            // positioned on the bottom-right next to Studio toggle.
-                            if (!ctrl.enabled) ...[
-                              Semantics(
-                                label: 'Theme switcher',
-                                button: true,
-                                child: InkWell(
-                                  key: const ValueKey('quick-theme-button'),
-                                  onTap: ctrl.toggleQuickThemeTray,
-                                  borderRadius: BorderRadius.circular(999),
+                    child: ctrl.enabled
+                        ? Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              ClipRRect(
+                                key: const ValueKey('studio-toolbar-glass'),
+                                borderRadius: BorderRadius.circular(14),
+                                child: BackdropFilter(
+                                  filter: ui.ImageFilter.blur(
+                                    sigmaX: glass.blurSigma,
+                                    sigmaY: glass.blurSigma,
+                                  ),
                                   child: Container(
-                                    height: 20,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
+                                    width: tbW,
+                                    height: ctrl.toolBarMinimized ? null : tbH,
+                                    constraints: BoxConstraints(
+                                      maxWidth: tbMaxW,
                                     ),
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
-                                        colors: ctrl.quickThemeTrayOpen
-                                            ? [
-                                                Color(
-                                                  ctrl
-                                                      .effectiveDesignTheme
-                                                      .accentSecondary,
-                                                ),
-                                                Color(
-                                                  ctrl
-                                                      .effectiveDesignTheme
-                                                      .accentPrimary,
-                                                ),
-                                              ]
-                                            : const [
-                                                Color(0xFF7028D9),
-                                                Color(0xFF28105B),
-                                              ],
-                                        begin: Alignment.centerLeft,
-                                        end: Alignment.centerRight,
+                                        colors: [
+                                          glass.gradientTop,
+                                          glass.gradientBottom,
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
                                       ),
-                                      borderRadius: BorderRadius.circular(999),
+                                      borderRadius: BorderRadius.circular(14),
                                       border: Border.all(
-                                        color: const Color(0xFFE9D7FF)
-                                            .withValues(alpha: 0.72),
+                                        color: glass.borderColor,
                                         width: 1.0,
                                       ),
-                                      boxShadow: const [
-                                        BoxShadow(
-                                          color: Color(0x3328105B),
-                                          blurRadius: 6,
-                                          offset: Offset(0, 2),
-                                        ),
-                                      ],
                                     ),
-                                    child: Row(
+                                    child: Column(
                                       mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.end,
                                       children: [
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            gradient: LinearGradient(
-                                              colors: [
-                                                Color(
-                                                  ctrl
-                                                      .effectiveDesignTheme
-                                                      .canvasTop,
-                                                ),
-                                                Color(
-                                                  ctrl
-                                                      .effectiveDesignTheme
-                                                      .accentPrimary,
-                                                ),
-                                              ],
-                                            ),
-                                            border: Border.all(
-                                              color: Colors.white70,
-                                              width: 0.6,
+                                        _ToolBarGripHandle(ctrl: ctrl),
+                                        if (!ctrl.toolBarMinimized)
+                                          Flexible(
+                                            fit: tbH != null
+                                                ? FlexFit.tight
+                                                : FlexFit.loose,
+                                            child: SingleChildScrollView(
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                    6,
+                                                    4,
+                                                    6,
+                                                    6,
+                                                  ),
+                                              child: wrapPills,
                                             ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        const Text(
-                                          'Theme',
-                                          style: TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
                                       ],
                                     ),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 4),
-                            ],
-                            // Owner b94: "DBG" text pill HATA diya — ab
-                            // ek chhota tune-icon button hai (dashboard
-                            // par test-label nahi dikhta, studio entry
-                            // wahi hai). ON state mein lime ring.
-                            Semantics(
-                              label: 'Studio toggle',
-                              button: true,
-                              child: InkWell(
-                                key: const ValueKey('studio-toggle-button'),
-                                onTap: ctrl.toggleEnabled,
-                                borderRadius: BorderRadius.circular(999),
-                                child: Container(
-                                  // 20dp: purane pill jitna slim taaki
-                                  // bottom bar rail ke last item ki tap
-                                  // clearance na khaye (widget-test hit).
-                                  width: 20,
-                                  height: 20,
-                                  decoration: BoxDecoration(
-                                    color: ctrl.enabled
-                                        ? const Color(0xFF0F172A)
-                                              .withValues(alpha: 0.92)
-                                        : const Color(0xFF0F172A)
-                                              .withValues(alpha: 0.55),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: ctrl.enabled
-                                          ? const Color(0xFF22C55E)
-                                          : Colors.white54,
-                                      width: 0.9,
-                                    ),
-                                  ),
-                                  child: Icon(
-                                    Icons.tune_rounded,
-                                    size: 12,
-                                    color: ctrl.enabled
-                                        ? const Color(0xFFBFE33A)
-                                        : Colors.white70,
-                                  ),
+                              if (!ctrl.toolBarMinimized)
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: _ToolBarResizeHandle(ctrl: ctrl),
                                 ),
-                              ),
+                            ],
+                          )
+                        : ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: math.max(0.0, screen.width - 16),
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0F172A)
+                                    .withValues(alpha: 0.45),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: glass.borderColor),
+                              ),
+                              child: wrapPills,
+                            ),
+                          ),
+                  );
+                },
               ),
           ],
         );
@@ -5614,6 +5892,92 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
+                        _TabChip(
+                          key: const ValueKey('assets-clip-inside-btn'),
+                          label: 'Clip Inside',
+                          active:
+                              ctrl.overrideFor(selected).clipContent != false,
+                          onTap: () =>
+                              ctrl.setSyncedClipContent([selected], true),
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          key: const ValueKey('assets-overflow-btn'),
+                          label: 'Overflow',
+                          active:
+                              ctrl.overrideFor(selected).clipContent == false,
+                          onTap: () =>
+                              ctrl.setSyncedClipContent([selected], false),
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
+                          label: 'W-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                widthScale: (ov.widthScale - 0.1).clamp(
+                                  0.15,
+                                  4.0,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          label: 'W+',
+                          color: const Color(0xFF22C55E),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                widthScale: (ov.widthScale + 0.1).clamp(
+                                  0.15,
+                                  4.0,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          label: 'H-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                heightScale: (ov.heightScale - 0.1).clamp(
+                                  0.15,
+                                  4.0,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          label: 'H+',
+                          color: const Color(0xFF22C55E),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            ctrl.updateElement(
+                              selected,
+                              ov.copyWith(
+                                heightScale: (ov.heightScale + 0.1).clamp(
+                                  0.15,
+                                  4.0,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
                         _ActionChip(
                           label: 'Zoom -',
                           color: const Color(0xFF38BDF8),
@@ -5699,6 +6063,12 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         ),
                         const SizedBox(width: 4),
                         _ActionChip(
+                          label: 'Edit FX',
+                          color: const Color(0xFF0EA5E9),
+                          onTap: () => ctrl.requestInspectorTab(4),
+                        ),
+                        const SizedBox(width: 4),
+                        _ActionChip(
                           label: 'Front+Ovfl',
                           color: const Color(0xFFF59E0B),
                           onTap: () => ctrl.promoteFrontOverflow([selected]),
@@ -5708,12 +6078,6 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                           label: 'Behind+Clip',
                           color: const Color(0xFF94A3B8),
                           onTap: () => ctrl.demoteBehindClip([selected]),
-                        ),
-                        const SizedBox(width: 4),
-                        _ActionChip(
-                          label: 'Edit FX',
-                          color: const Color(0xFF0EA5E9),
-                          onTap: () => ctrl.requestInspectorTab(4),
                         ),
                       ],
                     ),
