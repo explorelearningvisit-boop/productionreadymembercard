@@ -1138,6 +1138,7 @@ class LayoutDebugController extends ChangeNotifier {
       final boxX = (canvasPos.dx - w / 2).clamp(8.0, 220.0);
       final boxY = (canvasPos.dy - h / 2).clamp(40.0, 520.0);
       final created = addShape(StudioShapeKind.pen);
+      _selectedId = created.id;
       penShape = created.copyWith(
         x: boxX,
         y: boxY,
