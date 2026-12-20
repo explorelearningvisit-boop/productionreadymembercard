@@ -11,6 +11,20 @@ import 'studio_controller.dart';
 
 /// Available AI execution backends & model presets inside the BAD GYM Toolbar.
 enum StudioAiModelId {
+  geminiHydrogen(
+    label: 'Gemini 4 Hydrogen',
+    shortLabel: 'Hydrogen',
+    provider: 'antigem',
+    defaultModel: 'google/gemini-4-hydrogen',
+    supportsVision: true,
+  ),
+  geminiHelium(
+    label: 'Gemini Helium',
+    shortLabel: 'Helium',
+    provider: 'antigem',
+    defaultModel: 'google/gemini-helium',
+    supportsVision: true,
+  ),
   geminiFlash(
     label: 'Gemini 3.8 Flash',
     shortLabel: 'Gemini Flash',
@@ -26,31 +40,31 @@ enum StudioAiModelId {
     supportsVision: true,
   ),
   claudeSonnet(
-    label: 'Claude Sonnet',
+    label: 'Claude Opus 5.5 / Sonnet',
     shortLabel: 'Claude',
     provider: 'anthropic',
     defaultModel: 'claude-3-7-sonnet-latest',
     supportsVision: true,
   ),
   gpt4o(
-    label: 'GPT-4o Vision',
+    label: 'Codex GPT-6 Luna',
     shortLabel: 'GPT-4o',
     provider: 'openai',
-    defaultModel: 'gpt-4o',
+    defaultModel: 'gpt-6-luna',
     supportsVision: true,
   ),
   termuxBridge(
-    label: 'Termux Bridge :8765',
+    label: 'AntiGem Bridge :8765',
     shortLabel: 'Termux Bridge',
     provider: 'termux',
-    defaultModel: 'local-termux-cli',
+    defaultModel: 'google/gemini-4-hydrogen',
     supportsVision: true,
   ),
   customEndpoint(
     label: 'Custom OpenAI API',
     shortLabel: 'Custom URL',
     provider: 'custom',
-    defaultModel: 'gpt-4o-mini',
+    defaultModel: 'google/gemini-4-hydrogen',
     supportsVision: true,
   );
 
@@ -68,6 +82,59 @@ enum StudioAiModelId {
   final String defaultModel;
   final bool supportsVision;
 }
+
+/// Curated fallback catalog mirroring AntiGem's active CLI & Antigravity
+/// models (`jarvis_list_models` / `opencode models`) before bridge probe completes.
+const List<Map<String, dynamic>> kSeededAntiGemModels = [
+  {
+    'id': 'google/gemini-4-hydrogen',
+    'name': 'Gemini 4 Hydrogen',
+    'agent': 'antigem',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'google/gemini-helium',
+    'name': 'Gemini Helium',
+    'agent': 'antigem',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'google/gemini-3.8-flash',
+    'name': 'Gemini 3.8 Flash',
+    'agent': 'gemini',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'google/gemini-3.1-pro-preview',
+    'name': 'Gemini 3.1 Pro',
+    'agent': 'gemini',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'openai/gpt-6-astra-ultrafast',
+    'name': 'GPT-6 Astra Ultrafast',
+    'agent': 'opencode',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'gpt-6-luna',
+    'name': 'Codex GPT-6 Luna',
+    'agent': 'codex',
+    'cliTool': 'codex',
+  },
+  {
+    'id': 'opencode/deepseek-v4.1-flash-free',
+    'name': 'DeepSeek V4.1 Flash',
+    'agent': 'opencode',
+    'cliTool': 'opencode',
+  },
+  {
+    'id': 'opencode/muse-ember-1.1-free',
+    'name': 'Muse Ember 1.1',
+    'agent': 'opencode',
+    'cliTool': 'opencode',
+  },
+];
 
 /// One completed or running command turn inside the in-app AI Copilot history.
 class AiCopilotTurn {
@@ -102,7 +169,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   static final StudioAiCopilotEngine instance = StudioAiCopilotEngine._();
   static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
 
-  StudioAiModelId _selectedModel = StudioAiModelId.geminiFlash;
+  StudioAiModelId _selectedModel = StudioAiModelId.geminiHydrogen;
   String _geminiKey = '';
   String _openAiKey = '';
   String _anthropicKey = '';
@@ -111,9 +178,20 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String _customModelName = 'google/gemini-3.8-flash';
   String _termuxBridgeUrl = 'http://127.0.0.1:8765';
   String _selectedCliTool = 'auto';
+  String _selectedLiveModelId = 'google/gemini-4-hydrogen';
+  String _thinkingEffort = 'high';
+  bool _turboMode = false;
+  bool _fullAccess = true;
+  String _executionMode = 'auto';
   bool _bridgeOnline = false;
   bool _bridgeProbing = false;
   Map<String, bool> _bridgeCliTools = const {};
+  List<Map<String, dynamic>> _liveModels = kSeededAntiGemModels;
+  String _accountLabel = 'badgymnetwork@gmail.com (Google AI Pro)';
+  int _memoryFileCount = 0;
+  int _memoryTokens = 0;
+  String _repoVersion = '';
+  String _repoHead = '';
   bool _allowLocalHeuristicFallback = true;
 
   bool _configLoaded = false;
@@ -137,9 +215,20 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String get customModelName => _customModelName;
   String get termuxBridgeUrl => _termuxBridgeUrl;
   String get selectedCliTool => _selectedCliTool;
+  String get selectedLiveModelId => _selectedLiveModelId;
+  String get thinkingEffort => _thinkingEffort;
+  bool get turboMode => _turboMode;
+  bool get fullAccess => _fullAccess;
+  String get executionMode => _executionMode;
   bool get bridgeOnline => _bridgeOnline;
   bool get bridgeProbing => _bridgeProbing;
   Map<String, bool> get bridgeCliTools => Map.unmodifiable(_bridgeCliTools);
+  List<Map<String, dynamic>> get liveModels => List.unmodifiable(_liveModels);
+  String get accountLabel => _accountLabel;
+  int get memoryFileCount => _memoryFileCount;
+  int get memoryTokens => _memoryTokens;
+  String get repoVersion => _repoVersion;
+  String get repoHead => _repoHead;
   bool get allowLocalHeuristicFallback => _allowLocalHeuristicFallback;
 
   bool get isBusy => _isBusy;
@@ -156,27 +245,97 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   bool get hasProgressBanner => _isBusy || _history.isNotEmpty;
 
   String activeKeyFor(StudioAiModelId model) => switch (model) {
+    StudioAiModelId.geminiHydrogen ||
+    StudioAiModelId.geminiHelium ||
+    StudioAiModelId.termuxBridge => 'local',
     StudioAiModelId.geminiFlash || StudioAiModelId.geminiPro => _geminiKey,
     StudioAiModelId.claudeSonnet => _anthropicKey,
     StudioAiModelId.gpt4o => _openAiKey,
     StudioAiModelId.customEndpoint => _customApiKey,
-    StudioAiModelId.termuxBridge => 'local',
   };
 
   void setSelectedModel(StudioAiModelId model) {
     if (_selectedModel == model) return;
     _selectedModel = model;
+    if (model == StudioAiModelId.geminiHydrogen) {
+      _selectedLiveModelId = 'google/gemini-4-hydrogen';
+    } else if (model == StudioAiModelId.geminiHelium) {
+      _selectedLiveModelId = 'google/gemini-helium';
+    } else if (model == StudioAiModelId.geminiFlash) {
+      _selectedLiveModelId = 'google/gemini-3.8-flash';
+    } else if (model == StudioAiModelId.geminiPro) {
+      _selectedLiveModelId = 'google/gemini-3.1-pro-preview';
+    } else if (model == StudioAiModelId.gpt4o) {
+      _selectedLiveModelId = 'gpt-6-luna';
+    }
     notifyListeners();
     saveConfig();
   }
 
   void setSelectedCliTool(String cliTool) {
     final normalized = cliTool.trim().toLowerCase();
-    if (!const ['auto', 'claude', 'opencode', 'codex'].contains(normalized)) {
+    if (!const [
+      'auto',
+      'claude',
+      'opencode',
+      'codex',
+      'agy',
+    ].contains(normalized)) {
       return;
     }
     if (_selectedCliTool == normalized) return;
     _selectedCliTool = normalized;
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setSelectedLiveModelId(String modelId, {String? cliTool}) {
+    final cleaned = modelId.trim();
+    if (cleaned.isEmpty) return;
+    _selectedLiveModelId = cleaned;
+    if (cliTool != null && cliTool.isNotEmpty) {
+      _selectedCliTool = cliTool;
+    }
+    if (cleaned.contains('hydrogen')) {
+      _selectedModel = StudioAiModelId.geminiHydrogen;
+    } else if (cleaned.contains('helium')) {
+      _selectedModel = StudioAiModelId.geminiHelium;
+    }
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setThinkingEffort(String level) {
+    final norm = level.trim().toLowerCase();
+    if (!const ['low', 'medium', 'high', 'xhigh', 'max'].contains(norm)) {
+      return;
+    }
+    if (_thinkingEffort == norm) return;
+    _thinkingEffort = norm;
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setTurboMode(bool value) {
+    if (_turboMode == value) return;
+    _turboMode = value;
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setFullAccess(bool value) {
+    if (_fullAccess == value) return;
+    _fullAccess = value;
+    _executionMode = value ? 'auto' : 'acceptEdits';
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setExecutionMode(String mode) {
+    if (!const ['auto', 'acceptEdits', 'plan'].contains(mode)) return;
+    _executionMode = mode;
+    if (mode == 'auto') _fullAccess = true;
+    if (mode == 'plan') _fullAccess = false;
     notifyListeners();
     saveConfig();
   }
@@ -253,6 +412,12 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           (map['termuxBridgeUrl'] as String?) ?? _termuxBridgeUrl;
       _selectedCliTool =
           (map['selectedCliTool'] as String?) ?? _selectedCliTool;
+      _selectedLiveModelId =
+          (map['selectedLiveModelId'] as String?) ?? _selectedLiveModelId;
+      _thinkingEffort = (map['thinkingEffort'] as String?) ?? _thinkingEffort;
+      _turboMode = (map['turboMode'] as bool?) ?? _turboMode;
+      _fullAccess = (map['fullAccess'] as bool?) ?? _fullAccess;
+      _executionMode = (map['executionMode'] as String?) ?? _executionMode;
       _allowLocalHeuristicFallback =
           (map['allowLocalHeuristicFallback'] as bool?) ?? true;
       notifyListeners();
@@ -273,6 +438,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         'customModelName': _customModelName,
         'termuxBridgeUrl': _termuxBridgeUrl,
         'selectedCliTool': _selectedCliTool,
+        'selectedLiveModelId': _selectedLiveModelId,
+        'thinkingEffort': _thinkingEffort,
+        'turboMode': _turboMode,
+        'fullAccess': _fullAccess,
+        'executionMode': _executionMode,
         'allowLocalHeuristicFallback': _allowLocalHeuristicFallback,
       });
       await _channel.invokeMethod<void>('saveAiCopilotConfig', {
@@ -283,8 +453,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Probes `$_termuxBridgeUrl/health` and updates [bridgeOnline] + detected CLI
-  /// tools (`opencode`, `claude`, `codex`, `git`, `gh`).
+  /// Probes `$_termuxBridgeUrl/health` and hydrates live CLI tools,
+  /// AntiGem account/memory telemetry, and discovered model catalog.
   Future<bool> probeTermuxBridge() async {
     if (_bridgeProbing) return _bridgeOnline;
     _bridgeProbing = true;
@@ -299,6 +469,28 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       for (final entry in toolsRaw.entries) {
         parsedTools[entry.key.toString()] = entry.value == true;
       }
+      final telem = decoded['telemetry'] as Map?;
+      if (telem != null) {
+        final acct = telem['account']?.toString() ?? '';
+        final tier = telem['tier']?.toString() ?? '';
+        if (acct.isNotEmpty) {
+          _accountLabel = tier.isNotEmpty ? '$acct ($tier)' : acct;
+        }
+        _repoVersion = telem['pubspecVersion']?.toString() ?? _repoVersion;
+        _repoHead = telem['repoHead']?.toString() ?? _repoHead;
+        final mem = telem['memory'] as Map?;
+        if (mem != null) {
+          _memoryFileCount = (mem['fileCount'] as num?)?.toInt() ?? 0;
+          _memoryTokens = (mem['approxTokens'] as num?)?.toInt() ?? 0;
+        }
+      }
+      final modelsRaw = decoded['models'] as List?;
+      if (modelsRaw != null && modelsRaw.isNotEmpty) {
+        _liveModels = modelsRaw
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+      }
       _bridgeOnline = ok;
       _bridgeCliTools = parsedTools;
       return ok;
@@ -309,6 +501,26 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       _bridgeProbing = false;
       notifyListeners();
     }
+  }
+
+  /// Fetches full live model catalog (`opencode models` + Antigravity/Codex/Claude).
+  Future<void> refreshLiveModels() async {
+    try {
+      final raw = await _getJson(
+        Uri.parse('$_termuxBridgeUrl/models?refresh=1'),
+        timeoutSeconds: 8,
+      );
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final list = decoded['models'] as List?;
+      if (list != null && list.isNotEmpty) {
+        _liveModels = list
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+        _bridgeOnline = true;
+        notifyListeners();
+      }
+    } catch (_) {}
   }
 
   /// Runs a short visual/code command scoped to the currently tapped component

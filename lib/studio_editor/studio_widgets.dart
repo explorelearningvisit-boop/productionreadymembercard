@@ -1499,8 +1499,6 @@ class _StudioResizeHandle extends StatelessWidget {
         ),
       ),
     );
-    if (onLongPress == null) return button;
-    return GestureDetector(onLongPress: onLongPress, child: button);
   }
 }
 
@@ -12041,6 +12039,8 @@ class _HeaderBtn extends StatelessWidget {
         ),
       ),
     );
+    if (onLongPress == null) return button;
+    return GestureDetector(onLongPress: onLongPress, child: button);
   }
 }
 
