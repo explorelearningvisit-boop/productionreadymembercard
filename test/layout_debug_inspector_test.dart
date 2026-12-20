@@ -4252,4 +4252,94 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b179 Gemini 3.8 Flash/3.1 Pro, Conversational Empty Ops, Hidden-Bar AI/Voice & Termux CLI Bar',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance;
+      engine.resetForTest();
+      final collab = StudioCollabEngine.instance;
+      collab.resetForTest();
+      addTearDown(engine.resetForTest);
+      addTearDown(collab.resetForTest);
+
+      // 1. Current Gemini model IDs replace deprecated 2.5 models.
+      expect(StudioAiModelId.geminiFlash.defaultModel, 'gemini-3.8-flash');
+      expect(StudioAiModelId.geminiPro.defaultModel, 'gemini-3.1-pro-preview');
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      ctrl.toggleEnabled();
+      ctrl.selectElement('Workout', openPanel: false);
+
+      // 2. Conversational greeting produces 0 ops without applying bogus canvas edits.
+      final greetingTurn = await engine.runCommand(
+        ctrl,
+        'hello are you working',
+        forceLocalHeuristic: true,
+      );
+      expect(greetingTurn.opsCount, 0);
+      expect(ctrl.overrideFor('Workout').borderRadius, isNull);
+      expect(collab.auditLog, isEmpty);
+
+      // 3. Visual command still produces patch ops cleanly.
+      final styleTurn = await engine.runCommand(
+        ctrl,
+        'glass 18dp',
+        forceLocalHeuristic: true,
+      );
+      expect(styleTurn.opsCount, greaterThan(0));
+      expect(ctrl.overrideFor('Workout').borderRadius, closeTo(18.0, 0.1));
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 4. Hidden toolbar still keeps AI & Voice chips visible alongside Show Tools.
+      ctrl.toggleToolBarHidden();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('restore-toolbar-button')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('hiddenbar-ai-button')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('hiddenbar-voice-button')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('hiddenbar-ai-button')));
+      await tester.pump();
+      expect(ctrl.aiPanelOpen, isTrue);
+
+      // 5. Termux Bridge model reveals CLI tool chips (Auto/Claude/OpenCode/Codex) + Scan & Push.
+      await tester.tap(
+        find.byKey(const ValueKey('ai-model-chip-termuxBridge')),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('ai-termux-cli-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-cli-chip-claude')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('ai-cli-chip-opencode')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ai-cli-chip-codex')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-code-push-btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('ai-cli-chip-claude')));
+      await tester.pump();
+      expect(engine.selectedCliTool, 'claude');
+
+      engine.resetForTest();
+      expect(engine.selectedCliTool, 'auto');
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

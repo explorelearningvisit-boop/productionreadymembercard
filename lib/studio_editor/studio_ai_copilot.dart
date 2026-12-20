@@ -12,17 +12,17 @@ import 'studio_controller.dart';
 /// Available AI execution backends & model presets inside the BAD GYM Toolbar.
 enum StudioAiModelId {
   geminiFlash(
-    label: 'Gemini 2.5 Flash',
+    label: 'Gemini 3.8 Flash',
     shortLabel: 'Gemini Flash',
     provider: 'gemini',
-    defaultModel: 'gemini-2.5-flash',
+    defaultModel: 'gemini-3.8-flash',
     supportsVision: true,
   ),
   geminiPro(
-    label: 'Gemini 2.5 Pro',
+    label: 'Gemini 3.1 Pro',
     shortLabel: 'Gemini Pro',
     provider: 'gemini',
-    defaultModel: 'gemini-2.5-pro',
+    defaultModel: 'gemini-3.1-pro-preview',
     supportsVision: true,
   ),
   claudeSonnet(
@@ -108,8 +108,12 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String _anthropicKey = '';
   String _customEndpointUrl = 'https://openrouter.ai/api/v1/chat/completions';
   String _customApiKey = '';
-  String _customModelName = 'google/gemini-2.5-flash';
+  String _customModelName = 'google/gemini-3.8-flash';
   String _termuxBridgeUrl = 'http://127.0.0.1:8765';
+  String _selectedCliTool = 'auto';
+  bool _bridgeOnline = false;
+  bool _bridgeProbing = false;
+  Map<String, bool> _bridgeCliTools = const {};
   bool _allowLocalHeuristicFallback = true;
 
   bool _configLoaded = false;
@@ -132,6 +136,10 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String get customApiKey => _customApiKey;
   String get customModelName => _customModelName;
   String get termuxBridgeUrl => _termuxBridgeUrl;
+  String get selectedCliTool => _selectedCliTool;
+  bool get bridgeOnline => _bridgeOnline;
+  bool get bridgeProbing => _bridgeProbing;
+  Map<String, bool> get bridgeCliTools => Map.unmodifiable(_bridgeCliTools);
   bool get allowLocalHeuristicFallback => _allowLocalHeuristicFallback;
 
   bool get isBusy => _isBusy;
@@ -162,6 +170,17 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     saveConfig();
   }
 
+  void setSelectedCliTool(String cliTool) {
+    final normalized = cliTool.trim().toLowerCase();
+    if (!const ['auto', 'claude', 'opencode', 'codex'].contains(normalized)) {
+      return;
+    }
+    if (_selectedCliTool == normalized) return;
+    _selectedCliTool = normalized;
+    notifyListeners();
+    saveConfig();
+  }
+
   void updateCredentials({
     String? geminiKey,
     String? openAiKey,
@@ -170,6 +189,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     String? customApiKey,
     String? customModelName,
     String? termuxBridgeUrl,
+    String? selectedCliTool,
     bool? allowLocalHeuristicFallback,
   }) {
     if (geminiKey != null) _geminiKey = geminiKey.trim();
@@ -184,6 +204,15 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     }
     if (termuxBridgeUrl != null && termuxBridgeUrl.trim().isNotEmpty) {
       _termuxBridgeUrl = termuxBridgeUrl.trim();
+    }
+    if (selectedCliTool != null &&
+        const [
+          'auto',
+          'claude',
+          'opencode',
+          'codex',
+        ].contains(selectedCliTool.trim().toLowerCase())) {
+      _selectedCliTool = selectedCliTool.trim().toLowerCase();
     }
     if (allowLocalHeuristicFallback != null) {
       _allowLocalHeuristicFallback = allowLocalHeuristicFallback;
@@ -222,6 +251,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           (map['customModelName'] as String?) ?? _customModelName;
       _termuxBridgeUrl =
           (map['termuxBridgeUrl'] as String?) ?? _termuxBridgeUrl;
+      _selectedCliTool =
+          (map['selectedCliTool'] as String?) ?? _selectedCliTool;
       _allowLocalHeuristicFallback =
           (map['allowLocalHeuristicFallback'] as bool?) ?? true;
       notifyListeners();
@@ -241,6 +272,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         'customApiKey': _customApiKey,
         'customModelName': _customModelName,
         'termuxBridgeUrl': _termuxBridgeUrl,
+        'selectedCliTool': _selectedCliTool,
         'allowLocalHeuristicFallback': _allowLocalHeuristicFallback,
       });
       await _channel.invokeMethod<void>('saveAiCopilotConfig', {
@@ -249,6 +281,34 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     } on MissingPluginException {
       // Test environment.
     } catch (_) {}
+  }
+
+  /// Probes `$_termuxBridgeUrl/health` and updates [bridgeOnline] + detected CLI
+  /// tools (`opencode`, `claude`, `codex`, `git`, `gh`).
+  Future<bool> probeTermuxBridge() async {
+    if (_bridgeProbing) return _bridgeOnline;
+    _bridgeProbing = true;
+    notifyListeners();
+    try {
+      final uri = Uri.parse('$_termuxBridgeUrl/health');
+      final raw = await _getJson(uri, timeoutSeconds: 4);
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final ok = decoded['ok'] == true || decoded['status'] == 'ok';
+      final toolsRaw = decoded['tools'] as Map? ?? const {};
+      final parsedTools = <String, bool>{};
+      for (final entry in toolsRaw.entries) {
+        parsedTools[entry.key.toString()] = entry.value == true;
+      }
+      _bridgeOnline = ok;
+      _bridgeCliTools = parsedTools;
+      return ok;
+    } catch (_) {
+      _bridgeOnline = false;
+      return false;
+    } finally {
+      _bridgeProbing = false;
+      notifyListeners();
+    }
   }
 
   /// Runs a short visual/code command scoped to the currently tapped component
@@ -308,6 +368,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
       List<Map<String, dynamic>> ops;
       String engineSummary;
+      var matchedExplicitJson = false;
       final key = activeKeyFor(_selectedModel);
 
       if (forceLocalHeuristic ||
@@ -316,9 +377,16 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         _stageLabel = 'Instant Local Visual Engine...';
         notifyListeners();
         ops = StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt);
-        engineSummary = key.isEmpty && !forceLocalHeuristic
-            ? 'Local Engine (${_selectedModel.shortLabel} key खाली है — सेटअप में API key डालें)'
-            : 'Local Instant Engine';
+        if (ops.isEmpty && StudioBridgeEngine.isConversationalPrompt(prompt)) {
+          matchedExplicitJson = true;
+          engineSummary = _selectedModel == StudioAiModelId.termuxBridge
+              ? 'Termux Bridge तैयार है — CLI Tool या विज़ुअल कमांड चुनें।'
+              : 'हाँ, Local Copilot ऑनलाइन है! किसी भी कंपोनेंट पर कमांड बोलें (जैसे "glass 18dp", "emerald", "bold font") या Termux Bridge / API Key सेट करें।';
+        } else {
+          engineSummary = key.isEmpty && !forceLocalHeuristic
+              ? 'Local Engine (${_selectedModel.shortLabel} key खाली है — सेटअप में API key डालें)'
+              : 'Local Instant Engine';
+        }
       } else {
         _progress = 0.56;
         _stageLabel = 'Calling ${_selectedModel.shortLabel}...';
@@ -335,27 +403,33 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         final parsed = _extractPatchOpsFromResponse(rawText, targetId);
         ops = parsed.$1;
         engineSummary = parsed.$2;
+        matchedExplicitJson = parsed.$3;
       }
 
-      if (ops.isEmpty) {
+      if (!matchedExplicitJson && ops.isEmpty) {
         ops = _allowLocalHeuristicFallback
             ? StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt)
             : const [];
       }
 
-      _progress = 0.88;
-      _stageLabel = 'AI Cursor Locking & Dragging...';
-      notifyListeners();
+      final int appliedCount;
+      if (ops.isEmpty) {
+        appliedCount = 0;
+      } else {
+        _progress = 0.88;
+        _stageLabel = 'AI Cursor Locking & Dragging...';
+        notifyListeners();
 
-      final appliedCount = await StudioCollabEngine.instance
-          .executeAnimatedCursorOps(
-            ctrl,
-            ops,
-            source: voiceTranscript != null ? 'voice' : 'ai',
-            prompt: prompt,
-            voiceTranscript: voiceTranscript,
-            summaryOverride: '$engineSummary · $prompt',
-          );
+        appliedCount = await StudioCollabEngine.instance
+            .executeAnimatedCursorOps(
+              ctrl,
+              ops,
+              source: voiceTranscript != null ? 'voice' : 'ai',
+              prompt: prompt,
+              voiceTranscript: voiceTranscript,
+              summaryOverride: '$engineSummary · $prompt',
+            );
+      }
 
       final turn = AiCopilotTurn(
         id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
@@ -364,8 +438,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         modelLabel: _selectedModel.shortLabel,
         opsCount: appliedCount,
         savedTokensPercent: _lastSavedPercent,
-        summary:
-            '$engineSummary · $appliedCount बदलाव · $_lastSavedPercent% टोकन बचे',
+        summary: appliedCount == 0
+            ? engineSummary
+            : '$engineSummary · $appliedCount बदलाव · $_lastSavedPercent% टोकन बचे',
         timestampMs: DateTime.now().millisecondsSinceEpoch,
       );
       _history.insert(0, turn);
@@ -373,7 +448,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
       _progress = 1.0;
       _isBusy = false;
-      _stageLabel = 'Unlocked · $appliedCount ops ($targetId)';
+      _stageLabel = appliedCount == 0
+          ? 'Ready ($targetId)'
+          : 'Unlocked · $appliedCount ops ($targetId)';
       notifyListeners();
       return turn;
     } catch (e) {
@@ -382,15 +459,16 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           ctrl,
           prompt,
         );
-        final applied = await StudioCollabEngine.instance
-            .executeAnimatedCursorOps(
-              ctrl,
-              fallbackOps,
-              source: voiceTranscript != null ? 'voice' : 'ai',
-              prompt: prompt,
-              voiceTranscript: voiceTranscript,
-              summaryOverride: 'Local Fallback · $prompt',
-            );
+        final applied = fallbackOps.isEmpty
+            ? 0
+            : await StudioCollabEngine.instance.executeAnimatedCursorOps(
+                ctrl,
+                fallbackOps,
+                source: voiceTranscript != null ? 'voice' : 'ai',
+                prompt: prompt,
+                voiceTranscript: voiceTranscript,
+                summaryOverride: 'Local Fallback · $prompt',
+              );
         final turn = AiCopilotTurn(
           id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
           prompt: prompt,
@@ -564,6 +642,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String _systemPrompt(String targetId) =>
       'You are BAD GYM UI Copilot. Edit ONLY the target `$targetId` cleanly using StudioBridge DESIGN_IR JSON ops.\n'
       'Respond strictly with JSON object: {"summary":"short note","ops":[...]}.\n'
+      'If the user asks a conversational question/greeting (e.g. "hello", "are you working") without requesting a visual change, return {"summary":"short friendly reply","ops":[]}.\n'
       'Allowed op schemas:\n'
       '- {"op":"setStyle","targetId":"$targetId","bgColor":"#RRGGBB","bgGradientEnd":"#RRGGBB","gradientAngleDeg":135,"borderColor":"#RRGGBB","borderWidth":1.5,"borderRadius":18,"blurSigma":10,"opacity":0.95,"padding":8}\n'
       '- {"op":"setTypography","targetId":"$targetId","fontSizeDelta":2,"fontWeightLevel":2,"textColor":"#RRGGBB","letterSpacingDelta":0.3}\n'
@@ -585,9 +664,6 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     switch (_selectedModel) {
       case StudioAiModelId.geminiFlash:
       case StudioAiModelId.geminiPro:
-        final uri = Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/${_selectedModel.defaultModel}:generateContent?key=$_geminiKey',
-        );
         final parts = <Map<String, dynamic>>[
           {'text': '$sys\n\n$userMsg'},
           if (refBase64 != null && refMime != null)
@@ -604,7 +680,24 @@ class StudioAiCopilotEngine extends ChangeNotifier {
             'temperature': 0.2,
           },
         });
-        final resp = await _postJson(uri, body: body);
+        String resp;
+        try {
+          final uri = Uri.parse(
+            'https://generativelanguage.googleapis.com/v1beta/models/${_selectedModel.defaultModel}:generateContent?key=$_geminiKey',
+          );
+          resp = await _postJson(uri, body: body);
+        } on HttpException catch (e) {
+          // Auto-fallback to gemini-3.8-flash if preview model returns HTTP 404.
+          if (_selectedModel != StudioAiModelId.geminiFlash &&
+              e.message.contains('HTTP 404')) {
+            final fallbackUri = Uri.parse(
+              'https://generativelanguage.googleapis.com/v1beta/models/${StudioAiModelId.geminiFlash.defaultModel}:generateContent?key=$_geminiKey',
+            );
+            resp = await _postJson(fallbackUri, body: body);
+          } else {
+            rethrow;
+          }
+        }
         final decoded = jsonDecode(resp) as Map<String, dynamic>;
         final cands = decoded['candidates'] as List?;
         final content = (cands?.first as Map?)?['content'] as Map?;
@@ -686,11 +779,140 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         final uri = Uri.parse('$_termuxBridgeUrl/run');
         final body = jsonEncode({
           'prompt': prompt,
+          'cliTool': _selectedCliTool,
           'scopedContext': scoped,
           'referenceImageBase64': refBase64,
           'referenceImageMime': refMime,
         });
-        return _postJson(uri, body: body, timeoutSeconds: 18);
+        final raw = await _postJson(uri, body: body, timeoutSeconds: 45);
+        _bridgeOnline = true;
+        return raw;
+    }
+  }
+
+  /// Launches a deep Termux CLI code scan/fix + optional Git push job on
+  /// `$_termuxBridgeUrl/code-task`, polls `GET /job/<id>` with live progress,
+  /// and records the result in [history].
+  Future<AiCopilotTurn> runTermuxCodeTask(
+    LayoutDebugController ctrl,
+    String rawCommand, {
+    bool autoPush = true,
+  }) async {
+    final prompt = rawCommand.trim().isEmpty
+        ? 'Scan lib/ for UI bugs on target ${ctrl.selectedId ?? "Canvas"}, fix cleanly, run dart format and flutter test'
+        : rawCommand.trim();
+    final targetId = ctrl.selectedId ?? 'Canvas';
+    _isBusy = true;
+    _lastError = null;
+    _progress = 0.12;
+    _stageLabel = 'Starting Termux CLI ($_selectedCliTool)...';
+    notifyListeners();
+
+    try {
+      final startUri = Uri.parse('$_termuxBridgeUrl/code-task');
+      final payload = jsonEncode({
+        'prompt': prompt,
+        'targetId': targetId,
+        'cliTool': _selectedCliTool,
+        'autoPush': autoPush,
+      });
+      final startRaw = await _postJson(
+        startUri,
+        body: payload,
+        timeoutSeconds: 15,
+      );
+      final startJson = jsonDecode(startRaw) as Map<String, dynamic>;
+      final jobId = startJson['jobId']?.toString() ?? '';
+      if (jobId.isEmpty) {
+        throw const HttpException('Termux Bridge did not return a jobId');
+      }
+
+      _bridgeOnline = true;
+      var status = 'queued';
+      var message = 'CLI task queued ($jobId)';
+      var cliUsed = startJson['cliTool']?.toString() ?? _selectedCliTool;
+      var pushed = false;
+      var commitSha = '';
+      var step = 0;
+
+      while (status != 'done' && status != 'error' && step < 120) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        step++;
+        final jobRaw = await _getJson(
+          Uri.parse('$_termuxBridgeUrl/job/$jobId'),
+          timeoutSeconds: 8,
+        );
+        final job = jsonDecode(jobRaw) as Map<String, dynamic>;
+        status = job['status']?.toString() ?? status;
+        message = job['message']?.toString() ?? message;
+        cliUsed = job['cliTool']?.toString() ?? cliUsed;
+        pushed = job['pushed'] == true;
+        commitSha = job['commitSha']?.toString() ?? '';
+        _progress = (job['progress'] as num?)?.toDouble() ?? _progress;
+        _stageLabel = '[$cliUsed] $message';
+        notifyListeners();
+      }
+
+      if (status == 'error') {
+        throw HttpException(message);
+      }
+
+      final pushNote = pushed
+          ? ' · Pushed ($commitSha)'
+          : ' · Local Repo Updated';
+      final turn = AiCopilotTurn(
+        id: 'code_${DateTime.now().millisecondsSinceEpoch}',
+        prompt: prompt,
+        targetId: targetId,
+        modelLabel: 'Termux ($cliUsed)',
+        opsCount: pushed ? 1 : 0,
+        savedTokensPercent: _lastSavedPercent,
+        summary: '$message$pushNote',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      _history.insert(0, turn);
+      if (_history.length > 20) _history.removeLast();
+      _progress = 1.0;
+      _isBusy = false;
+      _stageLabel = 'CLI Done ($cliUsed)';
+      notifyListeners();
+      return turn;
+    } catch (e) {
+      _lastError = '$e';
+      _progress = 0.0;
+      _isBusy = false;
+      _stageLabel = 'CLI Error';
+      final errTurn = AiCopilotTurn(
+        id: 'code_err_${DateTime.now().millisecondsSinceEpoch}',
+        prompt: prompt,
+        targetId: targetId,
+        modelLabel: 'Termux ($_selectedCliTool)',
+        opsCount: 0,
+        savedTokensPercent: _lastSavedPercent,
+        summary: 'Termux CLI Error: $e',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        isError: true,
+      );
+      _history.insert(0, errTurn);
+      if (_history.length > 20) _history.removeLast();
+      notifyListeners();
+      return errTurn;
+    }
+  }
+
+  Future<String> _getJson(Uri uri, {int timeoutSeconds = 6}) async {
+    final client = HttpClient()
+      ..connectionTimeout = Duration(seconds: timeoutSeconds);
+    try {
+      final req = await client.getUrl(uri);
+      final res = await req.close().timeout(Duration(seconds: timeoutSeconds));
+      final text = await res.transform(utf8.decoder).join();
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw HttpException('HTTP ${res.statusCode}: ${text.takeSafe(180)}');
+      }
+      return text;
+    } finally {
+      client.close(force: true);
     }
   }
 
@@ -718,7 +940,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     }
   }
 
-  (List<Map<String, dynamic>>, String) _extractPatchOpsFromResponse(
+  (List<Map<String, dynamic>>, String, bool) _extractPatchOpsFromResponse(
     String rawText,
     String fallbackTarget,
   ) {
@@ -736,19 +958,19 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         final summary =
             (parsed['summary'] as String?) ??
             '${_selectedModel.shortLabel} IR Patch';
-        return (ops, summary);
+        return (ops, summary, true);
       }
       if (parsed is List) {
         final ops = parsed
             .whereType<Map>()
             .map((m) => Map<String, dynamic>.from(m))
             .toList();
-        return (ops, '${_selectedModel.shortLabel} IR Patch');
+        return (ops, '${_selectedModel.shortLabel} IR Patch', true);
       }
     } catch (_) {
       // Fall back to empty -> caller can use local heuristic if allowed.
     }
-    return (const <Map<String, dynamic>>[], fallbackTarget);
+    return (const <Map<String, dynamic>>[], fallbackTarget, false);
   }
 
   /// Resets transient progress & history for widget tests.
@@ -763,6 +985,10 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     _referenceImagePath = null;
     _history.clear();
     _selectedModel = StudioAiModelId.geminiFlash;
+    _selectedCliTool = 'auto';
+    _bridgeOnline = false;
+    _bridgeProbing = false;
+    _bridgeCliTools = const {};
     _geminiKey = '';
     _openAiKey = '';
     _anthropicKey = '';

@@ -470,11 +470,29 @@ class StudioBridgeEngine {
     return {'appliedCount': applied, 'postLintScore': post.score};
   }
 
+  /// Returns true when the prompt is a greeting/chat/status question without
+  /// visual/layout keywords so AI never mutates the dashboard unnecessarily.
+  static bool isConversationalPrompt(String command) {
+    final q = command.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    final hasVisualKeyword = RegExp(
+      r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|padding|shadow)\b',
+    ).hasMatch(q);
+    if (hasVisualKeyword) return false;
+    final isChat = RegExp(
+      r'\b(hello|hi|hey|namaste|working|work|hear|hearing|capable|status|ready|online|ping|check|test|help|kaise|kya|sun|bolo|baat|batao)\b',
+    ).hasMatch(q);
+    return isChat || q.endsWith('?');
+  }
+
   /// Fast zero-key local heuristic parser for short visual commands & offline testing.
   static List<Map<String, dynamic>> buildLocalHeuristicPatch(
     LayoutDebugController ctrl,
     String command,
   ) {
+    if (isConversationalPrompt(command)) {
+      return const [];
+    }
     final q = command.trim().toLowerCase();
     final target = ctrl.selectedId ?? 'Workout';
     final ops = <Map<String, dynamic>>[];

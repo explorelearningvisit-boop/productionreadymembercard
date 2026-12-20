@@ -3028,40 +3028,110 @@ class DebugInspectorOverlay extends StatelessWidget {
               Positioned(
                 right: 10,
                 bottom: 8,
-                child: InkWell(
-                  key: const ValueKey('restore-toolbar-button'),
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: ctrl.toggleToolBarHidden,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.85),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      key: const ValueKey('hiddenbar-ai-button'),
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: const Color(0xFF22C55E)),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.tune_rounded,
-                          size: 13,
-                          color: Color(0xFFBFE33A),
+                      onTap: ctrl.toggleAiPanel,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 6,
                         ),
-                        SizedBox(width: 4),
-                        Text(
-                          'Show Tools',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A)
+                              .withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: ctrl.aiPanelOpen
+                                ? const Color(0xFF22C55E)
+                                : const Color(0xFF38BDF8),
                           ),
                         ),
-                      ],
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 13,
+                              color: Color(0xFF38BDF8),
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'AI',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      key: const ValueKey('hiddenbar-voice-button'),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () {
+                        ctrl.openAiPanel();
+                        StudioAiCopilotEngine.instance.startVoiceCommand(ctrl);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A)
+                              .withValues(alpha: 0.88),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF38BDF8)),
+                        ),
+                        child: const Icon(
+                          Icons.mic_rounded,
+                          size: 14,
+                          color: Color(0xFF38BDF8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    InkWell(
+                      key: const ValueKey('restore-toolbar-button'),
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: ctrl.toggleToolBarHidden,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A)
+                              .withValues(alpha: 0.88),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: const Color(0xFF22C55E)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.tune_rounded,
+                              size: 13,
+                              color: Color(0xFFBFE33A),
+                            ),
+                            SizedBox(width: 4),
+                            Text(
+                              'Show Tools',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               )
             else if (!ctrl.uiAuraPearlMode || ctrl.enabled)
@@ -11924,13 +11994,27 @@ class _HeaderBtn extends StatelessWidget {
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: color,
-        padding: const EdgeInsets.symmetric(horizontal: 5),
-        minimumSize: const Size(0, 22),
+        backgroundColor: Color.lerp(
+          const Color(0xFF0F172A),
+          color,
+          0.18,
+        )!.withValues(alpha: 0.90),
+        foregroundColor: Colors.white,
+        side: BorderSide(color: color.withValues(alpha: 0.80), width: 0.9),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        minimumSize: const Size(0, 24),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         visualDensity: VisualDensity.compact,
       ),
-      child: Text(label, style: const TextStyle(fontSize: 10)),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     );
   }
 }
@@ -11955,17 +12039,17 @@ class _TabChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF06B6D4) : const Color(0x6B090D16),
+          color: active ? const Color(0xFF06B6D4) : const Color(0xD90F172A),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: active ? const Color(0xFF67E8F9) : Colors.white24,
+            color: active ? const Color(0xFF67E8F9) : Colors.white30,
             width: 0.8,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? Colors.black : Colors.white70,
+            color: active ? Colors.black : Colors.white,
             fontSize: 9.5,
             fontWeight: FontWeight.w700,
           ),
@@ -11989,20 +12073,21 @@ class _ActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bg = Color.lerp(const Color(0xFF0F172A), color, 0.24)!;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.20),
+          color: bg.withValues(alpha: 0.90),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color),
+          border: Border.all(color: color.withValues(alpha: 0.90)),
         ),
         child: Text(
           label,
-          style: TextStyle(
-            color: color,
+          style: const TextStyle(
+            color: Colors.white,
             fontSize: 9.5,
             fontWeight: FontWeight.w800,
           ),
@@ -15822,6 +15907,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
     final engine = StudioAiCopilotEngine.instance;
     engine.loadConfig().then((_) {
       if (mounted) _syncCredentialInputs();
+      engine.probeTermuxBridge();
     });
     _syncCredentialInputs();
   }
@@ -16026,19 +16112,124 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             onTap: () {
                               engine.setSelectedModel(model);
                               _syncCredentialInputs();
+                              if (model == StudioAiModelId.termuxBridge) {
+                                engine.probeTermuxBridge();
+                              }
                             },
                           ),
                         ),
                     ],
                   ),
                 ),
+                if (engine.selectedModel == StudioAiModelId.termuxBridge) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    key: const ValueKey('ai-termux-cli-bar'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xE60F172A),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: engine.bridgeOnline
+                            ? const Color(0xFF22C55E).withValues(alpha: 0.70)
+                            : const Color(0xFFF59E0B).withValues(alpha: 0.70),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: engine.bridgeOnline
+                                    ? const Color(0xFF22C55E)
+                                    : const Color(0xFFF59E0B),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                engine.bridgeOnline
+                                    ? 'Bridge Live · Claude ${engine.bridgeCliTools['claude'] == true ? '✓' : '·'} · OpenCode ${engine.bridgeCliTools['opencode'] == true ? '✓' : '·'} · Codex ${engine.bridgeCliTools['codex'] == true ? '✓' : '·'}'
+                                    : (engine.bridgeProbing
+                                          ? 'Checking AntiGem Termux Bridge...'
+                                          : 'Bridge Offline · Termux daemon start करें'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFFE2E8F0),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            _HeaderBtn(
+                              key: const ValueKey('ai-bridge-probe-btn'),
+                              label: engine.bridgeProbing ? '...' : 'Probe',
+                              color: const Color(0xFF38BDF8),
+                              onTap: engine.probeTermuxBridge,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 5),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (final tool in const [
+                                ('auto', 'Auto CLI'),
+                                ('claude', 'Claude CLI'),
+                                ('opencode', 'OpenCode'),
+                                ('codex', 'Codex CLI'),
+                              ])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 4),
+                                  child: _TabChip(
+                                    key: ValueKey('ai-cli-chip-${tool.$1}'),
+                                    label: tool.$2,
+                                    active: engine.selectedCliTool == tool.$1,
+                                    onTap: () =>
+                                        engine.setSelectedCliTool(tool.$1),
+                                  ),
+                                ),
+                              _ActionChip(
+                                key: const ValueKey('ai-code-push-btn'),
+                                label: engine.isBusy
+                                    ? 'Working...'
+                                    : 'Scan & Push',
+                                color: const Color(0xFF22C55E),
+                                onTap: () {
+                                  if (!engine.isBusy) {
+                                    engine.runTermuxCodeTask(
+                                      ctrl,
+                                      _promptCtrl.text,
+                                      autoPush: true,
+                                    );
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (_showSetup) ...[
                   const SizedBox(height: 7),
                   Container(
                     key: const ValueKey('ai-copilot-setup-card'),
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.90),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(color: Colors.white24),
                     ),
@@ -16057,10 +16248,12 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             ),
                             decoration: InputDecoration(
                               isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFF0B1220),
                               labelText:
                                   '${engine.selectedModel.shortLabel} API Key (saved locally)',
                               labelStyle: const TextStyle(
-                                color: Colors.white60,
+                                color: Color(0xFFE2E8F0),
                                 fontSize: 10,
                               ),
                               border: const OutlineInputBorder(),
@@ -16080,13 +16273,15 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             ),
                             decoration: InputDecoration(
                               isDense: true,
+                              filled: true,
+                              fillColor: const Color(0xFF0B1220),
                               labelText:
                                   engine.selectedModel ==
                                       StudioAiModelId.termuxBridge
                                   ? 'Termux Bridge URL (http://127.0.0.1:8765)'
                                   : 'OpenAI-Compatible Endpoint URL',
                               labelStyle: const TextStyle(
-                                color: Colors.white60,
+                                color: Color(0xFFE2E8F0),
                                 fontSize: 10,
                               ),
                               border: const OutlineInputBorder(),
@@ -16230,11 +16425,11 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                           isDense: true,
                           hintText: 'छोटा कमांड लिखें (e.g. "glass 18dp" / "zoom clip")',
                           hintStyle: TextStyle(
-                            color: Colors.white54,
+                            color: Color(0xFF94A3B8),
                             fontSize: 10.5,
                           ),
                           filled: true,
-                          fillColor: Color(0x660F172A),
+                          fillColor: Color(0xE60B1220),
                           border: OutlineInputBorder(),
                         ),
                         onSubmitted: _runPrompt,
@@ -16635,9 +16830,11 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
                         ),
                         decoration: const InputDecoration(
                           isDense: true,
+                          filled: true,
+                          fillColor: Color(0xE60B1220),
                           labelText: 'Your Name',
                           labelStyle: TextStyle(
-                            color: Colors.white60,
+                            color: Color(0xFFE2E8F0),
                             fontSize: 9.5,
                           ),
                           border: OutlineInputBorder(),
@@ -16656,9 +16853,11 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
                         ),
                         decoration: const InputDecoration(
                           isDense: true,
+                          filled: true,
+                          fillColor: Color(0xE60B1220),
                           labelText: 'Room ID',
                           labelStyle: TextStyle(
-                            color: Colors.white60,
+                            color: Color(0xFFE2E8F0),
                             fontSize: 9.5,
                           ),
                           border: OutlineInputBorder(),
@@ -16674,8 +16873,13 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
                   style: const TextStyle(color: Colors.white, fontSize: 10.5),
                   decoration: const InputDecoration(
                     isDense: true,
+                    filled: true,
+                    fillColor: Color(0xE60B1220),
                     labelText: 'Multi-Phone Relay URL (Termux / LAN Wi-Fi)',
-                    labelStyle: TextStyle(color: Colors.white60, fontSize: 9.5),
+                    labelStyle: TextStyle(
+                      color: Color(0xFFE2E8F0),
+                      fontSize: 9.5,
+                    ),
                     border: OutlineInputBorder(),
                   ),
                 ),

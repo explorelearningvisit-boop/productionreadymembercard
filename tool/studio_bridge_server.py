@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
-"""Optional Local Termux & Same-WiFi Multi-Phone Bridge for BAD GYM.
+"""AntiGem Local Termux & Wi-Fi Multi-Phone Bridge for BAD GYM (`127.0.0.1:8765`).
 
-Features (pure Python stdlib — zero pip packages required):
-  1. HTTP API (`/health`, `/run`, `/sync-ir`) for AI Copilot scoped commands
-     and saving `DESIGN_IR` directly to `assets/studio_default_design.json`.
-  2. Real-Time RFC 6455 WebSocket Room Relay (`/collab?room=<id>&peer=<id>`)
-     so multiple phones on the same Wi-Fi/hotspot or Termux session share
-     live AI mouse cursors, voice-speaking status, AI Lock, and Team Audit
-     Approve/Reject decisions in real time!
+Binds BAD GYM's in-app AI Copilot & Team Collab directly to the AI CLI tools
+already installed on this device (`opencode`, `claude`, `codex`, `gh`, `git`),
+plus provides real-time RFC 6455 WebSocket collaboration (`/collab`).
 
-Usage in Termux:
-    python3 tool/studio_bridge_server.py --host 0.0.0.0 --port 8765
+Endpoints:
+  GET  /health         -> Bridge status & detected AntiGem CLI tools
+  POST /run            -> Fast scoped visual command (`DESIGN_IR` ops + reply)
+  POST /code-task      -> Async background scan/edit/commit/push job via CLI AI
+  GET  /job/<job_id>   -> Poll background `/code-task` progress (`0.0..1.0`)
+  POST /sync-ir        -> Save live `DESIGN_IR` into assets/studio_default_design.json
+  GET  /collab?room=.. -> Multi-phone RFC 6455 WebSocket live sync room
 """
 
 import argparse
@@ -18,9 +19,13 @@ import base64
 import hashlib
 import json
 import os
+import re
+import shutil
 import socket
 import struct
+import subprocess
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -34,11 +39,32 @@ _ROOMS_LOCK = threading.Lock()
 _ROOMS: dict[str, set[socket.socket]] = {}
 _ROOM_HISTORY: dict[str, list[str]] = {}
 
+_JOBS_LOCK = threading.Lock()
+_JOBS: dict[str, dict] = {}
+
+
+def _detect_cli_tools() -> dict[str, bool]:
+    home_local = Path.home() / ".local" / "bin"
+    env_path = f"{home_local}:{os.environ.get('PATH', '')}"
+    return {
+        "opencode": shutil.which("opencode", path=env_path) is not None,
+        "claude": shutil.which("claude", path=env_path) is not None,
+        "codex": shutil.which("codex", path=env_path) is not None,
+        "gh": shutil.which("gh", path=env_path) is not None,
+        "git": shutil.which("git", path=env_path) is not None,
+    }
+
+
+def _find_tool_bin(name: str) -> str | None:
+    home_local = Path.home() / ".local" / "bin"
+    env_path = f"{home_local}:{os.environ.get('PATH', '')}"
+    return shutil.which(name, path=env_path)
+
 
 def _ws_encode_text(text: str) -> bytes:
     payload = text.encode("utf-8")
     length = len(payload)
-    header = bytearray([0x81])  # FIN + text frame
+    header = bytearray([0x81])
     if length < 126:
         header.append(length)
     elif length < 65536:
@@ -55,7 +81,7 @@ def _ws_recv_frame(conn: socket.socket) -> str | None:
     if len(head) < 2:
         return None
     opcode = head[0] & 0x0F
-    if opcode == 0x8:  # Close frame
+    if opcode == 0x8:
         return None
     masked = (head[1] & 0x80) != 0
     length = head[1] & 0x7F
@@ -79,18 +105,69 @@ def _ws_recv_frame(conn: socket.socket) -> str | None:
     if masked and len(mask_key) == 4:
         for i in range(len(chunks)):
             chunks[i] ^= mask_key[i % 4]
-    if opcode == 0x9:  # Ping -> reply Pong
+    if opcode == 0x9:
         conn.sendall(bytes([0x8A, 0x00]))
         return ""
     return chunks.decode("utf-8", errors="replace")
+
+
+def _extract_json_payload(raw_text: str) -> dict | None:
+    text = raw_text.strip()
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", text)
+    if fence:
+        text = fence.group(1).strip()
+    try:
+        obj = json.loads(text)
+        if isinstance(obj, dict):
+            return obj
+    except json.JSONDecodeError:
+        brace = re.search(r"\{[\s\S]*\}", text)
+        if brace:
+            try:
+                obj = json.loads(brace.group(0))
+                if isinstance(obj, dict):
+                    return obj
+            except json.JSONDecodeError:
+                pass
+    return None
+
+
+def _run_cli_prompt(tool: str, prompt: str, timeout: int = 90) -> tuple[int, str]:
+    tools = _detect_cli_tools()
+    chosen = tool
+    if chosen == "auto":
+        for cand in ("claude", "opencode", "codex"):
+            if tools.get(cand):
+                chosen = cand
+                break
+    bin_path = _find_tool_bin(chosen) if chosen in ("claude", "opencode", "codex") else None
+    if not bin_path:
+        return 127, f"CLI tool '{chosen}' not found in Termux PATH"
+
+    if chosen == "claude":
+        cmd = [bin_path, "-p", prompt]
+    elif chosen == "opencode":
+        cmd = [bin_path, "--auto", "--prompt", prompt, str(REPO_ROOT)]
+    else:  # codex
+        cmd = [bin_path, "exec", prompt]
+
+    proc = subprocess.run(
+        cmd,
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+    )
+    out = (proc.stdout or "") + ("\n" + proc.stderr if proc.stderr else "")
+    return proc.returncode, out.strip()
 
 
 def _call_gemini(prompt: str, scoped: dict, ref_b64: str | None, ref_mime: str | None) -> dict:
     api_key = os.environ["GEMINI_API_KEY"]
     target_id = (scoped.get("target") or {}).get("id", "Canvas")
     sys_msg = (
-        f"You are BAD GYM UI Copilot. Emit strict JSON: {{\"summary\":\"...\",\"ops\":[...]}} "
-        f"for target `{target_id}` using StudioBridge DESIGN_IR ops (setStyle, setTypography, setImageFx, setMotion, move, resize, setClip, autoFixContrast)."
+        f"You are BAD GYM UI Copilot. Emit strict JSON: {{\"summary\":\"short helpful reply\",\"ops\":[...]}} "
+        f"for target `{target_id}`. If greeting/question only, set ops=[]."
     )
     parts = [{"text": f"{sys_msg}\n\nCommand: {prompt}\nScopedContext: {json.dumps(scoped)}"}]
     if ref_b64 and ref_mime:
@@ -99,7 +176,7 @@ def _call_gemini(prompt: str, scoped: dict, ref_b64: str | None, ref_mime: str |
         "contents": [{"parts": parts}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
     }).encode("utf-8")
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={api_key}"
     req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=20) as resp:
         data = json.loads(resp.read().decode("utf-8"))
@@ -107,8 +184,15 @@ def _call_gemini(prompt: str, scoped: dict, ref_b64: str | None, ref_mime: str |
     return json.loads(text)
 
 
-def _heuristic_ops(prompt: str, target_id: str) -> dict:
-    q = prompt.lower()
+def _heuristic_response(prompt: str, target_id: str) -> dict:
+    q = prompt.lower().strip()
+    if any(w in q for w in ("hello", "hi", "hey", "working", "capable", "hearing", "kaise", "namaste")) and not any(
+        k in q for k in ("glass", "clip", "zoom", "color", "emerald", "gold", "purple", "border", "font", "move", "pulse")
+    ):
+        return {
+            "summary": f"Termux Bridge connected! Target '{target_id}' par command dene ke liye bolein (e.g. 'glass 18dp', 'emerald glow', ya 'Scan & Fix Code').",
+            "ops": [],
+        }
     ops = []
     if "glass" in q or "frost" in q:
         ops.append({"op": "setStyle", "targetId": target_id, "blurSigma": 12.0, "borderRadius": 18.0, "borderWidth": 1.2, "borderColor": "#93C5FD"})
@@ -123,7 +207,71 @@ def _heuristic_ops(prompt: str, target_id: str) -> dict:
     return {"summary": "Termux Bridge Scoped IR Patch", "ops": ops}
 
 
+def _execute_code_job(job_id: str, prompt: str, cli_tool: str, auto_push: bool) -> None:
+    def update(progress: float, stage: str, done: bool = False, error: str | None = None, output: str = "") -> None:
+        with _JOBS_LOCK:
+            _JOBS[job_id] = {
+                "jobId": job_id,
+                "progress": progress,
+                "stage": stage,
+                "done": done,
+                "error": error,
+                "output": output[-1200:] if output else "",
+            }
+
+    try:
+        update(0.18, f"Scanning repository ({cli_tool})...")
+        full_prompt = (
+            "You are running inside BAD GYM Flutter Android repo (/data/user/0/ai.antigem/files/home/projects/bad-gym). "
+            "Apply the minimal clean fix requested by the owner, preserve all existing tests, and report what changed.\n\n"
+            f"Owner Request: {prompt}"
+        )
+        rc, out = _run_cli_prompt(cli_tool, full_prompt, timeout=180)
+        if rc != 0:
+            update(1.0, f"{cli_tool} finished with notice (rc={rc})", done=True, error=out[-400:], output=out)
+            return
+
+        update(0.68, "Formatting Dart sources...")
+        subprocess.run(["dart", "format", "lib", "test"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+
+        diff_res = subprocess.run(["git", "status", "--short"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        changed = diff_res.stdout.strip()
+        if auto_push and changed:
+            update(0.84, "Committing & pushing to GitHub CI...")
+            subprocess.run(["git", "add", "-A"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+            subprocess.run(
+                ["git", "commit", "-m", f"ai-bridge: {prompt[:48]}"],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+            )
+            push = subprocess.run(
+                ["git", "push", "origin", "HEAD"],
+                cwd=str(REPO_ROOT),
+                capture_output=True,
+                text=True,
+            )
+            if push.returncode != 0:
+                update(1.0, "Git push failed", done=True, error=push.stderr[-300:], output=out)
+                return
+            notify_script = REPO_ROOT / "tool" / "ai_notify.sh"
+            if notify_script.exists():
+                subprocess.run(
+                    ["bash", str(notify_script), "--type", "apk_ready", "--title", "Termux AI Code Push Done", "--body", prompt[:80]],
+                    cwd=str(REPO_ROOT),
+                    capture_output=True,
+                )
+            update(1.0, "Pushed to GitHub CI!", done=True, output=out)
+        else:
+            update(1.0, "Repo scan/fix complete (no push needed)", done=True, output=out)
+    except Exception as exc:
+        update(1.0, f"Code task error: {exc}", done=True, error=str(exc))
+
+
 class BridgeHandler(BaseHTTPRequestHandler):
+    def log_message(self, format: str, *args) -> None:
+        return
+
     def _send_json(self, code: int, payload: dict) -> None:
         raw = json.dumps(payload).encode("utf-8")
         self.send_response(code)
@@ -198,10 +346,20 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 200,
                 {
                     "status": "ok",
-                    "protocol": "badgym.termux_bridge/v2",
+                    "protocol": "badgym.termux_bridge/v3",
+                    "tools": _detect_cli_tools(),
                     "activeRooms": room_counts,
                 },
             )
+            return
+        if parsed.path.startswith("/job/"):
+            job_id = parsed.path.split("/job/", 1)[1]
+            with _JOBS_LOCK:
+                job = _JOBS.get(job_id)
+            if job is None:
+                self._send_json(404, {"error": "Job not found"})
+            else:
+                self._send_json(200, job)
             return
         self._send_json(404, {"error": "Not found"})
 
@@ -220,21 +378,56 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "Empty specJson"})
             return
 
+        if self.path == "/code-task":
+            prompt = (data.get("prompt") or "").strip()
+            if not prompt:
+                self._send_json(400, {"error": "Empty code task prompt"})
+                return
+            cli_tool = data.get("cliTool", "auto")
+            auto_push = bool(data.get("autoPush", False))
+            job_id = f"job_{int(time.time() * 1000)}"
+            with _JOBS_LOCK:
+                _JOBS[job_id] = {
+                    "jobId": job_id,
+                    "progress": 0.05,
+                    "stage": "Queued in AntiGem Termux...",
+                    "done": False,
+                }
+            threading.Thread(
+                target=_execute_code_job,
+                args=(job_id, prompt, cli_tool, auto_push),
+                daemon=True,
+            ).start()
+            self._send_json(202, {"jobId": job_id})
+            return
+
         if self.path == "/run":
             prompt = data.get("prompt", "")
             scoped = data.get("scopedContext") or {}
-            target_id = (scoped.get("target") or {}).get("id", "Workout")
+            cli_tool = data.get("cliTool", "auto")
+            target_id = (scoped.get("target") or {}).get("id", "Canvas")
             ref_b64 = data.get("referenceImageBase64")
             ref_mime = data.get("referenceImageMime")
             try:
+                if cli_tool in ("claude", "opencode", "codex"):
+                    cli_prompt = (
+                        f"You are BAD GYM UI Copilot. Output ONLY raw JSON {{\"summary\":\"...\",\"ops\":[...]}} "
+                        f"for target '{target_id}'. Allowed ops: setStyle, setTypography, setImageFx, setMotion, move, resize, setClip, autoFixContrast. "
+                        f"If greeting/question only, set ops=[]. Command: {prompt}. ScopedContext: {json.dumps(scoped)}"
+                    )
+                    rc, out = _run_cli_prompt(cli_tool, cli_prompt, timeout=35)
+                    parsed = _extract_json_payload(out) if rc == 0 else None
+                    if parsed and "ops" in parsed:
+                        self._send_json(200, parsed)
+                        return
                 if os.environ.get("GEMINI_API_KEY"):
                     result = _call_gemini(prompt, scoped, ref_b64, ref_mime)
                 else:
-                    result = _heuristic_ops(prompt, target_id)
+                    result = _heuristic_response(prompt, target_id)
                 self._send_json(200, result)
-            except (urllib.error.URLError, KeyError, json.JSONDecodeError) as exc:
-                fallback = _heuristic_ops(prompt, target_id)
-                fallback["summary"] = f"Fallback after Termux API note: {exc}"
+            except (urllib.error.URLError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
+                fallback = _heuristic_response(prompt, target_id)
+                fallback["summary"] = f"{fallback['summary']} (Bridge fallback: {exc})"
                 self._send_json(200, fallback)
             return
 
@@ -242,12 +435,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="BAD GYM Local Termux & Wi-Fi Collab Bridge")
+    parser = argparse.ArgumentParser(description="BAD GYM AntiGem Termux & Wi-Fi Collab Bridge")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     server = ThreadingHTTPServer((args.host, args.port), BridgeHandler)
-    print(f"[badgym-bridge] Listening on http://{args.host}:{args.port} (WebSocket /collab enabled)...")
+    print(f"[badgym-bridge] Listening on http://{args.host}:{args.port} (CLI Tools={_detect_cli_tools()}, WebSocket /collab enabled)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
