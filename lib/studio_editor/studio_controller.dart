@@ -792,6 +792,59 @@ class LayoutDebugController extends ChangeNotifier {
     }
   }
 
+  /// Duplicates a saved checkpoint under a unique copy name.
+  String? duplicatePage(String name) {
+    final raw = _pages[name];
+    if (raw == null) return null;
+    var candidate = '$name copy';
+    var n = 2;
+    while (_pages.containsKey(candidate)) {
+      candidate = '$name copy $n';
+      n++;
+    }
+    _pages[candidate] = raw;
+    savePersisted();
+    notifyListeners();
+    return candidate;
+  }
+
+  /// Computes a compact diff badge between the live workspace and [name].
+  String diffPageSummary(String name) {
+    final raw = _pages[name];
+    if (raw == null) return '';
+    try {
+      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final savedEls =
+          (decoded['elements'] as Map<String, dynamic>?) ?? const {};
+      final savedShapes = (decoded['shapes'] as List?)?.length ?? 0;
+      var changed = 0;
+      final allKeys = <String>{..._overrides.keys, ...savedEls.keys};
+      for (final k in allKeys) {
+        final curJson = jsonEncode(overrideFor(k).toJson());
+        final oldJson = jsonEncode(savedEls[k] ?? const <String, dynamic>{});
+        if (curJson != oldJson) changed++;
+      }
+      return '$changedΔ · $savedShapes sh';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Imports a portable `DESIGN_IR` / `BADGYM_STUDIO_SPEC` JSON snapshot cleanly.
+  bool importSpecJson(String rawJson, {bool restorePages = true}) {
+    try {
+      final decoded = jsonDecode(rawJson);
+      if (decoded is! Map<String, dynamic>) return false;
+      _recordUndo(force: true);
+      _applySpecMap(decoded, restorePages: restorePages);
+      savePersisted();
+      notifyListeners();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Starts a fresh page: resets all design edits but keeps saved pages.
   void newBlankPage() => resetAll();
   List<String> get multiSelectedIds =>
@@ -5687,12 +5740,32 @@ class LayoutDebugController extends ChangeNotifier {
 
   /// Owner b72: zips the whole uploads tree (minus trash) to
   /// Downloads for safekeeping/versioning (e.g. a PulseVault folder
-  /// on GitHub). Returns the saved path.
-  Future<String?> exportAssetsBackup() async {
+  /// Bundles `DESIGN_IR.json` + all uploaded/edited assets into a single
+  /// portable `badgym_workspace_backup.zip` in Downloads.
+  Future<String?> exportAssetsBackup({bool includeSpec = true}) async {
     try {
-      return await _channel.invokeMethod<String>('exportAssetsZip');
+      return await _channel.invokeMethod<String>('exportAssetsZip', {
+        if (includeSpec) 'specJson': exportFullCodeSpecJson(),
+      });
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Opens a saved `badgym_workspace_backup.zip`, extracts bundled assets back
+  /// into local workspace storage, and restores `DESIGN_IR.json`.
+  Future<bool> importWorkspaceBackup() async {
+    try {
+      final specJson = await _channel.invokeMethod<String>(
+        'importWorkspaceZip',
+      );
+      await refreshUploadedImages();
+      if (specJson != null && specJson.trim().isNotEmpty) {
+        return importSpecJson(specJson, restorePages: true);
+      }
+      return false;
+    } catch (_) {
+      return false;
     }
   }
 

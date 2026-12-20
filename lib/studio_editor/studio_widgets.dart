@@ -5047,13 +5047,63 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _PanelGripHandle(ctrl: ctrl),
-              const Text(
-                'Pages (branches)',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Pages & Workspace Checkpoints',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  _HeaderBtn(
+                    key: const ValueKey('pages-backup-zip-btn'),
+                    label: 'Backup ZIP',
+                    color: const Color(0xFF10B981),
+                    onTap: () async {
+                      final path = await ctrl.exportAssetsBackup();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              path == null
+                                  ? 'Workspace ZIP backup failed'
+                                  : 'Workspace ZIP: $path',
+                            ),
+                            duration: const Duration(milliseconds: 1600),
+                          ),
+                        );
+                    },
+                  ),
+                  _HeaderBtn(
+                    key: const ValueKey('pages-restore-zip-btn'),
+                    label: 'Restore ZIP',
+                    color: const Color(0xFF38BDF8),
+                    onTap: () async {
+                      final ok = await ctrl.importWorkspaceBackup();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context)
+                        ..hideCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              ok
+                                  ? 'Workspace restored from ZIP'
+                                  : 'Restore cancelled / no DESIGN_IR.json',
+                            ),
+                            duration: const Duration(milliseconds: 1600),
+                          ),
+                        );
+                    },
+                  ),
+                ],
               ),
               const SizedBox(height: 6),
               Row(
@@ -5109,16 +5159,17 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
                     separatorBuilder: (_, __) => const SizedBox(height: 4),
                     itemBuilder: (context, index) {
                       final name = names[index];
+                      final diff = ctrl.diffPageSummary(name);
                       return Row(
                         children: [
                           Expanded(
                             child: Text(
-                              name,
+                              diff.isEmpty ? name : '$name · $diff',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -5127,6 +5178,13 @@ class _PagesDrawerPanelState extends State<_PagesDrawerPanel> {
                             label: 'Load',
                             active: false,
                             onTap: () => ctrl.loadPage(name),
+                          ),
+                          const SizedBox(width: 4),
+                          _MiniPill(
+                            key: ValueKey('page-dup-$index'),
+                            label: 'Dup',
+                            active: false,
+                            onTap: () => ctrl.duplicatePage(name),
                           ),
                           const SizedBox(width: 4),
                           _MiniPill(

@@ -31,6 +31,7 @@ class MainActivity : FlutterActivity() {
   private val channelName = "bad_gym/asset_picker"
   private val pickImageReq = 9412
   private val galleryPermReq = 9413
+  private val importZipReq = 9414
   private var pendingResult: MethodChannel.Result? = null
   private var pendingPermResult: MethodChannel.Result? = null
   private var pendingFolder: String = ""
@@ -180,7 +181,24 @@ class MainActivity : FlutterActivity() {
             result.success(true)
           }
           "exportAssetsZip" -> {
-            result.success(exportAssetsZip())
+            val specJson = call.argument<String>("specJson")
+            result.success(exportAssetsZip(specJson))
+          }
+          "importWorkspaceZip" -> {
+            if (pendingResult != null) {
+              result.error("BUSY", "Picker already active", null)
+              return@setMethodCallHandler
+            }
+            pendingResult = result
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+              addCategory(Intent.CATEGORY_OPENABLE)
+              type = "*/*"
+              putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/zip", "application/x-zip-compressed")
+              )
+            }
+            startActivityForResult(intent, importZipReq)
           }
           "saveProcessedImage" -> {
             val folder = sanitizeFolder(call.argument<String>("folder") ?: "edited")
@@ -539,6 +557,21 @@ class MainActivity : FlutterActivity() {
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == importZipReq) {
+      val res = pendingResult ?: return
+      pendingResult = null
+      val uri = data?.data
+      if (resultCode != Activity.RESULT_OK || uri == null) {
+        res.success(null)
+        return
+      }
+      try {
+        res.success(importWorkspaceBackupUri(uri))
+      } catch (e: Exception) {
+        res.error("IMPORT_FAILED", e.message, null)
+      }
+      return
+    }
     if (requestCode != pickImageReq) return
     val res = pendingResult ?: return
     pendingResult = null
@@ -633,11 +666,50 @@ class MainActivity : FlutterActivity() {
   /** Owner b72: zip the whole uploaded-assets tree (minus trash) to
    * Downloads so the owner can version it (e.g. a PulseVault folder
    * on GitHub) from the file manager / any backup tool. */
-  private fun exportAssetsZip(): String {
-    val fileName = "badgym_assets_backup.zip"
+  private fun importWorkspaceBackupUri(uri: Uri): String? {
+    var importedSpecJson: String? = null
+    val root = assetsRoot()
+    if (!root.exists()) root.mkdirs()
+    contentResolver.openInputStream(uri)?.use { input ->
+      ZipInputStream(input).use { zis ->
+        var entry = zis.nextEntry
+        while (entry != null) {
+          if (!entry.isDirectory) {
+            val cleanEntry = entry.name.replace("\\", "/")
+            if (cleanEntry.endsWith("DESIGN_IR.json") || cleanEntry.endsWith("STUDIO_SPEC.json")) {
+              importedSpecJson = zis.readBytes().toString(Charsets.UTF_8)
+            } else {
+              val lower = cleanEntry.lowercase()
+              if (lower.endsWith(".png") || lower.endsWith(".webp") ||
+                lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".gif")
+              ) {
+                val safeRel = cleanEntry.split("/").filter { it.isNotBlank() && it != "." && it != ".." }
+                if (safeRel.isNotEmpty()) {
+                  val outFile = File(root, safeRel.joinToString("/"))
+                  outFile.parentFile?.mkdirs()
+                  FileOutputStream(outFile).use { out -> zis.copyTo(out) }
+                }
+              }
+            }
+          }
+          zis.closeEntry()
+          entry = zis.nextEntry
+        }
+      }
+    }
+    return importedSpecJson
+  }
+
+  private fun exportAssetsZip(specJson: String? = null): String {
+    val fileName = if (specJson != null) "badgym_workspace_backup.zip" else "badgym_assets_backup.zip"
     fun writeZip(out: java.io.OutputStream) {
       val root = assetsRoot()
       ZipOutputStream(out).use { zos ->
+        if (!specJson.isNullOrBlank()) {
+          zos.putNextEntry(ZipEntry("DESIGN_IR.json"))
+          zos.write(specJson.toByteArray(Charsets.UTF_8))
+          zos.closeEntry()
+        }
         if (root.exists()) {
           root.walkTopDown()
             .filter { it.isFile && !it.absolutePath.contains("/_removed/") }

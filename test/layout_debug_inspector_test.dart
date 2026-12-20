@@ -4007,4 +4007,55 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b174 Stage 8: Checkpoint Duplicate + Diff Summary, Portable Spec Import/Export & Workspace Backup/Restore ZIP Drawer',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Save checkpoint, mutate layout, inspect diff summary & duplicate.
+      ctrl.updateElement('PayKPI', const ElementOverride(dx: 14.0));
+      ctrl.savePage('Release A');
+      ctrl.updateElement('PayKPI', const ElementOverride(dx: 38.0));
+      expect(ctrl.diffPageSummary('Release A'), contains('1Δ'));
+      final dupName = ctrl.duplicatePage('Release A');
+      expect(dupName, 'Release A copy');
+      expect(ctrl.pageNames, containsAll(['Release A', 'Release A copy']));
+
+      // 2. Portable DESIGN_IR importSpecJson restores full workspace state after reset.
+      final exportedSpec = ctrl.exportFullCodeSpecJson();
+      ctrl.resetAll();
+      expect(ctrl.overrideFor('PayKPI').dx, 0.0);
+      expect(ctrl.importSpecJson(exportedSpec), isTrue);
+      expect(ctrl.overrideFor('PayKPI').dx, closeTo(38.0, 0.1));
+
+      // 3. Open Pages & Checkpoints drawer and verify Backup/Restore ZIP & Dup actions render cleanly.
+      ctrl.togglePagesPanel();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('pages-backup-zip-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('pages-restore-zip-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('page-dup-0')), findsOneWidget);
+
+      ctrl.deletePage('Release A');
+      ctrl.deletePage('Release A copy');
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
