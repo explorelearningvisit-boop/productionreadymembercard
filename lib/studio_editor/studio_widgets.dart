@@ -2787,15 +2787,24 @@ class DebugInspectorOverlay extends StatelessWidget {
             // Owner b168: user-added shapes and floating PNG cutout layers
             // must ALWAYS render at their exact canvas position even after
             // Editing / Studio mode is turned OFF (never vanish or shift!).
-            for (final shape in ctrl.shapes)
-              Positioned(
-                left: shape.x,
-                top: shape.y,
-                child: IgnorePointer(
-                  ignoring: !ctrl.enabled || !ctrl.editMode,
-                  child: _ShapeLayerItem(shape: shape),
-                ),
+            Positioned.fill(
+              key: const ValueKey('canvas-shapes-layer'),
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (final shape in ctrl.shapes)
+                    Positioned(
+                      key: ValueKey('canvas-shape-${shape.id}'),
+                      left: shape.x,
+                      top: shape.y,
+                      child: IgnorePointer(
+                        ignoring: !ctrl.enabled || !ctrl.editMode,
+                        child: _ShapeLayerItem(shape: shape),
+                      ),
+                    ),
+                ],
               ),
+            ),
             if (ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
                 child: Builder(
@@ -2927,7 +2936,10 @@ class DebugInspectorOverlay extends StatelessWidget {
               ),
             if (ctrl.proToolsPanelOpen)
               floatingPanel(
-                _ProToolsDrawerPanel(ctrl: ctrl),
+                _ProToolsDrawerPanel(
+                  key: const ValueKey('pro-tools-drawer-state'),
+                  ctrl: ctrl,
+                ),
                 title: 'Pro Studio · ${ctrl.selectedId ?? "Canvas"}',
               ),
             if (ctrl.codePanelOpen)
@@ -13602,7 +13614,7 @@ class _FeaturesDrawerPanel extends StatelessWidget {
 /// Complete Pro Design Suite Hub combining **Figma**, **Framer**, **Spline 3D**,
 /// and **Adobe XD** tools in a simple, 1-tap interface for any user.
 class _ProToolsDrawerPanel extends StatefulWidget {
-  const _ProToolsDrawerPanel({required this.ctrl});
+  const _ProToolsDrawerPanel({super.key, required this.ctrl});
 
   final LayoutDebugController ctrl;
 
