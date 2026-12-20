@@ -9,6 +9,7 @@ import 'package:bad_gym_member_intelligence/data/gym_activity_store.dart';
 import 'package:bad_gym_member_intelligence/data/sample_member.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart';
+import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/perspective_tilt.dart';
@@ -791,4 +792,59 @@ void main() {
       addViewportReset(tester);
     },
   );
+
+  testWidgets('b175 AI Alert Notification Drawer & Ringer/Vibrate controls', (
+    tester,
+  ) async {
+    setPhoneViewport(tester, const Size(360, 780));
+    addViewportReset(tester);
+    addTearDown(() async {
+      await AiAlertService.instance.clearAlerts();
+      await AiAlertService.instance.updateSettings(
+        alertsEnabled: true,
+        repeatMode: 'smart',
+        overrideDndAlarm: false,
+      );
+    });
+
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const ValueKey('dashboard-notifications-button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('notifications-preview-sheet')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('ai-alerts-panel')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-mode-ongoing')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.settings.repeatMode, 'ongoing');
+
+    await tester.tap(find.byKey(const ValueKey('ai-alerts-dnd-switch')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.settings.overrideDndAlarm, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('ai-test-apk-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('ai-test-question-btn')));
+    await tester.pumpAndSettle();
+
+    expect(AiAlertService.instance.alerts.length, 2);
+    expect(AiAlertService.instance.unreadCount, 2);
+    expect(find.text('APK Build Ready (Test)'), findsOneWidget);
+    expect(find.text('AI Question Waiting (Test)'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('ai-mark-read-btn')));
+    await tester.pumpAndSettle();
+    expect(AiAlertService.instance.unreadCount, 0);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 }

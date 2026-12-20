@@ -32,14 +32,44 @@ class MainActivity : FlutterActivity() {
   private val pickImageReq = 9412
   private val galleryPermReq = 9413
   private val importZipReq = 9414
+  private val notifPermReq = 9415
   private var pendingResult: MethodChannel.Result? = null
   private var pendingPermResult: MethodChannel.Result? = null
+  private var pendingNotifPermResult: MethodChannel.Result? = null
   private var pendingFolder: String = ""
+  private var assetChannel: MethodChannel? = null
+  private var pendingOpenAlertsDrawer: Boolean = false
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    setIntent(intent)
+    if (intent.getBooleanExtra(AiAlertEngine.EXTRA_OPEN_ALERTS, false)) {
+      AiAlertEngine.stopSoundAndVibrationOnly()
+      pendingOpenAlertsDrawer = true
+      assetChannel?.invokeMethod("openAiNotificationsDrawer", null)
+    }
+  }
+
+  override fun onDestroy() {
+    AiAlertEngine.onAlertsChangedListener = null
+    super.onDestroy()
+  }
 
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
-    MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-      .setMethodCallHandler { call, result ->
+    AiAlertEngine.ensureChannels(applicationContext)
+    if (intent?.getBooleanExtra(AiAlertEngine.EXTRA_OPEN_ALERTS, false) == true) {
+      AiAlertEngine.stopSoundAndVibrationOnly()
+      pendingOpenAlertsDrawer = true
+    }
+    val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+    assetChannel = channel
+    AiAlertEngine.onAlertsChangedListener = {
+      runOnUiThread {
+        assetChannel?.invokeMethod("onAiAlertsUpdated", null)
+      }
+    }
+    channel.setMethodCallHandler { call, result ->
         when (call.method) {
           "checkGalleryPermission" -> {
             result.success(hasGalleryPermission())
@@ -241,6 +271,75 @@ class MainActivity : FlutterActivity() {
             val fileName = call.argument<String>("fileName") ?: "BADGYM_STUDIO_SPEC.json"
             result.success(exportSpecFile(fileName, json))
           }
+          "checkNotificationPermission" -> {
+            result.success(AiAlertEngine.hasNotificationPermission(this))
+          }
+          "requestNotificationPermission" -> {
+            if (AiAlertEngine.hasNotificationPermission(this)) {
+              result.success(true)
+              return@setMethodCallHandler
+            }
+            if (pendingNotifPermResult != null) {
+              result.success(false)
+              return@setMethodCallHandler
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+              pendingNotifPermResult = result
+              ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                notifPermReq,
+              )
+            } else {
+              result.success(true)
+            }
+          }
+          "getAiAlertSettings" -> {
+            result.success(AiAlertEngine.getSettings(applicationContext))
+          }
+          "setAiAlertSettings" -> {
+            val updated = AiAlertEngine.updateSettings(
+              context = applicationContext,
+              alertsEnabled = call.argument<Boolean>("alertsEnabled"),
+              repeatMode = call.argument<String>("repeatMode"),
+              overrideDndAlarm = call.argument<Boolean>("overrideDndAlarm"),
+            )
+            result.success(updated)
+          }
+          "triggerAiAlert" -> {
+            val type = call.argument<String>("type") ?: AiAlertEngine.TYPE_APK_READY
+            val title = call.argument<String>("title") ?: ""
+            val body = call.argument<String>("body") ?: ""
+            val repeat = call.argument<String>("repeat")
+            AiAlertEngine.triggerAlert(
+              context = applicationContext,
+              type = type,
+              title = title,
+              body = body,
+              repeatModeOverride = repeat,
+            )
+            result.success(true)
+          }
+          "dismissAiAlerts" -> {
+            AiAlertEngine.dismissActiveAlerts(applicationContext)
+            result.success(true)
+          }
+          "getAiAlerts" -> {
+            result.success(AiAlertEngine.loadHistory(applicationContext))
+          }
+          "markAiAlertsRead" -> {
+            AiAlertEngine.markAllRead(applicationContext)
+            result.success(true)
+          }
+          "clearAiAlerts" -> {
+            AiAlertEngine.clearHistory(applicationContext)
+            result.success(true)
+          }
+          "consumeOpenAlertsIntent" -> {
+            val open = pendingOpenAlertsDrawer
+            pendingOpenAlertsDrawer = false
+            result.success(open)
+          }
           else -> result.notImplemented()
         }
       }
@@ -264,6 +363,11 @@ class MainActivity : FlutterActivity() {
     if (requestCode == galleryPermReq) {
       val res = pendingPermResult
       pendingPermResult = null
+      val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+      res?.success(granted)
+    } else if (requestCode == notifPermReq) {
+      val res = pendingNotifPermResult
+      pendingNotifPermResult = null
       val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
       res?.success(granted)
     }

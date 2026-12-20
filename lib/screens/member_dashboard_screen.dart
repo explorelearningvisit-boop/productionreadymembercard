@@ -10,6 +10,7 @@ import '../data/dashboard_navigation.dart';
 import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
+import '../services/ai_alert_service.dart';
 import '../theme/member_theme.dart';
 import '../widgets/ambient_motion.dart';
 import '../widgets/attendance_panel.dart';
@@ -54,6 +55,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     LayoutDebugController.instance.onPrototypeNavigate = _navigateToModuleName;
     WidgetsBinding.instance.addObserver(this);
     GymActivityStore.instance.addListener(_handleActivityStoreChanged);
+    AiAlertService.instance.addListener(_handleAiAlertsChanged);
+    AiAlertService.instance.onOpenDrawerRequested =
+        _openNotificationsFromIntent;
+    unawaited(AiAlertService.instance.init());
     // Only ultra-short windows collapse workspace by default; regular phones
     // show the Vertical Rail & Workspace immediately when ad banner is off.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -92,6 +97,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appLifecycleState = state;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(AiAlertService.instance.refresh());
+    }
     _syncModuleCycle();
     _restartActivityRotation();
   }
@@ -154,6 +162,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     GymActivityStore.instance.removeListener(_handleActivityStoreChanged);
+    AiAlertService.instance.removeListener(_handleAiAlertsChanged);
+    if (identical(
+      AiAlertService.instance.onOpenDrawerRequested,
+      _openNotificationsFromIntent,
+    )) {
+      AiAlertService.instance.onOpenDrawerRequested = null;
+    }
     _activityTimer?.cancel();
     _moduleProgress.removeStatusListener(_handleModuleCycle);
     _moduleProgress.dispose();
@@ -164,6 +179,20 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     if (!mounted) return;
     setState(() => _activityRotationIndex = 0);
     _restartActivityRotation();
+  }
+
+  void _handleAiAlertsChanged() {
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _openNotificationsFromIntent() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final palette = MemberPlanPalette.forPlan(_member.plan);
+      _showNotificationsSheet(context, palette);
+    });
   }
 
   void _restartActivityRotation() {
@@ -566,7 +595,13 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               height: profileH,
                               child: MemberIdentityCard(
                                 compact: tightHome,
-                                member: _member,
+                                member: AiAlertService.instance.unreadCount > 0
+                                    ? _member.copyWith(
+                                        updatesCount:
+                                            _member.updatesCount +
+                                            AiAlertService.instance.unreadCount,
+                                      )
+                                    : _member,
                                 palette: palette,
                                 onTapProfile: () => _showMemberProfile(context),
                                 onTapPassTag: () =>
@@ -1571,159 +1606,518 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
     MemberPlanPalette palette,
   ) {
     HapticFeedback.selectionClick();
+    final alertService = AiAlertService.instance;
+    unawaited(alertService.dismissActive());
+    unawaited(alertService.refresh());
+
+    String formatAlertAge(int tsMs) {
+      if (tsMs <= 0) return 'now';
+      final diff = DateTime.now().difference(
+        DateTime.fromMillisecondsSinceEpoch(tsMs),
+      );
+      if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
+      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+      if (diff.inHours < 24) return '${diff.inHours}h ago';
+      return '${diff.inDays}d ago';
+    }
+
     showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Container(
-        key: const ValueKey('notifications-preview-sheet'),
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFFFFFF), Color(0xFFF3F8F4)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          border: Border.all(color: MemberTheme.glassEdge, width: 1.5),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x28000000),
-              blurRadius: 16,
-              offset: Offset(0, -4),
+      builder: (sheetContext) => AnimatedBuilder(
+        animation: alertService,
+        builder: (ctx, _) {
+          final st = alertService.settings;
+          final aiList = alertService.alerts;
+          final totalUpdates = _member.updatesCount + alertService.unreadCount;
+          final ringerLabel = st.isSilentOrVibrate
+              ? (st.ringerMode == 'silent'
+                    ? 'Silent -> Vibrate'
+                    : 'Vibrate Mode')
+              : 'Normal -> Ring';
+          return ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(ctx).height * 0.82,
             ),
-          ],
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            child: Container(
+              key: const ValueKey('notifications-preview-sheet'),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFF3F8F4)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(26),
+                ),
+                border: Border.all(color: MemberTheme.glassEdge, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x28000000),
+                    blurRadius: 16,
+                    offset: Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: palette.accentSoft,
-                      borderRadius: BorderRadius.circular(11),
-                    ),
-                    child: Icon(
-                      Icons.notifications_active_rounded,
-                      color: palette.accent,
-                      size: 20,
+                  Row(
+                    children: [
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: palette.accentSoft,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Icon(
+                          Icons.notifications_active_rounded,
+                          color: palette.accent,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          '${_member.updatesLabel} ($totalUpdates)',
+                          style: const TextStyle(
+                            color: MemberTheme.ink,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: st.isSilentOrVibrate
+                              ? const Color(0xFFEDE9FE)
+                              : const Color(0xFFDCFCE7),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          ringerLabel,
+                          style: TextStyle(
+                            color: st.isSilentOrVibrate
+                                ? const Color(0xFF5B21B6)
+                                : const Color(0xFF166534),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            key: const ValueKey('ai-alerts-panel'),
+                            padding: const EdgeInsets.all(11),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF0F172A),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: const Color(0xFF38BDF8)
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.smart_toy_rounded,
+                                      color: Color(0xFF4ADE80),
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    const Expanded(
+                                      child: Text(
+                                        'AI Task & Question Alerts',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    Switch(
+                                      key: const ValueKey(
+                                        'ai-alerts-enabled-switch',
+                                      ),
+                                      value: st.alertsEnabled,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      onChanged: (val) => alertService
+                                          .updateSettings(alertsEnabled: val),
+                                    ),
+                                  ],
+                                ),
+                                const Text(
+                                  'Silent -> अलग Vibrate | Sound -> अलग Ring | Question पर तुरंत अलग अलर्ट',
+                                  style: TextStyle(
+                                    color: Color(0xFFCBD5E1),
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final m in const [
+                                      ('smart', 'Smart 60s'),
+                                      ('single', 'Single'),
+                                      ('ongoing', 'Ongoing'),
+                                    ])
+                                      ChoiceChip(
+                                        key: ValueKey('ai-mode-${m.$1}'),
+                                        label: Text(
+                                          m.$2,
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                          ),
+                                        ),
+                                        selected: st.repeatMode == m.$1,
+                                        visualDensity: VisualDensity.compact,
+                                        onSelected: (_) => alertService
+                                            .updateSettings(repeatMode: m.$1),
+                                      ),
+                                    FilterChip(
+                                      key: const ValueKey(
+                                        'ai-alerts-dnd-switch',
+                                      ),
+                                      label: const Text(
+                                        'Alarm Override',
+                                        style: TextStyle(fontSize: 10.5),
+                                      ),
+                                      selected: st.overrideDndAlarm,
+                                      visualDensity: VisualDensity.compact,
+                                      onSelected: (v) => alertService
+                                          .updateSettings(overrideDndAlarm: v),
+                                    ),
+                                  ],
+                                ),
+                                if (!st.notificationPermission) ...[
+                                  const SizedBox(height: 6),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: OutlinedButton.icon(
+                                      onPressed: () =>
+                                          alertService.requestPermission(),
+                                      icon: const Icon(
+                                        Icons.notifications_on_rounded,
+                                        size: 16,
+                                      ),
+                                      label: const Text(
+                                        'Allow Android Notifications',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    ActionChip(
+                                      key: const ValueKey('ai-test-apk-btn'),
+                                      backgroundColor: const Color(0xFF14532D),
+                                      label: const Text(
+                                        'Test APK Ring',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      onPressed: () =>
+                                          alertService.triggerAlert(
+                                            type: 'apk_ready',
+                                            title: 'APK Build Ready (Test)',
+                                            body: 'नया BAD GYM APK डाउनलोड व इंस्टॉल के लिए तैयार है।',
+                                          ),
+                                    ),
+                                    ActionChip(
+                                      key: const ValueKey(
+                                        'ai-test-question-btn',
+                                      ),
+                                      backgroundColor: const Color(0xFF78350F),
+                                      label: const Text(
+                                        'Test Question',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      onPressed: () =>
+                                          alertService.triggerAlert(
+                                            type: 'question',
+                                            title: 'AI Question Waiting (Test)',
+                                            body: 'AI आपसे सवाल पूछकर रुका है — कृपया जवाब दें।',
+                                          ),
+                                    ),
+                                    ActionChip(
+                                      key: const ValueKey('ai-dismiss-btn'),
+                                      backgroundColor: const Color(0xFF7F1D1D),
+                                      label: const Text(
+                                        'Stop Ring',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      onPressed: () =>
+                                          alertService.dismissActive(),
+                                    ),
+                                    if (aiList.isNotEmpty)
+                                      ActionChip(
+                                        key: const ValueKey('ai-mark-read-btn'),
+                                        backgroundColor: const Color(
+                                          0xFF1E293B,
+                                        ),
+                                        label: const Text(
+                                          'Mark Read',
+                                          style: TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 10.5,
+                                          ),
+                                        ),
+                                        onPressed: () =>
+                                            alertService.markAllRead(),
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (aiList.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Recent AI Alerts',
+                                    style: TextStyle(
+                                      color: MemberTheme.ink,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  key: const ValueKey('ai-clear-history-btn'),
+                                  onPressed: () => alertService.clearAlerts(),
+                                  child: const Text(
+                                    'Clear',
+                                    style: TextStyle(fontSize: 11),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            for (final item in aiList.take(8))
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 7),
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: item.isQuestion
+                                      ? const Color(0xFFFFFBEB)
+                                      : const Color(0xFFF0FDF4),
+                                  borderRadius: BorderRadius.circular(13),
+                                  border: Border.all(
+                                    color: item.isQuestion
+                                        ? const Color(0xFFF59E0B)
+                                        : const Color(0xFF4ADE80),
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      item.isQuestion
+                                          ? Icons.help_center_rounded
+                                          : Icons.install_mobile_rounded,
+                                      color: item.isQuestion
+                                          ? const Color(0xFFD97706)
+                                          : const Color(0xFF16A34A),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  item.title,
+                                                  style: TextStyle(
+                                                    color: MemberTheme.ink,
+                                                    fontSize: 12,
+                                                    fontWeight: item.read
+                                                        ? FontWeight.w700
+                                                        : FontWeight.w900,
+                                                  ),
+                                                ),
+                                              ),
+                                              Text(
+                                                formatAlertAge(
+                                                  item.timestampMs,
+                                                ),
+                                                style: const TextStyle(
+                                                  color: MemberTheme.muted,
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            item.body,
+                                            style: const TextStyle(
+                                              color: MemberTheme.muted,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
+                          const SizedBox(height: 10),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _selectModule(DashboardModule.payment);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF5F5),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFFCA5A5),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.warning_amber_rounded,
+                                    color: Color(0xFFFF6B6B),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      'Payment reminder: ${_member.paymentDue} due in ${_member.daysRemaining} days.',
+                                      style: const TextStyle(
+                                        color: MemberTheme.ink,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: MemberTheme.muted,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              Navigator.of(sheetContext).pop();
+                              _showFreezeDetails(context);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFFFF),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: const Color(0xFFD7E1EC),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.ac_unit_rounded,
+                                    color: Color(0xFF7CC8FF),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                    child: Text(
+                                      '${_member.freezeTitle}: ${_member.freezeDateRange} (${_member.freezeDaysLeft}).',
+                                      style: const TextStyle(
+                                        color: MemberTheme.muted,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: MemberTheme.muted,
+                                    size: 18,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 9),
-                  Text(
-                    '${_member.updatesLabel} (${_member.updatesCount})',
-                    style: const TextStyle(
-                      color: MemberTheme.ink,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w900,
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: const Color(0xFF16233A),
+                        minimumSize: const Size.fromHeight(42),
+                      ),
+                      onPressed: () {
+                        unawaited(alertService.dismissActive());
+                        Navigator.of(sheetContext).pop();
+                      },
+                      child: const Text('Close'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _selectModule(DashboardModule.payment);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF5F5),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFFCA5A5)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: Color(0xFFFF6B6B),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          'Payment reminder: ${_member.paymentDue} due in ${_member.daysRemaining} days.',
-                          style: const TextStyle(
-                            color: MemberTheme.ink,
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: MemberTheme.muted,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  _showFreezeDetails(context);
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(11),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFFFF),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: const Color(0xFFD7E1EC)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.ac_unit_rounded,
-                        color: Color(0xFF7CC8FF),
-                        size: 20,
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          '${_member.freezeTitle}: ${_member.freezeDateRange} (${_member.freezeDaysLeft}).',
-                          style: const TextStyle(
-                            color: MemberTheme.muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: MemberTheme.muted,
-                        size: 18,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: palette.accent,
-                    foregroundColor: const Color(0xFF16233A),
-                    minimumSize: const Size.fromHeight(42),
-                  ),
-                  onPressed: () => Navigator.of(sheetContext).pop(),
-                  child: const Text('Close'),
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

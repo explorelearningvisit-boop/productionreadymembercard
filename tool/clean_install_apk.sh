@@ -108,6 +108,11 @@ staged_at: $(date '+%Y-%m-%d %H:%M:%S %z')
 sha256: $(awk '{print $1}' "$LATEST_SHA")
 EOF
   echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
+  if [ -f "tool/ai_notify.sh" ]; then
+    bash tool/ai_notify.sh --type apk_ready \
+      --title "BAD GYM $APP_VER APK Ready" \
+      --body "APK डाउनलोड व स्टेज हो गया है ($HEAD_SHA) — इंस्टॉल करने के लिए टैप करें।" || true
+  fi
 fi
 
 if [ "$STAGE_ONLY" -eq 1 ]; then
@@ -132,6 +137,11 @@ if run_priv_pm "id" >/dev/null 2>&1; then
       if [ -z "$EXPECTED_CODE" ] || echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
         echo "[install] Verified installed on attempt $attempt:"
         echo "$VER_OUT"
+        if [ -f "tool/ai_notify.sh" ]; then
+          bash tool/ai_notify.sh --type apk_ready \
+            --title "BAD GYM Installed (b${EXPECTED_CODE:-latest})" \
+            --body "नया APK सफलतापूर्वक इंस्टॉल हो गया है।" || true
+        fi
         INSTALLED_OK=1
         break
       fi
