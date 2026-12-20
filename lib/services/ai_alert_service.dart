@@ -119,6 +119,8 @@ class AiAlertService extends ChangeNotifier {
   AiAlertSettings _settings = const AiAlertSettings();
   List<AiAlertItem> _alerts = const <AiAlertItem>[];
   VoidCallback? onOpenDrawerRequested;
+  ValueChanged<String>? onVoicePartial;
+  ValueChanged<int?>? onVoiceError;
 
   AiAlertSettings get settings => _settings;
   List<AiAlertItem> get alerts => _alerts;
@@ -133,6 +135,11 @@ class AiAlertService extends ChangeNotifier {
         } else if (call.method == 'openAiNotificationsDrawer') {
           await refresh();
           onOpenDrawerRequested?.call();
+        } else if (call.method == 'onVoicePartial') {
+          final txt = call.arguments as String?;
+          if (txt != null) onVoicePartial?.call(txt);
+        } else if (call.method == 'onVoiceError') {
+          onVoiceError?.call(call.arguments as int?);
         }
       });
     }

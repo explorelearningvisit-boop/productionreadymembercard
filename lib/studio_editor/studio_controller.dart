@@ -58,6 +58,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _proToolsPanelOpen = false;
   bool _codePanelOpen = false;
   bool _aiPanelOpen = false;
+  bool _teamPanelOpen = false;
   bool _toolBarHidden = false;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
@@ -1126,13 +1127,30 @@ class LayoutDebugController extends ChangeNotifier {
   bool get proToolsPanelOpen => _proToolsPanelOpen;
   bool get codePanelOpen => _enabled && _codePanelOpen;
   bool get aiPanelOpen => _enabled && _aiPanelOpen;
+  bool get teamPanelOpen => _enabled && _teamPanelOpen;
   bool get keepAssetsDrawerOpen => _keepAssetsDrawerOpen;
+
+  void openAiPanel() {
+    if (!_enabled) _enabled = true;
+    _closeOtherDrawers();
+    _aiPanelOpen = true;
+    notifyListeners();
+  }
 
   void toggleAiPanel() {
     _aiPanelOpen = !_aiPanelOpen;
     if (_aiPanelOpen) {
       _closeOtherDrawers();
       _aiPanelOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void toggleTeamPanel() {
+    _teamPanelOpen = !_teamPanelOpen;
+    if (_teamPanelOpen) {
+      _closeOtherDrawers();
+      _teamPanelOpen = true;
     }
     notifyListeners();
   }
@@ -3629,6 +3647,7 @@ class LayoutDebugController extends ChangeNotifier {
     _proToolsPanelOpen = false;
     _codePanelOpen = false;
     _aiPanelOpen = false;
+    _teamPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
@@ -3811,7 +3830,8 @@ class LayoutDebugController extends ChangeNotifier {
         _quickThemeTrayOpen ||
         _layersPanelOpen ||
         _codePanelOpen ||
-        _aiPanelOpen;
+        _aiPanelOpen ||
+        _teamPanelOpen;
     if (_selectedId == id &&
         (id == null || (_panelExpanded && !blockedByModalDrawer)) &&
         !_layersPanelOpen) {
@@ -3827,7 +3847,7 @@ class LayoutDebugController extends ChangeNotifier {
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
       _pagesPanelOpen = false;
-      if (openPanel && !_assetsTrayOpen && !_aiPanelOpen) {
+      if (openPanel && !_assetsTrayOpen && !_aiPanelOpen && !_teamPanelOpen) {
         _proToolsPanelOpen = false;
         _featuresPanelOpen = false;
         _quickThemeTrayOpen = false;

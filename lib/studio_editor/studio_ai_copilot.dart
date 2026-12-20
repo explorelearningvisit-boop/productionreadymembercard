@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../services/ai_alert_service.dart';
 import 'studio_bridge_lint.dart';
+import 'studio_collab.dart';
 import 'studio_controller.dart';
 
 /// Available AI execution backends & model presets inside the BAD GYM Toolbar.
@@ -118,6 +120,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   int _lastScopedTokens = 0;
   int _lastSavedPercent = 0;
   String? _referenceImagePath;
+  bool _isVoiceListening = false;
+  String _voicePartialText = '';
   final List<AiCopilotTurn> _history = [];
 
   StudioAiModelId get selectedModel => _selectedModel;
@@ -137,6 +141,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   int get lastScopedTokens => _lastScopedTokens;
   int get lastSavedPercent => _lastSavedPercent;
   String? get referenceImagePath => _referenceImagePath;
+  bool get isVoiceListening => _isVoiceListening;
+  String get voicePartialText => _voicePartialText;
   List<AiCopilotTurn> get history => List.unmodifiable(_history);
 
   bool get hasProgressBanner => _isBusy || _history.isNotEmpty;
@@ -246,11 +252,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   }
 
   /// Runs a short visual/code command scoped to the currently tapped component
-  /// (plus optional uploaded reference image) and patches `DESIGN_IR` live.
+  /// (plus optional uploaded reference image) and animates the Live AI Cursor
+  /// while locking the canvas and logging a Team Audit entry.
   Future<AiCopilotTurn> runCommand(
     LayoutDebugController ctrl,
     String rawCommand, {
     bool forceLocalHeuristic = false,
+    String? voiceTranscript,
   }) async {
     final prompt = rawCommand.trim();
     if (prompt.isEmpty) {
@@ -335,12 +343,19 @@ class StudioAiCopilotEngine extends ChangeNotifier {
             : const [];
       }
 
-      _progress = 0.90;
-      _stageLabel = 'Applying Live Patch...';
+      _progress = 0.88;
+      _stageLabel = 'AI Cursor Locking & Dragging...';
       notifyListeners();
 
-      final patchResult = StudioBridgeEngine.applyPatch(ctrl, ops);
-      final appliedCount = (patchResult['appliedCount'] as num?)?.toInt() ?? 0;
+      final appliedCount = await StudioCollabEngine.instance
+          .executeAnimatedCursorOps(
+            ctrl,
+            ops,
+            source: voiceTranscript != null ? 'voice' : 'ai',
+            prompt: prompt,
+            voiceTranscript: voiceTranscript,
+            summaryOverride: '$engineSummary · $prompt',
+          );
 
       final turn = AiCopilotTurn(
         id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
@@ -358,7 +373,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
       _progress = 1.0;
       _isBusy = false;
-      _stageLabel = 'Done · $appliedCount ops ($targetId)';
+      _stageLabel = 'Unlocked · $appliedCount ops ($targetId)';
       notifyListeners();
       return turn;
     } catch (e) {
@@ -367,8 +382,15 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           ctrl,
           prompt,
         );
-        final res = StudioBridgeEngine.applyPatch(ctrl, fallbackOps);
-        final applied = (res['appliedCount'] as num?)?.toInt() ?? 0;
+        final applied = await StudioCollabEngine.instance
+            .executeAnimatedCursorOps(
+              ctrl,
+              fallbackOps,
+              source: voiceTranscript != null ? 'voice' : 'ai',
+              prompt: prompt,
+              voiceTranscript: voiceTranscript,
+              summaryOverride: 'Local Fallback · $prompt',
+            );
         final turn = AiCopilotTurn(
           id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
           prompt: prompt,
@@ -409,6 +431,76 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       notifyListeners();
       return errTurn;
     }
+  }
+
+  /// Starts in-app Voice Command capture via Android SpeechRecognizer, notifies
+  /// connected collaborators (`speaking`), and executes spoken prompt live.
+  Future<String?> startVoiceCommand(
+    LayoutDebugController ctrl, {
+    String locale = 'en-IN',
+  }) async {
+    if (_isVoiceListening) return null;
+    _isVoiceListening = true;
+    _voicePartialText = 'Listening...';
+    _stageLabel = '🎙️ Listening Voice...';
+    notifyListeners();
+    StudioCollabEngine.instance.broadcastVoiceStatus(
+      true,
+      selectedId: ctrl.selectedId,
+    );
+
+    AiAlertService.instance.onVoicePartial = (partial) {
+      _voicePartialText = partial;
+      notifyListeners();
+    };
+    AiAlertService.instance.onVoiceError = (_) {
+      _isVoiceListening = false;
+      _voicePartialText = '';
+      notifyListeners();
+    };
+
+    try {
+      final spoken = await _channel.invokeMethod<String>('startVoiceCommand', {
+        'locale': locale,
+      });
+      _isVoiceListening = false;
+      _voicePartialText = '';
+      StudioCollabEngine.instance.broadcastVoiceStatus(
+        false,
+        transcript: spoken,
+        selectedId: ctrl.selectedId,
+      );
+      notifyListeners();
+      if (spoken != null && spoken.trim().isNotEmpty) {
+        await runCommand(ctrl, spoken, voiceTranscript: spoken);
+      } else {
+        _stageLabel = 'Voice Cancelled';
+        notifyListeners();
+      }
+      return spoken;
+    } on MissingPluginException {
+      _isVoiceListening = false;
+      _voicePartialText = '';
+      StudioCollabEngine.instance.broadcastVoiceStatus(false);
+      notifyListeners();
+      return null;
+    } catch (_) {
+      _isVoiceListening = false;
+      _voicePartialText = '';
+      StudioCollabEngine.instance.broadcastVoiceStatus(false);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  Future<void> stopVoiceCommand() async {
+    _isVoiceListening = false;
+    _voicePartialText = '';
+    StudioCollabEngine.instance.broadcastVoiceStatus(false);
+    notifyListeners();
+    try {
+      await _channel.invokeMethod<void>('stopVoiceCommand');
+    } catch (_) {}
   }
 
   /// Syncs full `DESIGN_IR` spec to the optional local Termux Bridge (`127.0.0.1:8765`).

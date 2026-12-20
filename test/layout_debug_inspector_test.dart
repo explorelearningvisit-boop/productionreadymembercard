@@ -4068,7 +4068,10 @@ void main() {
 
       final engine = StudioAiCopilotEngine.instance;
       engine.resetForTest();
+      final collab = StudioCollabEngine.instance;
+      collab.resetForTest();
       addTearDown(engine.resetForTest);
+      addTearDown(collab.resetForTest);
 
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
@@ -4139,6 +4142,110 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('ai-floating-progress-pill')));
       await tester.pump();
       expect(ctrl.aiPanelOpen, isTrue);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b178 Dashboard Quick AI/Voice Pills, Live AI Cursor Lock, Remote Speaking Peer & Canva-Style Audit Approve/Revert',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance;
+      engine.resetForTest();
+      final collab = StudioCollabEngine.instance;
+      collab.resetForTest();
+      addTearDown(engine.resetForTest);
+      addTearDown(collab.resetForTest);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      expect(ctrl.enabled, isFalse);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Even with Studio disabled, Quick AI & Voice pills are immediately visible on dashboard.
+      expect(find.byKey(const ValueKey('quick-ai-button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('quick-voice-button')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('quick-ai-button')));
+      await tester.pump();
+      expect(ctrl.enabled, isTrue);
+      expect(ctrl.aiPanelOpen, isTrue);
+      expect(find.byKey(const ValueKey('ai-voice-mic-btn')), findsOneWidget);
+
+      // 2. Animated AI Cursor locks canvas while running multi-op plan & releases cleanly.
+      collab.animateCursorSteps = true;
+      ctrl.selectElement('CheckIn', openPanel: false);
+      final futureOps = collab.executeAnimatedCursorOps(ctrl, const [
+        {
+          'op': 'setStyle',
+          'targetId': 'CheckIn',
+          'borderRadius': 22.0,
+          'blurSigma': 10.0,
+        },
+        {'op': 'setMotion', 'targetId': 'CheckIn', 'animType': 'pulse'},
+      ], prompt: 'Glass CheckIn pulse');
+
+      await tester.pump();
+      expect(collab.aiLocked, isTrue);
+      expect(
+        find.byKey(const ValueKey('ai-canvas-lock-banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('ai-live-cursor-overlay')),
+        findsOneWidget,
+      );
+
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 120));
+      final applied = await futureOps;
+      await tester.pump();
+
+      expect(applied, 2);
+      expect(collab.aiLocked, isFalse);
+      expect(collab.auditLog.length, 1);
+      expect(ctrl.overrideFor('CheckIn').borderRadius, closeTo(22.0, 0.1));
+
+      // 3. Simulate remote teammate speaking voice command live over sync room.
+      collab.simulateRemoteEventForTest(ctrl, {
+        'type': 'presence',
+        'peer': {
+          'peerId': 'peer_remote_1',
+          'name': 'Designer 2',
+          'colorValue': 0xFFFACC15,
+          'cursorX': 120.0,
+          'cursorY': 180.0,
+          'status': 'speaking',
+        },
+      });
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('peer-cursor-peer_remote_1')),
+        findsOneWidget,
+      );
+
+      // 4. Open Team Collab & Final Decide drawer, approve and reject+revert.
+      await tester.tap(find.byKey(const ValueKey('ai-open-team-btn')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('team-collab-drawer')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const ValueKey('collab-revert-0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('collab-revert-0')));
+      await tester.pump();
+
+      expect(collab.auditLog.first.decision, 'rejected');
+      expect(ctrl.overrideFor('CheckIn').borderRadius, isNull);
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));

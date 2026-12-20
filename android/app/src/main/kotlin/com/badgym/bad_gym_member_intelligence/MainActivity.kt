@@ -10,9 +10,13 @@ import android.graphics.Bitmap
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.util.Size
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -34,10 +38,13 @@ class MainActivity : FlutterActivity() {
   private val importZipReq = 9414
   private val notifPermReq = 9415
   private val startupPermReq = 9416
+  private val voiceReq = 9417
   private var pendingResult: MethodChannel.Result? = null
   private var pendingPermResult: MethodChannel.Result? = null
   private var pendingNotifPermResult: MethodChannel.Result? = null
   private var pendingStartupPermResult: MethodChannel.Result? = null
+  private var pendingVoiceResult: MethodChannel.Result? = null
+  private var speechRecognizer: SpeechRecognizer? = null
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
@@ -54,6 +61,11 @@ class MainActivity : FlutterActivity() {
 
   override fun onDestroy() {
     AiAlertEngine.onAlertsChangedListener = null
+    try {
+      speechRecognizer?.destroy()
+    } catch (_: Exception) {
+    }
+    speechRecognizer = null
     super.onDestroy()
   }
 
@@ -305,6 +317,7 @@ class MainActivity : FlutterActivity() {
               alertsEnabled = call.argument<Boolean>("alertsEnabled"),
               repeatMode = call.argument<String>("repeatMode"),
               overrideDndAlarm = call.argument<Boolean>("overrideDndAlarm"),
+              voiceTtsEnabled = call.argument<Boolean>("voiceTtsEnabled"),
             )
             result.success(updated)
           }
@@ -374,6 +387,13 @@ class MainActivity : FlutterActivity() {
             ) {
               missing.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             }
+            if (ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.RECORD_AUDIO,
+              ) != PackageManager.PERMISSION_GRANTED
+            ) {
+              missing.add(Manifest.permission.RECORD_AUDIO)
+            }
             if (missing.isEmpty()) {
               result.success(
                 mapOf(
@@ -394,6 +414,95 @@ class MainActivity : FlutterActivity() {
             }
             pendingStartupPermResult = result
             ActivityCompat.requestPermissions(this, missing.toTypedArray(), startupPermReq)
+          }
+          "startVoiceCommand" -> {
+            val localeTag = call.argument<String>("locale") ?: "en-IN"
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+              != PackageManager.PERMISSION_GRANTED
+            ) {
+              ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.RECORD_AUDIO),
+                startupPermReq,
+              )
+              result.success(null)
+              return@setMethodCallHandler
+            }
+            if (pendingVoiceResult != null) {
+              pendingVoiceResult?.success(null)
+              pendingVoiceResult = null
+            }
+            pendingVoiceResult = result
+            if (SpeechRecognizer.isRecognitionAvailable(this)) {
+              try {
+                speechRecognizer?.destroy()
+                val sr = SpeechRecognizer.createSpeechRecognizer(this)
+                speechRecognizer = sr
+                sr.setRecognitionListener(object : RecognitionListener {
+                  override fun onReadyForSpeech(params: Bundle?) {}
+                  override fun onBeginningOfSpeech() {}
+                  override fun onRmsChanged(rmsdB: Float) {}
+                  override fun onBufferReceived(buffer: ByteArray?) {}
+                  override fun onEndOfSpeech() {}
+                  override fun onError(error: Int) {
+                    val pending = pendingVoiceResult
+                    pendingVoiceResult = null
+                    pending?.success(null)
+                    assetChannel?.invokeMethod("onVoiceError", error)
+                  }
+                  override fun onResults(results: Bundle?) {
+                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val best = list?.firstOrNull()
+                    val pending = pendingVoiceResult
+                    pendingVoiceResult = null
+                    pending?.success(best)
+                  }
+                  override fun onPartialResults(partialResults: Bundle?) {
+                    val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val partial = list?.firstOrNull()
+                    if (!partial.isNullOrBlank()) {
+                      assetChannel?.invokeMethod("onVoicePartial", partial)
+                    }
+                  }
+                  override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
+                val recogIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                  putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                  )
+                  putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                  putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                }
+                sr.startListening(recogIntent)
+                return@setMethodCallHandler
+              } catch (_: Exception) {
+                // Fall through to Intent launcher
+              }
+            }
+            try {
+              val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                  RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                  RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "BAD GYM AI Command बोलें...")
+              }
+              @Suppress("DEPRECATION")
+              startActivityForResult(intent, voiceReq)
+            } catch (_: Exception) {
+              val pending = pendingVoiceResult
+              pendingVoiceResult = null
+              pending?.success(null)
+            }
+          }
+          "stopVoiceCommand" -> {
+            try {
+              speechRecognizer?.stopListening()
+            } catch (_: Exception) {
+            }
+            result.success(true)
           }
           else -> result.notImplemented()
         }
@@ -725,6 +834,17 @@ class MainActivity : FlutterActivity() {
 
   override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
     super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == voiceReq) {
+      val res = pendingVoiceResult ?: return
+      pendingVoiceResult = null
+      if (resultCode != Activity.RESULT_OK || data == null) {
+        res.success(null)
+        return
+      }
+      val list = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+      res.success(list?.firstOrNull())
+      return
+    }
     if (requestCode == importZipReq) {
       val res = pendingResult ?: return
       pendingResult = null

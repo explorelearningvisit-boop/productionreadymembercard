@@ -12,11 +12,11 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.Ringtone
-import android.media.RingtoneManager
-import android.media.ToneGenerator
+import android.media.AudioTrack
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -24,10 +24,14 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * Manifest-registered receiver waking BAD GYM cleanly from Termux CLI,
@@ -59,15 +63,14 @@ class AiAlertReceiver : BroadcastReceiver() {
 }
 
 /**
- * Native Android AI Task Complete (APK Ready) & AI Question Smart Ring/Vibrate
- * Engine.
+ * Non-Call Musical Chime + Voice TTS + Vibration Engine for BAD GYM.
  *
- * - Silent / Vibrate phone mode -> drives explicit distinct hardware vibration
- *   waveforms (`apk_ready` celebratory triple wave vs `question` urgent SOS
- *   double-pulse) without unexpected audio ring unless DND/Alarm override is on.
- * - Normal phone mode (or Alarm override ON) -> plays distinct Notification /
- *   Ringtone audio + light haptic pulse and posts a public lockscreen
- *   notification in Android's Notification Drawer + BAD GYM's in-app log.
+ * - NEVER plays `RingtoneManager.TYPE_RINGTONE` (incoming phone call ringtone).
+ * - Synthesizes clean crystal chimes via `AudioTrack` (`apk_ready` ascending
+ *   C5->E5->G5 vs `question` urgent warning tone A5->F5->A5) + optional
+ *   spoken Android `TextToSpeech` announcements.
+ * - Silent / Vibrate phone mode -> silent audio + distinct `USAGE_ALARM`
+ *   hardware vibration waveforms unless `override_dnd_alarm` is toggled on.
  */
 object AiAlertEngine {
   const val ACTION_AI_ALERT = "com.badgym.bad_gym_member_intelligence.ACTION_AI_ALERT"
@@ -77,27 +80,31 @@ object AiAlertEngine {
   const val TYPE_APK_READY = "apk_ready"
   const val TYPE_QUESTION = "question"
 
-  const val REPEAT_SMART = "smart"     // Repeat every 8s up to 60s or Dismiss
-  const val REPEAT_SINGLE = "single"   // Single 6s ring/vibrate burst
-  const val REPEAT_ONGOING = "ongoing" // Keep repeating + FLAG_INSISTENT until Dismiss
+  const val REPEAT_SMART = "smart"     // Repeat every 9s up to ~60s or Dismiss
+  const val REPEAT_SINGLE = "single"   // Single burst
+  const val REPEAT_ONGOING = "ongoing" // Keep repeating until Dismiss
 
   private const val PREFS_NAME = "badgym_ai_alerts_prefs"
   private const val KEY_ENABLED = "alerts_enabled"
   private const val KEY_REPEAT_MODE = "repeat_mode"
   private const val KEY_OVERRIDE_DND_ALARM = "override_dnd_alarm"
+  private const val KEY_VOICE_TTS = "voice_tts_enabled"
   private const val HISTORY_FILE = "ai_alerts_history.json"
 
-  private const val CHANNEL_APK_RING = "badgym_ai_apk_ready_ring_v3"
-  private const val CHANNEL_QUESTION_RING = "badgym_ai_question_ring_v3"
-  private const val CHANNEL_ALARM_OVERRIDE = "badgym_ai_alarm_override_v3"
-  private const val CHANNEL_SILENT_VIBRATE = "badgym_ai_silent_vibrate_v3"
+  private const val CHANNEL_APK_CHIME = "badgym_ai_apk_ready_chime_v4"
+  private const val CHANNEL_QUESTION_WARN = "badgym_ai_question_warn_v4"
+  private const val CHANNEL_ALARM_OVERRIDE = "badgym_ai_alarm_override_v4"
+  private const val CHANNEL_SILENT_VIBRATE = "badgym_ai_silent_vibrate_v4"
 
   private const val NOTIF_ID_APK_READY = 8801
   private const val NOTIF_ID_QUESTION = 8802
 
   private val mainHandler = Handler(Looper.getMainLooper())
-  private var activeRingtone: Ringtone? = null
-  private var activeToneGen: ToneGenerator? = null
+  private var activeAudioTrack: AudioTrack? = null
+  private var tts: TextToSpeech? = null
+  private var ttsReady: Boolean = false
+  private var pendingSpeech: String? = null
+  private var pendingSpeechAlarm: Boolean = false
   private var repeatRunnable: Runnable? = null
   private var wakeLock: PowerManager.WakeLock? = null
   private var repeatStepCount = 0
@@ -112,64 +119,49 @@ object AiAlertEngine {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
-    val apkSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-    val apkAudioAttr = AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-      .build()
+    // Notification channels intentionally disable system default call/notification
+    // sound so our custom non-call AudioTrack chimes + TTS voice stay clean.
     val chApk = NotificationChannel(
-      CHANNEL_APK_RING,
+      CHANNEL_APK_CHIME,
       "AI APK & Task Complete",
       NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-      description = "Rings when BAD GYM APK build, download, or AI task completes."
+      description = "Crystal chime & voice announcement when APK/Task completes."
       enableLights(true)
       lightColor = Color.rgb(34, 197, 94)
       enableVibration(true)
       vibrationPattern = apkPattern
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-      setSound(apkSound, apkAudioAttr)
+      setSound(null, null)
     }
 
-    val questionSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-      ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-      ?: apkSound
-    val questionAudioAttr = AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-      .build()
     val chQuestion = NotificationChannel(
-      CHANNEL_QUESTION_RING,
-      "AI Question / Waiting Input",
+      CHANNEL_QUESTION_WARN,
+      "AI Question / Warning Alert",
       NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-      description = "Urgent alert when AI stops to ask you a question."
+      description = "Distinct warning chime & voice alert when AI needs your answer."
       enableLights(true)
       lightColor = Color.rgb(245, 158, 11)
       enableVibration(true)
       vibrationPattern = questionPattern
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-      setSound(questionSound, questionAudioAttr)
+      setSound(null, null)
     }
 
-    val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: questionSound
-    val alarmAttr = AudioAttributes.Builder()
-      .setUsage(AudioAttributes.USAGE_ALARM)
-      .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-      .build()
     val chAlarm = NotificationChannel(
       CHANNEL_ALARM_OVERRIDE,
       "AI Emergency / DND Override",
       NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-      description = "Alarm-priority AI alerts when DND/Low-Vol override is turned on."
+      description = "Alarm-priority chime & voice when DND/Low-Vol override is active."
       enableLights(true)
       lightColor = Color.rgb(239, 68, 68)
       enableVibration(true)
       vibrationPattern = questionPattern
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
       setBypassDnd(true)
-      setSound(alarmSound, alarmAttr)
+      setSound(null, null)
     }
 
     val chSilent = NotificationChannel(
@@ -177,7 +169,7 @@ object AiAlertEngine {
       "AI Silent / Vibrate Alerts",
       NotificationManager.IMPORTANCE_HIGH,
     ).apply {
-      description = "Silent banner + vibration only when phone ringer is on Silent/Vibrate."
+      description = "Silent banner + vibration only when ringer is on Silent/Vibrate."
       enableLights(true)
       lightColor = Color.rgb(168, 85, 247)
       enableVibration(true)
@@ -212,6 +204,7 @@ object AiAlertEngine {
       "alertsEnabled" to prefs.getBoolean(KEY_ENABLED, true),
       "repeatMode" to (prefs.getString(KEY_REPEAT_MODE, REPEAT_SMART) ?: REPEAT_SMART),
       "overrideDndAlarm" to prefs.getBoolean(KEY_OVERRIDE_DND_ALARM, false),
+      "voiceTtsEnabled" to prefs.getBoolean(KEY_VOICE_TTS, true),
       "ringerMode" to currentRingerModeLabel(context),
       "notificationPermission" to hasNotificationPermission(context),
     )
@@ -222,6 +215,7 @@ object AiAlertEngine {
     alertsEnabled: Boolean? = null,
     repeatMode: String? = null,
     overrideDndAlarm: Boolean? = null,
+    voiceTtsEnabled: Boolean? = null,
   ): Map<String, Any> {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     prefs.edit().apply {
@@ -232,6 +226,7 @@ object AiAlertEngine {
         putString(KEY_REPEAT_MODE, repeatMode)
       }
       if (overrideDndAlarm != null) putBoolean(KEY_OVERRIDE_DND_ALARM, overrideDndAlarm)
+      if (voiceTtsEnabled != null) putBoolean(KEY_VOICE_TTS, voiceTtsEnabled)
     }.apply()
     return getSettings(context)
   }
@@ -331,6 +326,7 @@ object AiAlertEngine {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     val enabled = prefs.getBoolean(KEY_ENABLED, true)
     val overrideAlarm = prefs.getBoolean(KEY_OVERRIDE_DND_ALARM, false)
+    val voiceTtsEnabled = prefs.getBoolean(KEY_VOICE_TTS, true)
     val repeatMode = repeatModeOverride
       ?: prefs.getString(KEY_REPEAT_MODE, REPEAT_SMART)
       ?: REPEAT_SMART
@@ -341,24 +337,23 @@ object AiAlertEngine {
       if (normType == TYPE_QUESTION) {
         "AI Question · आपका जवाब चाहिए"
       } else {
-        "APK & AI Task Ready · इंस्टॉल तैयार है"
+        "BAD GYM APK Ready · इंस्टॉल तैयार है"
       }
     }
     val finalBody = body.ifBlank {
       if (normType == TYPE_QUESTION) {
-        "AI आपके इनपुट/सवाल पर रुका हुआ है — कृपया ऐप या चैट देखें।"
+        "AI आपके जवाब पर रुका हुआ है — कृपया ऐप या चैट खोलें।"
       } else {
-        "नया BAD GYM APK डाउनलोड/इंस्टॉल होकर तैयार है।"
+        "नया BAD GYM APK बनकर और इंस्टॉल के लिए तैयार है।"
       }
     }
 
     appendHistory(context, normType, finalTitle, finalBody, ringerMode, overrideAlarm)
     if (!enabled || historyOnly) return
 
-    // Clear any stale timer before scheduling this alert.
     stopSoundAndVibrationOnly()
 
-    val useAudioRing = !isSilent || overrideAlarm
+    val useAudio = !isSilent || overrideAlarm
     postSystemNotification(
       context = context,
       type = normType,
@@ -366,15 +361,15 @@ object AiAlertEngine {
       body = finalBody,
       isSilent = isSilent,
       overrideAlarm = overrideAlarm,
-      insistent = repeatMode == REPEAT_ONGOING,
+      insistent = false,
     )
 
     acquireShortWakeLock(context)
-    playSinglePulse(context, normType, useAudioRing, overrideAlarm)
+    playSinglePulse(context, normType, useAudio, overrideAlarm, voiceTtsEnabled)
 
     if (repeatMode == REPEAT_SMART || repeatMode == REPEAT_ONGOING) {
       repeatStepCount = 0
-      val maxPulses = if (repeatMode == REPEAT_ONGOING) 24 else 7 // ~60s vs ~3min
+      val maxPulses = if (repeatMode == REPEAT_ONGOING) 20 else 6 // ~60s vs ~3min
       val runner = object : Runnable {
         override fun run() {
           repeatStepCount++
@@ -382,12 +377,18 @@ object AiAlertEngine {
             stopSoundAndVibrationOnly()
             return
           }
-          playSinglePulse(context, normType, useAudioRing, overrideAlarm)
-          mainHandler.postDelayed(this, 8000L)
+          playSinglePulse(
+            context = context,
+            type = normType,
+            useAudio = useAudio,
+            overrideAlarm = overrideAlarm,
+            speakVoice = voiceTtsEnabled && (repeatStepCount % 2 == 0),
+          )
+          mainHandler.postDelayed(this, 9000L)
         }
       }
       repeatRunnable = runner
-      mainHandler.postDelayed(runner, 8000L)
+      mainHandler.postDelayed(runner, 9000L)
     }
   }
 
@@ -406,8 +407,8 @@ object AiAlertEngine {
     val channelId = when {
       overrideAlarm -> CHANNEL_ALARM_OVERRIDE
       isSilent -> CHANNEL_SILENT_VIBRATE
-      type == TYPE_QUESTION -> CHANNEL_QUESTION_RING
-      else -> CHANNEL_APK_RING
+      type == TYPE_QUESTION -> CHANNEL_QUESTION_WARN
+      else -> CHANNEL_APK_CHIME
     }
 
     val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -444,7 +445,7 @@ object AiAlertEngine {
       .setDeleteIntent(dismissPending)
       .setVisibility(Notification.VISIBILITY_PUBLIC)
       .setCategory(
-        if (type == TYPE_QUESTION || overrideAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_MESSAGE,
+        if (type == TYPE_QUESTION || overrideAlarm) Notification.CATEGORY_ALARM else Notification.CATEGORY_STATUS,
       )
       .setColor(
         if (type == TYPE_QUESTION) Color.rgb(245, 158, 11) else Color.rgb(34, 197, 94),
@@ -483,91 +484,175 @@ object AiAlertEngine {
   private fun playSinglePulse(
     context: Context,
     type: String,
-    useAudioRing: Boolean,
+    useAudio: Boolean,
     overrideAlarm: Boolean,
+    speakVoice: Boolean,
   ) {
-    vibratePattern(context, type, overrideAlarm)
-    if (!useAudioRing) return
+    vibratePattern(context, type)
+    if (!useAudio) return
 
-    try {
-      activeRingtone?.stop()
-    } catch (_: Exception) {
-    }
-    try {
-      activeToneGen?.release()
-    } catch (_: Exception) {
-    }
+    playSynthesizedChime(type, overrideAlarm)
 
-    try {
-      val uri = when {
-        overrideAlarm -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        type == TYPE_QUESTION -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-          ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        else -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-      }
-      if (uri != null) {
-        val rt = RingtoneManager.getRingtone(context, uri)
-        if (rt != null) {
-          val usage = when {
-            overrideAlarm -> AudioAttributes.USAGE_ALARM
-            type == TYPE_QUESTION -> AudioAttributes.USAGE_NOTIFICATION_RINGTONE
-            else -> AudioAttributes.USAGE_NOTIFICATION
-          }
-          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            rt.audioAttributes = AudioAttributes.Builder()
-              .setUsage(usage)
-              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-              .build()
-            rt.isLooping = false
-          } else {
-            @Suppress("DEPRECATION")
-            rt.streamType = if (overrideAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
-          }
-          activeRingtone = rt
-          rt.play()
-          // Clip ringtone bursts to 3.2s so pulses remain distinct and polite.
-          mainHandler.postDelayed({
-            try {
-              if (activeRingtone === rt) rt.stop()
-            } catch (_: Exception) {
-            }
-          }, 3200L)
-        }
-      }
-    } catch (_: Exception) {
-    }
-
-    // Dual-layer ToneGenerator signature so APK Ready vs Question sounds are immediately distinguishable.
-    try {
-      val stream = if (overrideAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION
-      val tg = ToneGenerator(stream, 92)
-      activeToneGen = tg
-      if (type == TYPE_QUESTION) {
-        tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 320)
-        mainHandler.postDelayed({
-          try {
-            if (activeToneGen === tg) tg.startTone(ToneGenerator.TONE_PROP_BEEP2, 360)
-          } catch (_: Exception) {
-          }
-        }, 500L)
+    if (speakVoice) {
+      val phrase = if (type == TYPE_QUESTION) {
+        "Attention. AI question is waiting for your reply."
       } else {
-        tg.startTone(ToneGenerator.TONE_PROP_ACK, 420)
+        "Bad Gym update ready."
       }
       mainHandler.postDelayed({
-        try {
-          if (activeToneGen === tg) {
-            tg.release()
-            activeToneGen = null
-          }
-        } catch (_: Exception) {
+        speakAnnouncement(context, phrase, overrideAlarm)
+      }, 720L)
+    }
+  }
+
+  /**
+   * Generates clean non-call PCM chimes in memory (zero dependency on system
+   * phone call ringtones).
+   */
+  private fun playSynthesizedChime(type: String, overrideAlarm: Boolean) {
+    try {
+      activeAudioTrack?.stop()
+      activeAudioTrack?.release()
+    } catch (_: Exception) {
+    }
+    activeAudioTrack = null
+
+    Thread {
+      try {
+        val sampleRate = 22050
+        // Notes: [freqHz, durationMs]
+        val notes = if (type == TYPE_QUESTION) {
+          // Urgent warning two-tone triad (NOT a telephone ring)
+          arrayOf(
+            doubleArrayOf(880.0, 140.0),
+            doubleArrayOf(0.0, 65.0),
+            doubleArrayOf(622.25, 160.0),
+            doubleArrayOf(0.0, 70.0),
+            doubleArrayOf(880.0, 210.0),
+          )
+        } else {
+          // Pleasant crystal chime (C5 -> E5 -> G5 -> C6)
+          arrayOf(
+            doubleArrayOf(523.25, 130.0),
+            doubleArrayOf(659.25, 130.0),
+            doubleArrayOf(783.99, 150.0),
+            doubleArrayOf(1046.50, 240.0),
+          )
         }
-      }, 1500L)
+
+        val totalSamples = notes.sumOf { ((it[1] / 1000.0) * sampleRate).toInt() }
+        val pcm = ShortArray(totalSamples)
+        var cursor = 0
+        for (note in notes) {
+          val freq = note[0]
+          val len = ((note[1] / 1000.0) * sampleRate).toInt()
+          for (i in 0 until len) {
+            val idx = cursor + i
+            if (idx >= pcm.size) break
+            if (freq <= 0.0) {
+              pcm[idx] = 0
+            } else {
+              val t = i.toDouble() / sampleRate
+              val envAttack = minOf(1.0, i / 180.0)
+              val envDecay = minOf(1.0, (len - i) / 420.0)
+              val env = envAttack * envDecay
+              // Warm fundamental + gentle 2nd harmonic shimmer
+              val wave = 0.78 * sin(2.0 * PI * freq * t) + 0.22 * sin(2.0 * PI * (freq * 2.0) * t)
+              pcm[idx] = (wave * env * 14500.0).toInt().coerceIn(-32767, 32767).toShort()
+            }
+          }
+          cursor += len
+        }
+
+        val byteSize = pcm.size * 2
+        val usage = if (overrideAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION
+        val track = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+          AudioTrack.Builder()
+            .setAudioAttributes(
+              AudioAttributes.Builder()
+                .setUsage(usage)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+            )
+            .setAudioFormat(
+              AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(sampleRate)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build(),
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(byteSize)
+            .build()
+        } else {
+          @Suppress("DEPRECATION")
+          AudioTrack(
+            if (overrideAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION,
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT,
+            byteSize,
+            AudioTrack.MODE_STATIC,
+          )
+        }
+        track.write(pcm, 0, pcm.size)
+        activeAudioTrack = track
+        track.play()
+        mainHandler.postDelayed({
+          try {
+            if (activeAudioTrack === track) {
+              track.stop()
+              track.release()
+              activeAudioTrack = null
+            }
+          } catch (_: Exception) {
+          }
+        }, 1200L)
+      } catch (_: Exception) {
+      }
+    }.start()
+  }
+
+  private fun speakAnnouncement(context: Context, text: String, overrideAlarm: Boolean) {
+    try {
+      if (tts == null) {
+        pendingSpeech = text
+        pendingSpeechAlarm = overrideAlarm
+        tts = TextToSpeech(context.applicationContext) { status ->
+          if (status == TextToSpeech.SUCCESS) {
+            ttsReady = true
+            tts?.language = Locale.US
+            val queued = pendingSpeech
+            pendingSpeech = null
+            if (!queued.isNullOrBlank()) {
+              deliverSpeech(queued, pendingSpeechAlarm)
+            }
+          }
+        }
+      } else if (ttsReady) {
+        deliverSpeech(text, overrideAlarm)
+      } else {
+        pendingSpeech = text
+        pendingSpeechAlarm = overrideAlarm
+      }
     } catch (_: Exception) {
     }
   }
 
-  private fun vibratePattern(context: Context, type: String, overrideAlarm: Boolean) {
+  private fun deliverSpeech(text: String, overrideAlarm: Boolean) {
+    try {
+      val params = Bundle().apply {
+        putInt(
+          TextToSpeech.Engine.KEY_PARAM_STREAM,
+          if (overrideAlarm) AudioManager.STREAM_ALARM else AudioManager.STREAM_NOTIFICATION,
+        )
+      }
+      tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "badgym_tts_${System.currentTimeMillis()}")
+    } catch (_: Exception) {
+    }
+  }
+
+  private fun vibratePattern(context: Context, type: String) {
     try {
       val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
@@ -580,7 +665,6 @@ object AiAlertEngine {
       val pattern = if (type == TYPE_QUESTION) questionPattern else apkPattern
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val effect = VibrationEffect.createWaveform(pattern, -1)
-        // Use USAGE_ALARM so Android 13+/MIUI does not suppress background or silent-mode vibration.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
           vibrator.vibrate(
             effect,
@@ -588,9 +672,7 @@ object AiAlertEngine {
           )
         } else {
           @Suppress("DEPRECATION")
-          val attr = AudioAttributes.Builder()
-            .setUsage(if (overrideAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_ALARM)
-            .build()
+          val attr = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
           @Suppress("DEPRECATION")
           vibrator.vibrate(effect, attr)
         }
@@ -619,15 +701,16 @@ object AiAlertEngine {
     repeatRunnable?.let { mainHandler.removeCallbacks(it) }
     repeatRunnable = null
     try {
-      activeRingtone?.stop()
+      activeAudioTrack?.stop()
+      activeAudioTrack?.release()
     } catch (_: Exception) {
     }
-    activeRingtone = null
+    activeAudioTrack = null
     try {
-      activeToneGen?.release()
+      pendingSpeech = null
+      tts?.stop()
     } catch (_: Exception) {
     }
-    activeToneGen = null
     try {
       if (wakeLock?.isHeld == true) wakeLock?.release()
     } catch (_: Exception) {

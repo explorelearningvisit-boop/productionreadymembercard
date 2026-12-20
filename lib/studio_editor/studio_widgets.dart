@@ -13,6 +13,7 @@ import 'shade_catalog.dart';
 import 'studio_ai_copilot.dart';
 import 'studio_bridge_lint.dart';
 import 'studio_codegen.dart';
+import 'studio_collab.dart';
 import 'studio_controller.dart';
 import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
@@ -2956,6 +2957,16 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ),
                 title: 'AI Copilot · ${ctrl.selectedId ?? "Canvas"}',
               ),
+            if (ctrl.teamPanelOpen)
+              floatingPanel(
+                _TeamCollabDrawerPanel(
+                  key: const ValueKey('team-collab-drawer'),
+                  ctrl: ctrl,
+                ),
+                title:
+                    'Team Collab & Decide · ${StudioCollabEngine.instance.pendingCount} pending',
+              ),
+            _AiLiveCursorOverlay(ctrl: ctrl),
             _AiFloatingProgressPill(ctrl: ctrl),
             StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
@@ -3197,6 +3208,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
+                          key: const ValueKey('toolbar-team-collab-btn'),
+                          label: 'Team',
+                          active: ctrl.teamPanelOpen,
+                          onTap: ctrl.toggleTeamPanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
                           label: ctrl.showHudBanner ? 'HUD ✓' : 'HUD',
                           active: ctrl.showHudBanner,
                           onTap: ctrl.toggleHudBanner,
@@ -3316,6 +3334,88 @@ class DebugInspectorOverlay extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Semantics(
+                          label: 'Open AI Copilot',
+                          button: true,
+                          child: InkWell(
+                            key: const ValueKey('quick-ai-button'),
+                            onTap: ctrl.openAiPanel,
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              height: 20,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF0EA5E9),
+                                    Color(0xFF1E3A8A),
+                                  ],
+                                ),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: const Color(0xFFBAE6FD)
+                                      .withValues(alpha: 0.75),
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 10,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 3),
+                                  Text(
+                                    'AI',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Semantics(
+                          label: 'Voice AI Command',
+                          button: true,
+                          child: InkWell(
+                            key: const ValueKey('quick-voice-button'),
+                            onTap: () {
+                              ctrl.openAiPanel();
+                              StudioAiCopilotEngine.instance.startVoiceCommand(
+                                ctrl,
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(999),
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF065F46)
+                                    .withValues(alpha: 0.85),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0xFF6EE7B7),
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.mic_rounded,
+                                size: 11,
+                                color: Colors.white,
                               ),
                             ),
                           ),
@@ -15868,7 +15968,15 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         setState(() => _showSetup = !_showSetup);
                       },
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: 3),
+                    _HeaderBtn(
+                      key: const ValueKey('ai-open-team-btn'),
+                      label:
+                          'Team (${StudioCollabEngine.instance.pendingCount})',
+                      color: const Color(0xFFA78BFA),
+                      onTap: ctrl.toggleTeamPanel,
+                    ),
+                    const SizedBox(width: 3),
                     _HeaderBtn(
                       label: 'Undo',
                       color: const Color(0xFFFACC15),
@@ -16133,6 +16241,23 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                       ),
                     ),
                     const SizedBox(width: 6),
+                    _ActionChip(
+                      key: const ValueKey('ai-voice-mic-btn'),
+                      label: engine.isVoiceListening
+                          ? 'Listening...'
+                          : '🎙️ Voice',
+                      color: engine.isVoiceListening
+                          ? const Color(0xFFEF4444)
+                          : const Color(0xFF38BDF8),
+                      onTap: () {
+                        if (engine.isVoiceListening) {
+                          engine.stopVoiceCommand();
+                        } else {
+                          engine.startVoiceCommand(ctrl);
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 4),
                     _HeaderBtn(
                       key: const ValueKey('ai-copilot-run-btn'),
                       label: engine.isBusy ? '...' : 'Run Live',
@@ -16145,6 +16270,29 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                     ),
                   ],
                 ),
+                if (engine.isVoiceListening) ...[
+                  const SizedBox(height: 5),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x667F1D1D),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                    ),
+                    child: Text(
+                      '🎙️ Recording Voice: ${engine.voicePartialText}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
                 if (engine.history.isNotEmpty) ...[
                   const SizedBox(height: 7),
                   for (final turn in engine.history.take(3))
@@ -16176,6 +16324,513 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                       ),
                     ),
                 ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Live animated AI Hand/Mouse Cursor + Canvas Lock HUD + Remote Teammate
+/// presence cursors (`Speaking`, `Editing`, `AI Live Control`).
+class _AiLiveCursorOverlay extends StatelessWidget {
+  const _AiLiveCursorOverlay({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final collab = StudioCollabEngine.instance;
+    return ListenableBuilder(
+      listenable: collab,
+      builder: (context, _) {
+        final showLock = collab.aiLocked;
+        final showCursor = collab.aiCursorVisible;
+        final remotePeers = collab.peers;
+        if (!showLock && !showCursor && remotePeers.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Positioned.fill(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              if (showLock)
+                Positioned.fill(
+                  child: AbsorbPointer(
+                    absorbing: true,
+                    child: Container(color: const Color(0x140EA5E9)),
+                  ),
+                ),
+              if (showLock)
+                Positioned(
+                  key: const ValueKey('ai-canvas-lock-banner'),
+                  left: 12,
+                  right: 12,
+                  top: 44,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A).withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF38BDF8)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.lock_rounded,
+                            size: 14,
+                            color: Color(0xFF38BDF8),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${collab.aiLockOwner} Controlling · Canvas Locked (${collab.aiCursorLabel})',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          InkWell(
+                            key: const ValueKey('ai-unlock-canvas-btn'),
+                            onTap: collab.unlockCanvas,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF7F1D1D),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFFCA5A5),
+                                ),
+                              ),
+                              child: const Text(
+                                'Unlock',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              if (showCursor)
+                Positioned(
+                  key: const ValueKey('ai-live-cursor-overlay'),
+                  left: collab.aiCursorPos.dx.clamp(4.0, 320.0),
+                  top: collab.aiCursorPos.dy.clamp(24.0, 680.0),
+                  child: IgnorePointer(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0EA5E9),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 1.5),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x660EA5E9),
+                                blurRadius: 10,
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.pan_tool_alt_rounded,
+                            size: 16,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFF38BDF8)),
+                          ),
+                          child: Text(
+                            collab.aiCursorLabel,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              for (final peer in remotePeers)
+                Positioned(
+                  key: ValueKey('peer-cursor-${peer.peerId}'),
+                  left: peer.cursorX.clamp(4.0, 320.0),
+                  top: peer.cursorY.clamp(24.0, 680.0),
+                  child: IgnorePointer(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          peer.isSpeaking
+                              ? Icons.mic_rounded
+                              : Icons.near_me_rounded,
+                          size: 15,
+                          color: Color(peer.colorValue),
+                        ),
+                        const SizedBox(width: 3),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Color(peer.colorValue),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            peer.isSpeaking
+                                ? '🎙️ ${peer.name} speaking...'
+                                : peer.name,
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Canva-Style Team Collaboration, Voice/AI Change Audit & Final Decide Drawer,
+/// plus Multi-Phone WebSocket Sync Room controls.
+class _TeamCollabDrawerPanel extends StatefulWidget {
+  const _TeamCollabDrawerPanel({super.key, required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_TeamCollabDrawerPanel> createState() => _TeamCollabDrawerPanelState();
+}
+
+class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _urlCtrl;
+  late final TextEditingController _roomCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    final collab = StudioCollabEngine.instance;
+    _nameCtrl = TextEditingController(text: collab.localAuthorName);
+    _urlCtrl = TextEditingController(text: collab.syncServerUrl);
+    _roomCtrl = TextEditingController(text: collab.roomId);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _urlCtrl.dispose();
+    _roomCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final collab = StudioCollabEngine.instance;
+    return ListenableBuilder(
+      listenable: collab,
+      builder: (context, _) {
+        final maxH =
+            ctrl.panelSize?.height ??
+            (MediaQuery.sizeOf(context).height * 0.56).clamp(320.0, 440.0);
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Sync: ${collab.syncStatus} · Peers: ${collab.peers.length}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: collab.syncConnected
+                              ? const Color(0xFF4ADE80)
+                              : Colors.white70,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _HeaderBtn(
+                      label: collab.syncConnected ? 'Disconnect' : 'Join Room',
+                      color: collab.syncConnected
+                          ? const Color(0xFFF87171)
+                          : const Color(0xFF22C55E),
+                      onTap: () {
+                        collab.setIdentity(authorName: _nameCtrl.text);
+                        if (collab.syncConnected) {
+                          collab.disconnectSyncRoom();
+                        } else {
+                          collab.connectSyncRoom(
+                            ctrl,
+                            serverUrl: _urlCtrl.text,
+                            roomId: _roomCtrl.text,
+                          );
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('collab-author-field'),
+                        controller: _nameCtrl,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          labelText: 'Your Name',
+                          labelStyle: TextStyle(
+                            color: Colors.white60,
+                            fontSize: 9.5,
+                          ),
+                          border: OutlineInputBorder(),
+                        ),
+                        onSubmitted: (v) => collab.setIdentity(authorName: v),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('collab-room-field'),
+                        controller: _roomCtrl,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          labelText: 'Room ID',
+                          labelStyle: TextStyle(
+                            color: Colors.white60,
+                            fontSize: 9.5,
+                          ),
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                TextField(
+                  key: const ValueKey('collab-server-url-field'),
+                  controller: _urlCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 10.5),
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    labelText: 'Multi-Phone Relay URL (Termux / LAN Wi-Fi)',
+                    labelStyle: TextStyle(color: Colors.white60, fontSize: 9.5),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (collab.peers.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: [
+                      for (final peer in collab.peers)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: Color(peer.colorValue)
+                              .withValues(alpha: 0.25),
+                          label: Text(
+                            peer.isSpeaking ? '🎙️ ${peer.name}' : peer.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'Team Audit & Final Design Decisions',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (collab.auditLog.isEmpty)
+                  const Text(
+                    'अभी कोई बदलाव लॉग नहीं हुआ — Voice, AI Copilot या Manual एडिट करने पर यहाँ ऑडिट और Approve/Revert दिखेगा।',
+                    style: TextStyle(color: Colors.white60, fontSize: 10),
+                  )
+                else
+                  for (var idx = 0; idx < collab.auditLog.length; idx++) ...[
+                    Builder(
+                      builder: (_) {
+                        final item = collab.auditLog[idx];
+                        final badgeColor = item.decision == 'approved'
+                            ? const Color(0xFF22C55E)
+                            : item.decision == 'rejected'
+                            ? const Color(0xFFF87171)
+                            : const Color(0xFFFACC15);
+                        return Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF0F172A)
+                                .withValues(alpha: 0.80),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: badgeColor.withValues(alpha: 0.65),
+                            ),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: Color(item.authorColorValue),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      '${item.authorName} · [${item.source.toUpperCase()}] ${item.targetId}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    item.decision.toUpperCase(),
+                                    style: TextStyle(
+                                      color: badgeColor,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.summary,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                ),
+                              ),
+                              if (item.voiceTranscript != null)
+                                Text(
+                                  '🎙️ "${item.voiceTranscript}"',
+                                  style: const TextStyle(
+                                    color: Color(0xFFBAE6FD),
+                                    fontSize: 9.5,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              const SizedBox(height: 5),
+                              Wrap(
+                                spacing: 5,
+                                runSpacing: 4,
+                                children: [
+                                  _ActionChip(
+                                    label: collab.previewingChangeId == item.id
+                                        ? 'Show After'
+                                        : 'Compare Before',
+                                    color: const Color(0xFF38BDF8),
+                                    onTap: () => collab.previewChangeState(
+                                      ctrl,
+                                      item.id,
+                                      showBefore:
+                                          collab.previewingChangeId != item.id,
+                                    ),
+                                  ),
+                                  _ActionChip(
+                                    key: ValueKey('collab-approve-$idx'),
+                                    label: 'Approve ✓',
+                                    color: const Color(0xFF22C55E),
+                                    onTap: () => collab.approveChange(item.id),
+                                  ),
+                                  _ActionChip(
+                                    key: ValueKey('collab-revert-$idx'),
+                                    label: 'Reject & Revert ↩',
+                                    color: const Color(0xFFF87171),
+                                    onTap: () => collab.rejectAndRevertChange(
+                                      ctrl,
+                                      item.id,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ],
               ],
             ),
           ),

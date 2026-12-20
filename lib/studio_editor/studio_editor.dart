@@ -9,6 +9,7 @@ export 'shade_catalog.dart';
 export 'studio_ai_copilot.dart';
 export 'studio_bridge_lint.dart';
 export 'studio_codegen.dart';
+export 'studio_collab.dart';
 export 'studio_controller.dart';
 export 'studio_glass_chrome.dart';
 export 'studio_image_fx.dart';

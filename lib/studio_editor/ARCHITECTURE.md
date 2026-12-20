@@ -14,8 +14,9 @@
 - **`studio_bridge_lint.dart`**:
   - `StudioLintEngine.audit(ctrl)`: Real-time WCAG 2.1 contrast (`< 4.5:1 AA`), `48×48dp` hit-target, and viewport edge-clip checker with `autoFixAllWcagContrast()`.
   - `StudioBridgeEngine`: Open-source JSON-RPC / MCP-compatible bridge (`getDeviceTelemetry`, `getLayoutTree`, `exportScopedElementContext`, `applyPatch`, `buildLocalHeuristicPatch`, `exportBridgePayloadJson`) allowing external or in-app coding agents to inspect compact scoped bounds and mutate `DESIGN_IR` safely (`~80-95%` fewer tokens than whole-repo scans).
-- **`studio_ai_copilot.dart` + `tool/studio_bridge_server.py`**:
-  - `StudioAiCopilotEngine`: Toolbar-integrated Multi-Model Copilot (`Gemini Flash/Pro`, `Claude`, `GPT-4o`, `Custom OpenAI Endpoint`, and optional Termux Loopback Bridge `http://127.0.0.1:8765`) with Reference UI image comparison, live progress bar (`_AiFloatingProgressPill` even when minimized), and zero-rebuild `DESIGN_IR` patching.
+- **`studio_ai_copilot.dart` + `studio_collab.dart` + `tool/studio_bridge_server.py`**:
+  - `StudioAiCopilotEngine`: Toolbar + home quick-pill AI Copilot (`Gemini Flash/Pro`, `Claude`, `GPT-4o`, `Custom OpenAI Endpoint`, `Termux Bridge :8765`) with Android `SpeechRecognizer` Voice Input (`🎙️`), Reference UI comparison, and live Floating Progress Pill.
+  - `StudioCollabEngine`: Live animated AI Hand/Mouse Cursor with Canvas Lock/Unlock (`executeAnimatedCursorOps`, `unlockCanvas`), Canva-style Team Collaboration Change Audit & Final Decisions (`approveChange`, `rejectAndRevertChange`, Before/After diff preview), and multi-phone RFC 6455 WebSocket Room Sync (`/collab`).
 
 ## Android Native Channel (`bad_gym/asset_picker`)
 
