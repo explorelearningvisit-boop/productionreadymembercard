@@ -829,8 +829,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(AiAlertService.instance.settings.overrideDndAlarm, isTrue);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-test-apk-btn')));
     await tester.tap(find.byKey(const ValueKey('ai-test-apk-btn')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('ai-test-question-btn')),
+    );
     await tester.tap(find.byKey(const ValueKey('ai-test-question-btn')));
     await tester.pumpAndSettle();
 
@@ -839,6 +843,7 @@ void main() {
     expect(find.text('APK Build Ready (Test)'), findsOneWidget);
     expect(find.text('AI Question Waiting (Test)'), findsOneWidget);
 
+    await tester.ensureVisible(find.byKey(const ValueKey('ai-mark-read-btn')));
     await tester.tap(find.byKey(const ValueKey('ai-mark-read-btn')));
     await tester.pumpAndSettle();
     expect(AiAlertService.instance.unreadCount, 0);

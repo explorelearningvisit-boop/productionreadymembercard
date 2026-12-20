@@ -229,6 +229,21 @@ class AiAlertService extends ChangeNotifier {
               ? 'AI आपके इनपुट/सवाल पर रुका हुआ है — कृपया ऐप या चैट देखें।'
               : 'नया BAD GYM APK डाउनलोड/इंस्टॉल होकर तैयार है।');
 
+    _alerts = <AiAlertItem>[
+      AiAlertItem(
+        id: 'local_${DateTime.now().millisecondsSinceEpoch}_${_alerts.length}',
+        type: normType,
+        title: resolvedTitle,
+        body: resolvedBody,
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        ringerMode: _settings.ringerMode,
+        read: false,
+        overrideUsed: _settings.overrideDndAlarm,
+      ),
+      ..._alerts,
+    ];
+    notifyListeners();
+
     try {
       await _channel.invokeMethod<void>('triggerAiAlert', <String, Object?>{
         'type': normType,
@@ -237,20 +252,7 @@ class AiAlertService extends ChangeNotifier {
       });
       await refresh();
     } on MissingPluginException {
-      _alerts = <AiAlertItem>[
-        AiAlertItem(
-          id: 'local_${DateTime.now().millisecondsSinceEpoch}',
-          type: normType,
-          title: resolvedTitle,
-          body: resolvedBody,
-          timestampMs: DateTime.now().millisecondsSinceEpoch,
-          ringerMode: _settings.ringerMode,
-          read: false,
-          overrideUsed: _settings.overrideDndAlarm,
-        ),
-        ..._alerts,
-      ];
-      notifyListeners();
+      // Keep optimistic in-memory entry in headless/test hosts.
     } catch (_) {}
   }
 
