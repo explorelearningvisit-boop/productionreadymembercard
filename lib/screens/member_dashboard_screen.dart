@@ -11,7 +11,6 @@ import '../data/gym_activity.dart';
 import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
-import '../studio_editor/studio_ai_copilot.dart';
 import '../theme/member_theme.dart';
 import '../widgets/ambient_motion.dart';
 import '../widgets/attendance_panel.dart';
