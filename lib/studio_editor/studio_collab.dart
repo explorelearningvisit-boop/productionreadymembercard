@@ -151,7 +151,8 @@ class StudioCollabEngine extends ChangeNotifier {
 
   static final StudioCollabEngine instance = StudioCollabEngine._();
 
-  String _localPeerId = 'peer_${DateTime.now().millisecondsSinceEpoch % 99999}';
+  final String _localPeerId =
+      'peer_${DateTime.now().millisecondsSinceEpoch % 99999}';
   String _localAuthorName = 'Owner';
   int _localAuthorColor = 0xFF22C55E;
   String _roomId = 'badgym-team-1';
