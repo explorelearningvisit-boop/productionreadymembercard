@@ -64,6 +64,9 @@ fi
 ARGS=(
   -n "$RECEIVER"
   -a "$ACTION"
+  --include-stopped-packages
+  --receiver-foreground
+  --receiver-include-background
   --es type "$TYPE"
   --es title "$TITLE"
   --es body "$BODY"
@@ -101,6 +104,11 @@ if [ "$BROADCAST_OK" -ne 1 ] || [ "$FALLBACK_TERMUX" -eq 1 ]; then
     fi
   fi
   if command -v termux-vibrate >/dev/null 2>&1; then
-    termux-vibrate -f -d 450 >/dev/null 2>&1 || true
+    if [ "$TYPE" = "question" ]; then
+      termux-vibrate -f -d 220 >/dev/null 2>&1 || true
+      termux-vibrate -f -d 220 >/dev/null 2>&1 || true
+    else
+      termux-vibrate -f -d 650 >/dev/null 2>&1 || true
+    fi
   fi
 fi

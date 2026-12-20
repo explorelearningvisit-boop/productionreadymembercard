@@ -850,6 +850,7 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
+    await AiAlertService.instance.requestStartupPermissions();
     expect(tester.takeException(), isNull);
   });
 }

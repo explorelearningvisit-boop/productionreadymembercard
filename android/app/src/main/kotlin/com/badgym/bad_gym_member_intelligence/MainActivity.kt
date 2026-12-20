@@ -33,9 +33,11 @@ class MainActivity : FlutterActivity() {
   private val galleryPermReq = 9413
   private val importZipReq = 9414
   private val notifPermReq = 9415
+  private val startupPermReq = 9416
   private var pendingResult: MethodChannel.Result? = null
   private var pendingPermResult: MethodChannel.Result? = null
   private var pendingNotifPermResult: MethodChannel.Result? = null
+  private var pendingStartupPermResult: MethodChannel.Result? = null
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
@@ -340,6 +342,50 @@ class MainActivity : FlutterActivity() {
             pendingOpenAlertsDrawer = false
             result.success(open)
           }
+          "requestRequiredPermissions" -> {
+            val missing = ArrayList<String>()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+              !AiAlertEngine.hasNotificationPermission(this)
+            ) {
+              missing.add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (!hasGalleryPermission()) {
+              val galleryPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_IMAGES
+              } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+              }
+              missing.add(galleryPerm)
+            }
+            if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.Q &&
+              ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+              ) != PackageManager.PERMISSION_GRANTED
+            ) {
+              missing.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
+            if (missing.isEmpty()) {
+              result.success(
+                mapOf(
+                  "notification" to AiAlertEngine.hasNotificationPermission(this),
+                  "gallery" to hasGalleryPermission(),
+                ),
+              )
+              return@setMethodCallHandler
+            }
+            if (pendingStartupPermResult != null) {
+              result.success(
+                mapOf(
+                  "notification" to AiAlertEngine.hasNotificationPermission(this),
+                  "gallery" to hasGalleryPermission(),
+                ),
+              )
+              return@setMethodCallHandler
+            }
+            pendingStartupPermResult = result
+            ActivityCompat.requestPermissions(this, missing.toTypedArray(), startupPermReq)
+          }
           else -> result.notImplemented()
         }
       }
@@ -370,6 +416,15 @@ class MainActivity : FlutterActivity() {
       pendingNotifPermResult = null
       val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
       res?.success(granted)
+    } else if (requestCode == startupPermReq) {
+      val res = pendingStartupPermResult
+      pendingStartupPermResult = null
+      res?.success(
+        mapOf(
+          "notification" to AiAlertEngine.hasNotificationPermission(this),
+          "gallery" to hasGalleryPermission(),
+        ),
+      )
     }
   }
 

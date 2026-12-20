@@ -115,6 +115,7 @@ class AiAlertService extends ChangeNotifier {
   static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
 
   bool _initialized = false;
+  bool _startupPermsRequested = false;
   AiAlertSettings _settings = const AiAlertSettings();
   List<AiAlertItem> _alerts = const <AiAlertItem>[];
   VoidCallback? onOpenDrawerRequested;
@@ -136,11 +137,33 @@ class AiAlertService extends ChangeNotifier {
       });
     }
     await refresh();
+    await requestStartupPermissions();
     try {
       final shouldOpen =
           await _channel.invokeMethod<bool>('consumeOpenAlertsIntent') ?? false;
       if (shouldOpen) {
         onOpenDrawerRequested?.call();
+      }
+    } on MissingPluginException {
+      // Headless / test environment.
+    } catch (_) {}
+  }
+
+  /// Requests all required runtime permissions (`POST_NOTIFICATIONS` + Gallery
+  /// media permissions) automatically right after app install/startup.
+  Future<void> requestStartupPermissions() async {
+    if (_startupPermsRequested) return;
+    _startupPermsRequested = true;
+    try {
+      final res = await _channel.invokeMethod<Map<Object?, Object?>>(
+        'requestRequiredPermissions',
+      );
+      if (res != null) {
+        final notifOk = res['notification'] as bool?;
+        if (notifOk != null) {
+          _settings = _settings.copyWith(notificationPermission: notifOk);
+          notifyListeners();
+        }
       }
     } on MissingPluginException {
       // Headless / test environment.

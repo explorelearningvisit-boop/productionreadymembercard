@@ -87,10 +87,10 @@ object AiAlertEngine {
   private const val KEY_OVERRIDE_DND_ALARM = "override_dnd_alarm"
   private const val HISTORY_FILE = "ai_alerts_history.json"
 
-  private const val CHANNEL_APK_RING = "badgym_ai_apk_ready_ring_v2"
-  private const val CHANNEL_QUESTION_RING = "badgym_ai_question_ring_v2"
-  private const val CHANNEL_ALARM_OVERRIDE = "badgym_ai_alarm_override_v2"
-  private const val CHANNEL_SILENT_VIBRATE = "badgym_ai_silent_vibrate_v2"
+  private const val CHANNEL_APK_RING = "badgym_ai_apk_ready_ring_v3"
+  private const val CHANNEL_QUESTION_RING = "badgym_ai_question_ring_v3"
+  private const val CHANNEL_ALARM_OVERRIDE = "badgym_ai_alarm_override_v3"
+  private const val CHANNEL_SILENT_VIBRATE = "badgym_ai_silent_vibrate_v3"
 
   private const val NOTIF_ID_APK_READY = 8801
   private const val NOTIF_ID_QUESTION = 8802
@@ -580,17 +580,16 @@ object AiAlertEngine {
       val pattern = if (type == TYPE_QUESTION) questionPattern else apkPattern
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val effect = VibrationEffect.createWaveform(pattern, -1)
+        // Use USAGE_ALARM so Android 13+/MIUI does not suppress background or silent-mode vibration.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          val usage = if (overrideAlarm) {
-            VibrationAttributes.USAGE_ALARM
-          } else {
-            VibrationAttributes.USAGE_NOTIFICATION
-          }
-          vibrator.vibrate(effect, VibrationAttributes.Builder().setUsage(usage).build())
+          vibrator.vibrate(
+            effect,
+            VibrationAttributes.Builder().setUsage(VibrationAttributes.USAGE_ALARM).build(),
+          )
         } else {
           @Suppress("DEPRECATION")
           val attr = AudioAttributes.Builder()
-            .setUsage(if (overrideAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_NOTIFICATION)
+            .setUsage(if (overrideAlarm) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_ALARM)
             .build()
           @Suppress("DEPRECATION")
           vibrator.vibrate(effect, attr)
