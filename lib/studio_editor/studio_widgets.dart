@@ -15038,8 +15038,8 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                                         'xd-lint-autofix-all',
                                       ),
                                       label: lint.contrastWarnings > 0
-                                          ? 'Auto-Fix All AA (${lint.contrastWarnings})'
-                                          : 'All AA ✓',
+                                          ? 'Auto-Fix ${lint.contrastWarnings} Low'
+                                          : 'Contrast OK',
                                       color: lint.contrastWarnings > 0
                                           ? const Color(0xFF22C55E)
                                           : const Color(0xFF0EA5E9),
