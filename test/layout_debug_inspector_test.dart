@@ -4524,4 +4524,114 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b184 AI Copilot concurrent dispatch, asset bg ops, 2.5s voice dedup, live AI mouse & Think:Ultra',
+    (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final ctrl = StudioController.instance..resetAll();
+      final engine = StudioAiCopilotEngine.instance..resetForTest();
+      final collab = StudioCollabEngine.instance..resetForTest();
+      addTearDown(() {
+        engine.resetForTest();
+        collab.resetForTest();
+        ctrl.resetAll();
+      });
+
+      // 1. Conversational guard must NOT swallow graphic/asset/spring prompts
+      expect(
+        StudioBridgeEngine.isConversationalPrompt(
+          'kya tum dekh sakte ho mere asset pack se graphics background integrate karo',
+        ),
+        isFalse,
+      );
+
+      // 2. Contextual heuristic patch emits setBgImage for selected CheckIn target
+      ctrl.select('CheckIn');
+      final bgOps = StudioBridgeEngine.buildLocalHeuristicPatch(
+        ctrl,
+        'integrate asset background graphics',
+      );
+      expect(bgOps.any((o) => o['op'] == 'setBgImage'), isTrue);
+      StudioBridgeEngine.applyPatch(ctrl, bgOps);
+      expect(
+        ctrl.overrideFor('CheckIn').bgImageSource,
+        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+      );
+
+      // 3. Spring motion op + 2.5s identical prompt deduplication guard
+      await engine.runCommand(ctrl, 'glass 18dp', forceLocalHeuristic: true);
+      await engine.runCommand(ctrl, 'glass 18dp', forceLocalHeuristic: true);
+      expect(engine.history.length, 1);
+
+      await engine.runCommand(ctrl, 'spring bounce', forceLocalHeuristic: true);
+      expect(ctrl.overrideFor('CheckIn').springDragEnabled, isTrue);
+      expect(engine.activeJobCount, 0);
+
+      // 4. Render Studio panel in AI tab & verify AI Mouse pin + Think:Ultra + Notification chip
+      ctrl.setEditMode(true);
+      ctrl.setToolbarDockOpen(true);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Stack(
+              children: [
+                const Center(child: Text('Canvas')),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: collab.revision,
+                    builder: (context, _, _) {
+                      if (!collab.aiCursorVisible) {
+                        return const SizedBox.shrink();
+                      }
+                      return const IgnorePointer(
+                        child: Center(
+                          child: SizedBox(
+                            key: ValueKey('ai-live-cursor-overlay'),
+                            width: 18,
+                            height: 18,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const StudioFloatingToolbar(),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 120));
+
+      await tester.tap(find.text('AI'));
+      await tester.pump(const Duration(milliseconds: 150));
+
+      expect(find.byKey(const ValueKey('ai-mouse-toggle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-notif-perm-chip')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-effort-max')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('ai-mouse-toggle')));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(collab.aiCursorVisible, isTrue);
+      expect(
+        find.byKey(const ValueKey('ai-live-cursor-overlay')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('ai-effort-max')));
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(engine.effort, AiEffortLevel.max);
+
+      engine.resetForTest();
+      expect(engine.activeJobCount, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

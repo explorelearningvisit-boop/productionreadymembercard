@@ -161,6 +161,7 @@ class StudioCollabEngine extends ChangeNotifier {
   bool _aiLocked = false;
   String _aiLockOwner = '';
   bool _aiCursorVisible = false;
+  bool _pinAiCursorVisible = false;
   Offset _aiCursorPos = const Offset(180, 240);
   String _aiCursorLabel = 'AI Ready';
   bool _abortRequested = false;
@@ -181,9 +182,32 @@ class StudioCollabEngine extends ChangeNotifier {
 
   bool get aiLocked => _aiLocked;
   String get aiLockOwner => _aiLockOwner;
-  bool get aiCursorVisible => _aiCursorVisible;
+  bool get aiCursorVisible => _aiCursorVisible || _pinAiCursorVisible;
+  bool get pinAiCursorVisible => _pinAiCursorVisible;
   Offset get aiCursorPos => _aiCursorPos;
   String get aiCursorLabel => _aiCursorLabel;
+
+  void togglePinAiCursor(LayoutDebugController ctrl) {
+    _pinAiCursorVisible = !_pinAiCursorVisible;
+    if (_pinAiCursorVisible) {
+      moveCursorToTarget(ctrl, ctrl.selectedId);
+    } else {
+      notifyListeners();
+    }
+  }
+
+  void moveCursorToTarget(
+    LayoutDebugController ctrl,
+    String? targetId, {
+    String? label,
+  }) {
+    final rect = targetId != null ? ctrl.rectFor(targetId) : null;
+    if (rect != null) {
+      _aiCursorPos = rect.center;
+    }
+    _aiCursorLabel = label ?? '🤖 AI Mouse · ${targetId ?? "Canvas"}';
+    notifyListeners();
+  }
 
   bool get syncConnected => _syncConnected;
   String get syncStatus => _syncStatus;
@@ -335,7 +359,7 @@ class StudioCollabEngine extends ChangeNotifier {
       _aiLocked = false;
       _aiLockOwner = '';
       _aiCursorVisible = false;
-      _aiCursorLabel = 'Unlocked';
+      _aiCursorLabel = _pinAiCursorVisible ? '🤖 AI Mouse Ready' : 'Unlocked';
       _sendSocket({
         'type': 'ai_lock',
         'roomId': _roomId,
@@ -382,6 +406,7 @@ class StudioCollabEngine extends ChangeNotifier {
     _aiLocked = false;
     _aiLockOwner = '';
     _aiCursorVisible = false;
+    _pinAiCursorVisible = false;
     _aiCursorLabel = 'Unlocked by User';
     notifyListeners();
     _sendSocket({
@@ -631,6 +656,7 @@ class StudioCollabEngine extends ChangeNotifier {
     _aiLocked = false;
     _aiLockOwner = '';
     _aiCursorVisible = false;
+    _pinAiCursorVisible = false;
     _aiCursorPos = const Offset(180, 240);
     _aiCursorLabel = 'AI Ready';
     _abortRequested = false;

@@ -234,7 +234,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   bool _allowLocalHeuristicFallback = true;
 
   bool _configLoaded = false;
-  bool _isBusy = false;
+  int _activeJobCount = 0;
+  String _lastDispatchedKey = '';
+  int _lastDispatchedMs = 0;
   double _progress = 0.0;
   String _stageLabel = 'Ready';
   String? _lastError;
@@ -277,7 +279,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String get lastVoiceTranscript => _lastVoiceTranscript;
   bool get allowLocalHeuristicFallback => _allowLocalHeuristicFallback;
 
-  bool get isBusy => _isBusy;
+  bool get isBusy => _activeJobCount > 0;
+  int get activeJobCount => _activeJobCount;
   double get progress => _progress;
   String get stageLabel => _stageLabel;
   String? get lastError => _lastError;
@@ -288,7 +291,20 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String get voicePartialText => _voicePartialText;
   List<AiCopilotTurn> get history => List.unmodifiable(_history);
 
-  bool get hasProgressBanner => _isBusy || _history.isNotEmpty;
+  bool get hasProgressBanner => _activeJobCount > 0 || _history.isNotEmpty;
+
+  void _beginJob(String stage) {
+    _activeJobCount++;
+    _lastError = null;
+    _progress = 0.14;
+    _stageLabel = stage;
+    notifyListeners();
+  }
+
+  void _endJob() {
+    if (_activeJobCount > 0) _activeJobCount--;
+    notifyListeners();
+  }
 
   String activeKeyFor(StudioAiModelId model) => switch (model) {
     StudioAiModelId.geminiHydrogen ||
@@ -617,11 +633,16 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       );
     }
 
-    _isBusy = true;
-    _lastError = null;
-    _progress = 0.14;
-    _stageLabel = 'Scoping ${ctrl.selectedId ?? "Canvas"}...';
-    notifyListeners();
+    final targetId = ctrl.selectedId ?? 'Canvas';
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final dedupKey = '$targetId::${prompt.toLowerCase()}';
+    if (dedupKey == _lastDispatchedKey && (nowMs - _lastDispatchedMs) < 2500) {
+      if (_history.isNotEmpty) return _history.first;
+    }
+    _lastDispatchedKey = dedupKey;
+    _lastDispatchedMs = nowMs;
+
+    _beginJob('Scoping $targetId...');
 
     final scoped = StudioBridgeEngine.exportScopedElementContext(
       ctrl,
@@ -632,7 +653,6 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         scoped['tokenStats'] as Map<String, dynamic>? ?? const {};
     _lastScopedTokens = (tokenStats['scopedTokens'] as num?)?.toInt() ?? 0;
     _lastSavedPercent = (tokenStats['savedPercent'] as num?)?.toInt() ?? 0;
-    final targetId = ctrl.selectedId ?? 'Canvas';
 
     try {
       String? refBase64;
@@ -729,7 +749,6 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       if (_history.length > 20) _history.removeLast();
 
       _progress = 1.0;
-      _isBusy = false;
       _stageLabel = appliedCount == 0
           ? 'Ready ($targetId)'
           : 'Unlocked · $appliedCount ops ($targetId)';
@@ -766,7 +785,6 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         _history.insert(0, turn);
         _lastError = '$e';
         _progress = 1.0;
-        _isBusy = false;
         _stageLabel = 'Fallback Applied ($applied ops)';
         notifyListeners();
         return turn;
@@ -774,7 +792,6 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
       _lastError = '$e';
       _progress = 0.0;
-      _isBusy = false;
       _stageLabel = 'Error';
       final errTurn = AiCopilotTurn(
         id: 'err_${DateTime.now().millisecondsSinceEpoch}',
@@ -790,6 +807,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       _history.insert(0, errTurn);
       notifyListeners();
       return errTurn;
+    } finally {
+      _endJob();
     }
   }
 
@@ -872,9 +891,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
   /// Syncs full `DESIGN_IR` spec to the optional local Termux Bridge (`127.0.0.1:8765`).
   Future<String> syncIrToTermuxBridge(LayoutDebugController ctrl) async {
-    _isBusy = true;
+    _beginJob('Syncing DESIGN_IR -> Termux...');
     _progress = 0.45;
-    _stageLabel = 'Syncing DESIGN_IR -> Termux...';
     notifyListeners();
     try {
       final body = jsonEncode({
@@ -887,17 +905,17 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         timeoutSeconds: 8,
       );
       _progress = 1.0;
-      _isBusy = false;
       _stageLabel = 'Synced to Termux';
       notifyListeners();
       return resp;
     } catch (e) {
-      _isBusy = false;
       _progress = 0.0;
       _stageLabel = 'Termux Bridge Offline';
       _lastError = '$e';
       notifyListeners();
       rethrow;
+    } finally {
+      _endJob();
     }
   }
 
@@ -936,6 +954,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       '- {"op":"setStyle","targetId":"$targetId","bgColor":"#RRGGBB","bgGradientEnd":"#RRGGBB","gradientAngleDeg":135,"borderColor":"#RRGGBB","borderWidth":1.5,"borderRadius":18,"blurSigma":10,"opacity":0.95,"padding":8}\n'
       '- {"op":"setTypography","targetId":"$targetId","fontSizeDelta":2,"fontWeightLevel":2,"textColor":"#RRGGBB","letterSpacingDelta":0.3}\n'
       '- {"op":"setImageFx","targetId":"$targetId","imgScale":1.2,"imgDx":0,"imgDy":0,"clipContent":true,"imgOpacity":1.0}\n'
+      '- {"op":"setBgImage","targetId":"$targetId","imageSource":"assets/material_pack/inbox/PulseVault/...","fit":1,"opacity":0.88,"inside":true}\n'
+      '- {"op":"setImage","targetId":"$targetId","imageSource":"assets/material_pack/inbox/PulseVault/...","clipContent":true}\n'
+      '- {"op":"setSpring","targetId":"$targetId","springDrag":true,"stiffness":360,"damping":22,"hoverLift":4}\n'
       '- {"op":"setMotion","targetId":"$targetId","animType":"pulse|floatY|shimmer|glow|none","animSpeed":1.0,"tiltXDeg":4,"tiltYDeg":-4}\n'
       '- {"op":"move","targetId":"$targetId","dx":0,"dy":0} | {"op":"resize","targetId":"$targetId","widthScale":1.0,"heightScale":1.0}\n'
       '- {"op":"setText","targetId":"$targetId","text":"..."} | {"op":"autoFixContrast","targetId":"$targetId"} | {"op":"setTheme","themeName":"Emerald Pearl|Neon Iron|..."}';
@@ -1188,11 +1209,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     required Map<String, dynamic> payload,
     void Function(Map<String, dynamic> job)? onJobDone,
   }) async {
-    _isBusy = true;
-    _lastError = null;
-    _progress = 0.10;
-    _stageLabel = startStage;
-    notifyListeners();
+    _beginJob(startStage);
 
     try {
       final startUri = Uri.parse('$_termuxBridgeUrl$endpoint');
@@ -1260,14 +1277,12 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       _history.insert(0, turn);
       if (_history.length > 20) _history.removeLast();
       _progress = 1.0;
-      _isBusy = false;
       _stageLabel = '$doneStagePrefix ($cliUsed)';
       notifyListeners();
       return turn;
     } catch (e) {
       _lastError = '$e';
       _progress = 0.0;
-      _isBusy = false;
       _stageLabel = 'Bridge Error';
       final errTurn = AiCopilotTurn(
         id: 'job_err_${DateTime.now().millisecondsSinceEpoch}',
@@ -1284,6 +1299,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       if (_history.length > 20) _history.removeLast();
       notifyListeners();
       return errTurn;
+    } finally {
+      _endJob();
     }
   }
 
@@ -1368,7 +1385,9 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   /// Resets transient progress & history for widget tests.
   @visibleForTesting
   void resetForTest() {
-    _isBusy = false;
+    _activeJobCount = 0;
+    _lastDispatchedKey = '';
+    _lastDispatchedMs = 0;
     _progress = 0.0;
     _stageLabel = 'Ready';
     _lastError = null;

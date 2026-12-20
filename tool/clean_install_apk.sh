@@ -109,9 +109,9 @@ sha256: $(awk '{print $1}' "$LATEST_SHA")
 EOF
   echo "[staged] $LATEST_APK ($(du -h "$LATEST_APK" | awk '{print $1}'), version=$APP_VER)"
   if [ -f "tool/ai_notify.sh" ]; then
-    bash tool/ai_notify.sh --type apk_ready \
+    bash tool/ai_notify.sh --type apk_ready --fallback-termux \
       --title "BAD GYM $APP_VER APK Ready" \
-      --body "APK डाउनलोड व स्टेज हो गया है ($HEAD_SHA) — इंस्टॉल करने के लिए टैप करें।" || true
+      --body "Folder: /sdcard/Download/BADGYM_APP/bad-gym-latest.apk ($HEAD_SHA) — इंस्टॉल के लिए तैयार।" || true
   fi
 fi
 

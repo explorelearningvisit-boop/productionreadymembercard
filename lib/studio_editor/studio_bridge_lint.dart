@@ -558,6 +558,64 @@ class StudioBridgeEngine {
             applied++;
           }
           break;
+        case 'setBgImage':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            final src = op['imageSource'] as String?;
+            if (src != null && src.isNotEmpty) {
+              ctrl.updateElement(
+                id,
+                cur.copyWith(
+                  bgImageSource: src,
+                  bgImageFit: ((op['fit'] as num?)?.toInt() ?? 1).clamp(0, 2),
+                  bgOpacity: ((op['opacity'] as num?)?.toDouble() ?? 0.88)
+                      .clamp(0.05, 1.0),
+                  bgInside: op['inside'] as bool? ?? true,
+                ),
+              );
+              applied++;
+            }
+          }
+          break;
+        case 'setImage':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            final src = op['imageSource'] as String?;
+            if (src != null && src.isNotEmpty) {
+              ctrl.updateElement(
+                id,
+                cur.copyWith(
+                  imageSource: src,
+                  clipContent: op['clipContent'] as bool? ?? true,
+                ),
+              );
+              applied++;
+            }
+          }
+          break;
+        case 'setSpring':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            ctrl.updateElement(
+              id,
+              cur.copyWith(
+                springDragEnabled: op['springDrag'] as bool? ?? true,
+                springStiffness:
+                    ((op['stiffness'] as num?)?.toDouble() ?? 340.0).clamp(
+                      60.0,
+                      900.0,
+                    ),
+                springDamping: ((op['damping'] as num?)?.toDouble() ?? 22.0)
+                    .clamp(4.0, 60.0),
+                hoverLift: ((op['hoverLift'] as num?)?.toDouble() ?? 4.0).clamp(
+                  0.0,
+                  18.0,
+                ),
+              ),
+            );
+            applied++;
+          }
+          break;
         case 'setMotion':
           if (id != null) {
             final cur = ctrl.overrideFor(id);
@@ -620,13 +678,27 @@ class StudioBridgeEngine {
     return {'appliedCount': applied, 'postLintScore': post.score};
   }
 
+  /// Contextual PulseVault artwork lookup per dashboard section.
+  static const Map<String, String> kRecommendedSectionAssets = {
+    'CheckIn': 'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+    'Freeze':
+        'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+    'Workout': 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+    'Attendance': 'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
+    'Payment': 'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
+    'Membership':
+        'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
+    'Profile': 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+    'Body': 'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
+  };
+
   /// Returns true when the prompt is a greeting/chat/status question without
   /// visual/layout keywords so AI never mutates the dashboard unnecessarily.
   static bool isConversationalPrompt(String command) {
     final q = command.trim().toLowerCase();
     if (q.isEmpty) return true;
     final hasVisualKeyword = RegExp(
-      r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|padding|shadow)\b',
+      r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|glow|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|padding|shadow|graphic|graphics|asset|background|bg|integrate|integration|image|photo|cutout|drag|cursor|spring|bounce|laga|lagao|banao|badlo|acche|change|apply|add|karo)\b',
     ).hasMatch(q);
     if (hasVisualKeyword) return false;
     final isChat = RegExp(
@@ -647,6 +719,44 @@ class StudioBridgeEngine {
     }
     final target = ctrl.selectedId ?? auto.$2 ?? 'Workout';
     final ops = <Map<String, dynamic>>[];
+
+    if (RegExp(
+      r'\b(graphic|graphics|asset|background|bg|integrate|integration|image|photo|cutout|laga|lagao|acche)\b',
+    ).hasMatch(q)) {
+      final base = target.split(':').first;
+      final chosen =
+          kRecommendedSectionAssets[base] ??
+          kBundledStudioAssets.firstWhere(
+            (a) => a.contains('checkin_emerald'),
+            orElse: () => kBundledStudioAssets.first,
+          );
+      ops.add({
+        'op': 'setBgImage',
+        'targetId': target,
+        'imageSource': chosen,
+        'fit': 1,
+        'opacity': 0.88,
+        'inside': true,
+      });
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'borderRadius': 18.0,
+        'borderColor': '#34D399',
+        'borderWidth': 1.4,
+        'blurSigma': 10.0,
+      });
+    }
+    if (q.contains('spring') || q.contains('bounce')) {
+      ops.add({
+        'op': 'setSpring',
+        'targetId': target,
+        'springDrag': true,
+        'stiffness': 360.0,
+        'damping': 22.0,
+        'hoverLift': 4.0,
+      });
+    }
 
     if (q.contains('contrast') || q.contains('wcag')) {
       ops.add({'op': 'autoFixContrast', 'targetId': target});

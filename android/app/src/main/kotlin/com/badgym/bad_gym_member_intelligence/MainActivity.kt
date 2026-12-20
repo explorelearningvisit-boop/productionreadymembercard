@@ -435,9 +435,12 @@ class MainActivity : FlutterActivity() {
             pendingVoiceResult = result
             if (SpeechRecognizer.isRecognitionAvailable(this)) {
               try {
+                speechRecognizer?.setRecognitionListener(null)
+                speechRecognizer?.cancel()
                 speechRecognizer?.destroy()
                 val sr = SpeechRecognizer.createSpeechRecognizer(this)
                 speechRecognizer = sr
+                var settled = false
                 sr.setRecognitionListener(object : RecognitionListener {
                   override fun onReadyForSpeech(params: Bundle?) {}
                   override fun onBeginningOfSpeech() {}
@@ -445,12 +448,16 @@ class MainActivity : FlutterActivity() {
                   override fun onBufferReceived(buffer: ByteArray?) {}
                   override fun onEndOfSpeech() {}
                   override fun onError(error: Int) {
+                    if (settled) return
+                    settled = true
                     val pending = pendingVoiceResult
                     pendingVoiceResult = null
                     pending?.success(null)
                     assetChannel?.invokeMethod("onVoiceError", error)
                   }
                   override fun onResults(results: Bundle?) {
+                    if (settled) return
+                    settled = true
                     val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val best = list?.firstOrNull()
                     val pending = pendingVoiceResult
@@ -458,6 +465,7 @@ class MainActivity : FlutterActivity() {
                     pending?.success(best)
                   }
                   override fun onPartialResults(partialResults: Bundle?) {
+                    if (settled) return
                     val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     val partial = list?.firstOrNull()
                     if (!partial.isNullOrBlank()) {

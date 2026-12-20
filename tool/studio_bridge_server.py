@@ -378,6 +378,28 @@ def _record_and_compress_context(target_id: str, prompt: str, summary: str, ops_
 
         active_file.write_text(json.dumps(turns, indent=2), encoding="utf-8")
         master_text = master_file.read_text(encoding="utf-8") if master_file.exists() else ""
+
+        # Also mirror non-empty milestones into docs/AI_LIVING_CONTEXT.md so any AI reads live work history
+        if ops_count > 0:
+            living_file = REPO_ROOT / "docs" / "AI_LIVING_CONTEXT.md"
+            marker = "<!-- AUTO_LIVE_LOG -->"
+            if living_file.exists():
+                try:
+                    raw_living = living_file.read_text(encoding="utf-8")
+                    if marker in raw_living:
+                        head_part, tail_part = raw_living.split(marker, 1)
+                        tail_lines = [ln for ln in tail_part.strip().splitlines() if ln.strip()]
+                        tail_lines.append(
+                            f"- [{time.strftime('%Y-%m-%d %H:%M')}] `{target_id}`: {prompt[:90]} -> {summary[:90]} ({ops_count} ops)"
+                        )
+                        tail_lines = tail_lines[-15:]
+                        living_file.write_text(
+                            head_part.rstrip() + "\n" + marker + "\n" + "\n".join(tail_lines) + "\n",
+                            encoding="utf-8",
+                        )
+                except OSError:
+                    pass
+
         archive_count = len(list(CONTEXT_DIR.glob("ctx_*.md")))
         return {
             "activeTurns": len(turns),
@@ -564,7 +586,7 @@ def _is_conversational(prompt: str) -> bool:
         return True
     has_action = bool(
         re.search(
-            r"\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|shadow|padding|scan|fix|push|apk)\b",
+            r"\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|shadow|padding|scan|fix|push|apk|graphic|graphics|asset|background|bg|integrate|integration|image|photo|cutout|drag|cursor|spring|bounce|laga|lagao|banao|badlo|acche|change|apply|add|karo)\b",
             q,
         )
     )
@@ -655,6 +677,18 @@ def _run_cli_prompt(
     return proc.returncode, chosen, out.strip()
 
 
+_TARGET_BG_ASSETS = {
+    "CheckIn": "assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png",
+    "Freeze": "assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png",
+    "Workout": "assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png",
+    "Attendance": "assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png",
+    "Payment": "assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png",
+    "Membership": "assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png",
+    "Profile": "assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png",
+    "Body": "assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png",
+}
+
+
 def _heuristic_response(prompt: str, target_id: str, model_id: str = "google/gemini-4-hydrogen") -> dict:
     if _is_conversational(prompt):
         sid = _lookup_persistent_session_id()
@@ -668,6 +702,11 @@ def _heuristic_response(prompt: str, target_id: str, model_id: str = "google/gem
         }
     q = prompt.lower().strip()
     ops = []
+    if any(k in q for k in ("graphic", "asset", "background", "bg", "integrate", "image", "cutout", "photo", "laga", "acche")):
+        base = target_id.split(":")[0]
+        chosen = _TARGET_BG_ASSETS.get(base, "assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png")
+        ops.append({"op": "setBgImage", "targetId": target_id, "imageSource": chosen, "fit": 1, "opacity": 0.88})
+        ops.append({"op": "setStyle", "targetId": target_id, "borderRadius": 18.0, "borderColor": "#34D399", "borderWidth": 1.4, "blurSigma": 10.0})
     if "glass" in q or "frost" in q:
         ops.append({"op": "setStyle", "targetId": target_id, "blurSigma": 12.0, "borderRadius": 18.0, "borderWidth": 1.2, "borderColor": "#93C5FD"})
     if "clip" in q or "inside" in q or "andar" in q:
@@ -678,11 +717,13 @@ def _heuristic_response(prompt: str, target_id: str, model_id: str = "google/gem
         ops.append({"op": "setStyle", "targetId": target_id, "bgColor": "#065F46", "bgGradientEnd": "#10B981", "borderColor": "#34D399"})
     if "bold" in q or "font" in q or "bada" in q:
         ops.append({"op": "setTypography", "targetId": target_id, "fontSizeDelta": 2.5, "fontWeightLevel": 2})
-    if "pulse" in q or "shimmer" in q:
-        ops.append({"op": "setMotion", "targetId": target_id, "animType": "shimmer" if "shimmer" in q else "pulse", "animSpeed": 1.1})
+    if "spring" in q or "bounce" in q:
+        ops.append({"op": "setSpring", "targetId": target_id, "stiffness": 360.0, "damping": 22.0, "hoverLift": 4.0})
+    if "pulse" in q or "shimmer" in q or "glow" in q:
+        ops.append({"op": "setMotion", "targetId": target_id, "animType": "shimmer" if "shimmer" in q else ("glow" if "glow" in q else "pulse"), "animSpeed": 1.1})
     if not ops:
         ops.append({"op": "setStyle", "targetId": target_id, "borderRadius": 16.0, "borderColor": "#38BDF8", "borderWidth": 1.4})
-    return {"summary": f"AntiGem Scoped IR Patch ({model_id})", "ops": ops}
+    return {"summary": f"AntiGem Applied {len(ops)} ops on {target_id} ({model_id})", "ops": ops}
 
 
 def _set_job(
@@ -1079,7 +1120,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 {
                     "status": "ok",
                     "ok": True,
-                    "protocol": "badgym.termux_bridge/v5",
+                    "protocol": "badgym.termux_bridge/v6",
                     "tools": telem["tools"],
                     "telemetry": telem,
                     "models": _discover_live_models()[:24],
@@ -1164,7 +1205,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             effort = data.get("effort", "high")
             turbo = bool(data.get("turbo", False))
             full_access = bool(data.get("fullAccess", True))
-            target_id = (scoped.get("target") or {}).get("id", "Canvas")
+            target_id = (scoped.get("target") or {}).get("id") or data.get("targetId") or "Canvas"
 
             # Zero-token instant conversational reply — never spawn CLI / timeout on chat
             if _is_conversational(prompt):
@@ -1179,7 +1220,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     cli_prompt = (
                         f"You are BAD GYM UI Copilot (Model={model_id}, Effort={effort}). "
                         f"Output ONLY raw JSON {{\"summary\":\"...\",\"ops\":[...]}} for target '{target_id}'. "
-                        "Allowed ops: setStyle, setTypography, setImageFx, setMotion, move, resize, setClip, autoFixContrast, addShape. "
+                        "Allowed ops: setStyle, setTypography, setImageFx, setBgImage, setImage, setSpring, setMotion, move, resize, setClip, autoFixContrast, addShape. "
                         f"Context Summary: {snippet}\nTarget Context: {json.dumps(scoped)}\nCommand: {prompt}"
                     )
                     rc, chosen, out = _run_cli_prompt(

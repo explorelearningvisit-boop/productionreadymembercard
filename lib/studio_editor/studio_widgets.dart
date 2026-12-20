@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../services/ai_alert_service.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
@@ -16232,8 +16233,10 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
     final engine = StudioAiCopilotEngine.instance;
+    final collab = StudioCollabEngine.instance;
+    final alerts = AiAlertService.instance;
     return ListenableBuilder(
-      listenable: engine,
+      listenable: Listenable.merge([engine, collab, alerts]),
       builder: (context, _) {
         if (engine.lastVoiceTranscript.isNotEmpty) {
           final spoken = engine.lastVoiceTranscript;
@@ -16405,13 +16408,11 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                     const SizedBox(width: 4),
                     _ActionChip(
                       key: const ValueKey('ai-copilot-run-btn'),
-                      label: engine.isBusy ? 'Send ⏳' : 'Send ➤',
+                      label: engine.activeJobCount > 0
+                          ? 'Send (${engine.activeJobCount}) ➤'
+                          : 'Send ➤',
                       color: const Color(0xFF22C55E),
-                      onTap: () {
-                        if (!engine.isBusy) {
-                          _runPrompt(_promptCtrl.text);
-                        }
-                      },
+                      onTap: () => _runPrompt(_promptCtrl.text),
                     ),
                   ],
                 ),
@@ -16504,8 +16505,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         Text(
                           'Model: $activeName (★$activeRating · $activeSpeed) · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'DEEP'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}\n'
                           'Session: ${engine.sessionTitle}${engine.archivedContextFiles > 0 ? ' · CompCtx:${engine.archivedContextFiles} (~${engine.compressedContextTokens}tok)' : ''}'
-                          '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}',
-                          maxLines: 3,
+                          '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}\n'
+                          'APK Folder: /sdcard/Download/BADGYM_APP/bad-gym-latest.apk',
+                          maxLines: 4,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFF93C5FD),
@@ -16530,6 +16532,24 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                               ),
                               const SizedBox(width: 4),
                               _TabChip(
+                                key: const ValueKey('ai-mouse-toggle'),
+                                label: collab.pinAiCursorVisible
+                                    ? '🖱️ AI Mouse ON'
+                                    : '🖱️ AI Mouse',
+                                active: collab.pinAiCursorVisible,
+                                onTap: () => collab.togglePinAiCursor(ctrl),
+                              ),
+                              const SizedBox(width: 4),
+                              _TabChip(
+                                key: const ValueKey('ai-notif-perm-chip'),
+                                label: alerts.settings.notificationPermission
+                                    ? '🔔 Alert Perm ✓'
+                                    : '🔔 Enable Alert',
+                                active: alerts.settings.notificationPermission,
+                                onTap: alerts.requestPermission,
+                              ),
+                              const SizedBox(width: 4),
+                              _TabChip(
                                 label:
                                     'OpenCode ${engine.authReady['opencode'] != false ? '✓' : '·'} · Codex ${engine.authReady['codex'] == true ? '✓' : '·'} · AGY ✓ · Claude ${engine.authReady['claude'] == true ? '✓' : 'Login'}',
                                 active: engine.bridgeOnline,
@@ -16549,7 +16569,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                 ('medium', 'Med'),
                                 ('high', 'High'),
                                 ('xhigh', 'XHigh'),
-                                ('max', 'Max'),
+                                ('max', 'Ultra'),
                               ])
                                 Padding(
                                   padding: const EdgeInsets.only(right: 4),
@@ -16646,45 +16666,33 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                               key: const ValueKey('ai-regen-art-btn'),
                               label: '🎨 Re-Gen / Tune Art',
                               color: const Color(0xFFA855F7),
-                              onTap: () {
-                                if (!engine.isBusy) {
-                                  engine.runTermuxImageTask(
-                                    ctrl,
-                                    rawCommand: _promptCtrl.text,
-                                  );
-                                }
-                              },
+                              onTap: () => engine.runTermuxImageTask(
+                                ctrl,
+                                rawCommand: _promptCtrl.text,
+                              ),
                             ),
                             _ActionChip(
                               key: const ValueKey('ai-code-push-btn'),
-                              label: engine.isBusy
-                                  ? 'Working...'
+                              label: engine.activeJobCount > 0
+                                  ? '⚡ Code + Push (${engine.activeJobCount})'
                                   : '⚡ Live Code + Push',
                               color: const Color(0xFF22C55E),
-                              onTap: () {
-                                if (!engine.isBusy) {
-                                  engine.runTermuxCodeTask(
-                                    ctrl,
-                                    _promptCtrl.text,
-                                    autoPush: true,
-                                  );
-                                }
-                              },
+                              onTap: () => engine.runTermuxCodeTask(
+                                ctrl,
+                                _promptCtrl.text,
+                                autoPush: true,
+                              ),
                             ),
                             _ActionChip(
                               key: const ValueKey('ai-build-apk-btn'),
                               label: '📦 Finalize & Update APK',
                               color: const Color(0xFF38BDF8),
-                              onTap: () {
-                                if (!engine.isBusy) {
-                                  engine.runFinalizeAndBuildApk(
-                                    ctrl,
-                                    note: _promptCtrl.text.trim().isEmpty
-                                        ? 'studio update'
-                                        : _promptCtrl.text.trim(),
-                                  );
-                                }
-                              },
+                              onTap: () => engine.runFinalizeAndBuildApk(
+                                ctrl,
+                                note: _promptCtrl.text.trim().isEmpty
+                                    ? 'studio update'
+                                    : _promptCtrl.text.trim(),
+                              ),
                             ),
                           ],
                         ),
@@ -16871,6 +16879,16 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                       ),
                       ('Bold Type', 'Bold bigger font', Color(0xFFFACC15)),
                       ('Contrast Fix', 'Fix wcag contrast', Color(0xFFF97316)),
+                      (
+                        'PulseVault BG',
+                        'Integrate asset background graphic',
+                        Color(0xFF14B8A6),
+                      ),
+                      (
+                        'Spring Bounce',
+                        'Add framer spring bounce physics',
+                        Color(0xFFEC4899),
+                      ),
                       (
                         'Pulse Anim',
                         'Add shimmer animation',
