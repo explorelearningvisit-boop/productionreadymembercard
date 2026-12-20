@@ -3745,7 +3745,7 @@ class _ShapeLayerItem extends StatelessWidget {
                             final ov = ctrl.overrideFor(shape.id);
                             final src = ov.imageSource!;
                             return Opacity(
-                              opacity: ov.imageOpacity.clamp(0.0, 1.0),
+                              opacity: ov.opacity.clamp(0.0, 1.0),
                               child: src.startsWith('assets/')
                                   ? Image.asset(src, fit: BoxFit.cover)
                                   : Image.file(
@@ -11350,12 +11350,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     _ActionChip(
                       label: '+ Clip Asset',
                       color: const Color(0xFFA855F7),
-                      onTap: () => ctrl.openAssetsTrayFor(shape.id),
+                      onTap: () {
+                        ctrl.selectElement(shape.id, openPanel: false);
+                        ctrl.openAssetsForNewLayer(aboveContent: true);
+                      },
                     ),
                   ],
                 ),
                 _SliderRow(
-                  key: const ValueKey('pen-shadow-slider'),
                   label: 'Shadow',
                   valueText: '${shape.shadowBlur.toStringAsFixed(0)}dp',
                   value: shape.shadowBlur.clamp(0.0, 24.0),

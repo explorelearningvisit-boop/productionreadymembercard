@@ -1133,9 +1133,8 @@ class LayoutDebugController extends ChangeNotifier {
         ? shapeById(_selectedId!)
         : null;
     if (penShape == null) {
-      final w =
-          (_viewportSize.width > 120 ? _viewportSize.width : 360.0) * 0.78;
-      final h = 180.0;
+      final w = (_viewport.width > 120 ? _viewport.width : 360.0) * 0.78;
+      const h = 180.0;
       final boxX = (canvasPos.dx - w / 2).clamp(8.0, 220.0);
       final boxY = (canvasPos.dy - h / 2).clamp(40.0, 520.0);
       final created = addShape(StudioShapeKind.pen);
