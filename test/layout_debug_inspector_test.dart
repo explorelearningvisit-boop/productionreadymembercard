@@ -3939,12 +3939,14 @@ void main() {
       await tester.pump();
       final xdTab = find.byKey(const ValueKey('pro-suite-tab-3'));
       await tester.ensureVisible(xdTab);
+      await tester.pump();
       await tester.tap(xdTab);
       await tester.pump();
 
       expect(find.byKey(const ValueKey('xd-canvas-lint-box')), findsOneWidget);
       final fixAllBtn = find.byKey(const ValueKey('xd-lint-autofix-all'));
       await tester.ensureVisible(fixAllBtn);
+      await tester.pump();
       await tester.tap(fixAllBtn);
       await tester.pump();
       final postLint = StudioLintEngine.audit(ctrl);
@@ -3952,10 +3954,12 @@ void main() {
 
       final gridBtn = find.byKey(const ValueKey('xd-repeat-2x2'));
       await tester.ensureVisible(gridBtn);
+      await tester.pump();
       await tester.tap(gridBtn);
       await tester.pump();
       final bindBtn = find.byKey(const ValueKey('xd-bind-gym'));
       await tester.ensureVisible(bindBtn);
+      await tester.pump();
       await tester.tap(bindBtn);
       await tester.pump();
       expect(ctrl.shapes.length, greaterThanOrEqualTo(4));
@@ -3964,10 +3968,12 @@ void main() {
       // 3. Pro -> Google Stitch -> Multi-Section Coaching Plans & Codegen AI Bridge tab.
       final stitchTab = find.byKey(const ValueKey('pro-suite-tab-4'));
       await tester.ensureVisible(stitchTab);
+      await tester.pump();
       await tester.tap(stitchTab);
       await tester.pump();
       final multiBtn = find.byKey(const ValueKey('stitch-multi-coaching'));
       await tester.ensureVisible(multiBtn);
+      await tester.pump();
       await tester.tap(multiBtn);
       await tester.pump();
       expect(ctrl.lastStitchSummary, contains('Coaching Plans'));

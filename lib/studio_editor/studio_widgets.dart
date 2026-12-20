@@ -15033,15 +15033,18 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    if (lint.contrastWarnings > 0)
-                                      _ActionChip(
-                                        key: const ValueKey(
-                                          'xd-lint-autofix-all',
-                                        ),
-                                        label: 'Auto-Fix All AA',
-                                        color: const Color(0xFF22C55E),
-                                        onTap: ctrl.autoFixAllWcagContrast,
+                                    _ActionChip(
+                                      key: const ValueKey(
+                                        'xd-lint-autofix-all',
                                       ),
+                                      label: lint.contrastWarnings > 0
+                                          ? 'Auto-Fix All AA (${lint.contrastWarnings})'
+                                          : 'All AA ✓',
+                                      color: lint.contrastWarnings > 0
+                                          ? const Color(0xFF22C55E)
+                                          : const Color(0xFF0EA5E9),
+                                      onTap: ctrl.autoFixAllWcagContrast,
+                                    ),
                                   ],
                                 ),
                               );
