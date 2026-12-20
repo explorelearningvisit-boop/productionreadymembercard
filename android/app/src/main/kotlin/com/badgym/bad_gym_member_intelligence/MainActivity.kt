@@ -342,6 +342,15 @@ class MainActivity : FlutterActivity() {
             pendingOpenAlertsDrawer = false
             result.success(open)
           }
+          "saveAiCopilotConfig" -> {
+            val json = call.argument<String>("json") ?: "{}"
+            File(filesDir, "ai_copilot_config.json").writeText(json)
+            result.success(true)
+          }
+          "loadAiCopilotConfig" -> {
+            val f = File(filesDir, "ai_copilot_config.json")
+            result.success(if (f.exists()) f.readText() else null)
+          }
           "requestRequiredPermissions" -> {
             val missing = ArrayList<String>()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&

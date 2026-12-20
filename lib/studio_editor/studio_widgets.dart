@@ -10,6 +10,7 @@ import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
 import 'shade_catalog.dart';
+import 'studio_ai_copilot.dart';
 import 'studio_bridge_lint.dart';
 import 'studio_codegen.dart';
 import 'studio_controller.dart';
@@ -2947,6 +2948,15 @@ class DebugInspectorOverlay extends StatelessWidget {
                 StudioCodeDrawerPanel(ctrl: ctrl),
                 title: 'Live Codegen · Flutter & Compose',
               ),
+            if (ctrl.aiPanelOpen)
+              floatingPanel(
+                _AiCopilotDrawerPanel(
+                  key: const ValueKey('ai-copilot-drawer-state'),
+                  ctrl: ctrl,
+                ),
+                title: 'AI Copilot · ${ctrl.selectedId ?? "Canvas"}',
+              ),
+            _AiFloatingProgressPill(ctrl: ctrl),
             StudioTelemetryHudRibbon(ctrl: ctrl),
             if (ctrl.multiMode &&
                 ctrl.multiSelectedIds.isNotEmpty &&
@@ -3177,6 +3187,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                           label: '</> Code',
                           active: ctrl.codePanelOpen,
                           onTap: ctrl.toggleCodePanel,
+                        ),
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-ai-copilot-btn'),
+                          label: 'AI',
+                          active: ctrl.aiPanelOpen,
+                          onTap: ctrl.toggleAiPanel,
                         ),
                         const SizedBox(width: 3),
                         _MiniPill(
@@ -15569,4 +15586,601 @@ class _BooleanVectorShapePainter extends CustomPainter {
       old.gradientTo != gradientTo ||
       old.stroke != stroke ||
       old.strokeWidth != strokeWidth;
+}
+
+/// Compact floating progress badge visible when AI Copilot is running or has
+/// completed a recent scoped edit while minimized/closed (`1-tap Maximize`).
+class _AiFloatingProgressPill extends StatelessWidget {
+  const _AiFloatingProgressPill({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final engine = StudioAiCopilotEngine.instance;
+    return ListenableBuilder(
+      listenable: engine,
+      builder: (context, _) {
+        if (!ctrl.enabled || ctrl.aiPanelOpen || !engine.hasProgressBanner) {
+          return const SizedBox.shrink();
+        }
+        return Positioned(
+          right: 10,
+          top: ctrl.showHudBanner ? 48 : 8,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const ValueKey('ai-floating-progress-pill'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: ctrl.toggleAiPanel,
+              child: Container(
+                width: 196,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A).withValues(alpha: 0.90),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: engine.isBusy
+                        ? const Color(0xFF38BDF8)
+                        : const Color(0xFF22C55E),
+                    width: 1.1,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          engine.isBusy
+                              ? Icons.auto_awesome_rounded
+                              : Icons.check_circle_rounded,
+                          size: 13,
+                          color: engine.isBusy
+                              ? const Color(0xFF38BDF8)
+                              : const Color(0xFF4ADE80),
+                        ),
+                        const SizedBox(width: 5),
+                        Expanded(
+                          child: Text(
+                            '${engine.selectedModel.shortLabel} · ${engine.stageLabel}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const Icon(
+                          Icons.open_in_full_rounded,
+                          size: 12,
+                          color: Color(0xFF94A3B8),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: engine.isBusy
+                            ? engine.progress.clamp(0.05, 1.0)
+                            : 1.0,
+                        minHeight: 3.5,
+                        backgroundColor: Colors.white12,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          engine.isBusy
+                              ? const Color(0xFF38BDF8)
+                              : const Color(0xFF22C55E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Interactive in-app Multi-Model AI Copilot Drawer with scoped micro-context
+/// patching, Reference UI visual compare upload, live progress bar, and
+/// optional Termux local bridge (`127.0.0.1:8765`).
+class _AiCopilotDrawerPanel extends StatefulWidget {
+  const _AiCopilotDrawerPanel({super.key, required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  @override
+  State<_AiCopilotDrawerPanel> createState() => _AiCopilotDrawerPanelState();
+}
+
+class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
+  final TextEditingController _promptCtrl = TextEditingController();
+  final TextEditingController _keyCtrl = TextEditingController();
+  final TextEditingController _urlCtrl = TextEditingController();
+  bool _showSetup = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final engine = StudioAiCopilotEngine.instance;
+    engine.loadConfig().then((_) {
+      if (mounted) _syncCredentialInputs();
+    });
+    _syncCredentialInputs();
+  }
+
+  void _syncCredentialInputs() {
+    final engine = StudioAiCopilotEngine.instance;
+    _keyCtrl.text = switch (engine.selectedModel) {
+      StudioAiModelId.geminiFlash ||
+      StudioAiModelId.geminiPro => engine.geminiKey,
+      StudioAiModelId.claudeSonnet => engine.anthropicKey,
+      StudioAiModelId.gpt4o => engine.openAiKey,
+      StudioAiModelId.customEndpoint => engine.customApiKey,
+      StudioAiModelId.termuxBridge => '',
+    };
+    _urlCtrl.text = engine.selectedModel == StudioAiModelId.termuxBridge
+        ? engine.termuxBridgeUrl
+        : engine.customEndpointUrl;
+  }
+
+  @override
+  void dispose() {
+    _promptCtrl.dispose();
+    _keyCtrl.dispose();
+    _urlCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickReferenceImage() async {
+    try {
+      const channel = MethodChannel('bad_gym/asset_picker');
+      final picked = await channel.invokeMethod<String>('pickImage', {
+        'folder': 'ai_refs',
+      });
+      if (picked != null && picked.isNotEmpty) {
+        StudioAiCopilotEngine.instance.setReferenceImagePath(picked);
+        return;
+      }
+    } catch (_) {}
+    final bundled = widget.ctrl.bundledAssets.isNotEmpty
+        ? widget.ctrl.bundledAssets
+        : kBundledStudioAssets;
+    final fallback = widget.ctrl.uploadedImages.isNotEmpty
+        ? widget.ctrl.uploadedImages.first
+        : (bundled.isNotEmpty ? bundled.first : null);
+    if (fallback != null) {
+      StudioAiCopilotEngine.instance.setReferenceImagePath(fallback);
+    }
+  }
+
+  void _saveCredentials() {
+    final engine = StudioAiCopilotEngine.instance;
+    final keyVal = _keyCtrl.text.trim();
+    final urlVal = _urlCtrl.text.trim();
+    switch (engine.selectedModel) {
+      case StudioAiModelId.geminiFlash:
+      case StudioAiModelId.geminiPro:
+        engine.updateCredentials(geminiKey: keyVal);
+        break;
+      case StudioAiModelId.claudeSonnet:
+        engine.updateCredentials(anthropicKey: keyVal);
+        break;
+      case StudioAiModelId.gpt4o:
+        engine.updateCredentials(openAiKey: keyVal);
+        break;
+      case StudioAiModelId.customEndpoint:
+        engine.updateCredentials(
+          customApiKey: keyVal,
+          customEndpointUrl: urlVal,
+        );
+        break;
+      case StudioAiModelId.termuxBridge:
+        engine.updateCredentials(termuxBridgeUrl: urlVal);
+        break;
+    }
+    setState(() => _showSetup = false);
+  }
+
+  Future<void> _runPrompt(String text) async {
+    await StudioAiCopilotEngine.instance.runCommand(widget.ctrl, text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ctrl = widget.ctrl;
+    final engine = StudioAiCopilotEngine.instance;
+    return ListenableBuilder(
+      listenable: engine,
+      builder: (context, _) {
+        final scoped = StudioBridgeEngine.exportScopedElementContext(
+          ctrl,
+          hasReferenceImage: engine.referenceImagePath != null,
+        );
+        final tokenStats =
+            scoped['tokenStats'] as Map<String, dynamic>? ?? const {};
+        final scopedTok = tokenStats['scopedTokens'] ?? 0;
+        final savedPct = tokenStats['savedPercent'] ?? 0;
+        final maxH =
+            ctrl.panelSize?.height ??
+            (MediaQuery.sizeOf(context).height * 0.56).clamp(320.0, 440.0);
+
+        return ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maxH),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0F172A)
+                              .withValues(alpha: 0.72),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFF38BDF8)
+                                .withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Text(
+                          'Target: ${ctrl.selectedId ?? "Canvas"} · ~$scopedTok tok ($savedPct% saved)',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFBAE6FD),
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    _HeaderBtn(
+                      label: _showSetup ? 'Hide Key' : 'API / URL',
+                      color: const Color(0xFF38BDF8),
+                      onTap: () {
+                        _syncCredentialInputs();
+                        setState(() => _showSetup = !_showSetup);
+                      },
+                    ),
+                    const SizedBox(width: 4),
+                    _HeaderBtn(
+                      label: 'Undo',
+                      color: const Color(0xFFFACC15),
+                      onTap: () {
+                        if (ctrl.canUndo) ctrl.undo();
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  key: const ValueKey('ai-copilot-progress-bar'),
+                  value: engine.isBusy
+                      ? engine.progress.clamp(0.05, 1.0)
+                      : (engine.history.isNotEmpty ? 1.0 : 0.0),
+                  minHeight: 4,
+                  backgroundColor: Colors.white12,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    engine.isBusy
+                        ? const Color(0xFF38BDF8)
+                        : const Color(0xFF22C55E),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${engine.selectedModel.label} · ${engine.stageLabel}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final model in StudioAiModelId.values)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: _TabChip(
+                            key: ValueKey('ai-model-chip-${model.name}'),
+                            label: model.shortLabel,
+                            active: engine.selectedModel == model,
+                            onTap: () {
+                              engine.setSelectedModel(model);
+                              _syncCredentialInputs();
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_showSetup) ...[
+                  const SizedBox(height: 7),
+                  Container(
+                    key: const ValueKey('ai-copilot-setup-card'),
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.78),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white24),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (engine.selectedModel !=
+                            StudioAiModelId.termuxBridge)
+                          TextField(
+                            key: const ValueKey('ai-api-key-field'),
+                            controller: _keyCtrl,
+                            obscureText: true,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText:
+                                  '${engine.selectedModel.shortLabel} API Key (saved locally)',
+                              labelStyle: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 10,
+                              ),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        if (engine.selectedModel ==
+                                StudioAiModelId.customEndpoint ||
+                            engine.selectedModel ==
+                                StudioAiModelId.termuxBridge) ...[
+                          const SizedBox(height: 6),
+                          TextField(
+                            key: const ValueKey('ai-endpoint-url-field'),
+                            controller: _urlCtrl,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                            ),
+                            decoration: InputDecoration(
+                              isDense: true,
+                              labelText:
+                                  engine.selectedModel ==
+                                      StudioAiModelId.termuxBridge
+                                  ? 'Termux Bridge URL (http://127.0.0.1:8765)'
+                                  : 'OpenAI-Compatible Endpoint URL',
+                              labelStyle: const TextStyle(
+                                color: Colors.white60,
+                                fontSize: 10,
+                              ),
+                              border: const OutlineInputBorder(),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _ActionChip(
+                              key: const ValueKey('ai-save-creds-btn'),
+                              label: 'Save Config',
+                              color: const Color(0xFF22C55E),
+                              onTap: _saveCredentials,
+                            ),
+                            _ActionChip(
+                              label: 'Sync -> Termux',
+                              color: const Color(0xFF38BDF8),
+                              onTap: () async {
+                                try {
+                                  await engine.syncIrToTermuxBridge(ctrl);
+                                } catch (_) {}
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 7),
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _ActionChip(
+                      key: const ValueKey('ai-pick-ref-btn'),
+                      label: engine.referenceImagePath == null
+                          ? 'Pick Ref UI'
+                          : 'Change Ref',
+                      color: const Color(0xFFA855F7),
+                      onTap: _pickReferenceImage,
+                    ),
+                    if (engine.referenceImagePath != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: engine.referenceImagePath!.startsWith('assets/')
+                            ? Image.asset(
+                                engine.referenceImagePath!,
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.image_rounded,
+                                  size: 20,
+                                  color: Colors.white70,
+                                ),
+                              )
+                            : Image.file(
+                                File(engine.referenceImagePath!),
+                                width: 28,
+                                height: 28,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.image_rounded,
+                                  size: 20,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                      ),
+                      _ActionChip(
+                        key: const ValueKey('ai-compare-clone-btn'),
+                        label: 'Clone Ref Style',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => _runPrompt(
+                          'Match reference UI colors, glass border and rounded styling',
+                        ),
+                      ),
+                      _ActionChip(
+                        label: 'Clear Ref',
+                        color: const Color(0xFFF87171),
+                        onTap: () => engine.setReferenceImagePath(null),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final preset in const [
+                      (
+                        'Glass 18dp',
+                        'Make glass card 18dp radius',
+                        Color(0xFF38BDF8),
+                      ),
+                      (
+                        'Clip & Zoom',
+                        'Clip inside and zoom image 1.35x',
+                        Color(0xFF22C55E),
+                      ),
+                      (
+                        'Emerald Glow',
+                        'Emerald gradient border glow',
+                        Color(0xFF10B981),
+                      ),
+                      ('Bold Type', 'Bold bigger font', Color(0xFFFACC15)),
+                      ('Contrast Fix', 'Fix wcag contrast', Color(0xFFF97316)),
+                      (
+                        'Pulse Anim',
+                        'Add shimmer animation',
+                        Color(0xFFC084FC),
+                      ),
+                    ])
+                      _ActionChip(
+                        label: preset.$1,
+                        color: preset.$3,
+                        onTap: () {
+                          _promptCtrl.text = preset.$2;
+                          _runPrompt(preset.$2);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('ai-copilot-prompt-field'),
+                        controller: _promptCtrl,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11.5,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          hintText: 'छोटा कमांड लिखें (e.g. "glass 18dp" / "zoom clip")',
+                          hintStyle: TextStyle(
+                            color: Colors.white54,
+                            fontSize: 10.5,
+                          ),
+                          filled: true,
+                          fillColor: Color(0x660F172A),
+                          border: OutlineInputBorder(),
+                        ),
+                        onSubmitted: _runPrompt,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _HeaderBtn(
+                      key: const ValueKey('ai-copilot-run-btn'),
+                      label: engine.isBusy ? '...' : 'Run Live',
+                      color: const Color(0xFF22C55E),
+                      onTap: () {
+                        if (!engine.isBusy) {
+                          _runPrompt(_promptCtrl.text);
+                        }
+                      },
+                    ),
+                  ],
+                ),
+                if (engine.history.isNotEmpty) ...[
+                  const SizedBox(height: 7),
+                  for (final turn in engine.history.take(3))
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: turn.isError
+                            ? const Color(0x557F1D1D)
+                            : const Color(0x55064E3B),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: turn.isError
+                              ? const Color(0xFFFCA5A5)
+                              : const Color(0xFF34D399),
+                        ),
+                      ),
+                      child: Text(
+                        '[${turn.targetId}] "${turn.prompt}" -> ${turn.summary}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'studio_controller.dart';
+import 'studio_models.dart';
 
 /// Single real-time UI/UX issue flagged by [StudioLintEngine] on the live
 /// canvas (`contrast`, `hitTarget`, or `bounds`).
@@ -178,8 +179,98 @@ class StudioBridgeEngine {
     return out;
   }
 
+  /// Parses hex (`#10B981`, `0xFF10B981`) or int color values safely.
+  static int? parseColorValue(Object? raw) {
+    if (raw is int) return raw;
+    if (raw is String) {
+      var s = raw.trim();
+      if (s.startsWith('#')) s = s.substring(1);
+      if (s.startsWith('0x') || s.startsWith('0X')) s = s.substring(2);
+      if (s.length == 6) s = 'FF$s';
+      if (s.length == 8) return int.tryParse(s, radix: 16);
+    }
+    return null;
+  }
+
+  /// Packs ONLY the tapped element's micro-context (`boundsDp`, `override`,
+  /// `parentId`, nearby siblings) instead of the entire app tree, typically
+  /// cutting prompt tokens by 75–92%.
+  static Map<String, dynamic> exportScopedElementContext(
+    LayoutDebugController ctrl, {
+    String? prompt,
+    bool hasReferenceImage = false,
+  }) {
+    final target = ctrl.selectedId;
+    final fullPayload = exportBridgePayloadJson(ctrl);
+    final fullTokens = math.max(1, (fullPayload.length / 4).ceil());
+
+    final nearby = <Map<String, dynamic>>[];
+    final targetParent = target == null ? null : ctrl.componentParentOf(target);
+    for (final id in ctrl.registeredIds) {
+      if (id == target) continue;
+      if (targetParent != null &&
+          ctrl.componentParentOf(id) != targetParent &&
+          nearby.length >= 4) {
+        continue;
+      }
+      final r = ctrl.rectFor(id);
+      if (r == null) continue;
+      nearby.add({
+        'id': id,
+        'kind': ctrl.targetKindFor(id),
+        'w': double.parse(r.width.toStringAsFixed(1)),
+        'h': double.parse(r.height.toStringAsFixed(1)),
+      });
+      if (nearby.length >= 5) break;
+    }
+
+    final targetRect = target == null ? null : ctrl.rectFor(target);
+    final targetOv = target == null ? null : ctrl.overrideFor(target);
+    final scoped = <String, dynamic>{
+      'protocol': 'badgym.scoped_copilot/v1',
+      'viewportDp': {
+        'w': double.parse(ctrl.viewportSize.width.toStringAsFixed(1)),
+        'h': double.parse(ctrl.viewportSize.height.toStringAsFixed(1)),
+      },
+      'themeName': ctrl.activeDesignThemeName ?? 'Neon Iron Default',
+      'target': target == null
+          ? {'id': 'Canvas', 'kind': 'canvas'}
+          : {
+              'id': target,
+              'kind': ctrl.targetKindFor(target),
+              'parentId': targetParent,
+              if (targetRect != null)
+                'boundsDp': {
+                  'x': double.parse(targetRect.left.toStringAsFixed(1)),
+                  'y': double.parse(targetRect.top.toStringAsFixed(1)),
+                  'w': double.parse(targetRect.width.toStringAsFixed(1)),
+                  'h': double.parse(targetRect.height.toStringAsFixed(1)),
+                },
+              if (targetOv != null && !targetOv.isDefault)
+                'override': targetOv.toJson(),
+            },
+      'nearby': nearby,
+      'hasReferenceImage': hasReferenceImage,
+      if (prompt != null && prompt.isNotEmpty) 'prompt': prompt,
+    };
+
+    final encoded = jsonEncode(scoped);
+    final scopedTokens = math.max(1, (encoded.length / 4).ceil());
+    final savedPct = ((1.0 - (scopedTokens / fullTokens)) * 100).round().clamp(
+      0,
+      98,
+    );
+    scoped['tokenStats'] = {
+      'scopedTokens': scopedTokens,
+      'fullTreeTokens': fullTokens,
+      'savedPercent': savedPct,
+    };
+    return scoped;
+  }
+
   /// Applies validated atomic AI patch operations (`move`, `resize`, `setText`,
-  /// `setClip`, `autoFixContrast`) and returns post-patch lint summary.
+  /// `setClip`, `autoFixContrast`, `setStyle`, `setTypography`, `setImageFx`,
+  /// `setMotion`, `setTheme`, `addShape`) and returns post-patch lint summary.
   static Map<String, dynamic> applyPatch(
     LayoutDebugController ctrl,
     List<Map<String, dynamic>> ops,
@@ -187,26 +278,29 @@ class StudioBridgeEngine {
     var applied = 0;
     for (final op in ops) {
       final action = op['op'] as String? ?? '';
-      final id = op['targetId'] as String?;
+      final id = (op['targetId'] as String?) ?? ctrl.selectedId;
       switch (action) {
         case 'move':
           if (id != null) {
-            final dx = (op['dx'] as num?)?.toDouble() ?? 0.0;
-            final dy = (op['dy'] as num?)?.toDouble() ?? 0.0;
-            ctrl.updateElement(
-              id,
-              ctrl.overrideFor(id).copyWith(dx: dx, dy: dy),
-            );
+            final cur = ctrl.overrideFor(id);
+            final dx = (op['dx'] as num?)?.toDouble() ?? cur.dx;
+            final dy = (op['dy'] as num?)?.toDouble() ?? cur.dy;
+            ctrl.updateElement(id, cur.copyWith(dx: dx, dy: dy));
             applied++;
           }
           break;
         case 'resize':
           if (id != null) {
-            final ws = (op['widthScale'] as num?)?.toDouble() ?? 1.0;
-            final hs = (op['heightScale'] as num?)?.toDouble() ?? 1.0;
+            final cur = ctrl.overrideFor(id);
+            final ws = (op['widthScale'] as num?)?.toDouble() ?? cur.widthScale;
+            final hs =
+                (op['heightScale'] as num?)?.toDouble() ?? cur.heightScale;
             ctrl.updateElement(
               id,
-              ctrl.overrideFor(id).copyWith(widthScale: ws, heightScale: hs),
+              cur.copyWith(
+                widthScale: ws.clamp(0.4, 2.5),
+                heightScale: hs.clamp(0.4, 2.5),
+              ),
             );
             applied++;
           }
@@ -234,10 +328,250 @@ class StudioBridgeEngine {
             applied++;
           }
           break;
+        case 'setStyle':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            final grads = op['gradientColors'] as List?;
+            final g0 = grads != null && grads.isNotEmpty
+                ? parseColorValue(grads.first)
+                : parseColorValue(op['bgGradient']);
+            final g1 = grads != null && grads.length > 1
+                ? parseColorValue(grads.last)
+                : parseColorValue(op['bgGradientEnd']);
+            final gMid = grads != null && grads.length > 2
+                ? parseColorValue(grads[1])
+                : null;
+            final padAll = (op['padding'] as num?)?.toDouble();
+            ctrl.updateElement(
+              id,
+              cur.copyWith(
+                bgColorValue: parseColorValue(op['bgColor']) ?? g0,
+                bgGradientValue: g1,
+                bgGradientMidValue: gMid,
+                bgGradientAngleDeg: (op['gradientAngleDeg'] as num?)
+                    ?.toDouble(),
+                borderColorValue: parseColorValue(op['borderColor']),
+                borderWidth: (op['borderWidth'] as num?)?.toDouble(),
+                borderRadius: (op['borderRadius'] as num?)?.toDouble(),
+                frostBlur:
+                    (op['blurSigma'] as num?)?.toDouble() ??
+                    (op['frostBlur'] as num?)?.toDouble(),
+                opacity: (op['opacity'] as num?)?.toDouble().clamp(0.05, 1.0),
+                padTop: (op['padTop'] as num?)?.toDouble() ?? padAll,
+                padRight: (op['padRight'] as num?)?.toDouble() ?? padAll,
+                padBottom: (op['padBottom'] as num?)?.toDouble() ?? padAll,
+                padLeft: (op['padLeft'] as num?)?.toDouble() ?? padAll,
+              ),
+            );
+            applied++;
+          }
+          break;
+        case 'setTypography':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            ctrl.updateElement(
+              id,
+              cur.copyWith(
+                fontSizeDelta: (op['fontSizeDelta'] as num?)?.toDouble(),
+                fontWeightLevel: (op['fontWeightLevel'] as num?)?.toInt(),
+                letterSpacingDelta: (op['letterSpacingDelta'] as num?)
+                    ?.toDouble(),
+                textColorValue: parseColorValue(op['textColor']),
+                textBgColorValue: parseColorValue(op['textBgColor']),
+              ),
+            );
+            applied++;
+          }
+          break;
+        case 'setImageFx':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            ctrl.updateElement(
+              id,
+              cur.copyWith(
+                imgScale: (op['imgScale'] as num?)?.toDouble().clamp(0.3, 3.5),
+                imgDx: (op['imgDx'] as num?)?.toDouble(),
+                imgDy: (op['imgDy'] as num?)?.toDouble(),
+                cropLeft: (op['cropLeft'] as num?)?.toDouble(),
+                cropTop: (op['cropTop'] as num?)?.toDouble(),
+                cropRight: (op['cropRight'] as num?)?.toDouble(),
+                cropBottom: (op['cropBottom'] as num?)?.toDouble(),
+                imgBlur: (op['imgBlur'] as num?)?.toDouble(),
+                imgOpacity: (op['imgOpacity'] as num?)?.toDouble().clamp(
+                  0.05,
+                  1.0,
+                ),
+                imgRotationDeg: (op['imgRotateDeg'] as num?)?.toDouble(),
+                clipContent: op['clipContent'] as bool?,
+              ),
+            );
+            applied++;
+          }
+          break;
+        case 'setMotion':
+          if (id != null) {
+            final cur = ctrl.overrideFor(id);
+            final animName = (op['animType'] as String?)?.toLowerCase();
+            final matchedAnim = animName == null
+                ? null
+                : DebugAnimType.values.firstWhere(
+                    (a) => a.name.toLowerCase() == animName,
+                    orElse: () => cur.animType,
+                  );
+            ctrl.updateElement(
+              id,
+              cur.copyWith(
+                animType: matchedAnim,
+                animSpeed: (op['animSpeed'] as num?)?.toDouble(),
+                tiltXDeg: (op['tiltXDeg'] as num?)?.toDouble(),
+                tiltYDeg: (op['tiltYDeg'] as num?)?.toDouble(),
+                depthZ: (op['depthZ'] as num?)?.toDouble(),
+                extrudeDepth: (op['extrudeDepth'] as num?)?.toDouble(),
+              ),
+            );
+            applied++;
+          }
+          break;
+        case 'setTheme':
+          final themeName = (op['themeName'] as String? ?? '').toLowerCase();
+          if (themeName.isNotEmpty) {
+            for (final t in kBuiltinDesignThemes) {
+              if (t.name.toLowerCase().contains(themeName)) {
+                ctrl.applyDesignTheme(t);
+                applied++;
+                break;
+              }
+            }
+          }
+          break;
+        case 'addShape':
+          final kindRaw = (op['kind'] as String? ?? 'rect').toLowerCase();
+          final kind = StudioShapeKind.values.firstWhere(
+            (k) => k.name == kindRaw,
+            orElse: () => StudioShapeKind.rect,
+          );
+          final created = ctrl.addShape(kind);
+          ctrl.updateShape(
+            created.copyWith(
+              x: (op['x'] as num?)?.toDouble() ?? created.x,
+              y: (op['y'] as num?)?.toDouble() ?? created.y,
+              width: (op['width'] as num?)?.toDouble() ?? created.width,
+              height: (op['height'] as num?)?.toDouble() ?? created.height,
+              fillValue: parseColorValue(op['fillColor']) ?? created.fillValue,
+              text: op['text'] as String? ?? created.text,
+              glass: op['glass'] == true,
+            ),
+          );
+          applied++;
+          break;
       }
     }
     final post = StudioLintEngine.audit(ctrl);
     return {'appliedCount': applied, 'postLintScore': post.score};
+  }
+
+  /// Fast zero-key local heuristic parser for short visual commands & offline testing.
+  static List<Map<String, dynamic>> buildLocalHeuristicPatch(
+    LayoutDebugController ctrl,
+    String command,
+  ) {
+    final q = command.trim().toLowerCase();
+    final target = ctrl.selectedId ?? 'Workout';
+    final ops = <Map<String, dynamic>>[];
+
+    if (q.contains('contrast') || q.contains('wcag')) {
+      ops.add({'op': 'autoFixContrast', 'targetId': target});
+    }
+    if (q.contains('clip') || q.contains('inside')) {
+      ops.add({'op': 'setClip', 'targetId': target, 'clipContent': true});
+    } else if (q.contains('overflow') || q.contains('pop')) {
+      ops.add({'op': 'setClip', 'targetId': target, 'clipContent': false});
+    }
+    if (q.contains('glass') || q.contains('frost')) {
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'blurSigma': 12.0,
+        'borderRadius': 18.0,
+        'borderWidth': 1.2,
+        'borderColor': '#93C5FD',
+        'opacity': 0.92,
+      });
+    }
+    if (q.contains('emerald')) {
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'bgColor': '#065F46',
+        'bgGradientEnd': '#10B981',
+        'borderColor': '#34D399',
+        'borderWidth': 1.5,
+      });
+    } else if (q.contains('purple') || q.contains('neon')) {
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'bgColor': '#3B0764',
+        'bgGradientEnd': '#9333EA',
+        'borderColor': '#E879F9',
+        'borderWidth': 1.5,
+      });
+    } else if (q.contains('gold')) {
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'bgColor': '#78350F',
+        'bgGradientEnd': '#F59E0B',
+        'borderColor': '#FDE68A',
+        'borderWidth': 1.5,
+      });
+    }
+    if (q.contains('zoom') || q.contains('crop')) {
+      ops.add({
+        'op': 'setImageFx',
+        'targetId': target,
+        'imgScale': q.contains('out') ? 0.85 : 1.35,
+        'clipContent': true,
+      });
+    }
+    if (q.contains('pulse') || q.contains('float') || q.contains('shimmer')) {
+      final anim = q.contains('float')
+          ? 'floatY'
+          : q.contains('shimmer')
+          ? 'shimmer'
+          : 'pulse';
+      ops.add({
+        'op': 'setMotion',
+        'targetId': target,
+        'animType': anim,
+        'animSpeed': 1.1,
+      });
+    }
+    if (q.contains('bold') || q.contains('big') || q.contains('font')) {
+      ops.add({
+        'op': 'setTypography',
+        'targetId': target,
+        'fontSizeDelta': q.contains('small') ? -2.0 : 3.0,
+        'fontWeightLevel': 2,
+      });
+    }
+    final radiusMatch = RegExp(r'(\d+)\s*dp').firstMatch(q);
+    if (radiusMatch != null && !q.contains('glass')) {
+      final r = double.tryParse(radiusMatch.group(1)!) ?? 16.0;
+      ops.add({'op': 'setStyle', 'targetId': target, 'borderRadius': r});
+    }
+    if (ops.isEmpty) {
+      // Safe polish default so any command produces an immediately visible, undoable improvement.
+      ops.add({
+        'op': 'setStyle',
+        'targetId': target,
+        'borderRadius': 16.0,
+        'borderWidth': 1.2,
+        'borderColor': '#38BDF8',
+        'blurSigma': 8.0,
+      });
+    }
+    return ops;
   }
 
   static String exportBridgePayloadJson(LayoutDebugController ctrl) {

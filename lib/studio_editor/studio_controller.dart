@@ -57,6 +57,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _featuresPanelOpen = false;
   bool _proToolsPanelOpen = false;
   bool _codePanelOpen = false;
+  bool _aiPanelOpen = false;
   bool _toolBarHidden = false;
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
@@ -1124,7 +1125,17 @@ class LayoutDebugController extends ChangeNotifier {
   bool get snapToGrid => _snapToGrid;
   bool get proToolsPanelOpen => _proToolsPanelOpen;
   bool get codePanelOpen => _enabled && _codePanelOpen;
+  bool get aiPanelOpen => _enabled && _aiPanelOpen;
   bool get keepAssetsDrawerOpen => _keepAssetsDrawerOpen;
+
+  void toggleAiPanel() {
+    _aiPanelOpen = !_aiPanelOpen;
+    if (_aiPanelOpen) {
+      _closeOtherDrawers();
+      _aiPanelOpen = true;
+    }
+    notifyListeners();
+  }
 
   void toggleCodePanel() {
     _codePanelOpen = !_codePanelOpen;
@@ -3617,6 +3628,7 @@ class LayoutDebugController extends ChangeNotifier {
     _featuresPanelOpen = false;
     _proToolsPanelOpen = false;
     _codePanelOpen = false;
+    _aiPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
   }
@@ -3798,7 +3810,8 @@ class LayoutDebugController extends ChangeNotifier {
         _featuresPanelOpen ||
         _quickThemeTrayOpen ||
         _layersPanelOpen ||
-        _codePanelOpen;
+        _codePanelOpen ||
+        _aiPanelOpen;
     if (_selectedId == id &&
         (id == null || (_panelExpanded && !blockedByModalDrawer)) &&
         !_layersPanelOpen) {
@@ -3814,7 +3827,7 @@ class LayoutDebugController extends ChangeNotifier {
       _layersPanelOpen = false;
       _shapesPanelOpen = false;
       _pagesPanelOpen = false;
-      if (openPanel && !_assetsTrayOpen) {
+      if (openPanel && !_assetsTrayOpen && !_aiPanelOpen) {
         _proToolsPanelOpen = false;
         _featuresPanelOpen = false;
         _quickThemeTrayOpen = false;

@@ -1,0 +1,684 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'studio_bridge_lint.dart';
+import 'studio_controller.dart';
+
+/// Available AI execution backends & model presets inside the BAD GYM Toolbar.
+enum StudioAiModelId {
+  geminiFlash(
+    label: 'Gemini 2.5 Flash',
+    shortLabel: 'Gemini Flash',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-flash',
+    supportsVision: true,
+  ),
+  geminiPro(
+    label: 'Gemini 2.5 Pro',
+    shortLabel: 'Gemini Pro',
+    provider: 'gemini',
+    defaultModel: 'gemini-2.5-pro',
+    supportsVision: true,
+  ),
+  claudeSonnet(
+    label: 'Claude Sonnet',
+    shortLabel: 'Claude',
+    provider: 'anthropic',
+    defaultModel: 'claude-3-7-sonnet-latest',
+    supportsVision: true,
+  ),
+  gpt4o(
+    label: 'GPT-4o Vision',
+    shortLabel: 'GPT-4o',
+    provider: 'openai',
+    defaultModel: 'gpt-4o',
+    supportsVision: true,
+  ),
+  termuxBridge(
+    label: 'Termux Bridge :8765',
+    shortLabel: 'Termux Bridge',
+    provider: 'termux',
+    defaultModel: 'local-termux-cli',
+    supportsVision: true,
+  ),
+  customEndpoint(
+    label: 'Custom OpenAI API',
+    shortLabel: 'Custom URL',
+    provider: 'custom',
+    defaultModel: 'gpt-4o-mini',
+    supportsVision: true,
+  );
+
+  const StudioAiModelId({
+    required this.label,
+    required this.shortLabel,
+    required this.provider,
+    required this.defaultModel,
+    required this.supportsVision,
+  });
+
+  final String label;
+  final String shortLabel;
+  final String provider;
+  final String defaultModel;
+  final bool supportsVision;
+}
+
+/// One completed or running command turn inside the in-app AI Copilot history.
+class AiCopilotTurn {
+  const AiCopilotTurn({
+    required this.id,
+    required this.prompt,
+    required this.targetId,
+    required this.modelLabel,
+    required this.opsCount,
+    required this.savedTokensPercent,
+    required this.summary,
+    required this.timestampMs,
+    this.isError = false,
+  });
+
+  final String id;
+  final String prompt;
+  final String targetId;
+  final String modelLabel;
+  final int opsCount;
+  final int savedTokensPercent;
+  final String summary;
+  final int timestampMs;
+  final bool isError;
+}
+
+/// In-App Multi-Model AI Copilot + Scoped `DESIGN_IR` Live Patcher +
+/// Optional Termux Loopback Bridge (`http://127.0.0.1:8765`).
+class StudioAiCopilotEngine extends ChangeNotifier {
+  StudioAiCopilotEngine._();
+
+  static final StudioAiCopilotEngine instance = StudioAiCopilotEngine._();
+  static const MethodChannel _channel = MethodChannel('bad_gym/asset_picker');
+
+  StudioAiModelId _selectedModel = StudioAiModelId.geminiFlash;
+  String _geminiKey = '';
+  String _openAiKey = '';
+  String _anthropicKey = '';
+  String _customEndpointUrl = 'https://openrouter.ai/api/v1/chat/completions';
+  String _customApiKey = '';
+  String _customModelName = 'google/gemini-2.5-flash';
+  String _termuxBridgeUrl = 'http://127.0.0.1:8765';
+  bool _allowLocalHeuristicFallback = true;
+
+  bool _configLoaded = false;
+  bool _isBusy = false;
+  double _progress = 0.0;
+  String _stageLabel = 'Ready';
+  String? _lastError;
+  int _lastScopedTokens = 0;
+  int _lastSavedPercent = 0;
+  String? _referenceImagePath;
+  final List<AiCopilotTurn> _history = [];
+
+  StudioAiModelId get selectedModel => _selectedModel;
+  String get geminiKey => _geminiKey;
+  String get openAiKey => _openAiKey;
+  String get anthropicKey => _anthropicKey;
+  String get customEndpointUrl => _customEndpointUrl;
+  String get customApiKey => _customApiKey;
+  String get customModelName => _customModelName;
+  String get termuxBridgeUrl => _termuxBridgeUrl;
+  bool get allowLocalHeuristicFallback => _allowLocalHeuristicFallback;
+
+  bool get isBusy => _isBusy;
+  double get progress => _progress;
+  String get stageLabel => _stageLabel;
+  String? get lastError => _lastError;
+  int get lastScopedTokens => _lastScopedTokens;
+  int get lastSavedPercent => _lastSavedPercent;
+  String? get referenceImagePath => _referenceImagePath;
+  List<AiCopilotTurn> get history => List.unmodifiable(_history);
+
+  bool get hasProgressBanner => _isBusy || _history.isNotEmpty;
+
+  String activeKeyFor(StudioAiModelId model) => switch (model) {
+    StudioAiModelId.geminiFlash || StudioAiModelId.geminiPro => _geminiKey,
+    StudioAiModelId.claudeSonnet => _anthropicKey,
+    StudioAiModelId.gpt4o => _openAiKey,
+    StudioAiModelId.customEndpoint => _customApiKey,
+    StudioAiModelId.termuxBridge => 'local',
+  };
+
+  void setSelectedModel(StudioAiModelId model) {
+    if (_selectedModel == model) return;
+    _selectedModel = model;
+    notifyListeners();
+    saveConfig();
+  }
+
+  void updateCredentials({
+    String? geminiKey,
+    String? openAiKey,
+    String? anthropicKey,
+    String? customEndpointUrl,
+    String? customApiKey,
+    String? customModelName,
+    String? termuxBridgeUrl,
+    bool? allowLocalHeuristicFallback,
+  }) {
+    if (geminiKey != null) _geminiKey = geminiKey.trim();
+    if (openAiKey != null) _openAiKey = openAiKey.trim();
+    if (anthropicKey != null) _anthropicKey = anthropicKey.trim();
+    if (customEndpointUrl != null && customEndpointUrl.trim().isNotEmpty) {
+      _customEndpointUrl = customEndpointUrl.trim();
+    }
+    if (customApiKey != null) _customApiKey = customApiKey.trim();
+    if (customModelName != null && customModelName.trim().isNotEmpty) {
+      _customModelName = customModelName.trim();
+    }
+    if (termuxBridgeUrl != null && termuxBridgeUrl.trim().isNotEmpty) {
+      _termuxBridgeUrl = termuxBridgeUrl.trim();
+    }
+    if (allowLocalHeuristicFallback != null) {
+      _allowLocalHeuristicFallback = allowLocalHeuristicFallback;
+    }
+    notifyListeners();
+    saveConfig();
+  }
+
+  void setReferenceImagePath(String? path) {
+    _referenceImagePath = (path != null && path.trim().isEmpty) ? null : path;
+    notifyListeners();
+  }
+
+  Future<void> loadConfig() async {
+    if (_configLoaded) return;
+    _configLoaded = true;
+    try {
+      final raw = await _channel.invokeMethod<String>('loadAiCopilotConfig');
+      if (raw == null || raw.isEmpty) return;
+      final map = jsonDecode(raw);
+      if (map is! Map<String, dynamic>) return;
+      final modelName = map['selectedModel'] as String?;
+      if (modelName != null) {
+        _selectedModel = StudioAiModelId.values.firstWhere(
+          (m) => m.name == modelName,
+          orElse: () => _selectedModel,
+        );
+      }
+      _geminiKey = (map['geminiKey'] as String?) ?? '';
+      _openAiKey = (map['openAiKey'] as String?) ?? '';
+      _anthropicKey = (map['anthropicKey'] as String?) ?? '';
+      _customEndpointUrl =
+          (map['customEndpointUrl'] as String?) ?? _customEndpointUrl;
+      _customApiKey = (map['customApiKey'] as String?) ?? '';
+      _customModelName =
+          (map['customModelName'] as String?) ?? _customModelName;
+      _termuxBridgeUrl =
+          (map['termuxBridgeUrl'] as String?) ?? _termuxBridgeUrl;
+      _allowLocalHeuristicFallback =
+          (map['allowLocalHeuristicFallback'] as bool?) ?? true;
+      notifyListeners();
+    } on MissingPluginException {
+      // Headless / test environment.
+    } catch (_) {}
+  }
+
+  Future<void> saveConfig() async {
+    try {
+      final payload = jsonEncode({
+        'selectedModel': _selectedModel.name,
+        'geminiKey': _geminiKey,
+        'openAiKey': _openAiKey,
+        'anthropicKey': _anthropicKey,
+        'customEndpointUrl': _customEndpointUrl,
+        'customApiKey': _customApiKey,
+        'customModelName': _customModelName,
+        'termuxBridgeUrl': _termuxBridgeUrl,
+        'allowLocalHeuristicFallback': _allowLocalHeuristicFallback,
+      });
+      await _channel.invokeMethod<void>('saveAiCopilotConfig', {
+        'json': payload,
+      });
+    } on MissingPluginException {
+      // Test environment.
+    } catch (_) {}
+  }
+
+  /// Runs a short visual/code command scoped to the currently tapped component
+  /// (plus optional uploaded reference image) and patches `DESIGN_IR` live.
+  Future<AiCopilotTurn> runCommand(
+    LayoutDebugController ctrl,
+    String rawCommand, {
+    bool forceLocalHeuristic = false,
+  }) async {
+    final prompt = rawCommand.trim();
+    if (prompt.isEmpty) {
+      return AiCopilotTurn(
+        id: 'empty',
+        prompt: '',
+        targetId: ctrl.selectedId ?? 'Canvas',
+        modelLabel: _selectedModel.shortLabel,
+        opsCount: 0,
+        savedTokensPercent: 0,
+        summary: 'कृपया छोटा कमांड लिखें।',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        isError: true,
+      );
+    }
+
+    _isBusy = true;
+    _lastError = null;
+    _progress = 0.14;
+    _stageLabel = 'Scoping ${ctrl.selectedId ?? "Canvas"}...';
+    notifyListeners();
+
+    final scoped = StudioBridgeEngine.exportScopedElementContext(
+      ctrl,
+      prompt: prompt,
+      hasReferenceImage: _referenceImagePath != null,
+    );
+    final tokenStats =
+        scoped['tokenStats'] as Map<String, dynamic>? ?? const {};
+    _lastScopedTokens = (tokenStats['scopedTokens'] as num?)?.toInt() ?? 0;
+    _lastSavedPercent = (tokenStats['savedPercent'] as num?)?.toInt() ?? 0;
+    final targetId = ctrl.selectedId ?? 'Canvas';
+
+    try {
+      String? refBase64;
+      String? refMime;
+      if (_referenceImagePath != null) {
+        _progress = 0.30;
+        _stageLabel = 'Encoding Reference UI...';
+        notifyListeners();
+        final loaded = await _loadReferenceImageBase64(_referenceImagePath!);
+        if (loaded != null) {
+          refBase64 = loaded.$1;
+          refMime = loaded.$2;
+        }
+      }
+
+      List<Map<String, dynamic>> ops;
+      String engineSummary;
+      final key = activeKeyFor(_selectedModel);
+
+      if (forceLocalHeuristic ||
+          (_selectedModel != StudioAiModelId.termuxBridge && key.isEmpty)) {
+        _progress = 0.62;
+        _stageLabel = 'Instant Local Visual Engine...';
+        notifyListeners();
+        ops = StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt);
+        engineSummary = key.isEmpty && !forceLocalHeuristic
+            ? 'Local Engine (${_selectedModel.shortLabel} key खाली है — सेटअप में API key डालें)'
+            : 'Local Instant Engine';
+      } else {
+        _progress = 0.56;
+        _stageLabel = 'Calling ${_selectedModel.shortLabel}...';
+        notifyListeners();
+        final rawText = await _dispatchToBackend(
+          scoped: scoped,
+          prompt: prompt,
+          refBase64: refBase64,
+          refMime: refMime,
+        );
+        _progress = 0.80;
+        _stageLabel = 'Parsing DESIGN_IR Patch...';
+        notifyListeners();
+        final parsed = _extractPatchOpsFromResponse(rawText, targetId);
+        ops = parsed.$1;
+        engineSummary = parsed.$2;
+      }
+
+      if (ops.isEmpty) {
+        ops = _allowLocalHeuristicFallback
+            ? StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt)
+            : const [];
+      }
+
+      _progress = 0.90;
+      _stageLabel = 'Applying Live Patch...';
+      notifyListeners();
+
+      final patchResult = StudioBridgeEngine.applyPatch(ctrl, ops);
+      final appliedCount = (patchResult['appliedCount'] as num?)?.toInt() ?? 0;
+
+      final turn = AiCopilotTurn(
+        id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
+        prompt: prompt,
+        targetId: targetId,
+        modelLabel: _selectedModel.shortLabel,
+        opsCount: appliedCount,
+        savedTokensPercent: _lastSavedPercent,
+        summary:
+            '$engineSummary · $appliedCount बदलाव · $_lastSavedPercent% टोकन बचे',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      _history.insert(0, turn);
+      if (_history.length > 20) _history.removeLast();
+
+      _progress = 1.0;
+      _isBusy = false;
+      _stageLabel = 'Done · $appliedCount ops ($targetId)';
+      notifyListeners();
+      return turn;
+    } catch (e) {
+      if (_allowLocalHeuristicFallback) {
+        final fallbackOps = StudioBridgeEngine.buildLocalHeuristicPatch(
+          ctrl,
+          prompt,
+        );
+        final res = StudioBridgeEngine.applyPatch(ctrl, fallbackOps);
+        final applied = (res['appliedCount'] as num?)?.toInt() ?? 0;
+        final turn = AiCopilotTurn(
+          id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
+          prompt: prompt,
+          targetId: targetId,
+          modelLabel: '${_selectedModel.shortLabel} -> Local',
+          opsCount: applied,
+          savedTokensPercent: _lastSavedPercent,
+          summary:
+              'Backend ऑफ़लाइन/एरर -> Local Fallback से $applied बदलाव ($e)',
+          timestampMs: DateTime.now().millisecondsSinceEpoch,
+          isError: true,
+        );
+        _history.insert(0, turn);
+        _lastError = '$e';
+        _progress = 1.0;
+        _isBusy = false;
+        _stageLabel = 'Fallback Applied ($applied ops)';
+        notifyListeners();
+        return turn;
+      }
+
+      _lastError = '$e';
+      _progress = 0.0;
+      _isBusy = false;
+      _stageLabel = 'Error';
+      final errTurn = AiCopilotTurn(
+        id: 'err_${DateTime.now().millisecondsSinceEpoch}',
+        prompt: prompt,
+        targetId: targetId,
+        modelLabel: _selectedModel.shortLabel,
+        opsCount: 0,
+        savedTokensPercent: _lastSavedPercent,
+        summary: 'Error: $e',
+        timestampMs: DateTime.now().millisecondsSinceEpoch,
+        isError: true,
+      );
+      _history.insert(0, errTurn);
+      notifyListeners();
+      return errTurn;
+    }
+  }
+
+  /// Syncs full `DESIGN_IR` spec to the optional local Termux Bridge (`127.0.0.1:8765`).
+  Future<String> syncIrToTermuxBridge(LayoutDebugController ctrl) async {
+    _isBusy = true;
+    _progress = 0.45;
+    _stageLabel = 'Syncing DESIGN_IR -> Termux...';
+    notifyListeners();
+    try {
+      final body = jsonEncode({
+        'specJson': ctrl.exportFullCodeSpecJson(),
+        'bridgePayload': StudioBridgeEngine.getDeviceTelemetry(ctrl),
+      });
+      final resp = await _postJson(
+        Uri.parse('$_termuxBridgeUrl/sync-ir'),
+        body: body,
+        timeoutSeconds: 8,
+      );
+      _progress = 1.0;
+      _isBusy = false;
+      _stageLabel = 'Synced to Termux';
+      notifyListeners();
+      return resp;
+    } catch (e) {
+      _isBusy = false;
+      _progress = 0.0;
+      _stageLabel = 'Termux Bridge Offline';
+      _lastError = '$e';
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<(String base64, String mime)?> _loadReferenceImageBase64(
+    String path,
+  ) async {
+    try {
+      Uint8List bytes;
+      if (path.startsWith('assets/')) {
+        final data = await rootBundle.load(path);
+        bytes = data.buffer.asUint8List();
+      } else {
+        final f = File(path);
+        if (!await f.exists()) return null;
+        bytes = await f.readAsBytes();
+      }
+      // Guard payload size at ~1.5MB raw to stay snappy over mobile networks.
+      if (bytes.length > 1600000) return null;
+      final lower = path.toLowerCase();
+      final mime = lower.endsWith('.jpg') || lower.endsWith('.jpeg')
+          ? 'image/jpeg'
+          : lower.endsWith('.webp')
+          ? 'image/webp'
+          : 'image/png';
+      return (base64Encode(bytes), mime);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _systemPrompt(String targetId) =>
+      'You are BAD GYM UI Copilot. Edit ONLY the target `$targetId` cleanly using StudioBridge DESIGN_IR JSON ops.\n'
+      'Respond strictly with JSON object: {"summary":"short note","ops":[...]}.\n'
+      'Allowed op schemas:\n'
+      '- {"op":"setStyle","targetId":"$targetId","bgColor":"#RRGGBB","bgGradientEnd":"#RRGGBB","gradientAngleDeg":135,"borderColor":"#RRGGBB","borderWidth":1.5,"borderRadius":18,"blurSigma":10,"opacity":0.95,"padding":8}\n'
+      '- {"op":"setTypography","targetId":"$targetId","fontSizeDelta":2,"fontWeightLevel":2,"textColor":"#RRGGBB","letterSpacingDelta":0.3}\n'
+      '- {"op":"setImageFx","targetId":"$targetId","imgScale":1.2,"imgDx":0,"imgDy":0,"clipContent":true,"imgOpacity":1.0}\n'
+      '- {"op":"setMotion","targetId":"$targetId","animType":"pulse|floatY|shimmer|glow|none","animSpeed":1.0,"tiltXDeg":4,"tiltYDeg":-4}\n'
+      '- {"op":"move","targetId":"$targetId","dx":0,"dy":0} | {"op":"resize","targetId":"$targetId","widthScale":1.0,"heightScale":1.0}\n'
+      '- {"op":"setText","targetId":"$targetId","text":"..."} | {"op":"autoFixContrast","targetId":"$targetId"} | {"op":"setTheme","themeName":"Emerald Pearl|Neon Iron|..."}';
+
+  Future<String> _dispatchToBackend({
+    required Map<String, dynamic> scoped,
+    required String prompt,
+    String? refBase64,
+    String? refMime,
+  }) async {
+    final targetId = (scoped['target'] as Map?)?['id']?.toString() ?? 'Canvas';
+    final sys = _systemPrompt(targetId);
+    final userMsg = 'Command: $prompt\nScopedContext: ${jsonEncode(scoped)}';
+
+    switch (_selectedModel) {
+      case StudioAiModelId.geminiFlash:
+      case StudioAiModelId.geminiPro:
+        final uri = Uri.parse(
+          'https://generativelanguage.googleapis.com/v1beta/models/${_selectedModel.defaultModel}:generateContent?key=$_geminiKey',
+        );
+        final parts = <Map<String, dynamic>>[
+          {'text': '$sys\n\n$userMsg'},
+          if (refBase64 != null && refMime != null)
+            {
+              'inlineData': {'mimeType': refMime, 'data': refBase64},
+            },
+        ];
+        final body = jsonEncode({
+          'contents': [
+            {'parts': parts},
+          ],
+          'generationConfig': {
+            'responseMimeType': 'application/json',
+            'temperature': 0.2,
+          },
+        });
+        final resp = await _postJson(uri, body: body);
+        final decoded = jsonDecode(resp) as Map<String, dynamic>;
+        final cands = decoded['candidates'] as List?;
+        final content = (cands?.first as Map?)?['content'] as Map?;
+        final resParts = content?['parts'] as List?;
+        return (resParts?.first as Map?)?['text']?.toString() ?? resp;
+
+      case StudioAiModelId.claudeSonnet:
+        final uri = Uri.parse('https://api.anthropic.com/v1/messages');
+        final contentBlocks = <Map<String, dynamic>>[
+          if (refBase64 != null && refMime != null)
+            {
+              'type': 'image',
+              'source': {
+                'type': 'base64',
+                'media_type': refMime,
+                'data': refBase64,
+              },
+            },
+          {'type': 'text', 'text': userMsg},
+        ];
+        final body = jsonEncode({
+          'model': _selectedModel.defaultModel,
+          'max_tokens': 1024,
+          'system': sys,
+          'messages': [
+            {'role': 'user', 'content': contentBlocks},
+          ],
+        });
+        final resp = await _postJson(
+          uri,
+          body: body,
+          headers: {
+            'x-api-key': _anthropicKey,
+            'anthropic-version': '2023-06-01',
+          },
+        );
+        final decoded = jsonDecode(resp) as Map<String, dynamic>;
+        final blocks = decoded['content'] as List?;
+        return (blocks?.first as Map?)?['text']?.toString() ?? resp;
+
+      case StudioAiModelId.gpt4o:
+      case StudioAiModelId.customEndpoint:
+        final isCustom = _selectedModel == StudioAiModelId.customEndpoint;
+        final uri = Uri.parse(
+          isCustom
+              ? _customEndpointUrl
+              : 'https://api.openai.com/v1/chat/completions',
+        );
+        final apiKey = isCustom ? _customApiKey : _openAiKey;
+        final model = isCustom ? _customModelName : _selectedModel.defaultModel;
+        final userContent = (refBase64 != null && refMime != null)
+            ? <Map<String, dynamic>>[
+                {'type': 'text', 'text': userMsg},
+                {
+                  'type': 'image_url',
+                  'image_url': {'url': 'data:$refMime;base64,$refBase64'},
+                },
+              ]
+            : userMsg;
+        final body = jsonEncode({
+          'model': model,
+          'temperature': 0.2,
+          'messages': [
+            {'role': 'system', 'content': sys},
+            {'role': 'user', 'content': userContent},
+          ],
+        });
+        final resp = await _postJson(
+          uri,
+          body: body,
+          headers: {'Authorization': 'Bearer $apiKey'},
+        );
+        final decoded = jsonDecode(resp) as Map<String, dynamic>;
+        final choices = decoded['choices'] as List?;
+        final msg = (choices?.first as Map?)?['message'] as Map?;
+        return msg?['content']?.toString() ?? resp;
+
+      case StudioAiModelId.termuxBridge:
+        final uri = Uri.parse('$_termuxBridgeUrl/run');
+        final body = jsonEncode({
+          'prompt': prompt,
+          'scopedContext': scoped,
+          'referenceImageBase64': refBase64,
+          'referenceImageMime': refMime,
+        });
+        return _postJson(uri, body: body, timeoutSeconds: 18);
+    }
+  }
+
+  Future<String> _postJson(
+    Uri uri, {
+    required String body,
+    Map<String, String> headers = const {},
+    int timeoutSeconds = 25,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = Duration(seconds: timeoutSeconds);
+    try {
+      final req = await client.postUrl(uri);
+      req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+      headers.forEach(req.headers.set);
+      req.add(utf8.encode(body));
+      final res = await req.close().timeout(Duration(seconds: timeoutSeconds));
+      final text = await res.transform(utf8.decoder).join();
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        throw HttpException('HTTP ${res.statusCode}: ${text.takeSafe(180)}');
+      }
+      return text;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  (List<Map<String, dynamic>>, String) _extractPatchOpsFromResponse(
+    String rawText,
+    String fallbackTarget,
+  ) {
+    try {
+      var cleaned = rawText.trim();
+      final fence = RegExp(r'```(?:json)?\s*([\s\S]*?)```').firstMatch(cleaned);
+      if (fence != null) cleaned = fence.group(1)!.trim();
+      final parsed = jsonDecode(cleaned);
+      if (parsed is Map<String, dynamic>) {
+        final rawOps = parsed['ops'] as List? ?? const [];
+        final ops = rawOps
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+        final summary =
+            (parsed['summary'] as String?) ??
+            '${_selectedModel.shortLabel} IR Patch';
+        return (ops, summary);
+      }
+      if (parsed is List) {
+        final ops = parsed
+            .whereType<Map>()
+            .map((m) => Map<String, dynamic>.from(m))
+            .toList();
+        return (ops, '${_selectedModel.shortLabel} IR Patch');
+      }
+    } catch (_) {
+      // Fall back to empty -> caller can use local heuristic if allowed.
+    }
+    return (const <Map<String, dynamic>>[], fallbackTarget);
+  }
+
+  /// Resets transient progress & history for widget tests.
+  @visibleForTesting
+  void resetForTest() {
+    _isBusy = false;
+    _progress = 0.0;
+    _stageLabel = 'Ready';
+    _lastError = null;
+    _lastScopedTokens = 0;
+    _lastSavedPercent = 0;
+    _referenceImagePath = null;
+    _history.clear();
+    _selectedModel = StudioAiModelId.geminiFlash;
+    _geminiKey = '';
+    _openAiKey = '';
+    _anthropicKey = '';
+    _customApiKey = '';
+    notifyListeners();
+  }
+}
+
+extension _SafeStringPreview on String {
+  String takeSafe(int maxLen) => length <= maxLen ? this : substring(0, maxLen);
+}

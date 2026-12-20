@@ -4058,4 +4058,91 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b177 AI Copilot Toolbar Drawer, Scoped Micro-Context, Multi-Model Switcher & Minimized Progress Pill',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance;
+      engine.resetForTest();
+      addTearDown(engine.resetForTest);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // 1. Select a component & confirm Scoped Micro-Context cuts payload tokens significantly.
+      ctrl.selectElement('Workout', openPanel: false);
+      final scoped = StudioBridgeEngine.exportScopedElementContext(
+        ctrl,
+        prompt: 'Make glass 18dp radius',
+      );
+      expect((scoped['target'] as Map)['id'], 'Workout');
+      final tokenStats = scoped['tokenStats'] as Map<String, dynamic>;
+      expect((tokenStats['savedPercent'] as int) > 0, isTrue);
+
+      // 2. Open AI Copilot Drawer from toolbar pill & verify tapping element keeps AI Copilot open.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
+      expect(ctrl.aiPanelOpen, isTrue);
+      expect(
+        find.byKey(const ValueKey('ai-copilot-drawer-state')),
+        findsOneWidget,
+      );
+
+      ctrl.selectElement('CheckIn', openPanel: true);
+      await tester.pump();
+      expect(ctrl.aiPanelOpen, isTrue);
+      expect(ctrl.selectedId, 'CheckIn');
+
+      // 3. Switch models & run a live scoped command cleanly without external API keys.
+      await tester.tap(
+        find.byKey(const ValueKey('ai-model-chip-claudeSonnet')),
+      );
+      await tester.pump();
+      expect(engine.selectedModel, StudioAiModelId.claudeSonnet);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('ai-copilot-prompt-field')),
+        'Make glass emerald 20dp radius and pulse',
+      );
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ai-copilot-run-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-copilot-run-btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+
+      expect(engine.history.length, 1);
+      expect(engine.history.first.opsCount >= 2, isTrue);
+      expect(ctrl.overrideFor('CheckIn').frostBlur, closeTo(12.0, 0.1));
+      expect(ctrl.overrideFor('CheckIn').animType, DebugAnimType.pulse);
+
+      // 4. Close drawer & confirm Minimized Floating Progress Pill renders + re-opens AI Copilot on tap.
+      ctrl.closeActivePanel();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('ai-floating-progress-pill')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-floating-progress-pill')));
+      await tester.pump();
+      expect(ctrl.aiPanelOpen, isTrue);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
