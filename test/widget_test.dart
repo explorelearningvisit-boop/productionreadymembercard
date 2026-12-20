@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/data/activity_demo_data.dart';
@@ -798,17 +799,79 @@ void main() {
   ) async {
     setPhoneViewport(tester, const Size(360, 780));
     addViewportReset(tester);
-    addTearDown(() async {
-      await AiAlertService.instance.clearAlerts();
-      await AiAlertService.instance.updateSettings(
-        alertsEnabled: true,
-        repeatMode: 'smart',
-        overrideDndAlarm: false,
-      );
+
+    const channel = MethodChannel('bad_gym/asset_picker');
+    final mockAlerts = <Map<String, Object?>>[];
+    final mockSettings = <String, Object?>{
+      'alertsEnabled': true,
+      'repeatMode': 'smart',
+      'overrideDndAlarm': false,
+      'ringerMode': 'normal',
+      'notificationPermission': true,
+    };
+    var startupPermCalls = 0;
+
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+          switch (call.method) {
+            case 'getAiAlertSettings':
+              return Map<String, Object?>.from(mockSettings);
+            case 'setAiAlertSettings':
+              final args = call.arguments as Map<Object?, Object?>? ?? const {};
+              if (args['alertsEnabled'] != null) {
+                mockSettings['alertsEnabled'] = args['alertsEnabled'];
+              }
+              if (args['repeatMode'] != null) {
+                mockSettings['repeatMode'] = args['repeatMode'];
+              }
+              if (args['overrideDndAlarm'] != null) {
+                mockSettings['overrideDndAlarm'] = args['overrideDndAlarm'];
+              }
+              return Map<String, Object?>.from(mockSettings);
+            case 'requestRequiredPermissions':
+              startupPermCalls++;
+              return <String, Object?>{'notification': true, 'gallery': true};
+            case 'triggerAiAlert':
+              final args = call.arguments as Map<Object?, Object?>? ?? const {};
+              mockAlerts.insert(0, <String, Object?>{
+                'id': 'mock_${mockAlerts.length + 1}',
+                'type': args['type'] ?? 'apk_ready',
+                'title': args['title'] ?? '',
+                'body': args['body'] ?? '',
+                'timestampMs': 1797800000000,
+                'ringerMode': mockSettings['ringerMode'],
+                'read': false,
+                'overrideUsed': mockSettings['overrideDndAlarm'],
+              });
+              return true;
+            case 'getAiAlerts':
+              return List<Map<String, Object?>>.from(mockAlerts);
+            case 'markAiAlertsRead':
+              for (final a in mockAlerts) {
+                a['read'] = true;
+              }
+              return true;
+            case 'clearAiAlerts':
+              mockAlerts.clear();
+              return true;
+            case 'dismissAiAlerts':
+            case 'consumeOpenAlertsIntent':
+              return false;
+            default:
+              return null;
+          }
+        });
+
+    AiAlertService.instance.resetForTest();
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+      AiAlertService.instance.resetForTest();
     });
 
     await tester.pumpWidget(const BadGymApp());
     await tester.pumpAndSettle();
+    expect(startupPermCalls, 1);
 
     await tester.tap(
       find.byKey(const ValueKey('dashboard-notifications-button')),
@@ -850,7 +913,6 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    await AiAlertService.instance.requestStartupPermissions();
     expect(tester.takeException(), isNull);
   });
 }

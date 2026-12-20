@@ -306,4 +306,13 @@ class AiAlertService extends ChangeNotifier {
       // In-memory already cleared.
     } catch (_) {}
   }
+
+  /// Synchronous in-memory reset for widget test teardown without pending platform calls.
+  @visibleForTesting
+  void resetForTest() {
+    _alerts = const <AiAlertItem>[];
+    _settings = const AiAlertSettings();
+    _startupPermsRequested = false;
+    notifyListeners();
+  }
 }
