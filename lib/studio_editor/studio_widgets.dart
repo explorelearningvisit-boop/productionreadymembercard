@@ -2458,7 +2458,11 @@ class DebugInspectorOverlay extends StatelessWidget {
               0.0,
               screen.width - w,
             );
-            final bottom = (baseBottom - ctrl.panelOffset.dy).clamp(
+            final minBottom = ctrl.enabled
+                ? (ctrl.toolBarHidden ? 56.0 : 186.0)
+                : 52.0;
+            final anchorBottom = minimized ? minBottom : baseBottom;
+            final bottom = (anchorBottom - ctrl.panelOffset.dy).clamp(
               8.0,
               screen.height - 90.0,
             );
