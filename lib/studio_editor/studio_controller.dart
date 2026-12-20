@@ -1266,11 +1266,11 @@ class LayoutDebugController extends ChangeNotifier {
       fillValue: 0x1A38BDF8,
       strokeValue: 0xFF38BDF8,
       strokeWidth: 1.5,
-      cornerRadius: 16.0,
+      glass: true,
       text: '',
     );
     _shapes.insert(0, frame);
-    _overrides[frameId] = const ElementOverride(zLayer: -1);
+    _overrides[frameId] = const ElementOverride(zLayer: -1, borderRadius: 16.0);
     for (final m in members) {
       _userParents[m] = frameId;
     }
@@ -3000,14 +3000,15 @@ class LayoutDebugController extends ChangeNotifier {
       return 'image';
     }
     if (id.startsWith('Shape:')) {
+      if (ov.extraImages.isNotEmpty ||
+          (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
+          (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty)) {
+        return 'image';
+      }
       final shape = shapeById(id);
-      if (shape != null) {
-        if (shape.imageSource != null && shape.imageSource!.isNotEmpty) {
-          return 'image';
-        }
-        if (shape.kind == StudioShapeKind.text || shape.text.isNotEmpty) {
-          return 'text';
-        }
+      if (shape != null &&
+          (shape.kind == StudioShapeKind.text || shape.text.isNotEmpty)) {
+        return 'text';
       }
     }
     const textSuffixes = <String>{
