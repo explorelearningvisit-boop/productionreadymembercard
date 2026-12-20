@@ -4528,10 +4528,13 @@ void main() {
   testWidgets(
     'b184 AI Copilot concurrent dispatch, asset bg ops, 2.5s voice dedup, live AI mouse & Think:Ultra',
     (WidgetTester tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
 
-      final ctrl = StudioController.instance..resetAll();
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      ctrl.toggleEnabled();
       final engine = StudioAiCopilotEngine.instance..resetForTest();
       final collab = StudioCollabEngine.instance..resetForTest();
       addTearDown(() {
@@ -4549,7 +4552,7 @@ void main() {
       );
 
       // 2. Contextual heuristic patch emits setBgImage for selected CheckIn target
-      ctrl.select('CheckIn');
+      ctrl.selectElement('CheckIn', openPanel: false);
       final bgOps = StudioBridgeEngine.buildLocalHeuristicPatch(
         ctrl,
         'integrate asset background graphics',
@@ -4570,53 +4573,23 @@ void main() {
       expect(ctrl.overrideFor('CheckIn').springDragEnabled, isTrue);
       expect(engine.activeJobCount, 0);
 
-      // 4. Render Studio panel in AI tab & verify AI Mouse pin + Think:Ultra + Notification chip
-      ctrl.setEditMode(true);
-      ctrl.setToolbarDockOpen(true);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Stack(
-              children: [
-                const Center(child: Text('Canvas')),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: collab.revision,
-                    builder: (context, _, _) {
-                      if (!collab.aiCursorVisible) {
-                        return const SizedBox.shrink();
-                      }
-                      return const IgnorePointer(
-                        child: Center(
-                          child: SizedBox(
-                            key: ValueKey('ai-live-cursor-overlay'),
-                            width: 18,
-                            height: 18,
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
-                const StudioFloatingToolbar(),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 120));
+      // 4. Render BadGymApp in Edit + AI tab & verify AI Mouse pin + Think:Ultra + Notification chip
+      collab.resetForTest();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
 
-      await tester.tap(find.text('AI'));
-      await tester.pump(const Duration(milliseconds: 150));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
 
       expect(find.byKey(const ValueKey('ai-mouse-toggle')), findsOneWidget);
       expect(find.byKey(const ValueKey('ai-notif-perm-chip')), findsOneWidget);
       expect(find.byKey(const ValueKey('ai-effort-max')), findsOneWidget);
 
+      await tester.ensureVisible(find.byKey(const ValueKey('ai-mouse-toggle')));
       await tester.tap(find.byKey(const ValueKey('ai-mouse-toggle')));
       await tester.pump(const Duration(milliseconds: 120));
       expect(collab.aiCursorVisible, isTrue);
@@ -4625,9 +4598,10 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.ensureVisible(find.byKey(const ValueKey('ai-effort-max')));
       await tester.tap(find.byKey(const ValueKey('ai-effort-max')));
       await tester.pump(const Duration(milliseconds: 120));
-      expect(engine.effort, AiEffortLevel.max);
+      expect(engine.thinkingEffort, 'max');
 
       engine.resetForTest();
       expect(engine.activeJobCount, 0);
