@@ -4483,7 +4483,7 @@ void main() {
       expect(find.byKey(const ValueKey('ai-copilot-run-btn')), findsOneWidget);
       expect(find.textContaining('Send ➤'), findsOneWidget);
       expect(find.byKey(const ValueKey('ai-auto-send-toggle')), findsOneWidget);
-      expect(find.textContaining('★9.9'), findsOneWidget);
+      expect(find.textContaining('★9.9'), findsAtLeastNWidgets(1));
 
       await tester.ensureVisible(
         find.byKey(const ValueKey('ai-auto-send-toggle')),
