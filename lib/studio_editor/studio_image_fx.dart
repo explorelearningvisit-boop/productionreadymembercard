@@ -759,12 +759,12 @@ double computeScrollStoryProgress(
 class StudioScrollStoryWrapper extends StatefulWidget {
   const StudioScrollStoryWrapper({
     super.key,
-    required this.override,
+    required this.storyOverride,
     required this.previewScrollPx,
     required this.child,
   });
 
-  final ElementOverride override;
+  final ElementOverride storyOverride;
   final double previewScrollPx;
   final Widget child;
 
@@ -805,7 +805,7 @@ class _StudioScrollStoryWrapperState extends State<StudioScrollStoryWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    final ov = widget.override;
+    final ov = widget.storyOverride;
     final effectivePx = math.max(_realScrollPx, widget.previewScrollPx);
     final t = computeScrollStoryProgress(
       effectivePx,

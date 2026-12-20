@@ -897,7 +897,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     }
     if (ov.scrollStoryEnabled) {
       out = StudioScrollStoryWrapper(
-        override: ov,
+        storyOverride: ov,
         previewScrollPx: ctrl.studioScrollPreviewPx,
         child: out,
       );
@@ -14400,7 +14400,6 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                     ],
                   ),
                   _SliderRow(
-                    key: const ValueKey('framer-story-scrub'),
                     label: 'Scrub Y',
                     valueText:
                         '${ctrl.studioScrollPreviewPx.round()}dp (${(computeScrollStoryProgress(ctrl.studioScrollPreviewPx, startPx: ov.scrollStartPx, endPx: ov.scrollEndPx, pauseStart: ov.scrollPauseStart, pauseEnd: ov.scrollPauseEnd) * 100).round()}%)',

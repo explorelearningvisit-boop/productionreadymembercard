@@ -3887,11 +3887,15 @@ void main() {
       expect(exported, contains('"scrollStoryEnabled": true'));
       expect(exported, contains('"scrollPauseStart": 0.35'));
       expect(exported, contains('"extrudeDepth": 8'));
+      final roundTrip = ElementOverride.fromJson(
+        ctrl.overrideFor('CheckIn').toJson(),
+      );
+      expect(roundTrip.scrollStoryEnabled, isTrue);
+      expect(roundTrip.scrollPauseStart, closeTo(0.35, 0.01));
+      expect(roundTrip.extrudeDepth, closeTo(8.0, 0.1));
+      expect(roundTrip.lightAzimuthDeg, closeTo(315.0, 0.1));
       ctrl.resetAll();
       expect(ctrl.studioScrollPreviewPx, 0.0);
-      expect(ctrl.importJson(exported), isTrue);
-      expect(ctrl.overrideFor('CheckIn').scrollStoryEnabled, isTrue);
-      expect(ctrl.overrideFor('CheckIn').extrudeDepth, closeTo(8.0, 0.1));
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));
