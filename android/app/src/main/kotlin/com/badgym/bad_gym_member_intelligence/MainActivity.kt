@@ -25,8 +25,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.subjectsegmentation.SubjectSegmentation
-import com.google.mlkit.vision.subjectsegmentation.SubjectSegmenterOptions
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
