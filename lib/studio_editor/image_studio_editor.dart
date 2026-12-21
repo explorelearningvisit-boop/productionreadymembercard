@@ -3283,6 +3283,36 @@ class _StudioImageCutoutAndEditSheetState
           ],
         ),
         const SizedBox(height: 5),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _chip(
+                _aiBusy ? 'AI Working...' : '✨ AI Remove BG',
+                active: !_aiBusy,
+                color: const Color(0xFF8B5CF6),
+                key: const ValueKey('cutout-ai-remove-bg-btn'),
+                onTap: _runAiRemoveBackground,
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                '✨ AI Subjects',
+                active: _detectedSubjects.isNotEmpty,
+                color: const Color(0xFF06B6D4),
+                key: const ValueKey('cutout-ai-split-subjects-btn'),
+                onTap: _runAiSplitSubjects,
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'Defringe',
+                color: const Color(0xFF10B981),
+                key: const ValueKey('cutout-defringe-btn'),
+                onTap: _runDefringeEdges,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
         Wrap(
           spacing: 5,
           runSpacing: 5,
@@ -3294,26 +3324,6 @@ class _StudioImageCutoutAndEditSheetState
                   ? const Color(0xFFF43F5E)
                   : const Color(0xFF22C55E),
               onTap: () => setState(() => _wandSubtract = !_wandSubtract),
-            ),
-            _chip(
-              _aiBusy ? 'AI Working...' : '✨ AI Remove BG',
-              active: !_aiBusy,
-              color: const Color(0xFF8B5CF6),
-              key: const ValueKey('cutout-ai-remove-bg-btn'),
-              onTap: _runAiRemoveBackground,
-            ),
-            _chip(
-              '✨ AI Subjects',
-              active: _detectedSubjects.isNotEmpty,
-              color: const Color(0xFF06B6D4),
-              key: const ValueKey('cutout-ai-split-subjects-btn'),
-              onTap: _runAiSplitSubjects,
-            ),
-            _chip(
-              'Defringe',
-              color: const Color(0xFF10B981),
-              key: const ValueKey('cutout-defringe-btn'),
-              onTap: _runDefringeEdges,
             ),
             _chip(
               'Auto Subject',

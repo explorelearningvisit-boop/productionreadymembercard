@@ -5270,6 +5270,9 @@ void main() {
       );
       expect(find.byKey(const ValueKey('image-studio-tab-bg')), findsOneWidget);
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cutout-split-subjects-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('cutout-split-subjects-btn')));
       await tester.pump();
       expect(find.text('Save(16)'), findsOneWidget);
