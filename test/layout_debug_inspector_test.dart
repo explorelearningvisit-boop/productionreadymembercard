@@ -5639,7 +5639,7 @@ void main() {
         ctrl.allDesignThemes.any((t) => t.name == 'Owner Neon Wave'),
         isFalse,
       );
-      ctrl.importJson(exported);
+      ctrl.importSpecJson(exported);
       expect(
         ctrl.allDesignThemes.any((t) => t.name == 'Owner Neon Wave'),
         isTrue,

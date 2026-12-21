@@ -16700,14 +16700,14 @@ class _ThemeEditorPanel extends StatelessWidget {
                 label: 'Glass',
                 active: ctrl.uiPurelyGlass,
                 onTap: () =>
-                    ctrl.setUiFeature('purelyGlass', !ctrl.uiPurelyGlass),
+                    ctrl.setUiUxFeature('purelyGlass', !ctrl.uiPurelyGlass),
               ),
               const SizedBox(width: 4),
               _TabChip(
                 label: 'Scallop',
                 active: ctrl.uiCloudScallop,
                 onTap: () =>
-                    ctrl.setUiFeature('cloudScallop', !ctrl.uiCloudScallop),
+                    ctrl.setUiUxFeature('cloudScallop', !ctrl.uiCloudScallop),
               ),
               const SizedBox(width: 4),
               _TabChip(
