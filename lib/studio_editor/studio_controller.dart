@@ -149,6 +149,14 @@ class LayoutDebugController extends ChangeNotifier {
   int _dashboardBgFit = 0;
   double _dashboardBgOpacity = 1.0;
 
+  // --- Movable Canvas Radial Spotlight Engine (stage lighting) ---
+  bool _spotlightEnabled = false;
+  double _spotlightX = 0.5;
+  double _spotlightY = 0.36;
+  double _spotlightRadius = 0.65;
+  int _spotlightColor = 0xFFB8382A;
+  double _spotlightOpacity = 0.52;
+
   final Map<String, ElementOverride> _overrides = {};
 
   /// Owner b92: user-packed parent map (Layers mein drag karke row ko
@@ -3438,6 +3446,30 @@ class LayoutDebugController extends ChangeNotifier {
   String? get dashboardBgImage => _dashboardBgImage;
   int get dashboardBgFit => _dashboardBgFit;
   double get dashboardBgOpacity => _dashboardBgOpacity;
+  bool get spotlightEnabled => _spotlightEnabled;
+  double get spotlightX => _spotlightX;
+  double get spotlightY => _spotlightY;
+  double get spotlightRadius => _spotlightRadius;
+  int get spotlightColor => _spotlightColor;
+  double get spotlightOpacity => _spotlightOpacity;
+
+  void setSpotlight({
+    bool? enabled,
+    double? x,
+    double? y,
+    double? radius,
+    int? color,
+    double? opacity,
+  }) {
+    if (enabled != null) _spotlightEnabled = enabled;
+    if (x != null) _spotlightX = x.clamp(0.0, 1.0);
+    if (y != null) _spotlightY = y.clamp(0.0, 1.0);
+    if (radius != null) _spotlightRadius = radius.clamp(0.2, 1.4);
+    if (color != null) _spotlightColor = color;
+    if (opacity != null) _spotlightOpacity = opacity.clamp(0.05, 0.95);
+    savePersisted();
+    notifyListeners();
+  }
 
   Future<void> loadBundledAssets() async {
     try {
@@ -3579,6 +3611,24 @@ class LayoutDebugController extends ChangeNotifier {
           0.2,
           1.0,
         );
+    _spotlightEnabled = decoded['spotOn'] as bool? ?? false;
+    _spotlightX = ((decoded['spotX'] as num?)?.toDouble() ?? 0.5).clamp(
+      0.0,
+      1.0,
+    );
+    _spotlightY = ((decoded['spotY'] as num?)?.toDouble() ?? 0.36).clamp(
+      0.0,
+      1.0,
+    );
+    _spotlightRadius = ((decoded['spotR'] as num?)?.toDouble() ?? 0.65).clamp(
+      0.2,
+      1.4,
+    );
+    _spotlightColor = decoded['spotC'] as int? ?? 0xFFB8382A;
+    _spotlightOpacity = ((decoded['spotOp'] as num?)?.toDouble() ?? 0.52).clamp(
+      0.05,
+      0.95,
+    );
     _overrides.clear();
     final elements = decoded['elements'] as Map<String, dynamic>?;
     if (elements != null) {
@@ -5570,6 +5620,128 @@ class LayoutDebugController extends ChangeNotifier {
     savePersisted();
     notifyListeners();
     return copy;
+  }
+
+  /// 1-tap Symmetry Mirror duplicate across the canvas X or Y center.
+  StudioShape? mirrorShape(String id, {bool horizontal = true}) {
+    final index = _shapes.indexWhere((s) => s.id == id);
+    if (index < 0) return null;
+    _recordUndo();
+    final src = _shapes[index];
+    final vw = _viewport.width > 120 ? _viewport.width : 360.0;
+    final vh = _viewport.height > 240 ? _viewport.height : 780.0;
+    final nx = horizontal ? (vw - src.x - src.width).clamp(0.0, vw) : src.x;
+    final ny = horizontal ? src.y : (vh - src.y - src.height).clamp(0.0, vh);
+    final copy = src.copyWith(
+      id: 'Shape:${src.kind.name}${_nextShapeSeq(src.kind)}',
+      x: nx,
+      y: ny,
+      rotationDeg: horizontal ? -src.rotationDeg : src.rotationDeg,
+    );
+    _shapes.insert(index + 1, copy);
+    registerElement(copy.id);
+    if (copy.kind != StudioShapeKind.line) {
+      registerElement('${copy.id}:Text');
+    }
+    _selectedId = copy.id;
+    savePersisted();
+    notifyListeners();
+    return copy;
+  }
+
+  /// Adds an outer or inset/inner shadow layer (up to 4) to [id].
+  void addShadowToShape(String id, {bool inset = false}) {
+    final s = shapeById(id);
+    if (s == null || s.shadows.length >= 4) return;
+    final defaultColor = inset
+        ? 0x66FFFFFF
+        : (s.shadows.isEmpty ? 0xAAFF5A00 : 0xAA00E5FF);
+    final next = [
+      ...s.shadows,
+      StudioShadowLayer(
+        dx: inset ? -4 : (s.shadows.isEmpty ? -4 : 4),
+        dy: inset ? -4 : (s.shadows.isEmpty ? -8 : 10),
+        blur: inset ? 10 : 20,
+        color: defaultColor,
+        inset: inset,
+      ),
+    ];
+    updateShape(s.copyWith(shadows: next));
+  }
+
+  void updateShadowOnShape(String id, int index, StudioShadowLayer layer) {
+    final s = shapeById(id);
+    if (s == null || index < 0 || index >= s.shadows.length) return;
+    final next = [...s.shadows]..[index] = layer;
+    updateShape(s.copyWith(shadows: next));
+  }
+
+  void removeShadowOnShape(String id, int index) {
+    final s = shapeById(id);
+    if (s == null || index < 0 || index >= s.shadows.length) return;
+    final next = [...s.shadows]..removeAt(index);
+    updateShape(s.copyWith(shadows: next));
+  }
+
+  /// Adds a stop (up to 6) to the shape's dynamic multi-stop gradient list.
+  void addGradientStopToShape(String id) {
+    final s = shapeById(id);
+    if (s == null || s.gradientStops.length >= 6) return;
+    final base = s.gradientStops.isNotEmpty
+        ? List<StudioGradientStop>.from(s.gradientStops)
+        : <StudioGradientStop>[
+            StudioGradientStop(color: s.fillValue, pos: 0.0),
+            if (s.fillMidValue != null)
+              StudioGradientStop(color: s.fillMidValue!, pos: 0.5),
+            StudioGradientStop(
+              color: s.fillGradientValue ?? 0xFF0EA5E9,
+              pos: 1.0,
+            ),
+          ];
+    if (base.length < 6) {
+      base.add(const StudioGradientStop(color: 0xFFEC4899, pos: 0.65));
+    }
+    base.sort((a, b) => a.pos.compareTo(b.pos));
+    updateShape(s.copyWith(gradientStops: base));
+  }
+
+  void updateGradientStopOnShape(
+    String id,
+    int index,
+    StudioGradientStop stop,
+  ) {
+    final s = shapeById(id);
+    if (s == null || index < 0 || index >= s.gradientStops.length) return;
+    final next = [...s.gradientStops]..[index] = stop;
+    next.sort((a, b) => a.pos.compareTo(b.pos));
+    updateShape(s.copyWith(gradientStops: next));
+  }
+
+  void removeGradientStopOnShape(String id, int index) {
+    final s = shapeById(id);
+    if (s == null || index < 0 || index >= s.gradientStops.length) return;
+    final next = [...s.gradientStops]..removeAt(index);
+    updateShape(s.copyWith(gradientStops: next));
+  }
+
+  void applyMaskImageToShape(String id, String sourcePath) {
+    final s = shapeById(id);
+    if (s == null) return;
+    updateShape(
+      s.copyWith(
+        maskImageSource: sourcePath,
+        maskImageScale: 1.0,
+        maskImageDx: 0.0,
+        maskImageDy: 0.0,
+        maskImageOpacity: 1.0,
+      ),
+    );
+  }
+
+  void clearMaskImageOnShape(String id) {
+    final s = shapeById(id);
+    if (s == null) return;
+    updateShape(s.copyWith(clearMaskImage: true));
   }
 
   /// Bring forward / send backward within the shape stack (later shapes
@@ -7595,6 +7767,12 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgImage = null;
     _dashboardBgFit = 0;
     _dashboardBgOpacity = 1.0;
+    _spotlightEnabled = false;
+    _spotlightX = 0.5;
+    _spotlightY = 0.36;
+    _spotlightRadius = 0.65;
+    _spotlightColor = 0xFFB8382A;
+    _spotlightOpacity = 0.52;
     _overrides.clear();
     _userParents.clear();
     _shapes.clear();
@@ -7908,6 +8086,14 @@ class LayoutDebugController extends ChangeNotifier {
         'dashboardBgOpacity': double.parse(
           _dashboardBgOpacity.toStringAsFixed(2),
         ),
+      if (_spotlightEnabled) 'spotOn': true,
+      if (_spotlightEnabled) ...{
+        'spotX': double.parse(_spotlightX.toStringAsFixed(2)),
+        'spotY': double.parse(_spotlightY.toStringAsFixed(2)),
+        'spotR': double.parse(_spotlightRadius.toStringAsFixed(2)),
+        'spotC': _spotlightColor,
+        'spotOp': double.parse(_spotlightOpacity.toStringAsFixed(2)),
+      },
       if (elementsMap.isNotEmpty) 'elements': elementsMap,
       if (_userParents.isNotEmpty)
         'parents': Map<String, dynamic>.from(_userParents),

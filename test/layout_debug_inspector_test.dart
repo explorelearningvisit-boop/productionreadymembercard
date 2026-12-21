@@ -5361,4 +5361,167 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b191 All-in-One Studio Engines: multi-stop gradient + angle dial, multi-shadow outer/inner, gradient rim stroke, universal shape clip mask, gloss/reflection, metallic text, curated icons, mirror X/Y, canvas spotlight & MCP ops',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(ctrl.resetAll);
+
+      // 1. Full JSON round-trip for every new reusable engine field
+      const proShape = StudioShape(
+        id: 'Shape:portalPro',
+        kind: StudioShapeKind.capsulePortal,
+        x: 20,
+        y: 90,
+        width: 110,
+        height: 240,
+        gradientStops: [
+          StudioGradientStop(color: 0xFF18C729, pos: 0.0),
+          StudioGradientStop(color: 0xFF9BE800, pos: 0.48),
+          StudioGradientStop(color: 0xFFFEF500, pos: 1.0),
+        ],
+        gradientAngleDeg: 270,
+        shadows: [
+          StudioShadowLayer(
+            dx: -4,
+            dy: -8,
+            blur: 20,
+            color: 0xAAFF5A00,
+            inset: false,
+          ),
+          StudioShadowLayer(
+            dx: 2,
+            dy: 2,
+            blur: 10,
+            color: 0x66FFFFFF,
+            inset: true,
+          ),
+        ],
+        strokeValue: 0xFF00E5FF,
+        strokeGradientValue: 0xFFEC4899,
+        strokeGlowBlur: 12,
+        strokeWidth: 2.5,
+        maskImageSource:
+            'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+        maskImageScale: 1.4,
+        maskImageDx: 6,
+        maskImageDy: -4,
+        maskImageOpacity: 0.9,
+        glossIntensity: 0.7,
+        reflectionOpacity: 0.4,
+        reflectionHeight: 0.35,
+        text: 'PRO GOLD',
+        textGradientStart: 0xFFF6D99F,
+        textGradientMid: 0xFFC89B5B,
+        textGradientEnd: 0xFF8F6331,
+        textAllCaps: true,
+        textItalic: true,
+        textShadowBlur: 8,
+        iconId: 'crown',
+      );
+      final rt = StudioShape.fromJson(proShape.toJson());
+      expect(rt.gradientStops.length, 3);
+      expect(rt.gradientAngleDeg, 270);
+      expect(rt.shadows.length, 2);
+      expect(rt.shadows.last.inset, isTrue);
+      expect(rt.strokeGradientValue, 0xFFEC4899);
+      expect(rt.strokeGlowBlur, 12);
+      expect(rt.maskImageScale, closeTo(1.4, 0.01));
+      expect(rt.glossIntensity, closeTo(0.7, 0.01));
+      expect(rt.reflectionOpacity, closeTo(0.4, 0.01));
+      expect(rt.textGradientStart, 0xFFF6D99F);
+      expect(rt.textAllCaps, isTrue);
+      expect(rt.iconId, 'crown');
+      expect(studioCuratedIconById('crown'), isNotNull);
+
+      // 2. Controller mutations: shadows, gradient stops, mirror X/Y, spotlight & mask
+      final created = ctrl.addShape(StudioShapeKind.capsulePortal);
+      ctrl.addGradientStopToShape(created.id);
+      expect(
+        ctrl.shapeById(created.id)!.gradientStops.length,
+        greaterThanOrEqualTo(3),
+      );
+      ctrl.addShadowToShape(created.id, inset: false);
+      ctrl.addShadowToShape(created.id, inset: true);
+      expect(ctrl.shapeById(created.id)!.shadows.length, 2);
+      ctrl.removeShadowOnShape(created.id, 0);
+      expect(ctrl.shapeById(created.id)!.shadows.length, 1);
+
+      final mirrored = ctrl.mirrorShape(created.id, horizontal: true);
+      expect(mirrored, isNotNull);
+      ctrl.applyMaskImageToShape(
+        created.id,
+        'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+      );
+      expect(ctrl.shapeById(created.id)!.maskImageSource, isNotNull);
+
+      // 3. MCP Bridge ops drive all new engines cleanly
+      final patch = StudioBridgeEngine.applyPatch(ctrl, [
+        {
+          'op': 'setSpotlight',
+          'enabled': true,
+          'x': 0.5,
+          'y': 0.4,
+          'radius': 0.8,
+          'color': '#B8382A',
+          'opacity': 0.6,
+        },
+        {'op': 'mirrorShape', 'target': created.id, 'horizontal': false},
+        {
+          'op': 'setShapeShadows',
+          'target': created.id,
+          'shadows': [
+            {'dx': 0, 'dy': 6, 'b': 18, 'c': 0xAA00E5FF},
+          ],
+        },
+        {
+          'op': 'setShapeGradient',
+          'target': created.id,
+          'angleDeg': 270,
+          'stops': [
+            {'c': 0xFF18C729, 'p': 0.0},
+            {'c': 0xFFFEF500, 'p': 1.0},
+          ],
+        },
+      ]);
+      expect(patch['appliedCount'], 4);
+      expect(ctrl.spotlightEnabled, isTrue);
+
+      // 4. Render UI with Spotlight, Dial, Multi-Shadow & Icon Picker at 320dp
+      ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      expect(
+        find.byKey(const ValueKey('canvas-radial-spotlight')),
+        findsOneWidget,
+      );
+
+      ctrl.selectElement(created.id, openPanel: true);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('shape-gradient-angle-dial')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('shape-mirror-x-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('shape-add-outer-shadow-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('shape-add-inner-shadow-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('shape-icon-crown')), findsOneWidget);
+
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

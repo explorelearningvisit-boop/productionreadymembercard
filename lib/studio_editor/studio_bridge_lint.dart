@@ -832,6 +832,78 @@ class StudioBridgeEngine {
             applied++;
           }
           break;
+        case 'setSpotlight':
+          ctrl.setSpotlight(
+            enabled: op['enabled'] as bool?,
+            x: (op['x'] as num?)?.toDouble(),
+            y: (op['y'] as num?)?.toDouble(),
+            radius: (op['radius'] as num?)?.toDouble(),
+            color: parseColorValue(op['color']),
+            opacity: (op['opacity'] as num?)?.toDouble(),
+          );
+          applied++;
+          break;
+        case 'mirrorShape':
+          final shapeId = op['target'] as String?;
+          if (shapeId != null &&
+              ctrl.mirrorShape(
+                    shapeId,
+                    horizontal: (op['horizontal'] as bool?) ?? true,
+                  ) !=
+                  null) {
+            applied++;
+          }
+          break;
+        case 'setShapeShadows':
+          final shapeId = op['target'] as String?;
+          final s = shapeId == null ? null : ctrl.shapeById(shapeId);
+          final raw = op['shadows'];
+          if (s != null && raw is List) {
+            final parsed = <StudioShadowLayer>[
+              for (final item in raw)
+                if (item is Map<String, dynamic>)
+                  StudioShadowLayer.fromJson(item),
+            ];
+            ctrl.updateShape(s.copyWith(shadows: parsed));
+            applied++;
+          }
+          break;
+        case 'setShapeGradient':
+          final shapeId = op['target'] as String?;
+          final s = shapeId == null ? null : ctrl.shapeById(shapeId);
+          final rawStops = op['stops'];
+          if (s != null) {
+            final parsedStops = rawStops is List
+                ? [
+                    for (final item in rawStops)
+                      if (item is Map<String, dynamic>)
+                        StudioGradientStop.fromJson(item),
+                  ]
+                : s.gradientStops;
+            ctrl.updateShape(
+              s.copyWith(
+                gradientStops: parsedStops,
+                gradientType:
+                    (op['gradientType'] as num?)?.toInt() ?? s.gradientType,
+                gradientAngleDeg:
+                    (op['angleDeg'] as num?)?.toDouble() ?? s.gradientAngleDeg,
+              ),
+            );
+            applied++;
+          }
+          break;
+        case 'setShapeMask':
+          final shapeId = op['target'] as String?;
+          final src = op['source'] as String?;
+          if (shapeId != null && src != null) {
+            if (src.isEmpty) {
+              ctrl.clearMaskImageOnShape(shapeId);
+            } else {
+              ctrl.applyMaskImageToShape(shapeId, src);
+            }
+            applied++;
+          }
+          break;
         case 'addShape':
           final kindRaw = (op['kind'] as String? ?? 'rect').toLowerCase();
           final kind = StudioShapeKind.values.firstWhere(

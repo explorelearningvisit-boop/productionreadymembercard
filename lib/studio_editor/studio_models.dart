@@ -1726,10 +1726,123 @@ enum StudioShapeKind {
   goldRingBadge,
 }
 
+/// Dynamic stop for the multi-stop gradient editor (2–6 stops on any shape).
+class StudioGradientStop {
+  const StudioGradientStop({required this.color, required this.pos});
+
+  final int color;
+  final double pos;
+
+  StudioGradientStop copyWith({int? color, double? pos}) =>
+      StudioGradientStop(color: color ?? this.color, pos: pos ?? this.pos);
+
+  Map<String, dynamic> toJson() => {
+    'c': color,
+    'p': double.parse(pos.clamp(0.0, 1.0).toStringAsFixed(3)),
+  };
+
+  factory StudioGradientStop.fromJson(Map<String, dynamic> json) =>
+      StudioGradientStop(
+        color: json['c'] as int? ?? 0xFFFFFFFF,
+        pos: ((json['p'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 1.0),
+      );
+}
+
+/// One layer in a multi-shadow stack (outer drop/ambient glow OR inner/inset bevel).
+class StudioShadowLayer {
+  const StudioShadowLayer({
+    this.dx = 0.0,
+    this.dy = 6.0,
+    this.blur = 14.0,
+    this.spread = 0.0,
+    this.color = 0x80000000,
+    this.inset = false,
+  });
+
+  final double dx;
+  final double dy;
+  final double blur;
+  final double spread;
+  final int color;
+  final bool inset;
+
+  StudioShadowLayer copyWith({
+    double? dx,
+    double? dy,
+    double? blur,
+    double? spread,
+    int? color,
+    bool? inset,
+  }) => StudioShadowLayer(
+    dx: dx ?? this.dx,
+    dy: dy ?? this.dy,
+    blur: blur ?? this.blur,
+    spread: spread ?? this.spread,
+    color: color ?? this.color,
+    inset: inset ?? this.inset,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'dx': double.parse(dx.toStringAsFixed(1)),
+    'dy': double.parse(dy.toStringAsFixed(1)),
+    'b': double.parse(blur.toStringAsFixed(1)),
+    if (spread != 0.0) 's': double.parse(spread.toStringAsFixed(1)),
+    'c': color,
+    if (inset) 'i': true,
+  };
+
+  factory StudioShadowLayer.fromJson(Map<String, dynamic> json) =>
+      StudioShadowLayer(
+        dx: ((json['dx'] as num?)?.toDouble() ?? 0.0).clamp(-48.0, 48.0),
+        dy: ((json['dy'] as num?)?.toDouble() ?? 6.0).clamp(-48.0, 48.0),
+        blur: ((json['b'] as num?)?.toDouble() ?? 14.0).clamp(0.0, 64.0),
+        spread: ((json['s'] as num?)?.toDouble() ?? 0.0).clamp(-16.0, 24.0),
+        color: json['c'] as int? ?? 0x80000000,
+        inset: json['i'] as bool? ?? false,
+      );
+}
+
+/// Tree-shake-safe curated vector icon catalog for badges, rings & UI buttons.
+const List<({String id, String label, IconData icon})> kStudioCuratedIcons = [
+  (id: 'star', label: 'Star', icon: Icons.star_outline_rounded),
+  (id: 'crown', label: 'Crown', icon: Icons.workspace_premium_outlined),
+  (id: 'bolt', label: 'Bolt', icon: Icons.bolt_rounded),
+  (id: 'heart', label: 'Heart', icon: Icons.favorite_border_rounded),
+  (id: 'shield', label: 'Shield', icon: Icons.shield_outlined),
+  (id: 'fire', label: 'Fire', icon: Icons.local_fire_department_outlined),
+  (id: 'diamond', label: 'Gem', icon: Icons.diamond_outlined),
+  (id: 'check', label: 'Check', icon: Icons.verified_outlined),
+  (id: 'sparkles', label: 'Spark', icon: Icons.auto_awesome_outlined),
+  (id: 'trophy', label: 'Award', icon: Icons.emoji_events_outlined),
+  (id: 'eye', label: 'Eye', icon: Icons.visibility_outlined),
+  (id: 'lock', label: 'Lock', icon: Icons.lock_outline_rounded),
+  (id: 'camera', label: 'Cam', icon: Icons.photo_camera_outlined),
+  (id: 'music', label: 'Music', icon: Icons.music_note_outlined),
+  (id: 'palette', label: 'Art', icon: Icons.palette_outlined),
+  (id: 'layers', label: 'Layer', icon: Icons.layers_outlined),
+  (id: 'leaf', label: 'Leaf', icon: Icons.eco_outlined),
+  (id: 'droplet', label: 'Drop', icon: Icons.water_drop_outlined),
+  (id: 'sun', label: 'Sun', icon: Icons.wb_sunny_outlined),
+  (id: 'moon', label: 'Moon', icon: Icons.nightlight_outlined),
+  (id: 'globe', label: 'Globe', icon: Icons.public_rounded),
+  (id: 'compass', label: 'Nav', icon: Icons.explore_outlined),
+  (id: 'gift', label: 'Gift', icon: Icons.card_giftcard_outlined),
+  (id: 'rocket', label: 'Boost', icon: Icons.rocket_launch_outlined),
+];
+
+IconData? studioCuratedIconById(String? id) {
+  if (id == null || id.isEmpty) return null;
+  for (final item in kStudioCuratedIcons) {
+    if (item.id == id) return item.icon;
+  }
+  return null;
+}
+
 /// A persisted user-added vector shape, backdrop band, or 3D text block.
-/// Position is resting top-left in overlay logical dp; rotation, 3-stop
-/// angled gradients, directional cast shadows, Gaussian glow blur, 3D extruded
-/// stroke typography, and Z-layering (-1 behind cards .. +1 front overlay)
+/// Position is resting top-left in overlay logical dp; rotation, multi-stop
+/// angled gradients, multi-shadow outer/inset stack, gradient neon border glow,
+/// universal image clip masking, 3D specular gloss, floor reflections,
+/// metallic gradient typography, built-in icons, and Z-layering (-1..+1)
 /// replicate Figma / Framer / Spline vector workflows natively on Android.
 class StudioShape {
   const StudioShape({
@@ -1742,6 +1855,7 @@ class StudioShape {
     this.fillValue = 0xFF10B981,
     this.fillMidValue,
     this.fillGradientValue,
+    this.gradientStops = const [],
     this.gradientType = 0,
     this.gradientAngleDeg = 45.0,
     this.sides = 6,
@@ -1755,17 +1869,38 @@ class StudioShape {
     this.blendModeIndex = 0,
     this.zLayer = 0,
     this.strokeValue = 0xFF0F172A,
+    this.strokeGradientValue,
+    this.strokeGlowBlur = 0.0,
     this.strokeWidth = 0,
     this.text = '',
     this.fontSize = 14,
     this.fontFamily,
     this.fontWeightLevel = 2,
     this.letterSpacing = 0.0,
+    this.textLineHeight = 1.12,
+    this.textAllCaps = false,
+    this.textItalic = false,
     this.textColorValue,
+    this.textGradientStart,
+    this.textGradientMid,
+    this.textGradientEnd,
+    this.textShadowBlur = 0.0,
+    this.textShadowColorValue = 0x88000000,
     this.textStrokeWidth = 0.0,
     this.textStrokeColorValue = 0xFFFFFFFF,
     this.extrudeDepth = 0.0,
     this.extrudeColorValue = 0xFF0F4C5C,
+    this.iconId,
+    this.iconSize = 24.0,
+    this.iconColorValue,
+    this.maskImageSource,
+    this.maskImageScale = 1.0,
+    this.maskImageDx = 0.0,
+    this.maskImageDy = 0.0,
+    this.maskImageOpacity = 1.0,
+    this.glossIntensity = 0.0,
+    this.reflectionOpacity = 0.0,
+    this.reflectionHeight = 0.35,
     this.points = const [],
     this.penClosed = true,
     this.penSmooth = true,
@@ -1773,6 +1908,7 @@ class StudioShape {
     this.shadowDy = 4.0,
     this.shadowBlur = 0.0,
     this.shadowColorValue = 0x66000000,
+    this.shadows = const [],
     this.glass = false,
     this.locked = false,
     this.hidden = false,
@@ -1797,6 +1933,10 @@ class StudioShape {
   /// 2-stop or 3-stop Linear / Radial / Sweep gradient.
   final int? fillGradientValue;
 
+  /// Dynamic multi-stop gradient list (2–6 stops). Takes precedence over
+  /// [fillValue]/[fillMidValue]/[fillGradientValue] when length >= 2.
+  final List<StudioGradientStop> gradientStops;
+
   /// 0 = Linear, 1 = Radial, 2 = Sweep.
   final int gradientType;
   final double gradientAngleDeg;
@@ -1818,17 +1958,46 @@ class StudioShape {
   final int zLayer;
 
   final int strokeValue;
+  final int? strokeGradientValue;
+  final double strokeGlowBlur;
   final double strokeWidth;
   final String text;
   final double fontSize;
   final String? fontFamily;
   final int fontWeightLevel;
   final double letterSpacing;
+  final double textLineHeight;
+  final bool textAllCaps;
+  final bool textItalic;
   final int? textColorValue;
+  final int? textGradientStart;
+  final int? textGradientMid;
+  final int? textGradientEnd;
+  final double textShadowBlur;
+  final int textShadowColorValue;
   final double textStrokeWidth;
   final int textStrokeColorValue;
   final double extrudeDepth;
   final int extrudeColorValue;
+
+  /// Tree-shake-safe curated vector icon rendered centered inside the shape.
+  final String? iconId;
+  final double iconSize;
+  final int? iconColorValue;
+
+  /// Universal image clip mask applied inside ANY [StudioShapeKind].
+  final String? maskImageSource;
+  final double maskImageScale;
+  final double maskImageDx;
+  final double maskImageDy;
+  final double maskImageOpacity;
+
+  /// Curved 3D specular rim/gloss highlight (0..1).
+  final double glossIntensity;
+
+  /// Mirror floor reflection underneath the shape (opacity 0..0.8, height ratio 0.1..0.8).
+  final double reflectionOpacity;
+  final double reflectionHeight;
 
   /// Free-form pen anchors, normalised to the shape box (0..1 x/y).
   /// Only meaningful for [StudioShapeKind.pen].
@@ -1845,6 +2014,9 @@ class StudioShape {
   final double shadowDy;
   final double shadowBlur;
   final int shadowColorValue;
+
+  /// Dynamic multi-shadow stack (up to 4 outer or inset/inner shadows).
+  final List<StudioShadowLayer> shadows;
 
   /// Frosted-glass fill: translucent gradient over a backdrop blur.
   final bool glass;
@@ -1872,6 +2044,7 @@ class StudioShape {
     bool clearMidGradient = false,
     int? fillGradientValue,
     bool clearGradient = false,
+    List<StudioGradientStop>? gradientStops,
     int? gradientType,
     double? gradientAngleDeg,
     int? sides,
@@ -1885,6 +2058,9 @@ class StudioShape {
     int? blendModeIndex,
     int? zLayer,
     int? strokeValue,
+    int? strokeGradientValue,
+    bool clearStrokeGradient = false,
+    double? strokeGlowBlur,
     double? strokeWidth,
     String? text,
     double? fontSize,
@@ -1892,11 +2068,33 @@ class StudioShape {
     bool clearFontFamily = false,
     int? fontWeightLevel,
     double? letterSpacing,
+    double? textLineHeight,
+    bool? textAllCaps,
+    bool? textItalic,
     int? textColorValue,
+    int? textGradientStart,
+    int? textGradientMid,
+    int? textGradientEnd,
+    bool clearTextGradient = false,
+    double? textShadowBlur,
+    int? textShadowColorValue,
     double? textStrokeWidth,
     int? textStrokeColorValue,
     double? extrudeDepth,
     int? extrudeColorValue,
+    String? iconId,
+    bool clearIcon = false,
+    double? iconSize,
+    int? iconColorValue,
+    String? maskImageSource,
+    bool clearMaskImage = false,
+    double? maskImageScale,
+    double? maskImageDx,
+    double? maskImageDy,
+    double? maskImageOpacity,
+    double? glossIntensity,
+    double? reflectionOpacity,
+    double? reflectionHeight,
     List<Offset>? points,
     bool? penClosed,
     bool? penSmooth,
@@ -1904,6 +2102,7 @@ class StudioShape {
     double? shadowDy,
     double? shadowBlur,
     int? shadowColorValue,
+    List<StudioShadowLayer>? shadows,
     bool? glass,
     bool? locked,
     bool? hidden,
@@ -1925,6 +2124,7 @@ class StudioShape {
     fillGradientValue: clearGradient
         ? null
         : (fillGradientValue ?? this.fillGradientValue),
+    gradientStops: gradientStops ?? this.gradientStops,
     gradientType: gradientType ?? this.gradientType,
     gradientAngleDeg: gradientAngleDeg ?? this.gradientAngleDeg,
     sides: sides ?? this.sides,
@@ -1938,17 +2138,48 @@ class StudioShape {
     blendModeIndex: blendModeIndex ?? this.blendModeIndex,
     zLayer: zLayer ?? this.zLayer,
     strokeValue: strokeValue ?? this.strokeValue,
+    strokeGradientValue: clearStrokeGradient
+        ? null
+        : (strokeGradientValue ?? this.strokeGradientValue),
+    strokeGlowBlur: strokeGlowBlur ?? this.strokeGlowBlur,
     strokeWidth: strokeWidth ?? this.strokeWidth,
     text: text ?? this.text,
     fontSize: fontSize ?? this.fontSize,
     fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
     fontWeightLevel: fontWeightLevel ?? this.fontWeightLevel,
     letterSpacing: letterSpacing ?? this.letterSpacing,
+    textLineHeight: textLineHeight ?? this.textLineHeight,
+    textAllCaps: textAllCaps ?? this.textAllCaps,
+    textItalic: textItalic ?? this.textItalic,
     textColorValue: textColorValue ?? this.textColorValue,
+    textGradientStart: clearTextGradient
+        ? null
+        : (textGradientStart ?? this.textGradientStart),
+    textGradientMid: clearTextGradient
+        ? null
+        : (textGradientMid ?? this.textGradientMid),
+    textGradientEnd: clearTextGradient
+        ? null
+        : (textGradientEnd ?? this.textGradientEnd),
+    textShadowBlur: textShadowBlur ?? this.textShadowBlur,
+    textShadowColorValue: textShadowColorValue ?? this.textShadowColorValue,
     textStrokeWidth: textStrokeWidth ?? this.textStrokeWidth,
     textStrokeColorValue: textStrokeColorValue ?? this.textStrokeColorValue,
     extrudeDepth: extrudeDepth ?? this.extrudeDepth,
     extrudeColorValue: extrudeColorValue ?? this.extrudeColorValue,
+    iconId: clearIcon ? null : (iconId ?? this.iconId),
+    iconSize: iconSize ?? this.iconSize,
+    iconColorValue: iconColorValue ?? this.iconColorValue,
+    maskImageSource: clearMaskImage
+        ? null
+        : (maskImageSource ?? this.maskImageSource),
+    maskImageScale: maskImageScale ?? this.maskImageScale,
+    maskImageDx: maskImageDx ?? this.maskImageDx,
+    maskImageDy: maskImageDy ?? this.maskImageDy,
+    maskImageOpacity: maskImageOpacity ?? this.maskImageOpacity,
+    glossIntensity: glossIntensity ?? this.glossIntensity,
+    reflectionOpacity: reflectionOpacity ?? this.reflectionOpacity,
+    reflectionHeight: reflectionHeight ?? this.reflectionHeight,
     points: points ?? this.points,
     penClosed: penClosed ?? this.penClosed,
     penSmooth: penSmooth ?? this.penSmooth,
@@ -1956,6 +2187,7 @@ class StudioShape {
     shadowDy: shadowDy ?? this.shadowDy,
     shadowBlur: shadowBlur ?? this.shadowBlur,
     shadowColorValue: shadowColorValue ?? this.shadowColorValue,
+    shadows: shadows ?? this.shadows,
     glass: glass ?? this.glass,
     locked: locked ?? this.locked,
     hidden: hidden ?? this.hidden,
@@ -1977,6 +2209,8 @@ class StudioShape {
     'fill': fillValue,
     if (fillMidValue != null) 'fillMid': fillMidValue,
     if (fillGradientValue != null) 'fillGradient': fillGradientValue,
+    if (gradientStops.isNotEmpty)
+      'gradStops': [for (final st in gradientStops) st.toJson()],
     if (gradientType != 0) 'gradientType': gradientType,
     if (gradientAngleDeg != 45.0)
       'gradientAngleDeg': double.parse(gradientAngleDeg.toStringAsFixed(1)),
@@ -1994,6 +2228,9 @@ class StudioShape {
     if (blendModeIndex != 0) 'blendModeIndex': blendModeIndex,
     if (zLayer != 0) 'zLayer': zLayer,
     'stroke': strokeValue,
+    if (strokeGradientValue != null) 'strokeGrad': strokeGradientValue,
+    if (strokeGlowBlur > 0)
+      'strokeGlow': double.parse(strokeGlowBlur.toStringAsFixed(1)),
     'strokeW': double.parse(strokeWidth.toStringAsFixed(1)),
     'text': text,
     'fontSize': double.parse(fontSize.toStringAsFixed(1)),
@@ -2001,13 +2238,42 @@ class StudioShape {
     if (fontWeightLevel != 2) 'fontWeightLevel': fontWeightLevel,
     if (letterSpacing != 0.0)
       'letterSpacing': double.parse(letterSpacing.toStringAsFixed(2)),
+    if (textLineHeight != 1.12)
+      'textLH': double.parse(textLineHeight.toStringAsFixed(2)),
+    if (textAllCaps) 'textCaps': true,
+    if (textItalic) 'textItalic': true,
     if (textColorValue != null) 'textColor': textColorValue,
+    if (textGradientStart != null) 'txtGradS': textGradientStart,
+    if (textGradientMid != null) 'txtGradM': textGradientMid,
+    if (textGradientEnd != null) 'txtGradE': textGradientEnd,
+    if (textShadowBlur > 0)
+      'txtShdB': double.parse(textShadowBlur.toStringAsFixed(1)),
+    if (textShadowBlur > 0) 'txtShdC': textShadowColorValue,
     if (textStrokeWidth > 0)
       'textStrokeWidth': double.parse(textStrokeWidth.toStringAsFixed(1)),
     if (textStrokeWidth > 0) 'textStrokeColor': textStrokeColorValue,
     if (extrudeDepth > 0)
       'extrudeDepth': double.parse(extrudeDepth.toStringAsFixed(1)),
     if (extrudeDepth > 0) 'extrudeColor': extrudeColorValue,
+    if (iconId != null) 'iconId': iconId,
+    if (iconId != null && iconSize != 24.0)
+      'iconSize': double.parse(iconSize.toStringAsFixed(1)),
+    if (iconId != null && iconColorValue != null) 'iconColor': iconColorValue,
+    if (maskImageSource != null) 'maskImg': maskImageSource,
+    if (maskImageSource != null && maskImageScale != 1.0)
+      'maskS': double.parse(maskImageScale.toStringAsFixed(2)),
+    if (maskImageSource != null && maskImageDx != 0.0)
+      'maskDx': double.parse(maskImageDx.toStringAsFixed(1)),
+    if (maskImageSource != null && maskImageDy != 0.0)
+      'maskDy': double.parse(maskImageDy.toStringAsFixed(1)),
+    if (maskImageSource != null && maskImageOpacity != 1.0)
+      'maskOp': double.parse(maskImageOpacity.toStringAsFixed(2)),
+    if (glossIntensity > 0)
+      'gloss': double.parse(glossIntensity.toStringAsFixed(2)),
+    if (reflectionOpacity > 0)
+      'reflOp': double.parse(reflectionOpacity.toStringAsFixed(2)),
+    if (reflectionOpacity > 0 && reflectionHeight != 0.35)
+      'reflH': double.parse(reflectionHeight.toStringAsFixed(2)),
     if (points.isNotEmpty)
       'penPoints': [
         for (final pt in points)
@@ -2023,6 +2289,7 @@ class StudioShape {
     if (shadowBlur > 0)
       'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
     if (shadowBlur > 0) 'shadowColor': shadowColorValue,
+    if (shadows.isNotEmpty) 'shadows': [for (final sh in shadows) sh.toJson()],
     if (glass) 'glass': true,
     if (locked) 'locked': true,
     if (hidden) 'hidden': true,
@@ -2041,6 +2308,22 @@ class StudioShape {
     final kindName = json['kind'] as String?;
     final secName = json['boolSecondary'] as String?;
     final animName = json['animType'] as String?;
+    final rawStops = json['gradStops'];
+    final stops = rawStops is List
+        ? [
+            for (final item in rawStops)
+              if (item is Map<String, dynamic>)
+                StudioGradientStop.fromJson(item),
+          ]
+        : const <StudioGradientStop>[];
+    final rawShadows = json['shadows'];
+    final shadows = rawShadows is List
+        ? [
+            for (final item in rawShadows)
+              if (item is Map<String, dynamic>)
+                StudioShadowLayer.fromJson(item),
+          ]
+        : const <StudioShadowLayer>[];
     return StudioShape(
       id: json['id'] as String? ?? 'Shape:Unknown',
       kind: StudioShapeKind.values.firstWhere(
@@ -2054,9 +2337,10 @@ class StudioShape {
       fillValue: json['fill'] as int? ?? 0xFF10B981,
       fillMidValue: json['fillMid'] as int?,
       fillGradientValue: json['fillGradient'] as int?,
+      gradientStops: stops,
       gradientType: ((json['gradientType'] as num?)?.toInt() ?? 0).clamp(0, 2),
       gradientAngleDeg: ((json['gradientAngleDeg'] as num?)?.toDouble() ?? 45.0)
-          .clamp(-180.0, 180.0),
+          .clamp(-360.0, 360.0),
       sides: (((json['sides'] as num?)?.toInt() ?? 6).clamp(3, 12)),
       pointsCount: ((json['pointsCount'] as num?)?.toInt() ?? 12).clamp(4, 28),
       waveAmplitude: ((json['waveAmplitude'] as num?)?.toDouble() ?? 0.22)
@@ -2084,6 +2368,11 @@ class StudioShape {
       ),
       zLayer: ((json['zLayer'] as num?)?.toInt() ?? 0).clamp(-1, 1),
       strokeValue: json['stroke'] as int? ?? 0xFF0F172A,
+      strokeGradientValue: json['strokeGrad'] as int?,
+      strokeGlowBlur: ((json['strokeGlow'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        36.0,
+      ),
       strokeWidth: ((json['strokeW'] as num?)?.toDouble() ?? 0).clamp(0, 24),
       text: json['text'] as String? ?? '',
       fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 120),
@@ -2094,9 +2383,23 @@ class StudioShape {
       ),
       letterSpacing: ((json['letterSpacing'] as num?)?.toDouble() ?? 0.0).clamp(
         -2.0,
-        12.0,
+        16.0,
       ),
+      textLineHeight: ((json['textLH'] as num?)?.toDouble() ?? 1.12).clamp(
+        0.8,
+        2.5,
+      ),
+      textAllCaps: json['textCaps'] as bool? ?? false,
+      textItalic: json['textItalic'] as bool? ?? false,
       textColorValue: json['textColor'] as int?,
+      textGradientStart: json['txtGradS'] as int?,
+      textGradientMid: json['txtGradM'] as int?,
+      textGradientEnd: json['txtGradE'] as int?,
+      textShadowBlur: ((json['txtShdB'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        32.0,
+      ),
+      textShadowColorValue: json['txtShdC'] as int? ?? 0x88000000,
       textStrokeWidth: ((json['textStrokeWidth'] as num?)?.toDouble() ?? 0.0)
           .clamp(0.0, 10.0),
       textStrokeColorValue: json['textStrokeColor'] as int? ?? 0xFFFFFFFF,
@@ -2105,6 +2408,41 @@ class StudioShape {
         12.0,
       ),
       extrudeColorValue: json['extrudeColor'] as int? ?? 0xFF0F4C5C,
+      iconId: json['iconId'] as String?,
+      iconSize: ((json['iconSize'] as num?)?.toDouble() ?? 24.0).clamp(
+        10.0,
+        140.0,
+      ),
+      iconColorValue: json['iconColor'] as int?,
+      maskImageSource: json['maskImg'] as String?,
+      maskImageScale: ((json['maskS'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.4,
+        4.0,
+      ),
+      maskImageDx: ((json['maskDx'] as num?)?.toDouble() ?? 0.0).clamp(
+        -240.0,
+        240.0,
+      ),
+      maskImageDy: ((json['maskDy'] as num?)?.toDouble() ?? 0.0).clamp(
+        -240.0,
+        240.0,
+      ),
+      maskImageOpacity: ((json['maskOp'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.05,
+        1.0,
+      ),
+      glossIntensity: ((json['gloss'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        1.0,
+      ),
+      reflectionOpacity: ((json['reflOp'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        0.85,
+      ),
+      reflectionHeight: ((json['reflH'] as num?)?.toDouble() ?? 0.35).clamp(
+        0.1,
+        0.85,
+      ),
       points: _penPointsFromJson(json['penPoints']),
       penClosed: json['penClosed'] as bool? ?? true,
       penSmooth: json['penSmooth'] as bool? ?? true,
@@ -2121,6 +2459,7 @@ class StudioShape {
         48.0,
       ),
       shadowColorValue: json['shadowColor'] as int? ?? 0x66000000,
+      shadows: shadows,
       glass: json['glass'] as bool? ?? false,
       locked: json['locked'] as bool? ?? false,
       hidden: json['hidden'] as bool? ?? false,

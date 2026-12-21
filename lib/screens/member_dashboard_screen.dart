@@ -341,6 +341,34 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           const Positioned.fill(
                             child: AuroraBackdrop(opacity: 0.15),
                           ),
+                          if (dbgCtrl.spotlightEnabled)
+                            Positioned.fill(
+                              key: const ValueKey('canvas-radial-spotlight'),
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: RadialGradient(
+                                      center: Alignment(
+                                        dbgCtrl.spotlightX * 2 - 1,
+                                        dbgCtrl.spotlightY * 2 - 1,
+                                      ),
+                                      radius: dbgCtrl.spotlightRadius.clamp(
+                                        0.2,
+                                        1.4,
+                                      ),
+                                      colors: [
+                                        Color(dbgCtrl.spotlightColor)
+                                            .withValues(
+                                              alpha: dbgCtrl.spotlightOpacity
+                                                  .clamp(0.05, 0.95),
+                                            ),
+                                        Colors.transparent,
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           for (final backShape in dbgCtrl.shapes.where(
                             (s) => !s.hidden && s.zLayer < 0,
                           ))
