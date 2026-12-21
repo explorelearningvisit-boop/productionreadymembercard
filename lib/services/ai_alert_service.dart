@@ -121,6 +121,8 @@ class AiAlertService extends ChangeNotifier {
   VoidCallback? onOpenDrawerRequested;
   ValueChanged<String>? onVoicePartial;
   ValueChanged<int?>? onVoiceError;
+  ValueChanged<double>? onVoiceRms;
+  ValueChanged<bool>? onVoiceState;
 
   AiAlertSettings get settings => _settings;
   List<AiAlertItem> get alerts => _alerts;
@@ -140,6 +142,12 @@ class AiAlertService extends ChangeNotifier {
           if (txt != null) onVoicePartial?.call(txt);
         } else if (call.method == 'onVoiceError') {
           onVoiceError?.call(call.arguments as int?);
+        } else if (call.method == 'onVoiceRms') {
+          final v = (call.arguments as num?)?.toDouble();
+          if (v != null) onVoiceRms?.call(v);
+        } else if (call.method == 'onVoiceState') {
+          final active = call.arguments as bool?;
+          if (active != null) onVoiceState?.call(active);
         }
       });
     }

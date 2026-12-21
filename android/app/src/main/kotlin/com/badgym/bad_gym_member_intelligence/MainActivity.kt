@@ -45,6 +45,13 @@ class MainActivity : FlutterActivity() {
   private var pendingStartupPermResult: MethodChannel.Result? = null
   private var pendingVoiceResult: MethodChannel.Result? = null
   private var speechRecognizer: SpeechRecognizer? = null
+  private var voiceSessionToken: Int = 0
+  private var voiceActive: Boolean = false
+  private var voiceManualStop: Boolean = false
+  private var voiceAccumulated: StringBuilder = StringBuilder()
+  private var voiceCurrentPartial: String = ""
+  private var lastVoiceRmsMs: Long = 0L
+  private var voiceSilenceRetries: Int = 0
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
@@ -433,6 +440,14 @@ class MainActivity : FlutterActivity() {
               pendingVoiceResult = null
             }
             pendingVoiceResult = result
+            voiceSessionToken += 1
+            val myToken = voiceSessionToken
+            voiceActive = true
+            voiceManualStop = false
+            voiceAccumulated = StringBuilder()
+            voiceCurrentPartial = ""
+            voiceSilenceRetries = 0
+            assetChannel?.invokeMethod("onVoiceState", true)
             if (SpeechRecognizer.isRecognitionAvailable(this)) {
               try {
                 speechRecognizer?.setRecognitionListener(null)
@@ -440,40 +455,6 @@ class MainActivity : FlutterActivity() {
                 speechRecognizer?.destroy()
                 val sr = SpeechRecognizer.createSpeechRecognizer(this)
                 speechRecognizer = sr
-                var settled = false
-                sr.setRecognitionListener(object : RecognitionListener {
-                  override fun onReadyForSpeech(params: Bundle?) {}
-                  override fun onBeginningOfSpeech() {}
-                  override fun onRmsChanged(rmsdB: Float) {}
-                  override fun onBufferReceived(buffer: ByteArray?) {}
-                  override fun onEndOfSpeech() {}
-                  override fun onError(error: Int) {
-                    if (settled) return
-                    settled = true
-                    val pending = pendingVoiceResult
-                    pendingVoiceResult = null
-                    pending?.success(null)
-                    assetChannel?.invokeMethod("onVoiceError", error)
-                  }
-                  override fun onResults(results: Bundle?) {
-                    if (settled) return
-                    settled = true
-                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val best = list?.firstOrNull()
-                    val pending = pendingVoiceResult
-                    pendingVoiceResult = null
-                    pending?.success(best)
-                  }
-                  override fun onPartialResults(partialResults: Bundle?) {
-                    if (settled) return
-                    val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    val partial = list?.firstOrNull()
-                    if (!partial.isNullOrBlank()) {
-                      assetChannel?.invokeMethod("onVoicePartial", partial)
-                    }
-                  }
-                  override fun onEvent(eventType: Int, params: Bundle?) {}
-                })
                 val recogIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                   putExtra(
                     RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -481,7 +462,115 @@ class MainActivity : FlutterActivity() {
                   )
                   putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
                   putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                  putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+                  putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 12000L)
+                  putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 7000L)
+                  putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 45000L)
                 }
+
+                fun combinedTranscript(): String {
+                  val base = voiceAccumulated.toString().trim()
+                  val part = voiceCurrentPartial.trim()
+                  return when {
+                    base.isEmpty() -> part
+                    part.isEmpty() -> base
+                    base.endsWith(part, ignoreCase = true) -> base
+                    else -> "$base $part"
+                  }
+                }
+
+                fun settleVoice(finalText: String?, errorCode: Int? = null) {
+                  if (!voiceActive || myToken != voiceSessionToken) return
+                  voiceActive = false
+                  assetChannel?.invokeMethod("onVoiceState", false)
+                  try {
+                    sr.setRecognitionListener(null)
+                    sr.cancel()
+                    sr.destroy()
+                  } catch (_: Exception) {}
+                  if (speechRecognizer === sr) {
+                    speechRecognizer = null
+                  }
+                  val pending = pendingVoiceResult
+                  pendingVoiceResult = null
+                  val clean = finalText?.trim()?.takeIf { it.isNotEmpty() }
+                  pending?.success(clean)
+                  if (clean == null && errorCode != null) {
+                    assetChannel?.invokeMethod("onVoiceError", errorCode)
+                  }
+                }
+
+                sr.setRecognitionListener(object : RecognitionListener {
+                  override fun onReadyForSpeech(params: Bundle?) {
+                    if (!voiceActive || myToken != voiceSessionToken) return
+                    assetChannel?.invokeMethod("onVoiceState", true)
+                  }
+                  override fun onBeginningOfSpeech() {}
+                  override fun onRmsChanged(rmsdB: Float) {
+                    if (!voiceActive || myToken != voiceSessionToken) return
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastVoiceRmsMs < 110L) return
+                    lastVoiceRmsMs = now
+                    val norm = ((rmsdB + 2.0f) / 12.0f).coerceIn(0.0f, 1.0f).toDouble()
+                    assetChannel?.invokeMethod("onVoiceRms", norm)
+                  }
+                  override fun onBufferReceived(buffer: ByteArray?) {}
+                  override fun onEndOfSpeech() {}
+                  override fun onError(error: Int) {
+                    if (!voiceActive || myToken != voiceSessionToken) return
+                    val isQuietPause = (
+                      error == SpeechRecognizer.ERROR_NO_MATCH ||
+                        error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                    )
+                    if (voiceCurrentPartial.isNotBlank()) {
+                      val part = voiceCurrentPartial.trim()
+                      if (voiceAccumulated.isNotEmpty()) voiceAccumulated.append(' ')
+                      voiceAccumulated.append(part)
+                      voiceCurrentPartial = ""
+                    }
+                    if (isQuietPause && !voiceManualStop && voiceSilenceRetries < 2) {
+                      voiceSilenceRetries += 1
+                      try {
+                        sr.startListening(recogIntent)
+                        return
+                      } catch (_: Exception) {}
+                    }
+                    val merged = voiceAccumulated.toString().trim()
+                    settleVoice(merged.ifEmpty { null }, errorCode = if (merged.isEmpty()) error else null)
+                  }
+                  override fun onResults(results: Bundle?) {
+                    if (!voiceActive || myToken != voiceSessionToken) return
+                    val list = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val best = list?.firstOrNull()?.trim() ?: ""
+                    voiceCurrentPartial = ""
+                    if (best.isNotEmpty()) {
+                      val existing = voiceAccumulated.toString().trim()
+                      if (!existing.endsWith(best, ignoreCase = true)) {
+                        if (voiceAccumulated.isNotEmpty()) voiceAccumulated.append(' ')
+                        voiceAccumulated.append(best)
+                      }
+                      assetChannel?.invokeMethod("onVoicePartial", voiceAccumulated.toString())
+                    }
+                    voiceSilenceRetries = 0
+                    if (!voiceManualStop) {
+                      try {
+                        sr.startListening(recogIntent)
+                        return
+                      } catch (_: Exception) {}
+                    }
+                    settleVoice(voiceAccumulated.toString())
+                  }
+                  override fun onPartialResults(partialResults: Bundle?) {
+                    if (!voiceActive || myToken != voiceSessionToken) return
+                    val list = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    val partial = list?.firstOrNull()?.trim() ?: ""
+                    if (partial.isNotEmpty()) {
+                      voiceCurrentPartial = partial
+                      assetChannel?.invokeMethod("onVoicePartial", combinedTranscript())
+                    }
+                  }
+                  override fun onEvent(eventType: Int, params: Bundle?) {}
+                })
                 sr.startListening(recogIntent)
                 return@setMethodCallHandler
               } catch (_: Exception) {
@@ -500,15 +589,43 @@ class MainActivity : FlutterActivity() {
               @Suppress("DEPRECATION")
               startActivityForResult(intent, voiceReq)
             } catch (_: Exception) {
+              voiceActive = false
+              assetChannel?.invokeMethod("onVoiceState", false)
               val pending = pendingVoiceResult
               pendingVoiceResult = null
               pending?.success(null)
             }
           }
           "stopVoiceCommand" -> {
-            try {
-              speechRecognizer?.stopListening()
-            } catch (_: Exception) {
+            voiceManualStop = true
+            if (voiceActive) {
+              val part = voiceCurrentPartial.trim()
+              if (part.isNotEmpty()) {
+                val existing = voiceAccumulated.toString().trim()
+                if (!existing.endsWith(part, ignoreCase = true)) {
+                  if (voiceAccumulated.isNotEmpty()) voiceAccumulated.append(' ')
+                  voiceAccumulated.append(part)
+                }
+                voiceCurrentPartial = ""
+              }
+              val merged = voiceAccumulated.toString().trim().takeIf { it.isNotEmpty() }
+              voiceActive = false
+              assetChannel?.invokeMethod("onVoiceState", false)
+              try {
+                speechRecognizer?.setRecognitionListener(null)
+                speechRecognizer?.stopListening()
+                speechRecognizer?.cancel()
+                speechRecognizer?.destroy()
+              } catch (_: Exception) {}
+              speechRecognizer = null
+              val pending = pendingVoiceResult
+              pendingVoiceResult = null
+              pending?.success(merged)
+            } else {
+              try {
+                speechRecognizer?.stopListening()
+              } catch (_: Exception) {
+              }
             }
             result.success(true)
           }

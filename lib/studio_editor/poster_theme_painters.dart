@@ -194,43 +194,33 @@ class PosterBackdropPainter extends CustomPainter {
         );
       case PosterStyleKind.purelyClean:
         if (theme.name == 'Aura Pearl Glass') {
-          // Luminous sky-periwinkle-lavender frosted glass atmosphere (9:50 target).
+          // Executive frosted pearl spotlight — ultra clean with zero busy blobs.
           canvas.drawCircle(
-            Offset(w * 0.50, h * 0.14),
-            w * 0.56,
-            Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.42),
+            Offset(w * 0.50, h * 0.12),
+            w * 0.62,
+            Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.32),
           );
           canvas.drawCircle(
-            Offset(w * 0.88, h * 0.18),
-            w * 0.38,
-            Paint()..color = const Color(0xFFA78BFA).withValues(alpha: 0.24),
-          );
-          canvas.drawCircle(
-            Offset(w * 0.12, h * 0.46),
+            Offset(w * 0.85, h * 0.24),
             w * 0.36,
-            Paint()..color = const Color(0xFF93C5FD).withValues(alpha: 0.26),
+            Paint()..color = const Color(0xFFA78BFA).withValues(alpha: 0.10),
           );
           canvas.drawCircle(
-            Offset(w * 0.82, h * 0.82),
-            w * 0.42,
-            Paint()..color = const Color(0xFFC4B5FD).withValues(alpha: 0.28),
+            Offset(w * 0.16, h * 0.62),
+            w * 0.38,
+            Paint()..color = const Color(0xFF93C5FD).withValues(alpha: 0.10),
           );
         } else {
           // Controlled royal-violet atmospheric depth (Purely Yogurt legacy theme).
           canvas.drawCircle(
             Offset(w * 0.85, h * 0.12),
             w * 0.34,
-            Paint()..color = const Color(0xFF853BEF).withValues(alpha: 0.14),
+            Paint()..color = const Color(0xFF853BEF).withValues(alpha: 0.08),
           );
           canvas.drawCircle(
             Offset(w * 0.15, h * 0.42),
             w * 0.30,
-            Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.12),
-          );
-          canvas.drawCircle(
-            Offset(w * 0.84, h * 0.78),
-            w * 0.36,
-            Paint()..color = const Color(0xFF00B96B).withValues(alpha: 0.08),
+            Paint()..color = const Color(0xFF7028D9).withValues(alpha: 0.07),
           );
         }
     }
@@ -444,8 +434,9 @@ class PosterKpiArchPainter extends CustomPainter {
     final h = size.height;
     final flavor = accentColor ?? Color(theme.accentPrimary);
 
+    // Clean minimal KPI backing: subtle top specular glaze + 3D floor pedestal
+    // shadow under product cutouts (all busy hourglass/splash vectors removed).
     if (theme.usePosterArch) {
-      // Crisp arch backdrop behind text + art, echoing Strawberry & Açaí posters.
       final archRect = RRect.fromRectAndCorners(
         Rect.fromLTWH(w * 0.08, h * 0.07, w * 0.84, h * 0.86),
         topLeft: Radius.circular(w * 0.42),
@@ -457,59 +448,23 @@ class PosterKpiArchPainter extends CustomPainter {
         archRect,
         Paint()
           ..color = theme.isDarkKpiCard
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.white.withValues(alpha: 0.72),
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.56),
       );
     }
 
-    // Purely Yogurt glossy flavor-cap rim across top + specular streak +
-    // hourglass side flavor curves + milky splash cradling 3D art.
-    if (theme.styleKind == PosterStyleKind.purelyClean) {
-      final capRim = Path()
-        ..moveTo(0, 0)
-        ..lineTo(w, 0)
-        ..lineTo(w, h * 0.055)
-        ..quadraticBezierTo(w * 0.5, h * 0.085, 0, h * 0.055)
-        ..close();
-      canvas.drawPath(capRim, Paint()..color = flavor.withValues(alpha: 0.88));
-      final capGloss = Path()
-        ..moveTo(w * 0.12, h * 0.015)
-        ..quadraticBezierTo(w * 0.5, h * 0.042, w * 0.88, h * 0.015);
-      canvas.drawPath(
-        capGloss,
-        Paint()
-          ..color = Colors.white.withValues(alpha: 0.52)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0
-          ..strokeCap = StrokeCap.round,
-      );
-      final leftHourglass = Path()
-        ..moveTo(0, h * 0.26)
-        ..quadraticBezierTo(w * 0.22, h * 0.44, 0, h * 0.68)
-        ..close();
-      canvas.drawPath(
-        leftHourglass,
-        Paint()..color = flavor.withValues(alpha: 0.18),
-      );
-      final rightHourglass = Path()
-        ..moveTo(w, h * 0.24)
-        ..quadraticBezierTo(w * 0.78, h * 0.46, w, h * 0.70)
-        ..close();
-      canvas.drawPath(
-        rightHourglass,
-        Paint()..color = flavor.withValues(alpha: 0.15),
-      );
-    }
-    final flavorSplash = Path()
-      ..moveTo(0, h * 0.62)
-      ..quadraticBezierTo(w * 0.34, h * 0.52, w * 0.68, h * 0.66)
-      ..quadraticBezierTo(w * 0.86, h * 0.72, w, h * 0.58)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      flavorSplash,
-      Paint()..color = flavor.withValues(alpha: 0.13),
+    final topSheenRect = Rect.fromLTWH(0, 0, w, h * 0.36);
+    canvas.drawRect(
+      topSheenRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: theme.isDarkKpiCard ? 0.08 : 0.38),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(topSheenRect),
     );
 
     // 3D Elliptical studio floor contact shadow under the product cutout.

@@ -580,10 +580,22 @@ def _extract_json_payload(raw_text: str) -> dict | None:
     return None
 
 
+def _is_diagnostic_prompt(prompt: str) -> bool:
+    q = prompt.lower().strip()
+    return bool(
+        re.search(
+            r"\b(problem|issue|observe|kya khola|kya open|kaun sa|interface|context|layer|margin|padding|width|height|blur|blank|missing|gayab|dikhao|batao|scan|audit|check karo|what is open|which layer|selected)\b",
+            q,
+        )
+    )
+
+
 def _is_conversational(prompt: str) -> bool:
     q = prompt.lower().strip()
     if not q:
         return True
+    if _is_diagnostic_prompt(q):
+        return False
     has_action = bool(
         re.search(
             r"\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|shadow|padding|scan|fix|push|apk|graphic|graphics|asset|background|bg|integrate|integration|image|photo|cutout|drag|cursor|spring|bounce|laga|lagao|banao|badlo|acche|change|apply|add|karo)\b",
@@ -656,7 +668,7 @@ def _run_cli_prompt(
         cmd = [bin_path, "exec", "-C", str(REPO_ROOT), "-m", codex_model, "-s", sandbox, prompt]
     elif chosen == "agy":
         agy_mode = "auto" if (full_access or turbo) else "accept-edits"
-        cmd = [bin_path, "--print", prompt, "--effort", effort, "--mode", agy_mode]
+        cmd = [bin_path, "--print", prompt, "--continue", "--effort", effort, "--mode", agy_mode]
         if full_access:
             cmd.append("--dangerously-skip-permissions")
     else:  # claude
@@ -678,10 +690,11 @@ def _run_cli_prompt(
 
 
 _TARGET_BG_ASSETS = {
-    "CheckIn": "assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png",
-    "Freeze": "assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png",
+    "CheckIn": "assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png",
+    "Freeze": "assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png",
     "Workout": "assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png",
     "Attendance": "assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png",
+    "Attend": "assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png",
     "Payment": "assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png",
     "Membership": "assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png",
     "Profile": "assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png",
@@ -689,7 +702,28 @@ _TARGET_BG_ASSETS = {
 }
 
 
-def _heuristic_response(prompt: str, target_id: str, model_id: str = "google/gemini-4-hydrogen") -> dict:
+def _heuristic_response(
+    prompt: str,
+    target_id: str,
+    model_id: str = "google/gemini-4-hydrogen",
+    scoped: dict | None = None,
+) -> dict:
+    if _is_diagnostic_prompt(prompt):
+        ctx = (scoped or {}).get("dashboardContext") or {}
+        tgt = (scoped or {}).get("target") or {}
+        layers = tgt.get("layerStack") or ctx.get("layerStack") or []
+        issues = ctx.get("liveLintIssues") or []
+        bounds = tgt.get("boundsDp") or {}
+        bounds_str = f"{bounds.get('w', '?')}x{bounds.get('h', '?')}dp" if bounds else "full-canvas"
+        layer_txt = ", ".join(f"L{l.get('index', i+1)}:{l.get('role')}" for i, l in enumerate(layers[:4])) or "Base layer only"
+        issue_txt = "; ".join(str(x) for x in issues[:3]) if issues else "No major lint issue on this card"
+        return {
+            "summary": (
+                f"Screen: {ctx.get('activeModule', 'Member Dashboard')} ({(scoped or {}).get('themeName', 'Pearl')}) · "
+                f"Selected: {target_id} [{bounds_str}] · Layers: [{layer_txt}] · Issues: {issue_txt}"
+            ),
+            "ops": [],
+        }
     if _is_conversational(prompt):
         sid = _lookup_persistent_session_id()
         _, arch, comp_tok = _read_compressed_snippet()
@@ -1209,7 +1243,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             # Zero-token instant conversational reply — never spawn CLI / timeout on chat
             if _is_conversational(prompt):
-                resp = _heuristic_response(prompt, target_id, model_id=model_id)
+                resp = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 _record_and_compress_context(target_id, prompt, resp["summary"], 0)
                 self._send_json(200, resp)
                 return
@@ -1220,6 +1254,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     cli_prompt = (
                         f"You are BAD GYM UI Copilot (Model={model_id}, Effort={effort}). "
                         f"Output ONLY raw JSON {{\"summary\":\"...\",\"ops\":[...]}} for target '{target_id}'. "
+                        "If user is asking what screen/layers/problems exist, set ops:[] and explain exact dashboardContext, layerStack, bounds, images, and liveLintIssues in Hindi/Hinglish. "
                         "Allowed ops: setStyle, setTypography, setImageFx, setBgImage, setImage, setSpring, setMotion, move, resize, setClip, autoFixContrast, addShape. "
                         f"Context Summary: {snippet}\nTarget Context: {json.dumps(scoped)}\nCommand: {prompt}"
                     )
@@ -1238,11 +1273,11 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         _record_and_compress_context(target_id, prompt, parsed["summary"], len(parsed.get("ops") or []))
                         self._send_json(200, parsed)
                         return
-                result = _heuristic_response(prompt, target_id, model_id=model_id)
+                result = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 _record_and_compress_context(target_id, prompt, result["summary"], len(result.get("ops") or []))
                 self._send_json(200, result)
             except (urllib.error.URLError, KeyError, json.JSONDecodeError, subprocess.SubprocessError) as exc:
-                fallback = _heuristic_response(prompt, target_id, model_id=model_id)
+                fallback = _heuristic_response(prompt, target_id, model_id=model_id, scoped=scoped)
                 fallback["summary"] = f"{fallback['summary']} (Fast Local Mode: {exc})"
                 self._send_json(200, fallback)
             return

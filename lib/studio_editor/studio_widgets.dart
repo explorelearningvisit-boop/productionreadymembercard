@@ -637,7 +637,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         child: out,
       );
     }
-    if (ov.blur > 0) {
+    const kpiProtectedRoots = <String>{
+      'Attend',
+      'Workout',
+      'PayKPI',
+      'Body',
+      'KPIStats',
+    };
+    if (ov.blur > 0 && !kpiProtectedRoots.contains(widget.label)) {
       out = ImageFiltered(
         imageFilter: ui.ImageFilter.blur(
           sigmaX: ov.blur,
@@ -16140,7 +16147,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
     final engine = StudioAiCopilotEngine.instance;
     engine.loadConfig().then((_) {
       if (mounted) _syncCredentialInputs();
-      engine.probeTermuxBridge();
+      engine.startAutoBridgeLoop();
     });
     _syncCredentialInputs();
   }
@@ -16167,6 +16174,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
 
   @override
   void dispose() {
+    StudioAiCopilotEngine.instance.stopAutoBridgeLoop();
     _promptCtrl.dispose();
     _keyCtrl.dispose();
     _urlCtrl.dispose();
@@ -16226,7 +16234,10 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
   }
 
   Future<void> _runPrompt(String text) async {
-    await StudioAiCopilotEngine.instance.runCommand(widget.ctrl, text);
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    _promptCtrl.clear();
+    await StudioAiCopilotEngine.instance.runCommand(widget.ctrl, trimmed);
   }
 
   @override
@@ -16365,56 +16376,158 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                 ),
                 const SizedBox(height: 6),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: TextField(
                         key: const ValueKey('ai-copilot-prompt-field'),
                         controller: _promptCtrl,
+                        minLines: 2,
+                        maxLines: 5,
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11.5,
+                          height: 1.3,
                         ),
                         decoration: const InputDecoration(
                           isDense: true,
-                          hintText: 'कमांड लिखें या बोलें (e.g. "glass 18dp" / "freeze emerald")',
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 7,
+                          ),
+                          hintText: 'लंबा कमांड लिखें या बोलें... (e.g. "kya khula hai?" / "background glass lagao")',
                           hintStyle: TextStyle(
                             color: Color(0xFF94A3B8),
-                            fontSize: 10.5,
+                            fontSize: 10.2,
                           ),
                           filled: true,
                           fillColor: Color(0xE60B1220),
                           border: OutlineInputBorder(),
                         ),
-                        onSubmitted: _runPrompt,
                       ),
                     ),
                     const SizedBox(width: 5),
-                    _ActionChip(
-                      key: const ValueKey('ai-voice-mic-btn'),
-                      label: engine.isVoiceListening
-                          ? 'Listening...'
-                          : '🎙️ Voice',
-                      color: engine.isVoiceListening
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFF38BDF8),
-                      onTap: () {
-                        if (engine.isVoiceListening) {
-                          engine.stopVoiceCommand();
-                        } else {
-                          engine.startVoiceCommand(ctrl);
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 4),
-                    _ActionChip(
-                      key: const ValueKey('ai-copilot-run-btn'),
-                      label: engine.activeJobCount > 0
-                          ? 'Send (${engine.activeJobCount}) ➤'
-                          : 'Send ➤',
-                      color: const Color(0xFF22C55E),
-                      onTap: () => _runPrompt(_promptCtrl.text),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _ActionChip(
+                          key: const ValueKey('ai-voice-mic-btn'),
+                          label: engine.isVoiceListening
+                              ? '⏹️ Stop ${engine.voiceDurationSec}s'
+                              : '🎙️ Voice',
+                          color: engine.isVoiceListening
+                              ? const Color(0xFFEF4444)
+                              : const Color(0xFF38BDF8),
+                          onTap: () {
+                            if (engine.isVoiceListening) {
+                              engine.stopVoiceCommand();
+                            } else {
+                              engine.startVoiceCommand(ctrl);
+                            }
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                        _ActionChip(
+                          key: const ValueKey('ai-copilot-run-btn'),
+                          label: engine.activeJobCount > 0
+                              ? 'Send (${engine.activeJobCount}) ➤'
+                              : 'Send ➤',
+                          color: const Color(0xFF22C55E),
+                          onTap: () => _runPrompt(_promptCtrl.text),
+                        ),
+                      ],
                     ),
                   ],
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  key: const ValueKey('ai-mic-status-bar'),
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: engine.isVoiceListening
+                        ? const Color(0x887F1D1D)
+                        : const Color(0xB30B1220),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: engine.isVoiceListening
+                          ? const Color(0xFFFCA5A5)
+                          : Colors.white24,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: engine.isVoiceListening
+                                  ? const Color(0xFFEF4444)
+                                  : const Color(0xFF64748B),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            engine.isVoiceListening
+                                ? 'MIC ON · ${engine.voiceDurationSec}s (Continuous — रुकने पर भी चलता रहेगा)'
+                                : 'MIC OFF · Tap 🎙️ Voice for long Hindi/English speech',
+                            style: TextStyle(
+                              color: engine.isVoiceListening
+                                  ? const Color(0xFFFECACA)
+                                  : const Color(0xFFCBD5E1),
+                              fontSize: 9.2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (engine.isVoiceListening)
+                            SizedBox(
+                              width: 38,
+                              height: 5,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(99),
+                                child: LinearProgressIndicator(
+                                  value: engine.voiceRms.clamp(0.12, 1.0),
+                                  backgroundColor: Colors.white24,
+                                  valueColor:
+                                      const AlwaysStoppedAnimation<Color>(
+                                        Color(0xFF4ADE80),
+                                      ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (engine.isVoiceListening) ...[
+                        const SizedBox(height: 4),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 90),
+                          child: SingleChildScrollView(
+                            child: Text(
+                              engine.voicePartialText.isEmpty
+                                  ? 'सुन रहा हूँ — आराम से पूरा लंबा वाक्य बोलें...'
+                                  : engine.voicePartialText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                height: 1.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
@@ -16429,277 +16542,266 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                         onTap: () {
                           engine.setSelectedModel(model);
                           _syncCredentialInputs();
-                          if (model == StudioAiModelId.termuxBridge ||
-                              model == StudioAiModelId.geminiHydrogen ||
-                              model == StudioAiModelId.geminiHelium) {
-                            engine.probeTermuxBridge();
-                          }
+                          engine.probeTermuxBridge();
                         },
                       ),
                   ],
                 ),
-                if (engine.selectedModel == StudioAiModelId.termuxBridge ||
-                    engine.selectedModel == StudioAiModelId.geminiHydrogen ||
-                    engine.selectedModel == StudioAiModelId.geminiHelium) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    key: const ValueKey('ai-termux-cli-bar'),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 7,
+                const SizedBox(height: 6),
+                Container(
+                  key: const ValueKey('ai-termux-cli-bar'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xEC0F172A),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: engine.bridgeOnline
+                          ? const Color(0xFF22C55E).withValues(alpha: 0.75)
+                          : const Color(0xFFF59E0B).withValues(alpha: 0.75),
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xEC0F172A),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: engine.bridgeOnline
-                            ? const Color(0xFF22C55E).withValues(alpha: 0.75)
-                            : const Color(0xFFF59E0B).withValues(alpha: 0.75),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: engine.bridgeOnline
-                                    ? const Color(0xFF22C55E)
-                                    : const Color(0xFFF59E0B),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: engine.bridgeOnline
+                                  ? const Color(0xFF22C55E)
+                                  : const Color(0xFFF59E0B),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              engine.bridgeOnline
+                                  ? 'AntiGem Live · ${engine.accountLabel}'
+                                  : (engine.bridgeProbing
+                                        ? 'Checking AntiGem Bridge...'
+                                        : 'Bridge Offline · Probe / Termux start'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFFE2E8F0),
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                engine.bridgeOnline
-                                    ? 'AntiGem Live · ${engine.accountLabel}'
-                                    : (engine.bridgeProbing
-                                          ? 'Checking AntiGem Bridge...'
-                                          : 'Bridge Offline · Probe / Termux start'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Color(0xFFE2E8F0),
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                          ),
+                          const SizedBox(width: 4),
+                          _HeaderBtn(
+                            key: const ValueKey('ai-bridge-probe-btn'),
+                            label: engine.bridgeProbing ? '...' : 'Probe',
+                            color: const Color(0xFF38BDF8),
+                            onTap: () {
+                              engine.probeTermuxBridge();
+                              engine.refreshLiveModels();
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Model: $activeName (★$activeRating · $activeSpeed) · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'DEEP'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}\n'
+                        'Session: ${engine.sessionTitle}${engine.archivedContextFiles > 0 ? ' · CompCtx:${engine.archivedContextFiles} (~${engine.compressedContextTokens}tok)' : ''}'
+                        '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}\n'
+                        'APK Folder: /sdcard/Download/BADGYM_APP/bad-gym-latest.apk',
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF93C5FD),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _TabChip(
+                              key: const ValueKey('ai-auto-send-toggle'),
+                              label: engine.autoSendVoice
+                                  ? 'Voice Auto-Send ✓'
+                                  : 'Voice Manual Send',
+                              active: engine.autoSendVoice,
+                              onTap: () => engine.setAutoSendVoice(
+                                !engine.autoSendVoice,
                               ),
                             ),
                             const SizedBox(width: 4),
-                            _HeaderBtn(
-                              key: const ValueKey('ai-bridge-probe-btn'),
-                              label: engine.bridgeProbing ? '...' : 'Probe',
-                              color: const Color(0xFF38BDF8),
-                              onTap: () {
-                                engine.probeTermuxBridge();
-                                engine.refreshLiveModels();
-                              },
+                            _TabChip(
+                              key: const ValueKey('ai-mouse-toggle'),
+                              label: collab.pinAiCursorVisible
+                                  ? '🖱️ AI Mouse ON'
+                                  : '🖱️ AI Mouse',
+                              active: collab.pinAiCursorVisible,
+                              onTap: () => collab.togglePinAiCursor(ctrl),
+                            ),
+                            const SizedBox(width: 4),
+                            _TabChip(
+                              key: const ValueKey('ai-notif-perm-chip'),
+                              label: alerts.settings.notificationPermission
+                                  ? '🔔 Alert Perm ✓'
+                                  : '🔔 Enable Alert',
+                              active: alerts.settings.notificationPermission,
+                              onTap: alerts.requestPermission,
+                            ),
+                            const SizedBox(width: 4),
+                            _TabChip(
+                              label:
+                                  'OpenCode ${engine.authReady['opencode'] != false ? '✓' : '·'} · Codex ${engine.authReady['codex'] == true ? '✓' : '·'} · AGY ✓ · Claude ${engine.authReady['claude'] == true ? '✓' : 'Login'}',
+                              active: engine.bridgeOnline,
+                              onTap: engine.probeTermuxBridge,
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Model: $activeName (★$activeRating · $activeSpeed) · Think:${engine.thinkingEffort.toUpperCase()} · ${engine.turboMode ? 'TURBO' : 'DEEP'} · ${engine.fullAccess ? 'FULL ACCESS' : 'SAFE'}\n'
-                          'Session: ${engine.sessionTitle}${engine.archivedContextFiles > 0 ? ' · CompCtx:${engine.archivedContextFiles} (~${engine.compressedContextTokens}tok)' : ''}'
-                          '${engine.repoVersion.isNotEmpty ? ' · ${engine.repoVersion}' : ''}\n'
-                          'APK Folder: /sdcard/Download/BADGYM_APP/bad-gym-latest.apk',
-                          maxLines: 4,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF93C5FD),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _TabChip(
-                                key: const ValueKey('ai-auto-send-toggle'),
-                                label: engine.autoSendVoice
-                                    ? 'Voice Auto-Send ✓'
-                                    : 'Voice Manual Send',
-                                active: engine.autoSendVoice,
-                                onTap: () => engine.setAutoSendVoice(
-                                  !engine.autoSendVoice,
-                                ),
-                              ),
-                              const SizedBox(width: 4),
-                              _TabChip(
-                                key: const ValueKey('ai-mouse-toggle'),
-                                label: collab.pinAiCursorVisible
-                                    ? '🖱️ AI Mouse ON'
-                                    : '🖱️ AI Mouse',
-                                active: collab.pinAiCursorVisible,
-                                onTap: () => collab.togglePinAiCursor(ctrl),
-                              ),
-                              const SizedBox(width: 4),
-                              _TabChip(
-                                key: const ValueKey('ai-notif-perm-chip'),
-                                label: alerts.settings.notificationPermission
-                                    ? '🔔 Alert Perm ✓'
-                                    : '🔔 Enable Alert',
-                                active: alerts.settings.notificationPermission,
-                                onTap: alerts.requestPermission,
-                              ),
-                              const SizedBox(width: 4),
-                              _TabChip(
-                                label:
-                                    'OpenCode ${engine.authReady['opencode'] != false ? '✓' : '·'} · Codex ${engine.authReady['codex'] == true ? '✓' : '·'} · AGY ✓ · Claude ${engine.authReady['claude'] == true ? '✓' : 'Login'}',
-                                active: engine.bridgeOnline,
-                                onTap: engine.probeTermuxBridge,
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        SingleChildScrollView(
-                          key: const ValueKey('ai-capacity-bar'),
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final lvl in const [
-                                ('low', 'Low'),
-                                ('medium', 'Med'),
-                                ('high', 'High'),
-                                ('xhigh', 'XHigh'),
-                                ('max', 'Ultra'),
-                              ])
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: _TabChip(
-                                    key: ValueKey('ai-effort-${lvl.$1}'),
-                                    label: 'Think:${lvl.$2}',
-                                    active: engine.thinkingEffort == lvl.$1,
-                                    onTap: () =>
-                                        engine.setThinkingEffort(lvl.$1),
-                                  ),
-                                ),
+                      ),
+                      const SizedBox(height: 5),
+                      SingleChildScrollView(
+                        key: const ValueKey('ai-capacity-bar'),
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final lvl in const [
+                              ('low', 'Low'),
+                              ('medium', 'Med'),
+                              ('high', 'High'),
+                              ('xhigh', 'XHigh'),
+                              ('max', 'Ultra'),
+                            ])
                               Padding(
                                 padding: const EdgeInsets.only(right: 4),
                                 child: _TabChip(
-                                  key: const ValueKey('ai-turbo-toggle'),
-                                  label: engine.turboMode
-                                      ? '⚡ Turbo ON'
-                                      : 'Turbo Off',
-                                  active: engine.turboMode,
-                                  onTap: () =>
-                                      engine.setTurboMode(!engine.turboMode),
+                                  key: ValueKey('ai-effort-${lvl.$1}'),
+                                  label: 'Think:${lvl.$2}',
+                                  active: engine.thinkingEffort == lvl.$1,
+                                  onTap: () => engine.setThinkingEffort(lvl.$1),
                                 ),
                               ),
-                              _TabChip(
-                                key: const ValueKey('ai-full-access-toggle'),
-                                label: engine.fullAccess
-                                    ? '🔓 Full Access'
-                                    : '🔒 Safe Ask',
-                                active: engine.fullAccess,
+                            Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: _TabChip(
+                                key: const ValueKey('ai-turbo-toggle'),
+                                label: engine.turboMode
+                                    ? '⚡ Turbo ON'
+                                    : 'Turbo Off',
+                                active: engine.turboMode,
                                 onTap: () =>
-                                    engine.setFullAccess(!engine.fullAccess),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        SingleChildScrollView(
-                          key: const ValueKey('ai-live-models-bar'),
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final item in engine.liveModels.take(12))
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: _TabChip(
-                                    key: ValueKey(
-                                      'ai-live-model-${item['id']}',
-                                    ),
-                                    label:
-                                        '★${item['rating'] ?? '9.0'} ${item['name'] ?? item['id']} · ${item['speed'] ?? 'Fast'}/${item['costTier'] ?? 'Pro'}',
-                                    active:
-                                        engine.selectedLiveModelId ==
-                                        item['id']?.toString(),
-                                    onTap: () => engine.setSelectedLiveModelId(
-                                      item['id'].toString(),
-                                      cliTool: item['cliTool']?.toString(),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final tool in const [
-                                ('auto', 'Auto CLI'),
-                                ('opencode', 'OpenCode'),
-                                ('codex', 'Codex'),
-                                ('agy', 'AGY'),
-                                ('claude', 'Claude'),
-                              ])
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 4),
-                                  child: _TabChip(
-                                    key: ValueKey('ai-cli-chip-${tool.$1}'),
-                                    label: tool.$2,
-                                    active: engine.selectedCliTool == tool.$1,
-                                    onTap: () =>
-                                        engine.setSelectedCliTool(tool.$1),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        Wrap(
-                          spacing: 5,
-                          runSpacing: 4,
-                          children: [
-                            _ActionChip(
-                              key: const ValueKey('ai-regen-art-btn'),
-                              label: '🎨 Re-Gen / Tune Art',
-                              color: const Color(0xFFA855F7),
-                              onTap: () => engine.runTermuxImageTask(
-                                ctrl,
-                                rawCommand: _promptCtrl.text,
+                                    engine.setTurboMode(!engine.turboMode),
                               ),
                             ),
-                            _ActionChip(
-                              key: const ValueKey('ai-code-push-btn'),
-                              label: engine.activeJobCount > 0
-                                  ? '⚡ Code + Push (${engine.activeJobCount})'
-                                  : '⚡ Live Code + Push',
-                              color: const Color(0xFF22C55E),
-                              onTap: () => engine.runTermuxCodeTask(
-                                ctrl,
-                                _promptCtrl.text,
-                                autoPush: true,
-                              ),
-                            ),
-                            _ActionChip(
-                              key: const ValueKey('ai-build-apk-btn'),
-                              label: '📦 Finalize & Update APK',
-                              color: const Color(0xFF38BDF8),
-                              onTap: () => engine.runFinalizeAndBuildApk(
-                                ctrl,
-                                note: _promptCtrl.text.trim().isEmpty
-                                    ? 'studio update'
-                                    : _promptCtrl.text.trim(),
-                              ),
+                            _TabChip(
+                              key: const ValueKey('ai-full-access-toggle'),
+                              label: engine.fullAccess
+                                  ? '🔓 Full Access'
+                                  : '🔒 Safe Ask',
+                              active: engine.fullAccess,
+                              onTap: () =>
+                                  engine.setFullAccess(!engine.fullAccess),
                             ),
                           ],
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 5),
+                      SingleChildScrollView(
+                        key: const ValueKey('ai-live-models-bar'),
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final item in engine.liveModels.take(12))
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: _TabChip(
+                                  key: ValueKey('ai-live-model-${item['id']}'),
+                                  label:
+                                      '★${item['rating'] ?? '9.0'} ${item['name'] ?? item['id']} · ${item['speed'] ?? 'Fast'}/${item['costTier'] ?? 'Pro'}',
+                                  active:
+                                      engine.selectedLiveModelId ==
+                                      item['id']?.toString(),
+                                  onTap: () => engine.setSelectedLiveModelId(
+                                    item['id'].toString(),
+                                    cliTool: item['cliTool']?.toString(),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final tool in const [
+                              ('auto', 'Auto CLI'),
+                              ('opencode', 'OpenCode'),
+                              ('codex', 'Codex'),
+                              ('agy', 'AGY'),
+                              ('claude', 'Claude'),
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: _TabChip(
+                                  key: ValueKey('ai-cli-chip-${tool.$1}'),
+                                  label: tool.$2,
+                                  active: engine.selectedCliTool == tool.$1,
+                                  onTap: () =>
+                                      engine.setSelectedCliTool(tool.$1),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 5,
+                        runSpacing: 4,
+                        children: [
+                          _ActionChip(
+                            key: const ValueKey('ai-regen-art-btn'),
+                            label: '🎨 Re-Gen / Tune Art',
+                            color: const Color(0xFFA855F7),
+                            onTap: () => engine.runTermuxImageTask(
+                              ctrl,
+                              rawCommand: _promptCtrl.text,
+                            ),
+                          ),
+                          _ActionChip(
+                            key: const ValueKey('ai-code-push-btn'),
+                            label: engine.activeJobCount > 0
+                                ? '⚡ Code + Push (${engine.activeJobCount})'
+                                : '⚡ Live Code + Push',
+                            color: const Color(0xFF22C55E),
+                            onTap: () => engine.runTermuxCodeTask(
+                              ctrl,
+                              _promptCtrl.text,
+                              autoPush: true,
+                            ),
+                          ),
+                          _ActionChip(
+                            key: const ValueKey('ai-build-apk-btn'),
+                            label: '📦 Finalize & Update APK',
+                            color: const Color(0xFF38BDF8),
+                            onTap: () => engine.runFinalizeAndBuildApk(
+                              ctrl,
+                              note: _promptCtrl.text.trim().isEmpty
+                                  ? 'studio update'
+                                  : _promptCtrl.text.trim(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
                 if (_showSetup) ...[
                   const SizedBox(height: 7),
                   Container(
@@ -16898,31 +17000,33 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                       _ActionChip(
                         label: preset.$1,
                         color: preset.$3,
-                        onTap: () {
-                          _promptCtrl.text = preset.$2;
-                          _runPrompt(preset.$2);
-                        },
+                        onTap: () => _runPrompt(preset.$2),
                       ),
                   ],
                 ),
-                if (engine.isVoiceListening) ...[
+                if (engine.liveWorkLog.isNotEmpty) ...[
                   const SizedBox(height: 5),
                   Container(
+                    key: const ValueKey('ai-live-work-log'),
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0x667F1D1D),
+                      color: const Color(0x990F172A),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFFCA5A5)),
+                      border: Border.all(
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                      ),
                     ),
                     child: Text(
-                      '🎙️ Recording Voice: ${engine.voicePartialText}',
+                      'Live AI Steps: ${engine.liveWorkLog.take(3).join(' · ')}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
+                        color: Color(0xFFBAE6FD),
+                        fontSize: 9.2,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

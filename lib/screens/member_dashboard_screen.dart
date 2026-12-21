@@ -341,7 +341,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           const Positioned.fill(
                             child: AuroraBackdrop(opacity: 0.15),
                           ),
-                          if (dbgCtrl.uiAuraPearlMode) ...[
+                          if (dbgCtrl.uiMintLeaves) ...[
                             Positioned(
                               left: -12,
                               bottom: -10,

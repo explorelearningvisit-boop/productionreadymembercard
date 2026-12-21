@@ -114,6 +114,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiPurelyFlavorCaps = false;
   bool _uiAuraPearlMode = true;
   bool _uiEmeraldProgressBar = true;
+  bool _uiMintLeaves = false;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
   /// full-bleed gallery image. null = the built-in Neon Iron ramp.
@@ -1799,6 +1800,12 @@ class LayoutDebugController extends ChangeNotifier {
   bool get uiPurelyFlavorCaps => _uiPurelyFlavorCaps;
   bool get uiAuraPearlMode => _uiAuraPearlMode;
   bool get uiEmeraldProgressBar => _uiEmeraldProgressBar;
+  bool get uiMintLeaves => _uiMintLeaves;
+
+  void setUiMintLeaves(bool value) {
+    _uiMintLeaves = value;
+    notifyListeners();
+  }
 
   bool get anyUiUxFeatureActive =>
       _uiCloudScallop ||
@@ -1903,6 +1910,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyFlavorCaps = false;
     _uiAuraPearlMode = true;
     _uiEmeraldProgressBar = true;
+    _uiMintLeaves = false;
     savePersisted();
     notifyListeners();
   }
@@ -3175,6 +3183,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
     _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? true;
     _uiEmeraldProgressBar = (decoded['uiEmeraldProgressBar'] as bool?) ?? true;
+    _uiMintLeaves = (decoded['uiMintLeaves'] as bool?) ?? false;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
@@ -3193,11 +3202,35 @@ class LayoutDebugController extends ChangeNotifier {
     _overrides.clear();
     final elements = decoded['elements'] as Map<String, dynamic>?;
     if (elements != null) {
+      const protectedCoreIds = <String>{
+        'Attend',
+        'Workout',
+        'PayKPI',
+        'Body',
+        'KPIStats',
+        'CheckIn',
+        'Freeze',
+        'Profile',
+        'Membership',
+        'Pay+Promo',
+      };
       for (final entry in elements.entries) {
         if (entry.value is Map<String, dynamic>) {
-          _overrides[entry.key] = ElementOverride.fromJson(
+          var ov = ElementOverride.fromJson(
             entry.value as Map<String, dynamic>,
           );
+          if (protectedCoreIds.contains(entry.key) &&
+              (ov.blur > 2.0 || ov.opacity < 0.25)) {
+            ov = ov.copyWith(
+              blur: 0.0,
+              frostBlur: ov.frostBlur > 0.1
+                  ? ov.frostBlur
+                  : ov.blur.clamp(4.0, 12.0),
+              opacity: ov.opacity < 0.25 ? 1.0 : ov.opacity,
+              hidden: false,
+            );
+          }
+          _overrides[entry.key] = ov;
         }
       }
     }
@@ -6084,6 +6117,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyFlavorCaps = false;
     _uiAuraPearlMode = true;
     _uiEmeraldProgressBar = true;
+    _uiMintLeaves = false;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
     _dashboardFrameColor = null;
@@ -6376,6 +6410,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
       if (!_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
       if (!_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
+      if (_uiMintLeaves) 'uiMintLeaves': _uiMintLeaves,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,

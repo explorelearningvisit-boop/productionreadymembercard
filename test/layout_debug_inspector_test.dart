@@ -3121,6 +3121,7 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
+      ctrl.setUiMintLeaves(true);
       if (!ctrl.enabled) ctrl.toggleEnabled();
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
@@ -3503,6 +3504,7 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
+      ctrl.setUiMintLeaves(true);
       if (!ctrl.enabled) ctrl.toggleEnabled();
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
@@ -4561,7 +4563,7 @@ void main() {
       StudioBridgeEngine.applyPatch(ctrl, bgOps);
       expect(
         ctrl.overrideFor('CheckIn').bgImageSource,
-        'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
+        'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
       );
 
       // 3. Spring motion op + 2.5s identical prompt deduplication guard
@@ -4605,6 +4607,104 @@ void main() {
 
       engine.resetForTest();
       expect(engine.activeJobCount, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b185 clean dashboard (no leaves), Attend blur sanitize, v3 layer context, always-visible AI controls & multiline diagnostic',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      final engine = StudioAiCopilotEngine.instance..resetForTest();
+      final collab = StudioCollabEngine.instance..resetForTest();
+      addTearDown(() {
+        engine.resetForTest();
+        collab.resetForTest();
+        ctrl.resetAll();
+      });
+
+      // 1. Default clean dashboard hides mint leaves below bell & footer corners
+      expect(ctrl.uiMintLeaves, isFalse);
+
+      // 2. Persisted extreme blur on Attendance is sanitized cleanly so 81% never blanks out
+      final imported = ctrl.importSpecJson(
+        '{"elements":{"Attend":{"blur":24.0,"opacity":0.05,"hidden":true}}}',
+      );
+      expect(imported, isTrue);
+      expect(ctrl.overrideFor('Attend').blur, 0.0);
+      expect(ctrl.overrideFor('Attend').frostBlur, greaterThan(0.0));
+      expect(ctrl.overrideFor('Attend').hidden, isFalse);
+      expect(ctrl.overrideFor('Attend').opacity, 1.0);
+
+      // 3. Diagnostic prompt detection & v3 layerStack + geometry context
+      const diagPrompt =
+          'kya problem dikh raha hai abhi main kya khola hun kaun sa interface';
+      expect(StudioBridgeEngine.isDiagnosticPrompt(diagPrompt), isTrue);
+      expect(StudioBridgeEngine.isConversationalPrompt(diagPrompt), isFalse);
+
+      ctrl.toggleEnabled();
+      ctrl.selectElement('CheckIn', openPanel: false);
+      final scoped = StudioBridgeEngine.exportScopedElementContext(
+        ctrl,
+        prompt: diagPrompt,
+      );
+      expect(scoped['protocol'], 'badgym.scoped_copilot/v3');
+      expect((scoped['target'] as Map)['layerStack'], isA<List>());
+      expect((scoped['target'] as Map)['geometry'], isA<Map>());
+      expect((scoped['dashboardContext'] as Map)['dashboardTree'], isA<List>());
+
+      final report = StudioBridgeEngine.buildDiagnosticReport(ctrl, diagPrompt);
+      expect(report, contains('Target: CheckIn'));
+      expect(report, contains('Layers:'));
+
+      // 4. Render BadGymApp, verify Info:Leaves absent by default, open AI tab,
+      //    select Gemini Flash & confirm AI Mouse / Think:Ultra / Mic Status stay visible
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      expect(ctrl.registeredIds, isNot(contains('Info:Leaves')));
+      expect(find.byKey(const ValueKey('metric-attendance')), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ai-model-chip-geminiFlash')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-model-chip-geminiFlash')));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('ai-termux-cli-bar')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-mouse-toggle')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-effort-max')), findsOneWidget);
+      expect(find.byKey(const ValueKey('ai-mic-status-bar')), findsOneWidget);
+      expect(find.textContaining('MIC OFF'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('ai-copilot-prompt-field')),
+        diagPrompt,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ai-copilot-run-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-copilot-run-btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+
+      expect(engine.history.length, 1);
+      expect(engine.history.first.summary, contains('CheckIn'));
+      expect(find.byKey(const ValueKey('ai-live-work-log')), findsOneWidget);
+
+      engine.resetForTest();
       expect(tester.takeException(), isNull);
     },
   );

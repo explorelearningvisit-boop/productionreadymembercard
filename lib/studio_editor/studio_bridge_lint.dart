@@ -249,8 +249,111 @@ class StudioBridgeEngine {
     },
   };
 
-  /// Returns exact UI/source/data/image metadata for [target] plus a compact
-  /// summary of the active dashboard state.
+  /// Builds ordered Layer 1 (Bottom) .. Layer N (Top) stack with exact margin,
+  /// padding, scale, clip, zLayer and image paths for AI precision.
+  static List<Map<String, dynamic>> buildLayerStack(
+    LayoutDebugController ctrl,
+    String? target,
+  ) {
+    final targetId = target ?? 'Canvas';
+    final ov = target == null ? null : ctrl.overrideFor(target);
+    final rect = target == null ? null : ctrl.rectFor(target);
+    final layers = <Map<String, dynamic>>[];
+    var idx = 1;
+
+    layers.add({
+      'index': idx++,
+      'role': 'base-container',
+      'zLayer': ov?.zLayer ?? 0,
+      'sizeDp': rect == null
+          ? null
+          : {
+              'w': double.parse(rect.width.toStringAsFixed(1)),
+              'h': double.parse(rect.height.toStringAsFixed(1)),
+            },
+      'marginOffset': {'dx': ov?.dx ?? 0.0, 'dy': ov?.dy ?? 0.0},
+      'padding': {
+        'top': ov?.padTop ?? 0.0,
+        'right': ov?.padRight ?? 0.0,
+        'bottom': ov?.padBottom ?? 0.0,
+        'left': ov?.padLeft ?? 0.0,
+      },
+      'borderRadius': ov?.borderRadius,
+      'frostBlur': ov?.frostBlur ?? 0.0,
+      'blur': ov?.blur ?? 0.0,
+      'opacity': ov?.opacity ?? 1.0,
+      'clipInside': ov?.clipContent ?? true,
+    });
+
+    final bgSrc = target == null
+        ? ctrl.dashboardBgImage
+        : (ctrl.effectiveBgImage(target) ?? ov?.bgImageSource);
+    if (bgSrc != null && bgSrc.isNotEmpty) {
+      layers.add({
+        'index': idx++,
+        'role': 'background-graphic',
+        'source': bgSrc,
+        'clipInside': ov?.bgInside ?? true,
+        'scale': ov?.bgScale ?? 1.0,
+        'dx': ov?.bgDx ?? 0.0,
+        'dy': ov?.bgDy ?? 0.0,
+        'opacity': ov?.bgOpacity ?? 1.0,
+      });
+    }
+
+    final fgSrc = target == null ? null : ov?.imageSource;
+    if (fgSrc != null && fgSrc.isNotEmpty) {
+      layers.add({
+        'index': idx++,
+        'role': 'foreground-art',
+        'source': fgSrc,
+        'scale': ov?.imgScale ?? 1.0,
+        'dx': ov?.imgDx ?? 0.0,
+        'dy': ov?.imgDy ?? 0.0,
+        'opacity': ov?.imgOpacity ?? 1.0,
+        'clipInside': ov?.clipContent ?? true,
+      });
+    }
+
+    if (ov != null) {
+      for (final extra in ov.extraImages) {
+        layers.add({
+          'index': idx++,
+          'role': extra.aboveContent ? 'top-overlay' : 'underlay-extra',
+          'source': extra.source,
+          'hidden': extra.hidden,
+          'clipInside': extra.clipInside,
+          'scale': extra.scale,
+          'dx': extra.dx,
+          'dy': extra.dy,
+          'opacity': extra.opacity,
+        });
+      }
+    }
+
+    if (target != null &&
+        (ctrl.overrideFor(target).textOverride ?? '').isNotEmpty) {
+      layers.add({
+        'index': idx++,
+        'role': 'text-override',
+        'text': ctrl.overrideFor(target).textOverride,
+        'fontSizeDelta': ctrl.overrideFor(target).fontSizeDelta,
+      });
+    } else {
+      final reg = kElementSourceRegistry[targetId.split(':').first];
+      if (reg != null) {
+        layers.add({
+          'index': idx++,
+          'role': 'content-typography',
+          'data': reg['data'],
+        });
+      }
+    }
+    return layers;
+  }
+
+  /// Returns exact UI/source/data/image metadata + ordered layer stack +
+  /// live visual issues for [target] so AI never guesses blindly.
   static Map<String, dynamic> describeDashboardContext(
     LayoutDebugController ctrl,
     String? target,
@@ -258,13 +361,64 @@ class StudioBridgeEngine {
     final baseKey = target == null ? 'Canvas' : target.split(':').first;
     final reg = kElementSourceRegistry[baseKey];
     final targetOv = target == null ? null : ctrl.overrideFor(target);
+    final layers = buildLayerStack(ctrl, target);
+    final lint = StudioLintEngine.audit(ctrl);
+    final issues = <String>[
+      for (final i in lint.issues.take(5)) '${i.elementId}: ${i.message}',
+    ];
+    final dashboardTree = <Map<String, dynamic>>[];
+    for (final sectionId in const [
+      'TopActionRow',
+      'CheckIn',
+      'Freeze',
+      'Profile',
+      'Pay+Promo',
+      'Membership',
+      'KPIStats',
+      'Attend',
+      'Workout',
+      'PayKPI',
+      'Body',
+      'Workspace',
+    ]) {
+      final ov = ctrl.overrideFor(sectionId);
+      final r = ctrl.rectFor(sectionId);
+      if (ov.blur > 2.0) {
+        issues.add(
+          '$sectionId has foreground blur=${ov.blur.toStringAsFixed(1)}',
+        );
+      }
+      if (ov.hidden) {
+        issues.add('$sectionId is hidden');
+      }
+      final bg = ctrl.effectiveBgImage(sectionId) ?? ov.bgImageSource;
+      final fg = ov.imageSource;
+      dashboardTree.add({
+        'id': sectionId,
+        if (r != null) 'w': r.width.round(),
+        if (r != null) 'h': r.height.round(),
+        if (bg != null) 'bg': bg.split('/').last,
+        if (fg != null) 'img': fg.split('/').last,
+        if (ov.hidden) 'hidden': true,
+        if (ov.blur > 0.5) 'blur': ov.blur,
+      });
+    }
+
     return {
       'activeElement': target ?? 'Canvas',
       'baseSection': baseKey,
+      'activeModule': ctrl.enabled
+          ? 'Dashboard (Edit Mode)'
+          : 'Member Dashboard',
+      'themeName': ctrl.effectiveDesignTheme.name,
       'editingEnabled': ctrl.enabled,
       'penDrawMode': ctrl.penDrawMode,
       'registeredElements': ctrl.registeredIds.length,
       'vectorShapesCount': ctrl.shapes.length,
+      'layerStack': layers,
+      'dashboardTree': dashboardTree,
+      'liveLintIssues': issues,
+      'lintScore': lint.score,
       if (reg != null) ...reg,
       if (targetOv != null &&
           ((targetOv.imageSource ?? '').isNotEmpty ||
@@ -375,26 +529,45 @@ class StudioBridgeEngine {
 
     final targetRect = target == null ? null : ctrl.rectFor(target);
     final targetOv = target == null ? null : ctrl.overrideFor(target);
+    final dashCtx = describeDashboardContext(ctrl, target);
     final scoped = <String, dynamic>{
-      'protocol': 'badgym.scoped_copilot/v2',
+      'protocol': 'badgym.scoped_copilot/v3',
       'viewportDp': {
         'w': double.parse(ctrl.viewportSize.width.toStringAsFixed(1)),
         'h': double.parse(ctrl.viewportSize.height.toStringAsFixed(1)),
       },
-      'themeName': ctrl.activeDesignThemeName ?? 'Neon Iron Default',
-      'dashboardContext': describeDashboardContext(ctrl, target),
+      'themeName': ctrl.effectiveDesignTheme.name,
+      'dashboardContext': dashCtx,
       'target': target == null
-          ? {'id': 'Canvas', 'kind': 'canvas'}
+          ? {
+              'id': 'Canvas',
+              'kind': 'canvas',
+              'layerStack': dashCtx['layerStack'],
+            }
           : {
               'id': target,
               'kind': ctrl.targetKindFor(target),
               'parentId': targetParent,
+              'layerStack': dashCtx['layerStack'],
               if (targetRect != null)
                 'boundsDp': {
                   'x': double.parse(targetRect.left.toStringAsFixed(1)),
                   'y': double.parse(targetRect.top.toStringAsFixed(1)),
                   'w': double.parse(targetRect.width.toStringAsFixed(1)),
                   'h': double.parse(targetRect.height.toStringAsFixed(1)),
+                },
+              if (targetOv != null)
+                'geometry': {
+                  'dx': targetOv.dx,
+                  'dy': targetOv.dy,
+                  'widthScale': targetOv.widthScale,
+                  'heightScale': targetOv.heightScale,
+                  'padTop': targetOv.padTop,
+                  'padRight': targetOv.padRight,
+                  'padBottom': targetOv.padBottom,
+                  'padLeft': targetOv.padLeft,
+                  'borderRadius': targetOv.borderRadius,
+                  'clipContent': targetOv.clipContent,
                 },
               if (targetOv != null && !targetOv.isDefault)
                 'override': targetOv.toJson(),
@@ -680,11 +853,11 @@ class StudioBridgeEngine {
 
   /// Contextual PulseVault artwork lookup per dashboard section.
   static const Map<String, String> kRecommendedSectionAssets = {
-    'CheckIn': 'assets/material_pack/inbox/PulseVault/checkin_emerald_biometric_clean.png',
-    'Freeze':
-        'assets/material_pack/inbox/PulseVault/freeze_ice_mountain_clean.png',
+    'CheckIn': 'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+    'Freeze': 'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
     'Workout': 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
     'Attendance': 'assets/material_pack/inbox/PulseVault/ownerpack/blue_purple_glass_banner.png',
+    'Attend': 'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
     'Payment': 'assets/material_pack/inbox/PulseVault/ownerpack/red_green_payment_banner.png',
     'Membership':
         'assets/material_pack/inbox/PulseVault/top_pass_glass_asset.png',
@@ -692,17 +865,58 @@ class StudioBridgeEngine {
     'Body': 'assets/material_pack/inbox/PulseVault/ownerpack/fitness_athlete_female.png',
   };
 
+  /// Returns true when user asks what is currently open, selected, layered, or broken.
+  static bool isDiagnosticPrompt(String command) {
+    final q = command.trim().toLowerCase();
+    return RegExp(
+      r'\b(problem|issue|observe|kya khola|kya open|kaun sa|interface|context|layer|margin|padding|blur|blank|missing|gayab|dikhao|batao|scan|audit|check karo|what is open|which layer|selected)\b',
+    ).hasMatch(q);
+  }
+
+  /// Generates a grounded real-time diagnostic answer using actual screen state,
+  /// ordered layer stack, bounds/margins/padding and StudioLint issues.
+  static String buildDiagnosticReport(
+    LayoutDebugController ctrl,
+    String command,
+  ) {
+    final target = ctrl.selectedId ?? 'Canvas';
+    final ctx = describeDashboardContext(ctrl, ctrl.selectedId);
+    final layers = (ctx['layerStack'] as List?) ?? const [];
+    final rect = ctrl.selectedId == null
+        ? null
+        : ctrl.rectFor(ctrl.selectedId!);
+    final ov = ctrl.selectedId == null
+        ? null
+        : ctrl.overrideFor(ctrl.selectedId!);
+    final sizeTxt = rect == null
+        ? '${ctrl.viewportSize.width.round()}×${ctrl.viewportSize.height.round()}dp Canvas'
+        : '${rect.width.round()}×${rect.height.round()}dp (pad ${ov!.padLeft.round()}/${ov.padTop.round()}/${ov.padRight.round()}/${ov.padBottom.round()}, dx=${ov.dx.round()}, dy=${ov.dy.round()})';
+    final layerSummary = layers
+        .take(4)
+        .map(
+          (l) =>
+              'L${l['index']}:${l['role']}${l['source'] != null ? "(${(l['source'] as String).split('/').last})" : ""}',
+        )
+        .join(' -> ');
+    final issues = (ctx['liveLintIssues'] as List?) ?? const [];
+    final issueText = issues.isEmpty
+        ? 'Score ${ctx['lintScore']}/100 · सब कंपोनेंट साफ दिख रहे हैं'
+        : 'Score ${ctx['lintScore']}/100 · पाए गए इश्यू: ${issues.take(3).join(' | ')}';
+    return 'स्क्रीन: ${ctx['activeModule']} (${ctx['themeName']}) · Target: $target [$sizeTxt] · Layers: [$layerSummary] · $issueText';
+  }
+
   /// Returns true when the prompt is a greeting/chat/status question without
   /// visual/layout keywords so AI never mutates the dashboard unnecessarily.
   static bool isConversationalPrompt(String command) {
     final q = command.trim().toLowerCase();
     if (q.isEmpty) return true;
+    if (isDiagnosticPrompt(q)) return false;
     final hasVisualKeyword = RegExp(
       r'\b(glass|frost|contrast|wcag|clip|inside|overflow|pop|emerald|purple|neon|gold|zoom|crop|pulse|float|shimmer|glow|bold|big|small|font|radius|dp|border|color|blur|opacity|move|shift|resize|width|height|align|hide|show|theme|rect|circle|star|shape|pen|curve|vector|padding|shadow|graphic|graphics|asset|background|bg|integrate|integration|image|photo|cutout|drag|cursor|spring|bounce|laga|lagao|banao|badlo|acche|change|apply|add|karo)\b',
     ).hasMatch(q);
     if (hasVisualKeyword) return false;
     final isChat = RegExp(
-      r'\b(hello|hi|hey|namaste|working|work|hear|hearing|capable|status|ready|online|ping|check|test|help|kaise|kya|sun|pa|rahe|jud|gaya|bolo|baat|batao)\b',
+      r'\b(hello|hi|hey|namaste|working|work|hear|hearing|capable|status|ready|online|ping|check|test|help|kaise|kya|sun|pa|rahe|jud|gaya|bolo|baat)\b',
     ).hasMatch(q);
     return isChat || q.endsWith('?');
   }
@@ -714,7 +928,7 @@ class StudioBridgeEngine {
   ) {
     final auto = autoCorrectCommand(ctrl, command);
     final q = auto.$1;
-    if (isConversationalPrompt(q)) {
+    if (isDiagnosticPrompt(q) || isConversationalPrompt(q)) {
       return const [];
     }
     final target = ctrl.selectedId ?? auto.$2 ?? 'Workout';

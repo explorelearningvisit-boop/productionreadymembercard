@@ -838,7 +838,23 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       : Clip.none,
                                   children: [
                                     if (checkInCustomImg == null &&
-                                        checkInGradient != null)
+                                        checkInGradient != null) ...[
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: Opacity(
+                                              opacity: 0.24,
+                                              child: Image.asset(
+                                                'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const SizedBox.shrink(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                       Positioned.fill(
                                         child: IgnorePointer(
                                           child: ClipRRect(
@@ -855,6 +871,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
+                                    ],
                                     if (checkInBg != null)
                                       dbg.buildBgLayer(
                                         'CheckIn',
@@ -1494,7 +1511,25 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       : Clip.none,
                                   children: [
                                     if (freezeCustomImg == null &&
-                                        freezeGradient != null)
+                                        freezeGradient != null) ...[
+                                      Positioned.fill(
+                                        child: IgnorePointer(
+                                          child: ClipRRect(
+                                            borderRadius: radius,
+                                            child: Opacity(
+                                              opacity: 0.22,
+                                              child: Image.asset(
+                                                'assets/material_pack/inbox/PulseVault/emerald_split_activity_shell.png',
+                                                fit: BoxFit.cover,
+                                                alignment:
+                                                    Alignment.centerRight,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const SizedBox.shrink(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                       Positioned.fill(
                                         child: IgnorePointer(
                                           child: ClipRRect(
@@ -1509,6 +1544,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                           ),
                                         ),
                                       ),
+                                    ],
                                     if (freezeBg != null)
                                       dbg.buildBgLayer(
                                         'Freeze',
@@ -3100,7 +3136,7 @@ class MemberIdentityCard extends StatelessWidget {
                               ),
                             ],
                           ),
-                          if (dbg.uiAuraPearlMode &&
+                          if (dbg.uiMintLeaves &&
                               !dbg.overrideFor('Info:Leaves').hidden)
                             Positioned(
                               right: -4,
@@ -3261,73 +3297,37 @@ class _TopPillGraphicPainter extends CustomPainter {
     );
 
     if (isFreeze) {
-      // Glacier aurora ridges & subtle ice facets in lower-right
-      final ridge1 = Path()
-        ..moveTo(w * 0.46, h)
-        ..lineTo(w * 0.64, h * 0.50)
-        ..lineTo(w * 0.78, h * 0.72)
-        ..lineTo(w * 0.90, h * 0.36)
-        ..lineTo(w, h * 0.60)
-        ..lineTo(w, h)
-        ..close();
-      canvas.drawPath(
-        ridge1,
+      // Subtle cool frost linear wash instead of jagged cartoon ridges
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, w, h),
         Paint()
-          ..color = (isUrgentAlert ? const Color(0xFFEF4444) : accent)
-              .withValues(alpha: 0.14),
-      );
-      final facet = Path()
-        ..moveTo(w * 0.68, 0)
-        ..lineTo(w * 0.86, 0)
-        ..lineTo(w * 0.72, h)
-        ..lineTo(w * 0.56, h)
-        ..close();
-      canvas.drawPath(
-        facet,
-        Paint()..color = Colors.white.withValues(alpha: 0.22),
-      );
-      canvas.drawCircle(
-        Offset(w * 0.88, h * 0.24),
-        h * 0.38,
-        Paint()
-          ..shader =
-              RadialGradient(
-                colors: [
-                  Colors.white.withValues(alpha: 0.35),
-                  Colors.white.withValues(alpha: 0.0),
-                ],
-              ).createShader(
-                Rect.fromCircle(
-                  center: Offset(w * 0.88, h * 0.24),
-                  radius: h * 0.38,
-                ),
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.22),
+              (isUrgentAlert ? const Color(0xFFEF4444) : accent).withValues(
+                alpha: 0.10,
               ),
+            ],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
       );
     } else {
-      // Flowing diagonal emerald/crimson energy waves + glowing orb
-      final wave = Path()
-        ..moveTo(w * 0.45, h)
-        ..cubicTo(w * 0.62, h * 0.62, w * 0.78, h * 0.95, w, h * 0.32)
-        ..lineTo(w, h)
-        ..close();
-      canvas.drawPath(
-        wave,
+      // Clean executive pearl tint (removed distracting wave vectors)
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, w, h),
         Paint()
-          ..color =
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withValues(alpha: 0.18),
               (isUrgentAlert
                       ? const Color(0xFFFCA5A5)
                       : const Color(0xFF34D399))
-                  .withValues(alpha: 0.22),
-      );
-      final streak = Path()
-        ..moveTo(w * 0.56, 0)
-        ..lineTo(w * 0.72, 0)
-        ..lineTo(w * 0.54, h)
-        ..lineTo(w * 0.40, h)
-        ..close();
-      canvas.drawPath(
-        streak,
-        Paint()..color = Colors.white.withValues(alpha: 0.10),
+                  .withValues(alpha: 0.12),
+            ],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
       );
       canvas.drawCircle(
         Offset(w * 0.86, h * 0.45),
@@ -3339,7 +3339,7 @@ class _TopPillGraphicPainter extends CustomPainter {
                   (isUrgentAlert
                           ? const Color(0xFFFFB4B4)
                           : const Color(0xFF6EE7B7))
-                      .withValues(alpha: 0.26),
+                      .withValues(alpha: 0.22),
                   Colors.transparent,
                 ],
               ).createShader(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -245,6 +246,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String? _referenceImagePath;
   bool _isVoiceListening = false;
   String _voicePartialText = '';
+  double _voiceRms = 0.0;
+  int _voiceDurationSec = 0;
+  Timer? _voiceTimer;
+  Timer? _autoReconnectTimer;
+  final List<String> _liveWorkLog = [];
   final List<AiCopilotTurn> _history = [];
 
   StudioAiModelId get selectedModel => _selectedModel;
@@ -289,16 +295,41 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   String? get referenceImagePath => _referenceImagePath;
   bool get isVoiceListening => _isVoiceListening;
   String get voicePartialText => _voicePartialText;
+  double get voiceRms => _voiceRms;
+  int get voiceDurationSec => _voiceDurationSec;
+  List<String> get liveWorkLog => List.unmodifiable(_liveWorkLog);
   List<AiCopilotTurn> get history => List.unmodifiable(_history);
 
   bool get hasProgressBanner => _activeJobCount > 0 || _history.isNotEmpty;
+
+  void _logWork(String step) {
+    _liveWorkLog.insert(0, step);
+    if (_liveWorkLog.length > 6) _liveWorkLog.removeLast();
+  }
 
   void _beginJob(String stage) {
     _activeJobCount++;
     _lastError = null;
     _progress = 0.14;
     _stageLabel = stage;
+    _logWork(stage);
     notifyListeners();
+  }
+
+  /// Ensures AntiGem Bridge auto-connects on launch & panel open without manual probing.
+  void startAutoBridgeLoop() {
+    probeTermuxBridge();
+    _autoReconnectTimer?.cancel();
+    _autoReconnectTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+      if (!_bridgeOnline && !_bridgeProbing) {
+        probeTermuxBridge();
+      }
+    });
+  }
+
+  void stopAutoBridgeLoop() {
+    _autoReconnectTimer?.cancel();
+    _autoReconnectTimer = null;
   }
 
   void _endJob() {
@@ -636,13 +667,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     final targetId = ctrl.selectedId ?? 'Canvas';
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final dedupKey = '$targetId::${prompt.toLowerCase()}';
-    if (dedupKey == _lastDispatchedKey && (nowMs - _lastDispatchedMs) < 2500) {
+    if (dedupKey == _lastDispatchedKey && (nowMs - _lastDispatchedMs) < 5000) {
       if (_history.isNotEmpty) return _history.first;
     }
     _lastDispatchedKey = dedupKey;
     _lastDispatchedMs = nowMs;
 
-    _beginJob('Scoping $targetId...');
+    _beginJob('Step 1/4 · Scoping $targetId context & layers...');
 
     final scoped = StudioBridgeEngine.exportScopedElementContext(
       ctrl,
@@ -659,7 +690,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       String? refMime;
       if (_referenceImagePath != null) {
         _progress = 0.30;
-        _stageLabel = 'Encoding Reference UI...';
+        _stageLabel = 'Step 2/4 · Encoding Reference UI...';
+        _logWork(_stageLabel);
         notifyListeners();
         final loaded = await _loadReferenceImageBase64(_referenceImagePath!);
         if (loaded != null) {
@@ -673,34 +705,62 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       var matchedExplicitJson = false;
       final key = activeKeyFor(_selectedModel);
 
-      if (forceLocalHeuristic ||
-          (_selectedModel != StudioAiModelId.termuxBridge && key.isEmpty)) {
+      // If API key is blank for Gemini/Claude/GPT, auto-probe & route via AntiGem Bridge if online!
+      if (!forceLocalHeuristic &&
+          _selectedModel != StudioAiModelId.termuxBridge &&
+          key.isEmpty &&
+          !_bridgeOnline) {
+        await probeTermuxBridge();
+      }
+      final routeViaBridge =
+          !forceLocalHeuristic &&
+          (_selectedModel == StudioAiModelId.termuxBridge ||
+              _selectedModel == StudioAiModelId.geminiHydrogen ||
+              _selectedModel == StudioAiModelId.geminiHelium ||
+              (key.isEmpty && _bridgeOnline));
+
+      if (forceLocalHeuristic || (!routeViaBridge && key.isEmpty)) {
         _progress = 0.62;
-        _stageLabel = 'Instant Local Visual Engine...';
+        _stageLabel = 'Step 2/4 · Analyzing Layer Context & Diagnostics...';
+        _logWork(_stageLabel);
         notifyListeners();
-        ops = StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt);
-        if (ops.isEmpty && StudioBridgeEngine.isConversationalPrompt(prompt)) {
+        if (StudioBridgeEngine.isDiagnosticPrompt(prompt)) {
+          ops = const [];
           matchedExplicitJson = true;
-          engineSummary = _selectedModel == StudioAiModelId.termuxBridge
-              ? 'Termux Bridge तैयार है — CLI Tool या विज़ुअल कमांड चुनें।'
-              : 'हाँ, Local Copilot ऑनलाइन है! किसी भी कंपोनेंट पर कमांड बोलें (जैसे "glass 18dp", "emerald", "bold font") या Termux Bridge / API Key सेट करें।';
+          engineSummary = StudioBridgeEngine.buildDiagnosticReport(
+            ctrl,
+            prompt,
+          );
         } else {
-          engineSummary = key.isEmpty && !forceLocalHeuristic
-              ? 'Local Engine (${_selectedModel.shortLabel} key खाली है — सेटअप में API key डालें)'
-              : 'Local Instant Engine';
+          ops = StudioBridgeEngine.buildLocalHeuristicPatch(ctrl, prompt);
+          if (ops.isEmpty &&
+              StudioBridgeEngine.isConversationalPrompt(prompt)) {
+            matchedExplicitJson = true;
+            engineSummary = _bridgeOnline
+                ? 'AntiGem Bridge तैयार है — कोई UI कमांड या सवाल बोलें।'
+                : 'Local Context Copilot ऑनलाइन है! Termux में bridge चल रहा हो तो Auto-Connect दबाएं या सीधे UI कमांड बोलें (e.g. "glass 18dp", "kya khula hai").';
+          } else {
+            engineSummary = key.isEmpty && !forceLocalHeuristic
+                ? 'Local Smart Engine (${_selectedModel.shortLabel} · Bridge Offline)'
+                : 'Local Instant Engine';
+          }
         }
       } else {
         _progress = 0.56;
-        _stageLabel = 'Calling ${_selectedModel.shortLabel}...';
+        _stageLabel =
+            'Step 2/4 · Running ${routeViaBridge ? "AntiGem (${_selectedModel.shortLabel})" : _selectedModel.shortLabel}...';
+        _logWork(_stageLabel);
         notifyListeners();
         final rawText = await _dispatchToBackend(
           scoped: scoped,
           prompt: prompt,
           refBase64: refBase64,
           refMime: refMime,
+          preferBridge: routeViaBridge,
         );
         _progress = 0.80;
-        _stageLabel = 'Parsing DESIGN_IR Patch...';
+        _stageLabel = 'Step 3/4 · Applying DESIGN_IR Changes...';
+        _logWork(_stageLabel);
         notifyListeners();
         final parsed = _extractPatchOpsFromResponse(rawText, targetId);
         ops = parsed.$1;
@@ -820,8 +880,18 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   }) async {
     if (_isVoiceListening) return null;
     _isVoiceListening = true;
-    _voicePartialText = 'Listening...';
-    _stageLabel = '🎙️ Listening Voice...';
+    _voicePartialText = '';
+    _voiceRms = 0.0;
+    _voiceDurationSec = 0;
+    _voiceTimer?.cancel();
+    _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_isVoiceListening) {
+        _voiceDurationSec++;
+        notifyListeners();
+      }
+    });
+    _stageLabel = '🎙️ Mic ON · बोलिए (Stop दबाकर भेजें)...';
+    _logWork('Mic ON ($locale)');
     notifyListeners();
     StudioCollabEngine.instance.broadcastVoiceStatus(
       true,
@@ -832,8 +902,22 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       _voicePartialText = partial;
       notifyListeners();
     };
+    AiAlertService.instance.onVoiceRms = (rms) {
+      _voiceRms = rms;
+      notifyListeners();
+    };
+    AiAlertService.instance.onVoiceState = (active) {
+      if (!active && _isVoiceListening) {
+        _isVoiceListening = false;
+        _voiceRms = 0.0;
+        _voiceTimer?.cancel();
+        notifyListeners();
+      }
+    };
     AiAlertService.instance.onVoiceError = (_) {
       _isVoiceListening = false;
+      _voiceRms = 0.0;
+      _voiceTimer?.cancel();
       _voicePartialText = '';
       notifyListeners();
     };
@@ -843,6 +927,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
         'locale': locale,
       });
       _isVoiceListening = false;
+      _voiceRms = 0.0;
+      _voiceTimer?.cancel();
       _voicePartialText = '';
       StudioCollabEngine.instance.broadcastVoiceStatus(
         false,
@@ -851,27 +937,34 @@ class StudioAiCopilotEngine extends ChangeNotifier {
       );
       notifyListeners();
       if (spoken != null && spoken.trim().isNotEmpty) {
-        _lastVoiceTranscript = spoken.trim();
-        notifyListeners();
+        final clean = spoken.trim();
         if (_autoSendVoice) {
-          await runCommand(ctrl, spoken, voiceTranscript: spoken);
+          // Do NOT leave duplicate spoken text in the input box after auto-dispatch.
+          _lastVoiceTranscript = '';
+          _logWork('Voice Sent (${clean.length} chars)');
+          await runCommand(ctrl, clean, voiceTranscript: clean);
         } else {
+          _lastVoiceTranscript = clean;
           _stageLabel = 'Voice Ready · Send दबाएं';
           notifyListeners();
         }
       } else {
-        _stageLabel = 'Voice Cancelled';
+        _stageLabel = 'Mic OFF';
         notifyListeners();
       }
       return spoken;
     } on MissingPluginException {
       _isVoiceListening = false;
+      _voiceRms = 0.0;
+      _voiceTimer?.cancel();
       _voicePartialText = '';
       StudioCollabEngine.instance.broadcastVoiceStatus(false);
       notifyListeners();
       return null;
     } catch (_) {
       _isVoiceListening = false;
+      _voiceRms = 0.0;
+      _voiceTimer?.cancel();
       _voicePartialText = '';
       StudioCollabEngine.instance.broadcastVoiceStatus(false);
       notifyListeners();
@@ -881,7 +974,8 @@ class StudioAiCopilotEngine extends ChangeNotifier {
 
   Future<void> stopVoiceCommand() async {
     _isVoiceListening = false;
-    _voicePartialText = '';
+    _voiceRms = 0.0;
+    _voiceTimer?.cancel();
     StudioCollabEngine.instance.broadcastVoiceStatus(false);
     notifyListeners();
     try {
@@ -966,10 +1060,35 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     required String prompt,
     String? refBase64,
     String? refMime,
+    bool preferBridge = false,
   }) async {
     final targetId = (scoped['target'] as Map?)?['id']?.toString() ?? 'Canvas';
     final sys = _systemPrompt(targetId);
     final userMsg = 'Command: $prompt\nScopedContext: ${jsonEncode(scoped)}';
+
+    if (preferBridge) {
+      final uri = Uri.parse('$_termuxBridgeUrl/run');
+      final effectiveModel =
+          (_selectedModel == StudioAiModelId.termuxBridge ||
+              _selectedModel == StudioAiModelId.geminiHydrogen)
+          ? _selectedLiveModelId
+          : _selectedModel.defaultModel;
+      final body = jsonEncode({
+        'prompt': prompt,
+        'cliTool': _selectedCliTool,
+        'modelId': effectiveModel,
+        'effort': _thinkingEffort,
+        'turbo': _turboMode,
+        'fullAccess': _fullAccess,
+        'executionMode': _executionMode,
+        'scopedContext': scoped,
+        'referenceImageBase64': refBase64,
+        'referenceImageMime': refMime,
+      });
+      final raw = await _postJson(uri, body: body, timeoutSeconds: 90);
+      _bridgeOnline = true;
+      return raw;
+    }
 
     switch (_selectedModel) {
       case StudioAiModelId.geminiHydrogen:
@@ -1412,6 +1531,13 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     _authReady = const {};
     _autoSendVoice = true;
     _lastVoiceTranscript = '';
+    _isVoiceListening = false;
+    _voicePartialText = '';
+    _voiceRms = 0.0;
+    _voiceDurationSec = 0;
+    _voiceTimer?.cancel();
+    _autoReconnectTimer?.cancel();
+    _liveWorkLog.clear();
     _geminiKey = '';
     _openAiKey = '';
     _anthropicKey = '';

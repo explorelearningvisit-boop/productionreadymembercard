@@ -945,56 +945,19 @@ class DashboardMetricTile extends StatelessWidget {
                                     top: artTopBase - 2,
                                     bottom: 4,
                                     child: IgnorePointer(
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(10),
-                                        child: Stack(
-                                          children: [
-                                            Container(
-                                              color: color.withOpacity(0.10),
-                                            ),
-                                            Positioned(
-                                              right: -34,
-                                              bottom: -42,
-                                              child: Container(
-                                                width: 132,
-                                                height: 132,
-                                                decoration: BoxDecoration(
-                                                  color: color.withOpacity(
-                                                    0.14,
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                            Positioned(
-                                              right: 4,
-                                              top: -52,
-                                              child: Container(
-                                                width: 92,
-                                                height: 92,
-                                                decoration: BoxDecoration(
-                                                  color: color.withOpacity(
-                                                    0.10,
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                            Positioned(
-                                              left: -38,
-                                              bottom: -26,
-                                              child: Container(
-                                                width: 96,
-                                                height: 96,
-                                                decoration: BoxDecoration(
-                                                  color: color.withOpacity(
-                                                    0.16,
-                                                  ),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [
+                                              color.withValues(alpha: 0.06),
+                                              color.withValues(alpha: 0.12),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
