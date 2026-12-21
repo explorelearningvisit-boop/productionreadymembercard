@@ -455,7 +455,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (p.dy < minY) minY = p.dy;
       if (p.dy > maxY) maxY = p.dy;
     }
-    final pad = 6.0;
+    const pad = 6.0;
     final boxX = (minX - pad).clamp(0.0, 2000.0);
     final boxY = (minY - pad).clamp(0.0, 2000.0);
     final w = math.max(24.0, (maxX - minX) + pad * 2);

@@ -2011,7 +2011,7 @@ class _StudioImageCutoutAndEditSheetState
                               ),
                             ),
                             Text(
-                              'Export HD: ${exportW}×$exportH px · ${_viewScale.toStringAsFixed(1)}x${hasSelection ? ' · Mask' : ''}',
+                              'Export HD: $exportW×$exportH px · ${_viewScale.toStringAsFixed(1)}x${hasSelection ? ' · Mask' : ''}',
                               style: const TextStyle(
                                 color: Color(0xFF7DD3FC),
                                 fontSize: 8.8,

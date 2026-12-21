@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/image_studio_editor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
@@ -4956,7 +4955,7 @@ void main() {
       expect(hiRes.width, mw);
       expect(hiRes.height, mh);
       // Center RGB pixel exact match, left edge transparent
-      final cIdx = (30 * mw + 40) * 4;
+      const cIdx = (30 * mw + 40) * 4;
       expect(hiRes.rgba[cIdx], 120);
       expect(hiRes.rgba[cIdx + 1], 120);
       expect(hiRes.rgba[cIdx + 3], 255);
