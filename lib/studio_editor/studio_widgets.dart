@@ -2527,7 +2527,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
           SizedBox(
             height: 29,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
               child: Row(
                 children: [
                   Expanded(
@@ -2542,10 +2542,10 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                         children: [
                           const Icon(
                             Icons.drag_indicator_rounded,
-                            size: 14,
+                            size: 13,
                             color: Colors.white60,
                           ),
-                          const SizedBox(width: 4),
+                          const SizedBox(width: 2),
                           Expanded(
                             child: Text(
                               widget.title,
@@ -2553,7 +2553,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10.5,
+                                fontSize: 10,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -2565,119 +2565,119 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                   InkWell(
                     key: const ValueKey('panel-skin-btn'),
                     onTap: ctrl.cycleGlassSkin,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(5),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
+                        horizontal: 4,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: Colors.white24),
                       ),
                       child: Text(
                         spec.label,
                         style: const TextStyle(
                           color: Color(0xFFE0F2FE),
-                          fontSize: 8.8,
+                          fontSize: 8.4,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2.5),
                   InkWell(
                     key: const ValueKey('panel-glass-btn'),
                     onTap: ctrl.cyclePanelOpacity,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(5),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
+                        horizontal: 4,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: Colors.white24),
                       ),
                       child: Text(
                         'Glass $pct%',
                         style: const TextStyle(
                           color: Color(0xFF7DD3FC),
-                          fontSize: 9,
+                          fontSize: 8.5,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2.5),
                   InkWell(
                     key: const ValueKey('panel-maximize-btn'),
                     onTap: ctrl.togglePanelMaximized,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(5),
                     child: Container(
-                      width: 22,
-                      height: 20,
+                      width: 19,
+                      height: 19,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: ctrl.panelMaximized
                             ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
                             : Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: Colors.white24),
                       ),
                       child: Icon(
                         ctrl.panelMaximized
                             ? Icons.fullscreen_exit_rounded
                             : Icons.fullscreen_rounded,
-                        size: 13,
+                        size: 12,
                         color: Colors.white,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2.5),
                   InkWell(
                     key: const ValueKey('panel-minimize-btn'),
                     onTap: ctrl.togglePanelMinimized,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(5),
                     child: Container(
-                      width: 22,
-                      height: 20,
+                      width: 19,
+                      height: 19,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: Colors.white.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(5),
                         border: Border.all(color: Colors.white24),
                       ),
                       child: Icon(
                         ctrl.panelMinimized
                             ? Icons.open_in_full_rounded
                             : Icons.minimize_rounded,
-                        size: 13,
+                        size: 12,
                         color: Colors.white,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2.5),
                   InkWell(
                     key: const ValueKey('panel-close-btn'),
                     onTap: ctrl.closeActivePanel,
-                    borderRadius: BorderRadius.circular(6),
+                    borderRadius: BorderRadius.circular(5),
                     child: Container(
-                      width: 22,
-                      height: 20,
+                      width: 19,
+                      height: 19,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: const Color(0xFFEF4444).withValues(alpha: 0.28),
-                        borderRadius: BorderRadius.circular(6),
+                        borderRadius: BorderRadius.circular(5),
                         border: Border.all(
                           color: const Color(0xFFF87171).withValues(alpha: 0.7),
                         ),
                       ),
                       child: const Icon(
                         Icons.close_rounded,
-                        size: 13,
+                        size: 12,
                         color: Colors.white,
                       ),
                     ),
@@ -2689,7 +2689,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
           SizedBox(
             height: 21,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
               child: Row(
                 children: [
                   InkWell(
@@ -2699,13 +2699,13 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                         : null,
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
                             Icons.chevron_left_rounded,
-                            size: 14,
+                            size: 13,
                             color: ctrl.canNavigatePanelBack
                                 ? Colors.white
                                 : Colors.white30,
@@ -2713,7 +2713,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                           Text(
                             'Back',
                             style: TextStyle(
-                              fontSize: 8.5,
+                              fontSize: 8.2,
                               fontWeight: FontWeight.w700,
                               color: ctrl.canNavigatePanelBack
                                   ? Colors.white70
@@ -2724,7 +2724,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                   InkWell(
                     key: const ValueKey('panel-forward-btn'),
                     onTap: ctrl.canNavigatePanelForward
@@ -2732,14 +2732,14 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                         : null,
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'Fwd',
                             style: TextStyle(
-                              fontSize: 8.5,
+                              fontSize: 8.2,
                               fontWeight: FontWeight.w700,
                               color: ctrl.canNavigatePanelForward
                                   ? Colors.white70
@@ -2748,7 +2748,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                           ),
                           Icon(
                             Icons.chevron_right_rounded,
-                            size: 14,
+                            size: 13,
                             color: ctrl.canNavigatePanelForward
                                 ? Colors.white
                                 : Colors.white30,
@@ -2757,16 +2757,16 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
                   InkWell(
                     key: const ValueKey('panel-undo-btn'),
                     onTap: ctrl.canUndo ? ctrl.undo : null,
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: Icon(
                         Icons.undo_rounded,
-                        size: 13,
+                        size: 12.5,
                         color: ctrl.canUndo
                             ? const Color(0xFFFCD34D)
                             : Colors.white30,
@@ -2778,10 +2778,10 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                     onTap: ctrl.canRedo ? ctrl.redo : null,
                     borderRadius: BorderRadius.circular(4),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
                       child: Icon(
                         Icons.redo_rounded,
-                        size: 13,
+                        size: 12.5,
                         color: ctrl.canRedo
                             ? const Color(0xFF7DD3FC)
                             : Colors.white30,
@@ -2797,7 +2797,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                       borderRadius: BorderRadius.circular(5),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
+                          horizontal: 5,
                           vertical: 1.5,
                         ),
                         decoration: BoxDecoration(
@@ -2809,10 +2809,10 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                           ),
                         ),
                         child: const Text(
-                          'Edit Art (Img)',
+                          'Art Img',
                           style: TextStyle(
                             color: Color(0xFFE0F2FE),
-                            fontSize: 8.3,
+                            fontSize: 8.2,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
