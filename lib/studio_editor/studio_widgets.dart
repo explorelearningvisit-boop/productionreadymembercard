@@ -4290,7 +4290,10 @@ class _ShapeLayerItem extends StatelessWidget {
             StudioShapeKind.wave ||
             StudioShapeKind.flowerBlob ||
             StudioShapeKind.starburst ||
-            StudioShapeKind.rayBurst => buildCustomVector(
+            StudioShapeKind.rayBurst ||
+            StudioShapeKind.archWindow ||
+            StudioShapeKind.sCurveSplit ||
+            StudioShapeKind.neumorphCard => buildCustomVector(
               _PosterVectorShapePainter(shape: shape, shaderSpec: grad),
               withText: shape.kind != StudioShapeKind.rayBurst,
             ),
@@ -4482,6 +4485,34 @@ class _PosterVectorShapePainter extends CustomPainter {
         }
         path.close();
         return path;
+      case StudioShapeKind.archWindow:
+        final archR = w / 2;
+        final botR = shape.cornerRadius.clamp(0.0, 28.0);
+        path
+          ..moveTo(0, archR)
+          ..arcToPoint(Offset(w, archR), radius: Radius.circular(archR))
+          ..lineTo(w, h - botR)
+          ..quadraticBezierTo(w, h, w - botR, h)
+          ..lineTo(botR, h)
+          ..quadraticBezierTo(0, h, 0, h - botR)
+          ..close();
+        return path;
+      case StudioShapeKind.sCurveSplit:
+        path
+          ..moveTo(0, 0)
+          ..lineTo(w * 0.88, 0)
+          ..cubicTo(w * 0.35, h * 0.28, w * 1.12, h * 0.62, w * 0.42, h)
+          ..lineTo(0, h)
+          ..close();
+        return path;
+      case StudioShapeKind.neumorphCard:
+        path.addRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(shape.cornerRadius.clamp(4.0, 48.0)),
+          ),
+        );
+        return path;
       default:
         path.addRect(Offset.zero & size);
         return path;
@@ -4512,7 +4543,31 @@ class _PosterVectorShapePainter extends CustomPainter {
     }
 
     final path = _buildPath(size);
-    if (shape.shadowBlur > 0.2) {
+    if (shape.kind == StudioShapeKind.neumorphCard) {
+      final blur = (shape.shadowBlur > 0 ? shape.shadowBlur : 10.0).clamp(
+        2.0,
+        24.0,
+      );
+      final d = (shape.shadowDx.abs() > 0 ? shape.shadowDx.abs() : 6.0).clamp(
+        2.0,
+        16.0,
+      );
+      // Soft-UI dual opposing highlight (top-left white) + cool shadow (bottom-right)
+      canvas.drawPath(
+        path.shift(Offset(-d * 0.7, -d * 0.7)),
+        Paint()
+          ..color = const Color(0xEAFFFFFF)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+      );
+      canvas.drawPath(
+        path.shift(Offset(d, d)),
+        Paint()
+          ..color = const Color(0x6694A3B8)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+      );
+    } else if (shape.shadowBlur > 0.2) {
       canvas.drawPath(
         path.shift(Offset(shape.shadowDx, shape.shadowDy)),
         Paint()
@@ -4528,6 +4583,34 @@ class _PosterVectorShapePainter extends CustomPainter {
       fillPaint.color = Color(shape.fillValue);
     }
     canvas.drawPath(path, fillPaint);
+
+    // Extra luminous specular neon edge for sCurveSplit (INSIDE reference aesthetic)
+    if (shape.kind == StudioShapeKind.sCurveSplit) {
+      final w = size.width;
+      final h = size.height;
+      final curve = Path()
+        ..moveTo(w * 0.88, 0)
+        ..cubicTo(w * 0.35, h * 0.28, w * 1.12, h * 0.62, w * 0.42, h);
+      canvas.drawPath(
+        curve,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0xFF00B4FF), Color(0xFF6D28D9), Color(0xFFEC4899)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ).createShader(Offset.zero & size)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (shape.strokeWidth > 0 ? shape.strokeWidth : 3.5) + 4
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
+      );
+      canvas.drawPath(
+        curve,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.92)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    }
 
     if (shape.strokeWidth > 0.1) {
       canvas.drawPath(
@@ -5071,6 +5154,21 @@ class _ShapesDrawerPanel extends StatelessWidget {
                       (StudioShapeKind.rayBurst, 'Rays', Icons.flare_rounded),
                       (StudioShapeKind.glowOrb, 'Glow', Icons.blur_on_rounded),
                       (
+                        StudioShapeKind.archWindow,
+                        'Arch',
+                        Icons.door_front_door_outlined,
+                      ),
+                      (
+                        StudioShapeKind.sCurveSplit,
+                        'S-Curve',
+                        Icons.timeline_rounded,
+                      ),
+                      (
+                        StudioShapeKind.neumorphCard,
+                        'Soft3D',
+                        Icons.layers_rounded,
+                      ),
+                      (
                         StudioShapeKind.ellipse,
                         'Circle',
                         Icons.circle_outlined,
@@ -5169,6 +5267,19 @@ class _ShapesDrawerPanel extends StatelessWidget {
                           Color(0xFF6366F1),
                         ),
                         ('amx_panels', 'AMX 3D Panels', Color(0xFF0EA5E9)),
+                        ('shaammeel_wave', 'SHAAMMEEL Wave', Color(0xFFFACC15)),
+                        (
+                          'inside_neon_curve',
+                          'INSIDE Neon S',
+                          Color(0xFFEC4899),
+                        ),
+                        ('neumorph_login', 'Neumorph Login', Color(0xFF2563EB)),
+                        (
+                          'smoothie_arch_trio',
+                          'Smoothie Arch',
+                          Color(0xFFF59E0B),
+                        ),
+                        ('icepop_stripes', 'ICE POP 3D', Color(0xFF07A6AF)),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 5),
@@ -13617,6 +13728,111 @@ Future<void> _openStudioImageEditor(
       onPickColor: (argb) {
         ctrl.setLastPickedColor(argb, applyToSelected: false);
       },
+      onPickAnotherImage: (dlgCtx) async {
+        final pool = <String>[...ctrl.uploadedImages, ...ctrl.bundledAssets];
+        if (pool.isEmpty) return null;
+        final picked = await showDialog<String>(
+          context: dlgCtx,
+          builder: (pickerCtx) => Dialog(
+            backgroundColor: const Color(0xE61E293B),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Color(0xFF7DD3FC)),
+            ),
+            child: SizedBox(
+              width: 320,
+              height: 400,
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Select Image (Asset Pack / Vault)',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => Navigator.of(pickerCtx).pop(),
+                          child: const Icon(
+                            Icons.close,
+                            color: Colors.white70,
+                            size: 18,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: () async {
+                        final path = await ctrl.pickAndUploadImage();
+                        if (pickerCtx.mounted &&
+                            path != null &&
+                            path.isNotEmpty) {
+                          Navigator.of(pickerCtx).pop(path);
+                        }
+                      },
+                      icon: const Icon(Icons.photo_library_rounded, size: 16),
+                      label: const Text('Pick from Phone Gallery'),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: GridView.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 6,
+                              crossAxisSpacing: 6,
+                            ),
+                        itemCount: pool.length,
+                        itemBuilder: (_, idx) {
+                          final p = pool[idx];
+                          return InkWell(
+                            onTap: () => Navigator.of(pickerCtx).pop(p),
+                            child: Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                color: Colors.white10,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(color: Colors.white24),
+                              ),
+                              child: p.startsWith('/')
+                                  ? Image.file(
+                                      File(p),
+                                      fit: BoxFit.contain,
+                                      errorBuilder: (_, __, ___) => const Icon(
+                                        Icons.broken_image,
+                                        color: Colors.white54,
+                                      ),
+                                    )
+                                  : Image.asset(p, fit: BoxFit.contain),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        if (picked == null || picked.isEmpty) return null;
+        final nextDecoded = await ctrl.loadImageSourceRgba(picked);
+        if (nextDecoded == null) return null;
+        return (
+          rgba: nextDecoded.rgba,
+          width: nextDecoded.width,
+          height: nextDecoded.height,
+          title: picked.split('/').last,
+        );
+      },
     ),
   );
 }
@@ -17017,6 +17233,9 @@ Path buildStudioShapePath(
     case StudioShapeKind.flowerBlob:
     case StudioShapeKind.starburst:
     case StudioShapeKind.rayBurst:
+    case StudioShapeKind.archWindow:
+    case StudioShapeKind.sCurveSplit:
+    case StudioShapeKind.neumorphCard:
     case StudioShapeKind.line:
     case StudioShapeKind.text:
     case StudioShapeKind.pen:

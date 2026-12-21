@@ -1718,6 +1718,9 @@ enum StudioShapeKind {
   rayBurst,
   pill,
   glowOrb,
+  archWindow,
+  sCurveSplit,
+  neumorphCard,
 }
 
 /// A persisted user-added vector shape, backdrop band, or 3D text block.

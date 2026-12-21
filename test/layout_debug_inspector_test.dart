@@ -5097,4 +5097,192 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b189 16-subject contour split, drop shadow/backdrop, brush strength, thumb cursor, Image-2..6 poster kits & PhotoLab Checklist',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(ctrl.resetAll);
+
+      // 1. 4x4 grid of 16 disconnected subjects on white backdrop -> all 16 detected (not capped at 12!)
+      const sw = 120;
+      const sh = 120;
+      final sheet = Uint8List(sw * sh * 4);
+      for (var i = 0; i < sw * sh * 4; i += 4) {
+        sheet[i] = 250;
+        sheet[i + 1] = 250;
+        sheet[i + 2] = 250;
+        sheet[i + 3] = 255;
+      }
+      for (var r = 0; r < 4; r++) {
+        for (var c = 0; c < 4; c++) {
+          final x0 = 6 + c * 28;
+          final y0 = 6 + r * 28;
+          for (var y = y0; y < y0 + 18; y++) {
+            for (var x = x0; x < x0 + 18; x++) {
+              final i = (y * sw + x) * 4;
+              sheet[i] = 24;
+              sheet[i + 1] = 148;
+              sheet[i + 2] = 96;
+              sheet[i + 3] = 255;
+            }
+          }
+        }
+      }
+      final regions = StudioBitmapEngine.detectSubjectRegions(
+        sheet,
+        sw,
+        sh,
+        minPixels: 40,
+        autoStripBorderBg: true,
+        tolerance: 36,
+      );
+      expect(regions.length, 16);
+      expect(regions.first.contourPoints, isNotEmpty);
+
+      // 2. Partial-strength brush erase softens alpha instead of binary 0
+      final halfBrush = StudioBitmapEngine.directPixelBrushStroke(
+        sheet,
+        sheet,
+        sw,
+        sh,
+        const [Offset(0.12, 0.12), Offset(0.13, 0.13)],
+        6.0,
+        erase: true,
+        strength: 0.5,
+      );
+      final hitIdx = (15 * sw + 15) * 4 + 3;
+      expect(halfBrush[hitIdx], lessThan(255));
+      expect(halfBrush[hitIdx], greaterThan(0));
+
+      // 3. Drop shadow + gradient backdrop composites cleanly over transparent cutout
+      final cut = Uint8List(32 * 32 * 4);
+      for (var y = 8; y < 22; y++) {
+        for (var x = 8; x < 22; x++) {
+          final i = (y * 32 + x) * 4;
+          cut[i] = 255;
+          cut[i + 1] = 120;
+          cut[i + 2] = 40;
+          cut[i + 3] = 255;
+        }
+      }
+      final shadowed = StudioBitmapEngine.applyDropShadowAndBackdrop(
+        cut,
+        32,
+        32,
+        shadowEnabled: true,
+        shadowDx: 4,
+        shadowDy: 4,
+        shadowBlur: 3,
+        shadowOpacity: 0.6,
+        bgColorTop: 0xFF243B4D,
+        bgColorBottom: 0xFF030A2B,
+      );
+      expect(shadowed[3], 255); // corner filled by backdrop
+      expect(shadowed[(24 * 32 + 24) * 4 + 3], 255);
+
+      // 4. All 3 new primitives & 5 new reference poster kits apply cleanly
+      ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 180));
+
+      for (final kind in const [
+        StudioShapeKind.archWindow,
+        StudioShapeKind.sCurveSplit,
+        StudioShapeKind.neumorphCard,
+      ]) {
+        final s = ctrl.addShape(kind);
+        expect(StudioShape.fromJson(s.toJson()).kind, kind);
+      }
+      for (final kit in const [
+        'shaammeel_wave',
+        'inside_neon_curve',
+        'neumorph_login',
+        'smoothie_arch_trio',
+        'icepop_stripes',
+      ]) {
+        final created = ctrl.applyPosterKit(kit);
+        expect(created, isNotEmpty);
+      }
+      await tester.pump();
+
+      ctrl.toggleShapesPanel();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('add-shape-archWindow')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('add-shape-sCurveSplit')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('add-shape-neumorphCard')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-shaammeel_wave')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-inside_neon_curve')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-neumorph_login')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-smoothie_arch_trio')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-icepop_stripes')),
+        findsOneWidget,
+      );
+
+      // 5. PhotoLab renders Tab 4 BG & Shadow, +Img swap, Split Subjects -> Checklist modal
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: sheet,
+              initialWidth: sw,
+              initialHeight: sh,
+              title: '16-bottles.png',
+              onSavePng: (_, __, ___) async {},
+              onPickAnotherImage: (_) async => null,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('image-studio-load-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('image-studio-tab-bg')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('cutout-split-subjects-btn')));
+      await tester.pump();
+      expect(find.text('Save(16)'), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey('image-studio-save-cutout-btn')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(
+        find.byKey(const ValueKey('subject-checklist-export-btn')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Export Subjects (16/16)'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
