@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_glass_chrome.dart';
+import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
 
@@ -1812,7 +1814,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
+      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
 
       // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
@@ -1884,7 +1886,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
+      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
       expect(
         find.byKey(const ValueKey('kpi-advertiser-stage')),
         findsOneWidget,
@@ -1980,10 +1982,10 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Aura Pearl Glass');
-      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFC7CEFF);
-      expect(ctrl.uiAuraPearlMode, isTrue);
-      expect(ctrl.uiEmeraldProgressBar, isTrue);
+      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFF3F7FD);
+      expect(ctrl.uiAuraPearlMode, isFalse);
+      expect(ctrl.uiEmeraldProgressBar, isFalse);
       expect(ctrl.uiCloudScallop, isFalse);
       expect(ctrl.uiTwoToneHeaders, isFalse);
       expect(ctrl.uiPurelyFlavorCaps, isFalse);
@@ -5524,6 +5526,74 @@ void main() {
 
       tester.view.physicalSize = const Size(320, 640);
       await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b192 Neumorph Ice Blue default, Smoothie Arch Trio & ICE POP Tri-Stripe themes, clean backdrop without AuroraBackdrop',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1. All 3 new PosterStyleKind values, Themes, and Token Sets exist at top.
+      expect(kBuiltinDesignThemes[0].name, 'Neumorph Ice Blue');
+      expect(kBuiltinDesignThemes[0].styleKind, PosterStyleKind.neumorphIce);
+      expect(kBuiltinDesignThemes[1].name, 'Smoothie Arch Trio');
+      expect(
+        kBuiltinDesignThemes[1].styleKind,
+        PosterStyleKind.smoothieArchTrio,
+      );
+      expect(kBuiltinDesignThemes[2].name, 'ICE POP Tri-Stripe');
+      expect(
+        kBuiltinDesignThemes[2].styleKind,
+        PosterStyleKind.icePopTriStripe,
+      );
+      for (final tokenName in const [
+        'Neumorph Ice',
+        'Smoothie Arch',
+        'ICE POP Tri-Stripe',
+      ]) {
+        expect(kBuiltinTokenSets.any((s) => s.name == tokenName), isTrue);
+      }
+
+      // 2. Default dashboard renders Neumorph Ice Blue without old AuroraBackdrop.
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(find.byType(AuroraBackdrop), findsNothing);
+      expect(find.byKey(const ValueKey('dashboard-shell')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      // 3. Switch cleanly through Smoothie Arch Trio & ICE POP Tri-Stripe at 320dp.
+      tester.view.physicalSize = const Size(320, 700);
+      ctrl.applyDesignTheme(kBuiltinDesignThemes[1]);
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.name, 'Smoothie Arch Trio');
+      expect(ctrl.activeTokenSetName, 'Smoothie Arch');
+      expect(tester.takeException(), isNull);
+
+      ctrl.applyDesignTheme(kBuiltinDesignThemes[2]);
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.name, 'ICE POP Tri-Stripe');
+      expect(ctrl.activeTokenSetName, 'ICE POP Tri-Stripe');
+      expect(tester.takeException(), isNull);
+
+      // 4. Studio Glass Chrome Frost skin resolves cleanly with luminous rim.
+      final frost = StudioGlassSpec.resolve(0, 0.85);
+      expect(frost.label, 'Frost');
+      expect(frost.blurSigma, greaterThanOrEqualTo(8.0));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
       expect(tester.takeException(), isNull);
     },
   );

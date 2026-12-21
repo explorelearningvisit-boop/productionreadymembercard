@@ -126,12 +126,12 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiDiagonalMarquee = false;
   bool _uiLimePillCta = false;
   bool _uiTwoToneHeaders = false;
-  bool _uiRadialCallouts = true;
+  bool _uiRadialCallouts = false;
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
   bool _uiPurelyFlavorCaps = false;
-  bool _uiAuraPearlMode = true;
-  bool _uiEmeraldProgressBar = true;
+  bool _uiAuraPearlMode = false;
+  bool _uiEmeraldProgressBar = false;
   bool _uiMintLeaves = false;
 
   /// Owner-set dashboard canvas (Global → Canvas): a solid colour and/or a
@@ -2276,12 +2276,12 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
-    _uiRadialCallouts = true;
+    _uiRadialCallouts = false;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
-    _uiAuraPearlMode = true;
-    _uiEmeraldProgressBar = true;
+    _uiAuraPearlMode = false;
+    _uiEmeraldProgressBar = false;
     _uiMintLeaves = false;
     savePersisted();
     notifyListeners();
@@ -2404,7 +2404,34 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.name == 'Aura Pearl Glass') {
+    if (theme.name == 'Neumorph Ice Blue') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass = true;
+      _uiAdvertiserStage = true;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
+    } else if (theme.name == 'Smoothie Arch Trio' ||
+        theme.name == 'ICE POP Tri-Stripe') {
+      _uiCloudScallop = false;
+      _uiBoundaryOverflow = true;
+      _uiSquadBentoKpi = false;
+      _uiDiagonalMarquee = false;
+      _uiLimePillCta = false;
+      _uiTwoToneHeaders = false;
+      _uiRadialCallouts = false;
+      _uiPurelyGlass = false;
+      _uiAdvertiserStage = false;
+      _uiPurelyFlavorCaps = false;
+      _uiAuraPearlMode = false;
+      _uiEmeraldProgressBar = false;
+    } else if (theme.name == 'Aura Pearl Glass') {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = true;
       _uiSquadBentoKpi = false;
@@ -3589,12 +3616,12 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
     _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
-    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? true;
+    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
-    _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? true;
-    _uiEmeraldProgressBar = (decoded['uiEmeraldProgressBar'] as bool?) ?? true;
+    _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? false;
+    _uiEmeraldProgressBar = (decoded['uiEmeraldProgressBar'] as bool?) ?? false;
     _uiMintLeaves = (decoded['uiMintLeaves'] as bool?) ?? false;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
     _dashboardBgGradient = (decoded['dashboardBgGradient'] as num?)?.toInt();
@@ -7752,12 +7779,12 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
-    _uiRadialCallouts = true;
+    _uiRadialCallouts = false;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
-    _uiAuraPearlMode = true;
-    _uiEmeraldProgressBar = true;
+    _uiAuraPearlMode = false;
+    _uiEmeraldProgressBar = false;
     _uiMintLeaves = false;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
@@ -8068,8 +8095,8 @@ class LayoutDebugController extends ChangeNotifier {
       if (!_uiPurelyGlass) 'uiPurelyGlass': _uiPurelyGlass,
       if (!_uiAdvertiserStage) 'uiAdvertiserStage': _uiAdvertiserStage,
       if (_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
-      if (!_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
-      if (!_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
+      if (_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
+      if (_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
       if (_uiMintLeaves) 'uiMintLeaves': _uiMintLeaves,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)

@@ -2703,6 +2703,48 @@ const kBuiltinTokenSets = <StudioTokenSet>[
     ],
   ),
   StudioTokenSet(
+    name: 'Neumorph Ice',
+    builtin: true,
+    colors: [
+      0xFFF3F7FD, // ice porcelain top
+      0xFFDCE7F5, // soft blue bottom
+      0xFF1E88FF, // electric blue CTA
+      0xFF5E46E8, // royal violet CTA end
+      0xFFFFFFFF, // raised white card
+      0xFFB8C8DF, // soft outer shadow
+      0xFF0B122B, // midnight navy ink
+      0xFF5B6B8C, // slate muted ink
+    ],
+  ),
+  StudioTokenSet(
+    name: 'Smoothie Arch',
+    builtin: true,
+    colors: [
+      0xFFF9A800, // amber orange col
+      0xFF7E9A38, // olive apple green col
+      0xFFF05270, // coral berry pink col
+      0xFFFFFFFF, // crisp arch white
+      0xFF0D9488, // thin teal outline
+      0xFFF59E0B, // orange wave hill
+      0xFF1C1917, // dark espresso ink
+      0xFFFECDD3, // pastel pink wave
+    ],
+  ),
+  StudioTokenSet(
+    name: 'ICE POP Tri-Stripe',
+    builtin: true,
+    colors: [
+      0xFF9D62A6, // violet purple stripe
+      0xFF07A6AF, // turquoise teal stripe
+      0xFFE6769E, // bubblegum pink stripe
+      0xFFFACC15, // sunny yellow wave
+      0xFFFDE047, // highlight yellow
+      0xFFE11D48, // crimson ribbon pill
+      0xFFFFFFFF, // crisp white ink
+      0xFF2E1065, // deep plum accent
+    ],
+  ),
+  StudioTokenSet(
     name: 'Açaí Berry',
     builtin: true,
     colors: [
@@ -2855,6 +2897,9 @@ const kStudioFontChoices = <(String?, String)>[
 
 /// Signature layout geometry cloned from the owner's poster & dashboard refs.
 enum PosterStyleKind {
+  neumorphIce,
+  smoothieArchTrio,
+  icePopTriStripe,
   acaiSplit,
   berryWave,
   rubyArch,
@@ -2950,6 +2995,98 @@ class StudioDesignTheme {
 }
 
 const kBuiltinDesignThemes = <StudioDesignTheme>[
+  StudioDesignTheme(
+    name: 'Neumorph Ice Blue',
+    subtitle:
+        'Porcelain ice #F3F7FD · Dual soft shadows · Electric blue→violet CTA',
+    styleKind: PosterStyleKind.neumorphIce,
+    tokenSetName: 'Neumorph Ice',
+    canvasTop: 0xFFF3F7FD,
+    canvasBottom: 0xFFDCE7F5,
+    accentPrimary: 0xFF1E88FF,
+    accentSecondary: 0xFF5E46E8,
+    accentBadge: 0xFF2563EB,
+    cardSurfaceTop: 0xFFF9FBFF,
+    cardSurfaceBottom: 0xFFEAF1FA,
+    cardBorder: 0xFFFFFFFF,
+    topLeftPillColors: [0xFF1E88FF, 0xFF5E46E8],
+    topRightPillColors: [0xFFFFFFFF, 0xFFECF2FB],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFF4F8FF, 0xFFF1F6FE, 0xFFF5F8FF, 0xFFF0F5FC],
+    pedestalColor: 0xFF93B4F5,
+    railTop: 0xFF1E3A8A,
+    railBottom: 0xFF0F172A,
+    railPillTop: 0xFF1E88FF,
+    railPillBottom: 0xFF5E46E8,
+    railText: 0xFFDBEAFE,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xFFF5F8FE,
+    workspaceBorder: 0xFFFFFFFF,
+    useNeumorph: true,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 3.0,
+  ),
+  StudioDesignTheme(
+    name: 'Smoothie Arch Trio',
+    subtitle:
+        'Orange #F9A800 · Olive #7E9A38 · Coral #F05270 · White Arch Cards',
+    styleKind: PosterStyleKind.smoothieArchTrio,
+    tokenSetName: 'Smoothie Arch',
+    canvasTop: 0xFFF9A800,
+    canvasBottom: 0xFF7E9A38,
+    accentPrimary: 0xFFF05270,
+    accentSecondary: 0xFF0D9488,
+    accentBadge: 0xFF7E9A38,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFFFDF8,
+    cardBorder: 0xFF0D9488,
+    topLeftPillColors: [0xFFF9A800, 0xFFEA580C],
+    topRightPillColors: [0xFFFFFFFF, 0xFFFEF3C7],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF],
+    pedestalColor: 0xFF7E9A38,
+    railTop: 0xFF0F766E,
+    railBottom: 0xFF115E59,
+    railPillTop: 0xFFF9A800,
+    railPillBottom: 0xFFF05270,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xFFFFFFFF,
+    workspaceBorder: 0xFF0D9488,
+    usePosterArch: true,
+    fontFamily: 'Poppins',
+    radiusDelta: 4.0,
+  ),
+  StudioDesignTheme(
+    name: 'ICE POP Tri-Stripe',
+    subtitle:
+        'Violet #9D62A6 · Teal #07A6AF · Pink #E6769E · Sunny Yellow Wave',
+    styleKind: PosterStyleKind.icePopTriStripe,
+    tokenSetName: 'ICE POP Tri-Stripe',
+    canvasTop: 0xFF9D62A6,
+    canvasBottom: 0xFF07A6AF,
+    accentPrimary: 0xFFE11D48,
+    accentSecondary: 0xFFFACC15,
+    accentBadge: 0xFFFDE047,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFFFFBEB,
+    cardBorder: 0xFFFDE047,
+    topLeftPillColors: [0xFFE11D48, 0xFFBE123C],
+    topRightPillColors: [0xFFFDE047, 0xFFFACC15],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFDF4FF, 0xFFECFEFF, 0xFFFFF1F2, 0xFFFEFCE8],
+    pedestalColor: 0xFF9D62A6,
+    railTop: 0xFF581C87,
+    railBottom: 0xFF0F766E,
+    railPillTop: 0xFFFDE047,
+    railPillBottom: 0xFFFACC15,
+    railText: 0xFFFFFFFF,
+    railActiveText: 0xFF1E1B4B,
+    workspaceSurface: 0xFFFFFDF5,
+    workspaceBorder: 0xFFFACC15,
+    fontFamily: 'Outfit',
+    radiusDelta: 2.0,
+  ),
   StudioDesignTheme(
     name: 'Aura Pearl Glass',
     subtitle: 'Periwinkle Aura × Snow Glass · Emerald Bar, Clean Cards & Unified Dock',

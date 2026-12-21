@@ -12,7 +12,6 @@ import '../data/gym_activity_store.dart';
 import '../data/sample_member.dart';
 import '../services/ai_alert_service.dart';
 import '../theme/member_theme.dart';
-import '../widgets/ambient_motion.dart';
 import '../widgets/attendance_panel.dart';
 import '../widgets/dashboard_primitives.dart';
 import '../widgets/layout_debug_inspector.dart';
@@ -335,12 +334,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                           ),
-                          // Owner b101: slow neon aurora behind the
-                          // canvas — advanced motion without touching
-                          // any layout/geometry.
-                          const Positioned.fill(
-                            child: AuroraBackdrop(opacity: 0.15),
-                          ),
+                          // Clean pure reference backdrop — AuroraBackdrop removed.
                           if (dbgCtrl.spotlightEnabled)
                             Positioned.fill(
                               key: const ValueKey('canvas-radial-spotlight'),
@@ -423,26 +417,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               ),
                             ),
                           ],
-                          Positioned(
-                            top: -90,
-                            right: -70,
-                            child: IgnorePointer(
-                              child: Container(
-                                width: 240,
-                                height: 240,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      Color(activeTheme.accentSecondary)
-                                          .withValues(alpha: 0.16),
-                                      Colors.transparent,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                          // Clean canvas corner — hardcoded purple glow orb removed.
                           StudioZoomCanvas(
                             child: SafeArea(
                               child: ListenableBuilder(

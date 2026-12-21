@@ -21,6 +21,125 @@ class PosterBackdropPainter extends CustomPainter {
     final secondary = Color(theme.accentSecondary);
 
     switch (theme.styleKind) {
+      case PosterStyleKind.neumorphIce:
+        // Clean porcelain ice-blue soft-UI embossed corner rings (zero busy blobs).
+        final topLeftRing = Offset(w * 0.04, h * 0.08);
+        canvas.drawCircle(
+          topLeftRing,
+          w * 0.28,
+          Paint()
+            ..color = const Color(0xFF93B4F5).withValues(alpha: 0.24)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 18,
+        );
+        canvas.drawCircle(
+          topLeftRing,
+          w * 0.28,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.85)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2,
+        );
+        final rightDisc = Offset(w * 0.96, h * 0.31);
+        canvas.drawCircle(
+          rightDisc.translate(-4, 6),
+          w * 0.16,
+          Paint()..color = const Color(0xFF9EB4DA).withValues(alpha: 0.32),
+        );
+        canvas.drawCircle(
+          rightDisc,
+          w * 0.16,
+          Paint()
+            ..shader =
+                const LinearGradient(
+                  colors: [Color(0xFFFFFFFF), Color(0xFFBDD3F7)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ).createShader(
+                  Rect.fromCircle(center: rightDisc, radius: w * 0.16),
+                ),
+        );
+        final botLeftRing = Offset(w * 0.02, h * 0.92);
+        canvas.drawCircle(
+          botLeftRing,
+          w * 0.24,
+          Paint()
+            ..color = const Color(0xFFA9C3ED).withValues(alpha: 0.22)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 14,
+        );
+        canvas.drawCircle(
+          botLeftRing,
+          w * 0.24,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.78)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+        );
+        final botRightRing = Offset(w * 0.95, h * 0.94);
+        canvas.drawCircle(
+          botRightRing,
+          w * 0.21,
+          Paint()..color = const Color(0xFFD6E2F5).withValues(alpha: 0.52),
+        );
+        canvas.drawCircle(
+          botRightRing,
+          w * 0.21,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.75)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0,
+        );
+      case PosterStyleKind.smoothieArchTrio:
+        // Three crisp vertical color-block columns edge-to-edge.
+        final colW = w / 3.0;
+        canvas.drawRect(
+          Rect.fromLTWH(0, 0, colW + 0.5, h),
+          Paint()..color = const Color(0xFFF9A800),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(colW, 0, colW + 0.5, h),
+          Paint()..color = const Color(0xFF7E9A38),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(colW * 2, 0, colW + 0.5, h),
+          Paint()..color = const Color(0xFFF05270),
+        );
+        final divPaint = Paint()
+          ..color = Colors.white.withValues(alpha: 0.16)
+          ..strokeWidth = 1.0;
+        canvas.drawLine(Offset(colW, 0), Offset(colW, h), divPaint);
+        canvas.drawLine(Offset(colW * 2, 0), Offset(colW * 2, h), divPaint);
+      case PosterStyleKind.icePopTriStripe:
+        // Three bold vertical stripes edge-to-edge + sunny yellow bottom wave.
+        final stripeW = w / 3.0;
+        canvas.drawRect(
+          Rect.fromLTWH(0, 0, stripeW + 0.5, h),
+          Paint()..color = const Color(0xFF9D62A6),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(stripeW, 0, stripeW + 0.5, h),
+          Paint()..color = const Color(0xFF07A6AF),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(stripeW * 2, 0, stripeW + 0.5, h),
+          Paint()..color = const Color(0xFFE6769E),
+        );
+        final yellowWave = Path()
+          ..moveTo(0, h * 0.80)
+          ..cubicTo(w * 0.28, h * 0.74, w * 0.66, h * 0.86, w, h * 0.77)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          yellowWave,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFFFDE047), Color(0xFFFACC15)],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(Rect.fromLTWH(0, h * 0.74, w, h * 0.26)),
+        );
       case PosterStyleKind.acaiSplit:
         // Deep plum S-curve right sweep + subtle champagne gold ring glow.
         final curve = Path()
@@ -265,6 +384,56 @@ class PosterPassCardPainter extends CustomPainter {
     final secondary = Color(theme.accentSecondary);
 
     switch (theme.styleKind) {
+      case PosterStyleKind.neumorphIce:
+        // Subtle porcelain specular top sheen + luminous blue→violet bottom rim.
+        final topGloss = Rect.fromLTWH(0, 0, w, h * 0.42);
+        canvas.drawRect(
+          topGloss,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.72),
+                Colors.white.withValues(alpha: 0.0),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(topGloss),
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(0, h - 2.6, w, 2.6),
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF1E88FF), Color(0xFF5E46E8)],
+            ).createShader(Rect.fromLTWH(0, h - 2.6, w, 2.6)),
+        );
+      case PosterStyleKind.smoothieArchTrio:
+        // Crisp white arch-top window outline inside pass card.
+        final insetArch = RRect.fromRectAndCorners(
+          Rect.fromLTWH(w * 0.025, 3, w * 0.95, h - 6),
+          topLeft: const Radius.circular(26),
+          topRight: const Radius.circular(26),
+          bottomLeft: const Radius.circular(14),
+          bottomRight: const Radius.circular(14),
+        );
+        canvas.drawRRect(
+          insetArch,
+          Paint()
+            ..color = const Color(0xFF0D9488).withValues(alpha: 0.42)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
+      case PosterStyleKind.icePopTriStripe:
+        // Clean curved sunny-yellow bottom accent wave inside pass card.
+        final wave = Path()
+          ..moveTo(0, h * 0.84)
+          ..quadraticBezierTo(w * 0.50, h * 0.72, w, h * 0.86)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          wave,
+          Paint()..color = const Color(0xFFFACC15).withValues(alpha: 0.24),
+        );
       case PosterStyleKind.acaiSplit:
         // Açaí poster S-curve: creamy almond field on the left, deep berry
         // plum sweep hugging the right edge behind Spark Pass.
@@ -435,6 +604,64 @@ class PosterKpiArchPainter extends CustomPainter {
 
     // Clean minimal KPI backing: subtle top specular glaze + 3D floor pedestal
     // shadow under product cutouts (all busy hourglass/splash vectors removed).
+    if (theme.styleKind == PosterStyleKind.smoothieArchTrio) {
+      final archRect = RRect.fromRectAndCorners(
+        Rect.fromLTWH(2, 2, w - 4, h - 4),
+        topLeft: Radius.circular(w * 0.46),
+        topRight: Radius.circular(w * 0.46),
+        bottomLeft: const Radius.circular(12),
+        bottomRight: const Radius.circular(12),
+      );
+      canvas.drawRRect(archRect, Paint()..color = Colors.white);
+      canvas.save();
+      canvas.clipRRect(archRect);
+      final hillColor = accentColor ?? Color(theme.pedestalColor);
+      final backWave = Path()
+        ..moveTo(0, h * 0.68)
+        ..quadraticBezierTo(w * 0.28, h * 0.56, w * 0.56, h * 0.68)
+        ..quadraticBezierTo(w * 0.80, h * 0.76, w, h * 0.64)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        backWave,
+        Paint()..color = hillColor.withValues(alpha: 0.24),
+      );
+      final frontWave = Path()
+        ..moveTo(0, h * 0.77)
+        ..quadraticBezierTo(w * 0.34, h * 0.67, w * 0.68, h * 0.79)
+        ..quadraticBezierTo(w * 0.86, h * 0.84, w, h * 0.75)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        frontWave,
+        Paint()..color = hillColor.withValues(alpha: 0.42),
+      );
+      canvas.restore();
+      canvas.drawRRect(
+        archRect,
+        Paint()
+          ..color = const Color(0xFF0D9488).withValues(alpha: 0.65)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+      return;
+    }
+
+    if (theme.styleKind == PosterStyleKind.icePopTriStripe) {
+      final yWave = Path()
+        ..moveTo(0, h * 0.80)
+        ..quadraticBezierTo(w * 0.42, h * 0.70, w, h * 0.82)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        yWave,
+        Paint()..color = const Color(0xFFFACC15).withValues(alpha: 0.30),
+      );
+    }
+
     if (theme.usePosterArch) {
       final archRect = RRect.fromRectAndCorners(
         Rect.fromLTWH(w * 0.08, h * 0.07, w * 0.84, h * 0.86),

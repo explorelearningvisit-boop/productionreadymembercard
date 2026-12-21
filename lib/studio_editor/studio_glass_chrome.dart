@@ -45,13 +45,13 @@ class StudioGlassSpec {
           blurSigma: 6.5,
           label: 'Smoke',
         );
-      default: // 0 = Frost Pearl: bright luminous pearl-indigo frost
+      default: // 0 = Ice Frost: luminous sapphire-ice optical glass (matches Neumorph Ice Blue)
         return StudioGlassSpec(
-          gradientTop: const Color(0xFF1E293B).withValues(alpha: op * 0.85),
-          gradientBottom: const Color(0xFF312E81).withValues(alpha: op * 0.68),
-          borderColor: const Color(0xFFBAE6FD).withValues(alpha: 0.68),
-          headerFill: const Color(0xFF0F172A).withValues(alpha: op * 0.65),
-          blurSigma: 7.5,
+          gradientTop: const Color(0xFF0F2557).withValues(alpha: op * 0.88),
+          gradientBottom: const Color(0xFF1E3A8A).withValues(alpha: op * 0.72),
+          borderColor: const Color(0xFFDBEAFE).withValues(alpha: 0.78),
+          headerFill: const Color(0xFF0B122B).withValues(alpha: op * 0.72),
+          blurSigma: 8.5,
           label: 'Frost',
         );
     }
