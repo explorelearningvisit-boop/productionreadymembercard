@@ -5504,6 +5504,9 @@ void main() {
 
       ctrl.selectElement(created.id, openPanel: true);
       await tester.pump();
+      await tester.ensureVisible(find.text('Move/Size'));
+      await tester.tap(find.text('Move/Size'));
+      await tester.pump();
       expect(
         find.byKey(const ValueKey('shape-gradient-angle-dial')),
         findsOneWidget,
