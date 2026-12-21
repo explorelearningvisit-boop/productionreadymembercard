@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
+import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
+import 'package:bad_gym_member_intelligence/widgets/member_pass_widgets.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
 
 void main() {
