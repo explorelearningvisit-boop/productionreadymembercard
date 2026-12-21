@@ -5081,7 +5081,16 @@ void main() {
       expect(tracedShape.kind, StudioShapeKind.pen);
       expect(tracedShape.points.length, greaterThanOrEqualTo(3));
 
-      // Verify compact 320dp header renders with zero overflow exception
+      // 1-tap Edit Art shortcut opens PayKPI:Art Img/Anim properties directly
+      ctrl.selectElement('PayKPI', openPanel: true);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('panel-edit-art-btn')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('panel-edit-art-btn')));
+      await tester.pump();
+      expect(ctrl.selectedId, 'PayKPI:Art');
+
+      // Re-open Shapes panel & verify compact 320dp header renders cleanly
+      ctrl.toggleShapesPanel();
       tester.view.physicalSize = const Size(320, 640);
       await tester.pump();
       expect(find.byKey(const ValueKey('panel-close-btn')), findsOneWidget);

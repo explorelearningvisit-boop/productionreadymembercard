@@ -4718,8 +4718,7 @@ class LayoutDebugController extends ChangeNotifier {
     } else if (editable.length > 1 &&
         target != 'CheckIn' &&
         target != 'Freeze' &&
-        (innermost.endsWith(':Art') ||
-            innermost.endsWith(':Name') ||
+        (innermost.endsWith(':Name') ||
             innermost.endsWith(':Title') ||
             innermost.endsWith(':Time') ||
             innermost.endsWith(':Date') ||
