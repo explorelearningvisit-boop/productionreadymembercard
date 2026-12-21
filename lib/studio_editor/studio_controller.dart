@@ -126,7 +126,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiDiagonalMarquee = false;
   bool _uiLimePillCta = false;
   bool _uiTwoToneHeaders = false;
-  bool _uiRadialCallouts = false;
+  bool _uiRadialCallouts = true;
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
   bool _uiPurelyFlavorCaps = false;
@@ -2276,7 +2276,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
-    _uiRadialCallouts = false;
+    _uiRadialCallouts = true;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
@@ -2411,7 +2411,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiDiagonalMarquee = false;
       _uiLimePillCta = false;
       _uiTwoToneHeaders = false;
-      _uiRadialCallouts = false;
+      _uiRadialCallouts = true;
       _uiPurelyGlass = true;
       _uiAdvertiserStage = true;
       _uiPurelyFlavorCaps = false;
@@ -3616,7 +3616,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
     _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
-    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
+    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? true;
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
@@ -7779,7 +7779,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = false;
     _uiLimePillCta = false;
     _uiTwoToneHeaders = false;
-    _uiRadialCallouts = false;
+    _uiRadialCallouts = true;
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
