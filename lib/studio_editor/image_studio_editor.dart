@@ -2534,15 +2534,6 @@ class _StudioImageCutoutAndEditSheetState
                           ],
                         ),
                       ),
-                      if (widget.onPickAnotherImage != null) ...[
-                        _chip(
-                          '+ Img',
-                          color: const Color(0xFF8B5CF6),
-                          key: const ValueKey('image-studio-load-btn'),
-                          onTap: _pickAnotherImageFromStudio,
-                        ),
-                        const SizedBox(width: 3),
-                      ],
                       Opacity(
                         opacity: _undo.isEmpty ? 0.35 : 1.0,
                         child: _chip(
@@ -2618,6 +2609,15 @@ class _StudioImageCutoutAndEditSheetState
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
+                        if (widget.onPickAnotherImage != null) ...[
+                          _chip(
+                            '+ Img',
+                            color: const Color(0xFF8B5CF6),
+                            key: const ValueKey('image-studio-load-btn'),
+                            onTap: _pickAnotherImageFromStudio,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
                         _chip(
                           '‹',
                           key: const ValueKey('image-studio-tab-prev'),
