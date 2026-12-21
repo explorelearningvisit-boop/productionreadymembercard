@@ -432,7 +432,6 @@ class PosterKpiArchPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    final flavor = accentColor ?? Color(theme.accentPrimary);
 
     // Clean minimal KPI backing: subtle top specular glaze + 3D floor pedestal
     // shadow under product cutouts (all busy hourglass/splash vectors removed).
