@@ -4849,4 +4849,63 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b187 AntiGem Local label (no hardcoded gmail), lightweight health, pinned header & Question alert Approve button',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final engine = StudioAiCopilotEngine.instance..resetForTest();
+      final alerts = AiAlertService.instance..resetForTest();
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(() {
+        engine.resetForTest();
+        alerts.resetForTest();
+        ctrl.resetAll();
+      });
+
+      expect(engine.accountLabel, 'AntiGem Local');
+
+      await alerts.triggerAlert(
+        type: 'question',
+        title: 'BAD GYM Fix Ready',
+        body: 'Confirm to start?',
+      );
+      expect(alerts.alerts.length, 1);
+      expect(alerts.alerts.first.isQuestion, isTrue);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // Open Updates notification drawer & verify Approve/Stop Ring controls exist
+      await tester.tap(find.byType(UpdatesBellBadge).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(find.text('Approve / OK ✓'), findsOneWidget);
+      expect(find.text('Stop Ring'), findsOneWidget);
+      await tester.tap(find.text('Approve / OK ✓'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(alerts.unreadCount, 0);
+
+      // Verify AI Copilot drawer renders cleanly with pinned header & no overflow
+      ctrl.toggleEnabled();
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ai-copilot-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ai-copilot-btn')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('ai-copilot-prompt-field')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('ai-voice-mic-btn')), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

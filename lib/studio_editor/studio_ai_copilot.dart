@@ -220,7 +220,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
   bool _bridgeProbing = false;
   Map<String, bool> _bridgeCliTools = const {};
   List<Map<String, dynamic>> _liveModels = kSeededAntiGemModels;
-  String _accountLabel = 'badgymnetwork@gmail.com (Google AI Pro)';
+  String _accountLabel = 'AntiGem Local';
   int _memoryFileCount = 0;
   int _memoryTokens = 0;
   String _repoVersion = '';
@@ -316,11 +316,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ensures AntiGem Bridge auto-connects on launch & panel open without manual probing.
+  /// Ensures AntiGem Bridge auto-connects on launch & panel open with low-overhead 30s backoff.
   void startAutoBridgeLoop() {
     probeTermuxBridge();
     _autoReconnectTimer?.cancel();
-    _autoReconnectTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+    _autoReconnectTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (!_bridgeOnline && !_bridgeProbing) {
         probeTermuxBridge();
       }
@@ -830,6 +830,11 @@ class StudioAiCopilotEngine extends ChangeNotifier {
                 voiceTranscript: voiceTranscript,
                 summaryOverride: 'Local Fallback · $prompt',
               );
+        final isRefused =
+            '$e'.contains('Connection refused') || '$e'.contains('errno = 111');
+        final friendlySummary = isRefused
+            ? 'Termux Bridge बंद है — Local Fallback से $applied बदलाव। Bridge चालू करने के लिए Termux में चलाएं: bash tool/start_bridge.sh --bg'
+            : 'Backend ऑफ़लाइन/एरर -> Local Fallback से $applied बदलाव ($e)';
         final turn = AiCopilotTurn(
           id: 'turn_${DateTime.now().millisecondsSinceEpoch}',
           prompt: prompt,
@@ -837,8 +842,7 @@ class StudioAiCopilotEngine extends ChangeNotifier {
           modelLabel: '${_selectedModel.shortLabel} -> Local',
           opsCount: applied,
           savedTokensPercent: _lastSavedPercent,
-          summary:
-              'Backend ऑफ़लाइन/एरर -> Local Fallback से $applied बदलाव ($e)',
+          summary: friendlySummary,
           timestampMs: DateTime.now().millisecondsSinceEpoch,
           isError: true,
         );

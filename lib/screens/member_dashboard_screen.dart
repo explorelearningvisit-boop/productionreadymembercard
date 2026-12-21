@@ -2076,6 +2076,91 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
+                                          if (item.isQuestion) ...[
+                                            const SizedBox(height: 6),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 4,
+                                              children: [
+                                                InkWell(
+                                                  key: ValueKey(
+                                                    'ai-alert-approve-${item.id}',
+                                                  ),
+                                                  onTap: () {
+                                                    alertService
+                                                        .dismissActive();
+                                                    alertService.markAllRead();
+                                                    Navigator.of(sheetContext)
+                                                        .pop();
+                                                  },
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  child: Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 5,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFF16A34A,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    ),
+                                                    child: const Text(
+                                                      'Approve / OK ✓',
+                                                      style: TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                InkWell(
+                                                  key: ValueKey(
+                                                    'ai-alert-dismiss-${item.id}',
+                                                  ),
+                                                  onTap: () {
+                                                    alertService
+                                                        .dismissActive();
+                                                    alertService.markAllRead();
+                                                  },
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                  child: Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 10,
+                                                          vertical: 5,
+                                                        ),
+                                                    decoration: BoxDecoration(
+                                                      color: const Color(
+                                                        0xFFE2E8F0,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    ),
+                                                    child: const Text(
+                                                      'Stop Ring',
+                                                      style: TextStyle(
+                                                        color: MemberTheme.ink,
+                                                        fontSize: 10.5,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),

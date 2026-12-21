@@ -468,7 +468,7 @@ def _read_memory_stats() -> dict:
     }
 
 
-def _read_telemetry() -> dict:
+def _read_telemetry(*, fast: bool = False) -> dict:
     branch = "grok/purple-neon-member-dashboard"
     head_sha = ""
     try:
@@ -489,11 +489,21 @@ def _read_telemetry() -> dict:
                 k, v = line.split(":", 1)
                 apk_info[k.strip()] = v.strip()
 
-    models = _discover_live_models()
-    sid = _lookup_persistent_session_id()
+    with _MODEL_CACHE_LOCK:
+        cached_models = list(_MODEL_CACHE["models"])
+    if not fast and not cached_models:
+        cached_models = _discover_live_models()
+    sid = ""
+    if SESSION_META_FILE.exists():
+        try:
+            sid = str(json.loads(SESSION_META_FILE.read_text(encoding="utf-8")).get("sessionId") or "").strip()
+        except (json.JSONDecodeError, OSError):
+            sid = ""
+    elif not fast:
+        sid = _lookup_persistent_session_id()
     return {
-        "account": "badgymnetwork@gmail.com",
-        "tier": "Google AI Pro · Trial",
+        "account": "AntiGem Local",
+        "tier": "Multi-Account Ready",
         "activeAgent": "agy",
         "sessionId": sid or "pending-first-run",
         "sessionTitle": PERSISTENT_SESSION_TITLE,
@@ -503,7 +513,7 @@ def _read_telemetry() -> dict:
         "repoHead": head_sha,
         "memory": _read_memory_stats(),
         "stagedApk": apk_info,
-        "modelCount": len(models),
+        "modelCount": len(cached_models) or len(CURATED_FLAGSHIP_MODELS),
         "tools": _detect_cli_tools(),
         "auth": _detect_auth_readiness(),
     }
@@ -1148,7 +1158,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if parsed.path == "/health":
             with _ROOMS_LOCK:
                 room_counts = {k: len(v) for k, v in _ROOMS.items() if v}
-            telem = _read_telemetry()
+            telem = _read_telemetry(fast=True)
+            with _MODEL_CACHE_LOCK:
+                fast_models = list(_MODEL_CACHE["models"]) or list(CURATED_FLAGSHIP_MODELS)
             self._send_json(
                 200,
                 {
@@ -1157,7 +1169,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     "protocol": "badgym.termux_bridge/v6",
                     "tools": telem["tools"],
                     "telemetry": telem,
-                    "models": _discover_live_models()[:24],
+                    "models": fast_models[:24],
                     "activeRooms": room_counts,
                 },
             )

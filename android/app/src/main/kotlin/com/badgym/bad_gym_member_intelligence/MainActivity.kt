@@ -52,6 +52,8 @@ class MainActivity : FlutterActivity() {
   private var voiceCurrentPartial: String = ""
   private var lastVoiceRmsMs: Long = 0L
   private var voiceSilenceRetries: Int = 0
+  private var voiceChunkRestarts: Int = 0
+  private var voiceStartedMs: Long = 0L
   private var pendingFolder: String = ""
   private var assetChannel: MethodChannel? = null
   private var pendingOpenAlertsDrawer: Boolean = false
@@ -447,6 +449,8 @@ class MainActivity : FlutterActivity() {
             voiceAccumulated = StringBuilder()
             voiceCurrentPartial = ""
             voiceSilenceRetries = 0
+            voiceChunkRestarts = 0
+            voiceStartedMs = android.os.SystemClock.elapsedRealtime()
             assetChannel?.invokeMethod("onVoiceState", true)
             if (SpeechRecognizer.isRecognitionAvailable(this)) {
               try {
@@ -528,7 +532,9 @@ class MainActivity : FlutterActivity() {
                       voiceAccumulated.append(part)
                       voiceCurrentPartial = ""
                     }
-                    if (isQuietPause && !voiceManualStop && voiceSilenceRetries < 2) {
+                    if (isQuietPause && !voiceManualStop && voiceSilenceRetries < 1 &&
+                      (android.os.SystemClock.elapsedRealtime() - voiceStartedMs) < 55000L
+                    ) {
                       voiceSilenceRetries += 1
                       try {
                         sr.startListening(recogIntent)
@@ -552,7 +558,9 @@ class MainActivity : FlutterActivity() {
                       assetChannel?.invokeMethod("onVoicePartial", voiceAccumulated.toString())
                     }
                     voiceSilenceRetries = 0
-                    if (!voiceManualStop) {
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - voiceStartedMs
+                    if (!voiceManualStop && voiceChunkRestarts < 4 && elapsed < 55000L) {
+                      voiceChunkRestarts += 1
                       try {
                         sr.startListening(recogIntent)
                         return
