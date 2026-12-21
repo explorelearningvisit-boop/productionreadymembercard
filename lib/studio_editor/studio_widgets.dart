@@ -1070,8 +1070,21 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         Widget interactive = DragTarget<String>(
           onWillAcceptWithDetails: (_) => true,
           onAcceptWithDetails: (details) {
-            ctrl.applyImageToElement(widget.label, details.data);
-            ctrl.selectElement(widget.label);
+            if (ctrl.assetsAddAsLayer) {
+              ctrl.addImageLayer(
+                widget.label,
+                details.data,
+                aboveContent: ctrl.assetsNewLayerAbove,
+              );
+            } else if (ctrl.isContainerTarget(widget.label)) {
+              ctrl.applyBgImageToElement(widget.label, details.data);
+            } else {
+              ctrl.applyImageToElement(widget.label, details.data);
+            }
+            ctrl.selectElement(
+              widget.label,
+              openPanel: !ctrl.keepAssetsDrawerOpen,
+            );
           },
           builder: (context, candidateData, _) {
             final isHoveringDrop = candidateData.isNotEmpty;
@@ -2532,117 +2545,211 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
               ),
             ),
           ),
-          InkWell(
-            key: const ValueKey('panel-skin-btn'),
-            onTap: ctrl.cycleGlassSkin,
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Text(
-                spec.label,
-                style: const TextStyle(
-                  color: Color(0xFFE0F2FE),
-                  fontSize: 8.8,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            key: const ValueKey('panel-glass-btn'),
-            onTap: ctrl.cyclePanelOpacity,
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Text(
-                'Glass $pct%',
-                style: const TextStyle(
-                  color: Color(0xFF7DD3FC),
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            key: const ValueKey('panel-maximize-btn'),
-            onTap: ctrl.togglePanelMaximized,
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              width: 22,
-              height: 20,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: ctrl.panelMaximized
-                    ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
-                    : Colors.white.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Icon(
-                ctrl.panelMaximized
-                    ? Icons.fullscreen_exit_rounded
-                    : Icons.fullscreen_rounded,
-                size: 13,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            key: const ValueKey('panel-minimize-btn'),
-            onTap: ctrl.togglePanelMinimized,
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              width: 22,
-              height: 20,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Icon(
-                ctrl.panelMinimized
-                    ? Icons.open_in_full_rounded
-                    : Icons.minimize_rounded,
-                size: 13,
-                color: Colors.white,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            key: const ValueKey('panel-close-btn'),
-            onTap: ctrl.closeActivePanel,
-            borderRadius: BorderRadius.circular(6),
-            child: Container(
-              width: 22,
-              height: 20,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFFEF4444).withValues(alpha: 0.28),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: const Color(0xFFF87171).withValues(alpha: 0.7),
-                ),
-              ),
-              child: const Icon(
-                Icons.close_rounded,
-                size: 13,
-                color: Colors.white,
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 230),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  InkWell(
+                    key: const ValueKey('panel-back-btn'),
+                    onTap: ctrl.canNavigatePanelBack
+                        ? ctrl.navigatePanelBack
+                        : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: Icon(
+                        Icons.chevron_left_rounded,
+                        size: 14,
+                        color: ctrl.canNavigatePanelBack
+                            ? Colors.white
+                            : Colors.white30,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    key: const ValueKey('panel-forward-btn'),
+                    onTap: ctrl.canNavigatePanelForward
+                        ? ctrl.navigatePanelForward
+                        : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: Icon(
+                        Icons.chevron_right_rounded,
+                        size: 14,
+                        color: ctrl.canNavigatePanelForward
+                            ? Colors.white
+                            : Colors.white30,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    key: const ValueKey('panel-undo-btn'),
+                    onTap: ctrl.canUndo ? ctrl.undo : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: Icon(
+                        Icons.undo_rounded,
+                        size: 13,
+                        color: ctrl.canUndo
+                            ? const Color(0xFFFCD34D)
+                            : Colors.white30,
+                      ),
+                    ),
+                  ),
+                  InkWell(
+                    key: const ValueKey('panel-redo-btn'),
+                    onTap: ctrl.canRedo ? ctrl.redo : null,
+                    borderRadius: BorderRadius.circular(5),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 2,
+                      ),
+                      child: Icon(
+                        Icons.redo_rounded,
+                        size: 13,
+                        color: ctrl.canRedo
+                            ? const Color(0xFF7DD3FC)
+                            : Colors.white30,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  InkWell(
+                    key: const ValueKey('panel-skin-btn'),
+                    onTap: ctrl.cycleGlassSkin,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Text(
+                        spec.label,
+                        style: const TextStyle(
+                          color: Color(0xFFE0F2FE),
+                          fontSize: 8.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    key: const ValueKey('panel-glass-btn'),
+                    onTap: ctrl.cyclePanelOpacity,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Text(
+                        'Glass $pct%',
+                        style: const TextStyle(
+                          color: Color(0xFF7DD3FC),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    key: const ValueKey('panel-maximize-btn'),
+                    onTap: ctrl.togglePanelMaximized,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 22,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ctrl.panelMaximized
+                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
+                            : Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Icon(
+                        ctrl.panelMaximized
+                            ? Icons.fullscreen_exit_rounded
+                            : Icons.fullscreen_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    key: const ValueKey('panel-minimize-btn'),
+                    onTap: ctrl.togglePanelMinimized,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 22,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Icon(
+                        ctrl.panelMinimized
+                            ? Icons.open_in_full_rounded
+                            : Icons.minimize_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    key: const ValueKey('panel-close-btn'),
+                    onTap: ctrl.closeActivePanel,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Container(
+                      width: 22,
+                      height: 20,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.28),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: const Color(0xFFF87171).withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -2820,6 +2927,31 @@ class DebugInspectorOverlay extends StatelessWidget {
                 ],
               ),
             ),
+            if (ctrl.enabled &&
+                ctrl.traceRefVisible &&
+                ctrl.traceRefImage != null &&
+                ctrl.traceRefImage!.isNotEmpty)
+              Positioned.fill(
+                key: const ValueKey('canvas-trace-ref-overlay'),
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: ctrl.traceRefOpacity.clamp(0.05, 0.95),
+                    child: ctrl.traceRefImage!.startsWith('/')
+                        ? Image.file(
+                            File(ctrl.traceRefImage!),
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          )
+                        : Image.asset(
+                            ctrl.traceRefImage!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) =>
+                                const SizedBox.shrink(),
+                          ),
+                  ),
+                ),
+              ),
             if (ctrl.editMode && !ctrl.canvasZoomEnabled)
               Positioned.fill(
                 child: Builder(
@@ -2832,41 +2964,110 @@ class DebugInspectorOverlay extends StatelessWidget {
                       return box?.localToGlobal(Offset.zero) ?? Offset.zero;
                     }
 
-                    return GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapDown: (details) =>
-                          ctrl.selectOnPointerDown(details.globalPosition),
-                      onTapUp: (details) {
-                        if (ctrl.penDrawMode) {
-                          ctrl.addPenPointAtCanvas(details.localPosition);
-                        } else {
-                          ctrl.handleCleanTap(details.globalPosition);
-                        }
-                      },
-                      onScaleStart: (details) {
-                        if (ctrl.multiMode) {
-                          ctrl.beginLassoDrag(
-                            details.localFocalPoint,
-                            lassoOrigin(),
-                          );
-                        } else {
-                          ctrl.beginCanvasGesture(details.focalPoint);
-                        }
-                      },
-                      onScaleUpdate: (details) {
-                        if (ctrl.lassoActive) {
-                          ctrl.updateLassoDrag(details.localFocalPoint);
-                        }
-                        ctrl.canvasGestureUpdate(
-                          details.focalPointDelta,
-                          details.scale,
-                          details.pointerCount,
+                    return DragTarget<String>(
+                      key: const ValueKey('canvas-edit-drop-target'),
+                      onWillAcceptWithDetails: (_) => true,
+                      onAcceptWithDetails: (details) {
+                        final target = ctrl.dropAssetAtPosition(
+                          details.offset,
+                          details.data,
                         );
+                        ScaffoldMessenger.of(context)
+                          ..hideCurrentSnackBar()
+                          ..showSnackBar(
+                            SnackBar(
+                              content: Text('Asset dropped → $target'),
+                              duration: const Duration(milliseconds: 1400),
+                            ),
+                          );
                       },
-                      onScaleEnd: (_) => ctrl.endCanvasGesture(),
-                      child: const SizedBox.expand(),
+                      builder: (context, candidates, _) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTapDown: (details) {
+                          if (!ctrl.eyedropperMode && !ctrl.traceDrawMode) {
+                            ctrl.selectOnPointerDown(details.globalPosition);
+                          }
+                        },
+                        onTapUp: (details) async {
+                          if (ctrl.eyedropperMode) {
+                            final picked = await ctrl.sampleColorAtCanvas(
+                              details.globalPosition,
+                            );
+                            if (context.mounted && picked != null) {
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      'Eyedropper picked ${ExtractedGradientPalette.hexOf(picked)}',
+                                    ),
+                                    duration: const Duration(
+                                      milliseconds: 1500,
+                                    ),
+                                  ),
+                                );
+                            }
+                          } else if (ctrl.penDrawMode) {
+                            ctrl.addPenPointAtCanvas(details.localPosition);
+                          } else if (!ctrl.traceDrawMode) {
+                            ctrl.handleCleanTap(details.globalPosition);
+                          }
+                        },
+                        onScaleStart: (details) {
+                          if (ctrl.traceDrawMode) {
+                            ctrl.beginFreehandTrace(details.localFocalPoint);
+                          } else if (ctrl.multiMode) {
+                            ctrl.beginLassoDrag(
+                              details.localFocalPoint,
+                              lassoOrigin(),
+                            );
+                          } else {
+                            ctrl.beginCanvasGesture(details.focalPoint);
+                          }
+                        },
+                        onScaleUpdate: (details) {
+                          if (ctrl.traceDrawMode) {
+                            ctrl.updateFreehandTrace(details.localFocalPoint);
+                            return;
+                          }
+                          if (ctrl.lassoActive) {
+                            ctrl.updateLassoDrag(details.localFocalPoint);
+                          }
+                          ctrl.canvasGestureUpdate(
+                            details.focalPointDelta,
+                            details.scale,
+                            details.pointerCount,
+                          );
+                        },
+                        onScaleEnd: (_) {
+                          if (ctrl.traceDrawMode) {
+                            ctrl.endFreehandTrace();
+                          } else {
+                            ctrl.endCanvasGesture();
+                          }
+                        },
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: candidates.isNotEmpty
+                                ? Border.all(
+                                    color: const Color(0xFF22C55E),
+                                    width: 3,
+                                  )
+                                : null,
+                          ),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
                     );
                   },
+                ),
+              ),
+            if (ctrl.traceFreehandPoints.length > 1)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _LassoPainter(ctrl.traceFreehandPoints),
+                  ),
                 ),
               ),
             if (ctrl.lassoActive && ctrl.lassoPoints.length > 1)
@@ -4924,15 +5125,210 @@ class _ShapesDrawerPanel extends StatelessWidget {
                       onTap: ctrl.togglePenDrawMode,
                     ),
                     const SizedBox(width: 6),
-                    const Expanded(
-                      child: Text(
-                        'Multi-layer Bezier curve · Color/Asset/Shadow',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: Colors.white60, fontSize: 9),
-                      ),
+                    _TabChip(
+                      key: const ValueKey('shapes-freehand-trace-btn'),
+                      label: ctrl.traceDrawMode
+                          ? '〰️ Trace Draw ON'
+                          : '〰️ Freehand Trace',
+                      active: ctrl.traceDrawMode,
+                      onTap: ctrl.toggleTraceDrawMode,
                     ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: const Color(0xFF14B8A6).withValues(alpha: 0.45),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Onion-Skin Trace · Eyedropper · Smart BG Gradient',
+                        style: TextStyle(
+                          color: Color(0xFF5EEAD4),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: [
+                          _ActionChip(
+                            key: const ValueKey('shapes-load-trace-ref-btn'),
+                            label: ctrl.traceRefImage == null
+                                ? 'Load Ref UI'
+                                : 'Swap Ref',
+                            color: const Color(0xFF14B8A6),
+                            onTap: () {
+                              final pool = <String>[
+                                if (ctrl.dashboardBgImage != null &&
+                                    ctrl.dashboardBgImage!.isNotEmpty)
+                                  ctrl.dashboardBgImage!,
+                                ...ctrl.uploadedImages,
+                                ...kBundledStudioAssets.take(6),
+                              ];
+                              if (pool.isEmpty) return;
+                              final curIdx = ctrl.traceRefImage == null
+                                  ? -1
+                                  : pool.indexOf(ctrl.traceRefImage!);
+                              ctrl.setTraceRefImage(
+                                pool[(curIdx + 1) % pool.length],
+                              );
+                            },
+                          ),
+                          if (ctrl.traceRefImage != null) ...[
+                            _TabChip(
+                              key: const ValueKey('trace-ref-toggle-btn'),
+                              label: ctrl.traceRefVisible ? 'Hide Ref' : 'Show',
+                              active: ctrl.traceRefVisible,
+                              onTap: ctrl.toggleTraceRefVisible,
+                            ),
+                            _ActionChip(
+                              key: const ValueKey('trace-ref-clear-btn'),
+                              label: 'Remove Ref',
+                              color: const Color(0xFFF43F5E),
+                              onTap: ctrl.clearTraceRef,
+                            ),
+                          ],
+                          _TabChip(
+                            key: const ValueKey('shapes-eyedropper-btn'),
+                            label: ctrl.eyedropperMode
+                                ? '💧 Pick Tap ON'
+                                : '💧 Eyedropper',
+                            active: ctrl.eyedropperMode,
+                            onTap: ctrl.toggleEyedropperMode,
+                          ),
+                          _ActionChip(
+                            key: const ValueKey('shapes-extract-bg-btn'),
+                            label: 'Extract BG Grad',
+                            color: const Color(0xFFEC4899),
+                            onTap: () async {
+                              final src =
+                                  ctrl.traceRefImage ??
+                                  ctrl.dashboardBgImage ??
+                                  (ctrl.uploadedImages.isNotEmpty
+                                      ? ctrl.uploadedImages.first
+                                      : null);
+                              if (src == null) return;
+                              await ctrl.extractPaletteFromSource(src);
+                            },
+                          ),
+                        ],
+                      ),
+                      if (ctrl.traceRefImage != null)
+                        Row(
+                          children: [
+                            const Text(
+                              'Fade',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 9,
+                              ),
+                            ),
+                            Expanded(
+                              child: Slider(
+                                value: ctrl.traceRefOpacity.clamp(0.05, 0.95),
+                                min: 0.05,
+                                max: 0.95,
+                                onChanged: ctrl.setTraceRefOpacity,
+                              ),
+                            ),
+                            Text(
+                              '${(ctrl.traceRefOpacity * 100).round()}%',
+                              style: const TextStyle(
+                                color: Color(0xFF5EEAD4),
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      if (ctrl.lastPickedColor != null) ...[
+                        const SizedBox(height: 3),
+                        Row(
+                          children: [
+                            Container(
+                              width: 14,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: Color(ctrl.lastPickedColor!),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: Colors.white),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              ExtractedGradientPalette.hexOf(
+                                ctrl.lastPickedColor!,
+                              ),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _ActionChip(
+                              label: 'Apply Color',
+                              color: const Color(0xFF0EA5E9),
+                              onTap: () => ctrl.setLastPickedColor(
+                                ctrl.lastPickedColor!,
+                                applyToSelected: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (ctrl.extractedPalette != null) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          height: 14,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(5),
+                            gradient: LinearGradient(
+                              colors: [
+                                for (final c in ctrl.extractedPalette!.stops)
+                                  Color(c),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            _ActionChip(
+                              key: const ValueKey('shapes-apply-bg-btn'),
+                              label: 'Apply Canvas BG',
+                              color: const Color(0xFF22C55E),
+                              onTap: () {
+                                final p = ctrl.extractedPalette!;
+                                ctrl.applyGradientToCanvas(
+                                  p.topColor,
+                                  p.bottomColor,
+                                  p.stops,
+                                );
+                              },
+                            ),
+                            _ActionChip(
+                              label: 'Apply Selected',
+                              color: const Color(0xFFA855F7),
+                              onTap: ctrl.applyExtractedGradientToSelected,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 const Align(
@@ -6697,12 +7093,21 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         return Stack(
                           children: [
                             LongPressDraggable<String>(
+                              delay: const Duration(milliseconds: 140),
                               data: src,
                               feedback: Material(
                                 color: Colors.transparent,
-                                child: SizedBox(
-                                  width: 58,
-                                  height: 58,
+                                child: Container(
+                                  width: 62,
+                                  height: 62,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFF22C55E),
+                                      width: 2,
+                                    ),
+                                    color: const Color(0xCC0F172A),
+                                  ),
                                   child: thumb,
                                 ),
                               ),
@@ -6934,6 +7339,25 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               ctrl.setSyncedClipContent([selected], false),
                         ),
                         const SizedBox(width: 4),
+                        _ActionChip(
+                          key: const ValueKey('assets-trace-ref-btn'),
+                          label: 'Trace Ref',
+                          color: const Color(0xFF14B8A6),
+                          onTap: () {
+                            final ov = ctrl.overrideFor(selected);
+                            final src =
+                                ov.imageSource ??
+                                ov.bgImageSource ??
+                                (ctrl.uploadedImages.isNotEmpty
+                                    ? ctrl.uploadedImages.first
+                                    : null);
+                            if (src != null) {
+                              ctrl.setTraceRefImage(src);
+                              ctrl.toggleShapesPanel();
+                            }
+                          },
+                        ),
+                        const SizedBox(width: 3),
                         _ActionChip(
                           label: 'W-',
                           color: const Color(0xFF38BDF8),
@@ -13089,7 +13513,7 @@ Future<void> _openStudioImageEditor(
               ..showSnackBar(
                 SnackBar(
                   content: Text(
-                    'PNG ($w×$h) saved to Asset Pack'
+                    'PNG ($w×$h HD) saved to Asset Pack'
                     '${saveToVault ? ' + Shared Vault' : ''}'
                     '${saveToGallery ? ' + Gallery' : ''}'
                     '${applyToTarget && targetId != null ? ' & $targetId par apply hua' : ''}!',
@@ -13098,6 +13522,31 @@ Future<void> _openStudioImageEditor(
                 ),
               );
           },
+      onBatchSavePngs:
+          (items, {required saveToVault, required saveToGallery}) async {
+            await ctrl.saveBatchCutoutPngs(
+              items,
+              saveToVault: saveToVault,
+              saveToGallery: saveToGallery,
+            );
+          },
+      onApplyGradient: (top, bottom, stops) {
+        ctrl.applyGradientToCanvas(top, bottom, stops);
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Smart multi-stop BG gradient canvas par apply hua!',
+              ),
+              duration: Duration(milliseconds: 1600),
+            ),
+          );
+      },
+      onPickColor: (argb) {
+        ctrl.setLastPickedColor(argb, applyToSelected: false);
+      },
     ),
   );
 }

@@ -202,7 +202,10 @@ class DashboardMetricTile extends StatelessWidget {
         artOv.bgImageSource != null ||
         artOv.extraImages.isNotEmpty ||
         tileOv.extraImages.isNotEmpty;
-    final explicitClip = artOv.clipContent ?? tileOv.clipContent;
+    final explicitClip =
+        (artOv.clipContent == false || tileOv.clipContent == false)
+        ? false
+        : (artOv.clipContent ?? tileOv.clipContent);
     final effectiveClip =
         explicitClip ?? (hasCustomTileOrArtImg ? true : !boundaryBreak);
     final breakTileBounds = !effectiveClip;

@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'image_studio_editor.dart';
 import 'pro_studio_engines.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
@@ -83,6 +84,23 @@ class LayoutDebugController extends ChangeNotifier {
   Size? _toolBarSize;
   bool _showHudBanner = true;
   double _previewWidth = 0;
+
+  // --- Reference Tracing Overlay ("Onion Skin"), Eyedropper & Smart BG Extract ---
+  String? _traceRefImage;
+  double _traceRefOpacity = 0.38;
+  bool _traceRefVisible = true;
+  bool _traceDrawMode = false;
+  final List<Offset> _traceFreehandPoints = [];
+  bool _eyedropperMode = false;
+  int? _lastPickedColor;
+  ExtractedGradientPalette? _extractedPalette;
+  String? _cachedTraceRgbaSrc;
+  ({Uint8List rgba, int width, int height})? _cachedTraceRgba;
+
+  // --- Universal Floating Panel Back/Forward Switcher History ---
+  String? _activeDrawerId;
+  final List<String> _panelBackStack = [];
+  final List<String> _panelForwardStack = [];
 
   /// Set by the host screen: invoked with a dashboard module name when a
   /// prototype-linked element is tapped in Tap (preview) mode.
@@ -288,6 +306,349 @@ class LayoutDebugController extends ChangeNotifier {
   Size? get toolBarSize => _toolBarSize;
   bool get showHudBanner => _showHudBanner;
 
+  String? get traceRefImage => _traceRefImage;
+  double get traceRefOpacity => _traceRefOpacity;
+  bool get traceRefVisible => _traceRefVisible;
+  bool get traceDrawMode => _traceDrawMode;
+  List<Offset> get traceFreehandPoints =>
+      List.unmodifiable(_traceFreehandPoints);
+  bool get eyedropperMode => _eyedropperMode;
+  int? get lastPickedColor => _lastPickedColor;
+  ExtractedGradientPalette? get extractedPalette => _extractedPalette;
+  bool get canNavigatePanelBack => _panelBackStack.isNotEmpty;
+  bool get canNavigatePanelForward => _panelForwardStack.isNotEmpty;
+
+  void _recordDrawerOpen(String drawerId) {
+    if (_activeDrawerId != null && _activeDrawerId != drawerId) {
+      _panelBackStack.add(_activeDrawerId!);
+      if (_panelBackStack.length > 16) _panelBackStack.removeAt(0);
+      _panelForwardStack.clear();
+    }
+    _activeDrawerId = drawerId;
+  }
+
+  void _openDrawerById(String drawerId, {bool recordHistory = false}) {
+    _closeOtherDrawers(keepHistory: true);
+    if (recordHistory) _recordDrawerOpen(drawerId);
+    _activeDrawerId = drawerId;
+    switch (drawerId) {
+      case 'inspector':
+        _panelExpanded = true;
+      case 'assets':
+        _assetsTrayOpen = true;
+      case 'layers':
+        _layersPanelOpen = true;
+      case 'shapes':
+        _shapesPanelOpen = true;
+      case 'pages':
+        _pagesPanelOpen = true;
+      case 'features':
+        _featuresPanelOpen = true;
+      case 'pro':
+        _proToolsPanelOpen = true;
+      case 'code':
+        _codePanelOpen = true;
+      case 'ai':
+        _aiPanelOpen = true;
+      case 'team':
+        _teamPanelOpen = true;
+      case 'themes':
+        _quickThemeTrayOpen = true;
+    }
+    notifyListeners();
+  }
+
+  void navigatePanelBack() {
+    if (_panelBackStack.isEmpty) return;
+    if (_activeDrawerId != null) {
+      _panelForwardStack.add(_activeDrawerId!);
+    }
+    final prev = _panelBackStack.removeLast();
+    _openDrawerById(prev);
+  }
+
+  void navigatePanelForward() {
+    if (_panelForwardStack.isEmpty) return;
+    if (_activeDrawerId != null) {
+      _panelBackStack.add(_activeDrawerId!);
+    }
+    final next = _panelForwardStack.removeLast();
+    _openDrawerById(next);
+  }
+
+  void setTraceRefImage(String? src) {
+    if (_traceRefImage == src) return;
+    _traceRefImage = src;
+    _traceRefVisible = src != null && src.isNotEmpty;
+    if (_cachedTraceRgbaSrc != src) {
+      _cachedTraceRgbaSrc = null;
+      _cachedTraceRgba = null;
+    }
+    notifyListeners();
+  }
+
+  void setTraceRefOpacity(double opacity) {
+    final next = opacity.clamp(0.05, 0.95);
+    if ((_traceRefOpacity - next).abs() < 0.005) return;
+    _traceRefOpacity = next;
+    notifyListeners();
+  }
+
+  void toggleTraceRefVisible() {
+    _traceRefVisible = !_traceRefVisible;
+    notifyListeners();
+  }
+
+  void clearTraceRef() {
+    _traceRefImage = null;
+    _traceDrawMode = false;
+    _traceFreehandPoints.clear();
+    _cachedTraceRgbaSrc = null;
+    _cachedTraceRgba = null;
+    notifyListeners();
+  }
+
+  void toggleTraceDrawMode() {
+    _traceDrawMode = !_traceDrawMode;
+    if (_traceDrawMode) {
+      _penDrawMode = false;
+      _eyedropperMode = false;
+    }
+    notifyListeners();
+  }
+
+  void beginFreehandTrace(Offset globalPos) {
+    _traceFreehandPoints
+      ..clear()
+      ..add(globalPos);
+    notifyListeners();
+  }
+
+  void updateFreehandTrace(Offset globalPos) {
+    if (_traceFreehandPoints.isEmpty ||
+        (_traceFreehandPoints.last - globalPos).distance > 3.5) {
+      _traceFreehandPoints.add(globalPos);
+      notifyListeners();
+    }
+  }
+
+  StudioShape? endFreehandTrace() {
+    if (_traceFreehandPoints.length < 2) {
+      _traceFreehandPoints.clear();
+      notifyListeners();
+      return null;
+    }
+    final pts = List<Offset>.from(_traceFreehandPoints);
+    _traceFreehandPoints.clear();
+    return addFreehandTraceShape(pts);
+  }
+
+  /// Converts traced canvas points into an editable smooth vector [StudioShapeKind.pen] layer.
+  StudioShape addFreehandTraceShape(List<Offset> canvasPoints) {
+    var minX = canvasPoints.first.dx;
+    var maxX = minX;
+    var minY = canvasPoints.first.dy;
+    var maxY = minY;
+    for (final p in canvasPoints) {
+      if (p.dx < minX) minX = p.dx;
+      if (p.dx > maxX) maxX = p.dx;
+      if (p.dy < minY) minY = p.dy;
+      if (p.dy > maxY) maxY = p.dy;
+    }
+    final pad = 6.0;
+    final boxX = (minX - pad).clamp(0.0, 2000.0);
+    final boxY = (minY - pad).clamp(0.0, 2000.0);
+    final w = math.max(24.0, (maxX - minX) + pad * 2);
+    final h = math.max(24.0, (maxY - minY) + pad * 2);
+    // Downsample up to 16 evenly spaced anchor points so Bezier handles stay clean.
+    final step = math.max(1, (canvasPoints.length / 15).ceil());
+    final sampled = <Offset>[];
+    for (var i = 0; i < canvasPoints.length; i += step) {
+      final p = canvasPoints[i];
+      sampled.add(
+        Offset(
+          ((p.dx - boxX) / w).clamp(0.0, 1.0),
+          ((p.dy - boxY) / h).clamp(0.0, 1.0),
+        ),
+      );
+    }
+    final last = canvasPoints.last;
+    final lastNorm = Offset(
+      ((last.dx - boxX) / w).clamp(0.0, 1.0),
+      ((last.dy - boxY) / h).clamp(0.0, 1.0),
+    );
+    if (sampled.isEmpty || (sampled.last - lastNorm).distance > 0.02) {
+      sampled.add(lastNorm);
+    }
+    final created = addShape(StudioShapeKind.pen);
+    final color = _lastPickedColor ?? 0xFF38BDF8;
+    final updated = created.copyWith(
+      x: boxX,
+      y: boxY,
+      width: w,
+      height: h,
+      points: sampled.take(16).toList(),
+      penClosed: false,
+      penSmooth: true,
+      fillValue: 0x00000000,
+      strokeValue: color,
+      strokeWidth: 2.8,
+    );
+    _selectedId = updated.id;
+    updateShape(updated);
+    return updated;
+  }
+
+  void toggleEyedropperMode() {
+    _eyedropperMode = !_eyedropperMode;
+    if (_eyedropperMode) {
+      _traceDrawMode = false;
+      _penDrawMode = false;
+    }
+    notifyListeners();
+  }
+
+  void setLastPickedColor(int argb, {bool applyToSelected = false}) {
+    _lastPickedColor = argb;
+    if (applyToSelected && _selectedId != null) {
+      final id = _selectedId!;
+      if (id == canvasBgId) {
+        setDashboardBgColor(argb);
+      } else {
+        final s = shapeById(id);
+        if (s != null) {
+          updateShape(s.copyWith(fillValue: argb));
+        } else {
+          final ov = overrideFor(id);
+          updateElement(id, ov.copyWith(bgColorValue: argb));
+        }
+      }
+    }
+    notifyListeners();
+  }
+
+  Future<int?> sampleColorAtCanvas(Offset globalPos) async {
+    final src = _traceRefImage ?? _dashboardBgImage;
+    if (src == null || src.isEmpty) return null;
+    if (_cachedTraceRgbaSrc != src || _cachedTraceRgba == null) {
+      final loaded = await loadImageSourceRgba(src);
+      if (loaded == null) return null;
+      _cachedTraceRgbaSrc = src;
+      _cachedTraceRgba = loaded;
+    }
+    final buf = _cachedTraceRgba!;
+    final vw = math.max(1.0, _viewport.width);
+    final vh = math.max(1.0, _viewport.height);
+    final px = ((globalPos.dx / vw) * buf.width).floor();
+    final py = ((globalPos.dy / vh) * buf.height).floor();
+    final argb = StudioBitmapEngine.samplePixelArgb(
+      buf.rgba,
+      buf.width,
+      buf.height,
+      px,
+      py,
+    );
+    _lastPickedColor = argb;
+    _eyedropperMode = false;
+    notifyListeners();
+    return argb;
+  }
+
+  void setExtractedPalette(ExtractedGradientPalette palette) {
+    _extractedPalette = palette;
+    if (palette.swatches.isNotEmpty) {
+      _lastPickedColor = palette.swatches.first;
+    }
+    notifyListeners();
+  }
+
+  Future<ExtractedGradientPalette?> extractPaletteFromSource(
+    String source,
+  ) async {
+    final decoded = await loadImageSourceRgba(source);
+    if (decoded == null) return null;
+    final palette = StudioBitmapEngine.extractGradientPalette(
+      decoded.rgba,
+      decoded.width,
+      decoded.height,
+    );
+    setExtractedPalette(palette);
+    return palette;
+  }
+
+  void applyGradientToCanvas(
+    int topColor,
+    int bottomColor, [
+    List<int>? stops,
+  ]) {
+    _recordUndo();
+    _dashboardBgColor = topColor;
+    _dashboardBgGradient = bottomColor;
+    if (stops != null && stops.length >= 2) {
+      _extractedPalette = ExtractedGradientPalette(
+        topColor: topColor,
+        midColor: stops.length >= 3 ? stops[1] : topColor,
+        bottomColor: bottomColor,
+        leftColor: topColor,
+        rightColor: bottomColor,
+        corners: [topColor, topColor, bottomColor, bottomColor],
+        stops: stops,
+        swatches: _extractedPalette?.swatches ?? stops,
+      );
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
+  void applyExtractedGradientToSelected() {
+    final p = _extractedPalette;
+    if (p == null) return;
+    final id = _selectedId;
+    if (id == null || id == canvasBgId) {
+      applyGradientToCanvas(p.topColor, p.bottomColor, p.stops);
+      return;
+    }
+    final shape = shapeById(id);
+    if (shape != null) {
+      updateShape(
+        shape.copyWith(
+          fillValue: p.topColor,
+          fillMidValue: p.midColor,
+          fillGradientValue: p.bottomColor,
+        ),
+      );
+      return;
+    }
+    final ov = overrideFor(id);
+    updateElement(
+      id,
+      ov.copyWith(bgColorValue: p.topColor, bgGradientValue: p.bottomColor),
+    );
+  }
+
+  /// Drops an asset dragged from the Assets tray onto whatever editable
+  /// component sits at [globalPos] (works even while edit-mode barrier is on).
+  String dropAssetAtPosition(Offset globalPos, String sourcePath) {
+    final resolved = _resolveChain(globalPos);
+    if (resolved.editable.isEmpty) {
+      setDashboardBgImagePath(sourcePath);
+      return canvasBgId;
+    }
+    final target = resolved.editable.lastWhere(
+      (id) => !id.endsWith(':Wave') && id != 'KPIStats',
+      orElse: () => resolved.editable.first,
+    );
+    if (_assetsAddAsLayer) {
+      addImageLayer(target, sourcePath, aboveContent: _assetsNewLayerAbove);
+    } else if (isContainerTarget(target)) {
+      applyBgImageToElement(target, sourcePath);
+    } else {
+      applyImageToElement(target, sourcePath);
+    }
+    selectElement(target, openPanel: !_keepAssetsDrawerOpen);
+    return target;
+  }
+
   void setPanelOpacity(double v) {
     final next = v.clamp(0.10, 0.92);
     if ((_panelOpacity - next).abs() < 0.005) return;
@@ -406,10 +767,9 @@ class LayoutDebugController extends ChangeNotifier {
       // Single floating panel at a time (owner b61): drawers/inspector
       // share one shell position, so opening one closes the rest
       // instead of stacking overlapping panels.
-      _panelExpanded = false;
-      _assetsTrayOpen = false;
-      _layersPanelOpen = false;
-      _shapesPanelOpen = false;
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('pages');
+      _pagesPanelOpen = true;
     }
     notifyListeners();
   }
@@ -1217,7 +1577,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleAiPanel() {
     _aiPanelOpen = !_aiPanelOpen;
     if (_aiPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('ai');
       _aiPanelOpen = true;
     }
     notifyListeners();
@@ -1226,7 +1587,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleTeamPanel() {
     _teamPanelOpen = !_teamPanelOpen;
     if (_teamPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('team');
       _teamPanelOpen = true;
     }
     notifyListeners();
@@ -1235,7 +1597,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleCodePanel() {
     _codePanelOpen = !_codePanelOpen;
     if (_codePanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('code');
       _codePanelOpen = true;
     }
     notifyListeners();
@@ -1279,7 +1642,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleProToolsPanel() {
     _proToolsPanelOpen = !_proToolsPanelOpen;
     if (_proToolsPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('pro');
       _proToolsPanelOpen = true;
     }
     notifyListeners();
@@ -1969,7 +2333,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleFeaturesPanel() {
     _featuresPanelOpen = !_featuresPanelOpen;
     if (_featuresPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('features');
       _featuresPanelOpen = true;
     }
     notifyListeners();
@@ -1990,12 +2355,9 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleQuickThemeTray() {
     _quickThemeTrayOpen = !_quickThemeTrayOpen;
     if (_quickThemeTrayOpen && _enabled) {
-      _panelExpanded = false;
-      _assetsTrayOpen = false;
-      _layersPanelOpen = false;
-      _shapesPanelOpen = false;
-      _pagesPanelOpen = false;
-      _featuresPanelOpen = false;
+      _closeOtherDrawers(keepQuickTheme: true, keepHistory: true);
+      _recordDrawerOpen('themes');
+      _quickThemeTrayOpen = true;
     }
     notifyListeners();
   }
@@ -2928,9 +3290,14 @@ class LayoutDebugController extends ChangeNotifier {
   void setSyncedClipContent(List<String> targets, bool clip) {
     _recordUndo();
     final expanded = <String>{...targets};
+    var touchesKpi = false;
     for (final id in targets) {
       if (id.endsWith(':Art')) {
-        expanded.add(id.substring(0, id.length - 4));
+        final base = id.substring(0, id.length - 4);
+        expanded.add(base);
+        if (const ['Attend', 'Workout', 'PayKPI', 'Body'].contains(base)) {
+          touchesKpi = true;
+        }
       } else if (const [
         'Attend',
         'Workout',
@@ -2941,13 +3308,26 @@ class LayoutDebugController extends ChangeNotifier {
         'Portrait',
       ].contains(id)) {
         expanded.add('$id:Art');
+        if (const ['Attend', 'Workout', 'PayKPI', 'Body'].contains(id)) {
+          touchesKpi = true;
+        }
       }
+    }
+    if (!clip && touchesKpi) {
+      expanded.add('KPIStats');
     }
     for (final id in expanded) {
       final cur = overrideFor(id);
+      final nextLayers = cur.extraImages
+          .map((l) => l.copyWith(clipInside: clip))
+          .toList();
       _setOverrideDirect(
         id,
-        cur.copyWith(clipContent: clip, bgInside: clip ? true : cur.bgInside),
+        cur.copyWith(
+          clipContent: clip,
+          bgInside: clip ? true : cur.bgInside,
+          extraImages: nextLayers,
+        ),
       );
     }
     savePersisted();
@@ -3746,7 +4126,10 @@ class LayoutDebugController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _closeOtherDrawers({bool keepQuickTheme = false}) {
+  void _closeOtherDrawers({
+    bool keepQuickTheme = false,
+    bool keepHistory = false,
+  }) {
     _panelExpanded = false;
     _assetsTrayOpen = false;
     _layersPanelOpen = false;
@@ -3759,12 +4142,14 @@ class LayoutDebugController extends ChangeNotifier {
     _teamPanelOpen = false;
     _panelMinimized = false;
     if (!keepQuickTheme) _quickThemeTrayOpen = false;
+    if (!keepHistory) _activeDrawerId = null;
   }
 
   void togglePanel() {
     _panelExpanded = !_panelExpanded;
     if (_panelExpanded) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('inspector');
       _panelExpanded = true;
     }
     notifyListeners();
@@ -3773,7 +4158,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleShapesPanel() {
     _shapesPanelOpen = !_shapesPanelOpen;
     if (_shapesPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('shapes');
       _shapesPanelOpen = true;
     }
     notifyListeners();
@@ -3782,7 +4168,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleAssetsTray() {
     _assetsTrayOpen = !_assetsTrayOpen;
     if (_assetsTrayOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('assets');
       _assetsTrayOpen = true;
     }
     notifyListeners();
@@ -3923,7 +4310,8 @@ class LayoutDebugController extends ChangeNotifier {
   void toggleLayersPanel() {
     _layersPanelOpen = !_layersPanelOpen;
     if (_layersPanelOpen) {
-      _closeOtherDrawers();
+      _closeOtherDrawers(keepHistory: true);
+      _recordDrawerOpen('layers');
       _layersPanelOpen = true;
     }
     notifyListeners();
@@ -4330,7 +4718,8 @@ class LayoutDebugController extends ChangeNotifier {
     } else if (editable.length > 1 &&
         target != 'CheckIn' &&
         target != 'Freeze' &&
-        (innermost.endsWith(':Name') ||
+        (innermost.endsWith(':Art') ||
+            innermost.endsWith(':Name') ||
             innermost.endsWith(':Title') ||
             innermost.endsWith(':Time') ||
             innermost.endsWith(':Date') ||
@@ -5770,9 +6159,18 @@ class LayoutDebugController extends ChangeNotifier {
   ) async {
     try {
       final bytes = await File(filePath).readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
-      final frame = await codec.getNextFrame();
-      final img = frame.image;
+      final nativeCodec = await ui.instantiateImageCodec(bytes);
+      final nativeFrame = await nativeCodec.getNextFrame();
+      var img = nativeFrame.image;
+      // Preserve full native quality up to 4096px; only bound extreme bitmaps.
+      if (img.width > 4096 || img.height > 4096) {
+        final boundedCodec = await ui.instantiateImageCodec(
+          bytes,
+          targetWidth: img.width >= img.height ? 4096 : null,
+          targetHeight: img.height > img.width ? 4096 : null,
+        );
+        img = (await boundedCodec.getNextFrame()).image;
+      }
       final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (data == null) return null;
       final clean = transform(data.buffer.asUint8List(), img.width, img.height);
@@ -5842,8 +6240,8 @@ class LayoutDebugController extends ChangeNotifier {
     return saved;
   }
 
-  /// Decodes any local file path or bundled asset into raw RGBA8888 pixels
-  /// (bounded up to 1400px for responsive interactive editing).
+  /// Decodes any local file path or bundled asset into full native-resolution
+  /// raw RGBA8888 pixels (only capped at 4096px to protect device RAM).
   Future<({Uint8List rgba, int width, int height})?> loadImageSourceRgba(
     String source,
   ) async {
@@ -5855,9 +6253,17 @@ class LayoutDebugController extends ChangeNotifier {
         final data = await rootBundle.load(source);
         bytes = data.buffer.asUint8List();
       }
-      final codec = await ui.instantiateImageCodec(bytes, targetWidth: 1200);
-      final frame = await codec.getNextFrame();
-      final img = frame.image;
+      final nativeCodec = await ui.instantiateImageCodec(bytes);
+      final nativeFrame = await nativeCodec.getNextFrame();
+      var img = nativeFrame.image;
+      if (img.width > 4096 || img.height > 4096) {
+        final boundedCodec = await ui.instantiateImageCodec(
+          bytes,
+          targetWidth: img.width >= img.height ? 4096 : null,
+          targetHeight: img.height > img.width ? 4096 : null,
+        );
+        img = (await boundedCodec.getNextFrame()).image;
+      }
       final byteData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (byteData == null) return null;
       return (
@@ -5868,6 +6274,32 @@ class LayoutDebugController extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  /// Saves multiple subject cutout PNGs directly into the Asset Pack (`edited`),
+  /// permanent phone Vault, and Gallery in a single batch refresh.
+  Future<List<String>> saveBatchCutoutPngs(
+    List<({Uint8List png, int width, int height})> items, {
+    bool saveToVault = true,
+    bool saveToGallery = true,
+  }) async {
+    final savedPaths = <String>[];
+    final stamp = DateTime.now().millisecondsSinceEpoch;
+    for (var i = 0; i < items.length; i++) {
+      final saved = await _saveProcessedImage(
+        'subject_${stamp}_${i + 1}.png',
+        items[i].png,
+        saveToVault: saveToVault,
+        saveToGallery: saveToGallery,
+      );
+      if (saved != null) savedPaths.add(saved);
+    }
+    if (savedPaths.isNotEmpty) {
+      _selectedAssetFolder = allAssetFoldersKey;
+      await refreshUploadedImages();
+      notifyListeners();
+    }
+    return savedPaths;
   }
 
   /// Persists PNG bytes produced by [StudioImageCutoutAndEditSheet] into the
@@ -6500,6 +6932,19 @@ class LayoutDebugController extends ChangeNotifier {
     _toolBarSize = null;
     _toolBarOffset = Offset.zero;
     _showHudBanner = true;
+    _traceRefImage = null;
+    _traceRefOpacity = 0.38;
+    _traceRefVisible = true;
+    _traceDrawMode = false;
+    _traceFreehandPoints.clear();
+    _eyedropperMode = false;
+    _lastPickedColor = null;
+    _extractedPalette = null;
+    _cachedTraceRgbaSrc = null;
+    _cachedTraceRgba = null;
+    _panelBackStack.clear();
+    _panelForwardStack.clear();
+    _activeDrawerId = null;
     _closeOtherDrawers();
     savePersisted();
     notifyListeners();

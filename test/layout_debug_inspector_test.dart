@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/image_studio_editor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
@@ -4909,6 +4910,182 @@ void main() {
       );
       expect(find.byKey(const ValueKey('ai-voice-mic-btn')), findsOneWidget);
 
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b188 full-res alpha upsample, multi-subject split, gradient extract, onion-skin trace, panel back/fwd/undo & PayKPI overflow/drag-drop',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(ctrl.resetAll);
+
+      // 1. Full-resolution alpha upsampling keeps 100% native RGB & dimensions
+      const mw = 80;
+      const mh = 60;
+      final master = Uint8List(mw * mh * 4);
+      for (var y = 0; y < mh; y++) {
+        for (var x = 0; x < mw; x++) {
+          final i = (y * mw + x) * 4;
+          master[i] = (x * 3).clamp(0, 255);
+          master[i + 1] = (y * 4).clamp(0, 255);
+          master[i + 2] = 180;
+          master[i + 3] = 255;
+        }
+      }
+      const ww = 20;
+      const wh = 15;
+      final workAlpha = Uint8List(ww * wh);
+      for (var y = 0; y < wh; y++) {
+        for (var x = 0; x < ww; x++) {
+          workAlpha[y * ww + x] = (x >= 5 && x < 15) ? 255 : 0;
+        }
+      }
+      final hiRes = StudioBitmapEngine.upsampleAlphaOntoMaster(
+        masterRgba: master,
+        masterW: mw,
+        masterH: mh,
+        workAlpha: workAlpha,
+        workW: ww,
+        workH: wh,
+      );
+      expect(hiRes.width, mw);
+      expect(hiRes.height, mh);
+      // Center RGB pixel exact match, left edge transparent
+      final cIdx = (30 * mw + 40) * 4;
+      expect(hiRes.rgba[cIdx], 120);
+      expect(hiRes.rgba[cIdx + 1], 120);
+      expect(hiRes.rgba[cIdx + 3], 255);
+      expect(hiRes.rgba[(30 * mw + 2) * 4 + 3], 0);
+
+      // 2. Multi-subject split detects 2 separate opaque foreground subjects
+      const sw = 60;
+      const sh = 40;
+      final multi = Uint8List(sw * sh * 4);
+      for (var y = 0; y < sh; y++) {
+        for (var x = 0; x < sw; x++) {
+          final i = (y * sw + x) * 4;
+          final inLeft = x >= 6 && x <= 18 && y >= 8 && y <= 30;
+          final inRight = x >= 38 && x <= 52 && y >= 8 && y <= 30;
+          multi[i] = inLeft ? 240 : (inRight ? 30 : 12);
+          multi[i + 1] = inLeft ? 60 : (inRight ? 220 : 14);
+          multi[i + 2] = inLeft ? 50 : (inRight ? 90 : 20);
+          multi[i + 3] = 255;
+        }
+      }
+      final regions = StudioBitmapEngine.detectSubjectRegions(
+        multi,
+        sw,
+        sh,
+        minPixels: 30,
+        autoStripBorderBg: true,
+        tolerance: 36,
+      );
+      expect(regions.length, 2);
+      final r1 = StudioBitmapEngine.extractRegionRgba(
+        multi,
+        sw,
+        sh,
+        regions.first,
+      );
+      expect(r1.width, greaterThanOrEqualTo(10));
+      expect(r1.height, greaterThanOrEqualTo(18));
+
+      // 3. Smart gradient palette extractor & exact pixel Eyedropper
+      final gradBuf = Uint8List(40 * 40 * 4);
+      for (var y = 0; y < 40; y++) {
+        final r = (250 - y * 6).clamp(0, 255);
+        final b = (y * 6).clamp(0, 255);
+        for (var x = 0; x < 40; x++) {
+          final i = (y * 40 + x) * 4;
+          gradBuf[i] = r;
+          gradBuf[i + 1] = 80;
+          gradBuf[i + 2] = b;
+          gradBuf[i + 3] = 255;
+        }
+      }
+      final pal = StudioBitmapEngine.extractGradientPalette(gradBuf, 40, 40);
+      expect(pal.stops.length, 3);
+      expect(((pal.topColor >> 16) & 0xFF), greaterThan(200));
+      expect((pal.bottomColor & 0xFF), greaterThan(180));
+      final sample = StudioBitmapEngine.samplePixelArgb(gradBuf, 40, 40, 5, 0);
+      expect(((sample >> 16) & 0xFF), 250);
+
+      // 4. Overflow unclips PayKPI + PayKPI:Art + KPIStats parent row
+      ctrl.setSyncedClipContent(const ['PayKPI'], false);
+      expect(ctrl.overrideFor('PayKPI').clipContent, isFalse);
+      expect(ctrl.overrideFor('PayKPI:Art').clipContent, isFalse);
+      expect(ctrl.overrideFor('KPIStats').clipContent, isFalse);
+
+      // 5. Image targetKind routing & edit-mode dropAsset fallback
+      expect(ctrl.targetKindFor('PayKPI:Art'), 'image');
+      final dropTarget = ctrl.dropAssetAtPosition(
+        const Offset(2, 2),
+        'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+      );
+      expect(dropTarget, LayoutDebugController.canvasBgId);
+
+      // 6. UI verification: Onion-skin trace overlay, panel back/fwd/undo/close, freehand vector trace
+      ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      ctrl.toggleAssetsTray();
+      await tester.pump();
+      ctrl.toggleShapesPanel();
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('panel-back-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-forward-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-undo-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-redo-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('panel-close-btn')), findsOneWidget);
+      expect(ctrl.canNavigatePanelBack, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('panel-back-btn')));
+      await tester.pump();
+      expect(ctrl.assetsTrayOpen, isTrue);
+      expect(ctrl.canNavigatePanelForward, isTrue);
+
+      await tester.tap(find.byKey(const ValueKey('panel-forward-btn')));
+      await tester.pump();
+      expect(ctrl.shapesPanelOpen, isTrue);
+
+      // Trace overlay & freehand curve -> editable Pen shape
+      ctrl.setTraceRefImage(
+        'assets/material_pack/inbox/PulseVault/dumbbell_3d_cutout.png',
+      );
+      ctrl.setTraceRefOpacity(0.45);
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canvas-trace-ref-overlay')),
+        findsOneWidget,
+      );
+      ctrl.toggleTraceRefVisible();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('canvas-trace-ref-overlay')),
+        findsNothing,
+      );
+      ctrl.clearTraceRef();
+      final tracedShape = ctrl.addFreehandTraceShape(const [
+        Offset(20, 120),
+        Offset(90, 80),
+        Offset(170, 110),
+        Offset(240, 60),
+      ]);
+      expect(tracedShape.kind, StudioShapeKind.pen);
+      expect(tracedShape.points.length, greaterThanOrEqualTo(3));
+
+      // Verify compact 320dp header renders with zero overflow exception
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('panel-close-btn')), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
