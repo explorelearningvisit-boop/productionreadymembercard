@@ -91,19 +91,23 @@ class PosterBackdropPainter extends CustomPainter {
             ..strokeWidth = 2.0,
         );
       case PosterStyleKind.smoothieArchTrio:
-        // Three crisp vertical color-block columns edge-to-edge.
+        // Three crisp vertical color-block columns edge-to-edge (live-editable!).
+        final sc = theme.stripeColors;
+        final c1 = Color(sc != null && sc.isNotEmpty ? sc[0] : 0xFFF9A800);
+        final c2 = Color(sc != null && sc.length > 1 ? sc[1] : 0xFF7E9A38);
+        final c3 = Color(sc != null && sc.length > 2 ? sc[2] : 0xFFF05270);
         final colW = w / 3.0;
         canvas.drawRect(
           Rect.fromLTWH(0, 0, colW + 0.5, h),
-          Paint()..color = const Color(0xFFF9A800),
+          Paint()..color = c1,
         );
         canvas.drawRect(
           Rect.fromLTWH(colW, 0, colW + 0.5, h),
-          Paint()..color = const Color(0xFF7E9A38),
+          Paint()..color = c2,
         );
         canvas.drawRect(
           Rect.fromLTWH(colW * 2, 0, colW + 0.5, h),
-          Paint()..color = const Color(0xFFF05270),
+          Paint()..color = c3,
         );
         final divPaint = Paint()
           ..color = Colors.white.withValues(alpha: 0.16)
@@ -111,34 +115,49 @@ class PosterBackdropPainter extends CustomPainter {
         canvas.drawLine(Offset(colW, 0), Offset(colW, h), divPaint);
         canvas.drawLine(Offset(colW * 2, 0), Offset(colW * 2, h), divPaint);
       case PosterStyleKind.icePopTriStripe:
-        // Three bold vertical stripes edge-to-edge + sunny yellow bottom wave.
+        // Three bold vertical stripes edge-to-edge + sunny yellow bottom wave (live-editable!).
+        final ic = theme.stripeColors;
+        final i1 = Color(ic != null && ic.isNotEmpty ? ic[0] : 0xFF9D62A6);
+        final i2 = Color(ic != null && ic.length > 1 ? ic[1] : 0xFF07A6AF);
+        final i3 = Color(ic != null && ic.length > 2 ? ic[2] : 0xFFE6769E);
+        final wColor = Color(theme.bottomWaveColor ?? 0xFFFACC15);
+        final wHi = Color.lerp(wColor, Colors.white, 0.25)!;
+        final wh = theme.waveHeightRatio.clamp(0.06, 0.45);
+        final yBase = h * (1.0 - wh);
         final stripeW = w / 3.0;
         canvas.drawRect(
           Rect.fromLTWH(0, 0, stripeW + 0.5, h),
-          Paint()..color = const Color(0xFF9D62A6),
+          Paint()..color = i1,
         );
         canvas.drawRect(
           Rect.fromLTWH(stripeW, 0, stripeW + 0.5, h),
-          Paint()..color = const Color(0xFF07A6AF),
+          Paint()..color = i2,
         );
         canvas.drawRect(
           Rect.fromLTWH(stripeW * 2, 0, stripeW + 0.5, h),
-          Paint()..color = const Color(0xFFE6769E),
+          Paint()..color = i3,
         );
         final yellowWave = Path()
-          ..moveTo(0, h * 0.80)
-          ..cubicTo(w * 0.28, h * 0.74, w * 0.66, h * 0.86, w, h * 0.77)
+          ..moveTo(0, yBase)
+          ..cubicTo(
+            w * 0.28,
+            yBase - h * 0.06,
+            w * 0.66,
+            yBase + h * 0.06,
+            w,
+            yBase - h * 0.03,
+          )
           ..lineTo(w, h)
           ..lineTo(0, h)
           ..close();
         canvas.drawPath(
           yellowWave,
           Paint()
-            ..shader = const LinearGradient(
-              colors: [Color(0xFFFDE047), Color(0xFFFACC15)],
+            ..shader = LinearGradient(
+              colors: [wHi, wColor],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-            ).createShader(Rect.fromLTWH(0, h * 0.74, w, h * 0.26)),
+            ).createShader(Rect.fromLTWH(0, yBase - h * 0.06, w, h)),
         );
       case PosterStyleKind.acaiSplit:
         // Deep plum S-curve right sweep + subtle champagne gold ring glow.
@@ -366,6 +385,12 @@ class PosterBackdropPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant PosterBackdropPainter oldDelegate) =>
       oldDelegate.theme.name != theme.name ||
+      oldDelegate.theme.styleKind != theme.styleKind ||
+      oldDelegate.theme.accentPrimary != theme.accentPrimary ||
+      oldDelegate.theme.accentSecondary != theme.accentSecondary ||
+      oldDelegate.theme.bottomWaveColor != theme.bottomWaveColor ||
+      oldDelegate.theme.waveHeightRatio != theme.waveHeightRatio ||
+      oldDelegate.theme.stripeColors != theme.stripeColors ||
       oldDelegate.showCloudScallop != showCloudScallop;
 }
 

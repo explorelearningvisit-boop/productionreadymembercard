@@ -15887,7 +15887,7 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
   bool _multiMode = false;
   final Set<String> _multiTargets = {};
   String _applyMode = 'all';
-  int _trayTab = 0; // 0 = Themes, 1 = UI/UX Features
+  int _trayTab = 0; // 0 = Themes, 1 = UI/UX Features, 2 = Edit Theme
   bool _showTuneFx = false;
   double _tuneIntensity = 1.0;
   double _tuneBorder = 1.5;
@@ -16058,9 +16058,16 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                   children: [
                     _TabChip(
                       key: const ValueKey('quick-theme-tab-themes'),
-                      label: 'Themes (${kBuiltinDesignThemes.length})',
+                      label: 'Themes (${ctrl.allDesignThemes.length})',
                       active: _trayTab == 0,
                       onTap: () => setState(() => _trayTab = 0),
+                    ),
+                    const SizedBox(width: 6),
+                    _TabChip(
+                      key: const ValueKey('quick-theme-edit-toggle'),
+                      label: 'Edit Theme',
+                      active: _trayTab == 2,
+                      onTap: () => setState(() => _trayTab = 2),
                     ),
                     const SizedBox(width: 6),
                     _TabChip(
@@ -16149,6 +16156,8 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
               const SizedBox(height: 6),
               if (_trayTab == 1)
                 _UiUxFeaturesStrip(ctrl: ctrl)
+              else if (_trayTab == 2)
+                _ThemeEditorPanel(ctrl: ctrl)
               else ...[
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -16213,10 +16222,10 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                   child: ListView.separated(
                     key: const ValueKey('quick-theme-list'),
                     scrollDirection: Axis.horizontal,
-                    itemCount: kBuiltinDesignThemes.length,
+                    itemCount: ctrl.allDesignThemes.length,
                     separatorBuilder: (_, __) => const SizedBox(width: 7),
                     itemBuilder: (_, idx) {
-                      final t = kBuiltinDesignThemes[idx];
+                      final t = ctrl.allDesignThemes[idx];
                       final selected =
                           _targetId == null &&
                           !_multiMode &&
@@ -16412,6 +16421,343 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Inline full-layer Theme Editor letting the owner customize background
+/// colors, multi-stripe/wave geometry, PosterStyleKind curve shape,
+/// Neumorph/Glass/Arch/Dark toggles, corner radius, border width, and save
+/// the customized result as a persistent ★ Custom Theme.
+class _ThemeEditorPanel extends StatelessWidget {
+  const _ThemeEditorPanel({required this.ctrl});
+
+  final LayoutDebugController ctrl;
+
+  Future<void> _pickColor(
+    BuildContext context,
+    int initial,
+    void Function(int) onPick,
+  ) async {
+    final picked = await showDialog<_PickedStudioColor>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (_) => _StudioColorPickerDialog(
+        initial: initial,
+        supportsGradient: false,
+        onLiveSelect: onPick,
+      ),
+    );
+    if (picked != null) onPick(picked.color);
+  }
+
+  Widget _swatch(
+    BuildContext context,
+    String label,
+    int colorVal,
+    void Function(int) onPick, {
+    Key? key,
+  }) {
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _pickColor(context, colorVal, onPick),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0x330F172A),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: Color(colorVal),
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 1.0),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = ctrl.effectiveDesignTheme;
+    final stripes =
+        t.stripeColors ??
+        (t.styleKind == PosterStyleKind.icePopTriStripe
+            ? const [0xFF9D62A6, 0xFF07A6AF, 0xFFE6769E]
+            : const [0xFFF9A800, 0xFF7E9A38, 0xFFF05270]);
+    final isTriStyle =
+        t.styleKind == PosterStyleKind.smoothieArchTrio ||
+        t.styleKind == PosterStyleKind.icePopTriStripe;
+    return Column(
+      key: const ValueKey('theme-editor-panel'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Row 1: Save Custom / Delete Custom / Reset
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _ActionChip(
+                key: const ValueKey('theme-editor-save-custom'),
+                label: '★ Save Custom',
+                color: const Color(0xFF10B981),
+                onTap: () {
+                  final saved = ctrl.saveCustomTheme();
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text('Saved custom theme: ${saved.name}'),
+                        duration: const Duration(milliseconds: 1600),
+                      ),
+                    );
+                },
+              ),
+              if (t.isCustom) ...[
+                const SizedBox(width: 5),
+                _ActionChip(
+                  key: const ValueKey('theme-editor-delete-custom'),
+                  label: 'Delete',
+                  color: const Color(0xFFEF4444),
+                  onTap: () => ctrl.deleteCustomTheme(t.name),
+                ),
+              ],
+              const SizedBox(width: 5),
+              _ActionChip(
+                label: 'Reset',
+                color: const Color(0xFFF59E0B),
+                onTap: () => ctrl.applyDesignTheme(kBuiltinDesignThemes.first),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                t.name,
+                style: const TextStyle(
+                  color: Color(0xFFBAE6FD),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        // Row 2: Backdrop curve/geometry picker
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Text(
+                'Shape ',
+                style: TextStyle(color: Colors.white70, fontSize: 9.5),
+              ),
+              for (final kind in PosterStyleKind.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    key: ValueKey('theme-style-${kind.name}'),
+                    label: kind.name,
+                    active: t.styleKind == kind,
+                    onTap: () => ctrl.editActiveTheme(
+                      (cur) => cur.copyWith(styleKind: kind),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 5),
+        // Row 3: Live color swatches
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            _swatch(
+              context,
+              'BG Top',
+              t.canvasTop,
+              (c) => ctrl.editActiveTheme((cur) => cur.copyWith(canvasTop: c)),
+              key: const ValueKey('theme-swatch-bg-top'),
+            ),
+            _swatch(
+              context,
+              'BG Bot',
+              t.canvasBottom,
+              (c) =>
+                  ctrl.editActiveTheme((cur) => cur.copyWith(canvasBottom: c)),
+            ),
+            _swatch(
+              context,
+              'Accent 1',
+              t.accentPrimary,
+              (c) =>
+                  ctrl.editActiveTheme((cur) => cur.copyWith(accentPrimary: c)),
+            ),
+            _swatch(
+              context,
+              'Accent 2',
+              t.accentSecondary,
+              (c) => ctrl.editActiveTheme(
+                (cur) => cur.copyWith(accentSecondary: c),
+              ),
+            ),
+            _swatch(
+              context,
+              'Card',
+              t.cardSurfaceTop,
+              (c) => ctrl.editActiveTheme(
+                (cur) => cur.copyWith(cardSurfaceTop: c),
+              ),
+            ),
+            _swatch(
+              context,
+              'Border',
+              t.cardBorder,
+              (c) => ctrl.editActiveTheme((cur) => cur.copyWith(cardBorder: c)),
+            ),
+            if (isTriStyle) ...[
+              _swatch(
+                context,
+                'Stripe 1',
+                stripes[0],
+                (c) => ctrl.editActiveTheme(
+                  (cur) =>
+                      cur.copyWith(stripeColors: [c, stripes[1], stripes[2]]),
+                ),
+              ),
+              _swatch(
+                context,
+                'Stripe 2',
+                stripes[1],
+                (c) => ctrl.editActiveTheme(
+                  (cur) =>
+                      cur.copyWith(stripeColors: [stripes[0], c, stripes[2]]),
+                ),
+              ),
+              _swatch(
+                context,
+                'Stripe 3',
+                stripes[2],
+                (c) => ctrl.editActiveTheme(
+                  (cur) =>
+                      cur.copyWith(stripeColors: [stripes[0], stripes[1], c]),
+                ),
+              ),
+            ],
+            if (t.styleKind == PosterStyleKind.icePopTriStripe)
+              _swatch(
+                context,
+                'Wave',
+                t.bottomWaveColor ?? 0xFFFACC15,
+                (c) => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(bottomWaveColor: c),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        // Row 4: Effect toggles
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _TabChip(
+                label: 'Neumorph',
+                active: t.useNeumorph,
+                onTap: () => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(useNeumorph: !cur.useNeumorph),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Arch',
+                active: t.usePosterArch,
+                onTap: () => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(usePosterArch: !cur.usePosterArch),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Glass',
+                active: ctrl.uiPurelyGlass,
+                onTap: () =>
+                    ctrl.setUiFeature('purelyGlass', !ctrl.uiPurelyGlass),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Scallop',
+                active: ctrl.uiCloudScallop,
+                onTap: () =>
+                    ctrl.setUiFeature('cloudScallop', !ctrl.uiCloudScallop),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Dark Pass',
+                active: t.isDarkPassCard,
+                onTap: () => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(isDarkPassCard: !cur.isDarkPassCard),
+                ),
+              ),
+              const SizedBox(width: 4),
+              _TabChip(
+                label: 'Dark KPI',
+                active: t.isDarkKpiCard,
+                onTap: () => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(isDarkKpiCard: !cur.isDarkKpiCard),
+                ),
+              ),
+            ],
+          ),
+        ),
+        // Row 5: Geometry sliders
+        _SliderRow(
+          label: 'Radius',
+          valueText: '${t.radiusDelta.toStringAsFixed(0)}dp',
+          value: t.radiusDelta.clamp(-4.0, 14.0),
+          min: -4.0,
+          max: 14.0,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(radiusDelta: v)),
+        ),
+        _SliderRow(
+          label: 'Border',
+          valueText: '${t.borderWidthDelta.toStringAsFixed(1)}dp',
+          value: t.borderWidthDelta.clamp(-1.0, 4.0),
+          min: -1.0,
+          max: 4.0,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(borderWidthDelta: v)),
+        ),
+        if (t.styleKind == PosterStyleKind.icePopTriStripe)
+          _SliderRow(
+            label: 'Wave H',
+            valueText: '${(t.waveHeightRatio * 100).round()}%',
+            value: t.waveHeightRatio.clamp(0.06, 0.45),
+            min: 0.06,
+            max: 0.45,
+            onChanged: (v) =>
+                ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v)),
+          ),
+      ],
     );
   }
 }

@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'mlkit_subject_segmenter.dart';
+
 /// Detected disconnected foreground subject region from [StudioBitmapEngine.detectSubjectRegions].
 class StudioSubjectRegion {
   const StudioSubjectRegion({
@@ -1477,6 +1479,8 @@ class _StudioImageCutoutAndEditSheetState
   // Multi-subject detection state
   List<StudioSubjectRegion> _detectedSubjects = const [];
   final Set<int> _disabledSubjectIds = <int>{};
+  bool _aiBusy = false;
+  String? _aiStatus;
 
   // Eyedropper & Smart Gradient Extraction state
   int? _pickedColorArgb;
@@ -1790,6 +1794,147 @@ class _StudioImageCutoutAndEditSheetState
         _h,
         tolerance: _tolerance + 14,
       );
+    });
+    _rebuildPreview();
+  }
+
+  /// On-device Google ML Kit AI foreground background removal (~200 KB Play
+  /// Services model) with automatic fallback to Smart CV border-model matting
+  /// + edge color decontamination.
+  Future<void> _runAiRemoveBackground() async {
+    if (_aiBusy) return;
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = 'Running ML Kit AI...';
+    });
+    try {
+      final png = await StudioBitmapEngine.rgbaToPngBytes(_rgba, _w, _h);
+      Uint8List? aiMask;
+      if (png != null) {
+        aiMask = await MlKitSubjectSegmenter.segmentForeground(
+          png,
+          targetWidth: _w,
+          targetHeight: _h,
+        );
+      }
+      if (!mounted) return;
+      _pushUndo();
+      if (aiMask != null && aiMask.length == _w * _h) {
+        final binary = Uint8List.fromList([
+          for (final v in aiMask) v >= 120 ? 255 : 0,
+        ]);
+        setState(() {
+          _mask = binary;
+          _aiStatus = '✓ ML Kit AI foreground mask ready';
+        });
+      } else {
+        setState(() {
+          _mask = StudioBitmapEngine.autoSubjectMaskFromBorders(
+            _rgba,
+            _w,
+            _h,
+            tolerance: _tolerance + 14,
+          );
+          _aiStatus =
+              'Smart CV fallback (${MlKitSubjectSegmenter.lastError ?? 'offline'})';
+        });
+      }
+      _rebuildPreview();
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  /// On-device Google ML Kit Multi-Subject Segmentation: isolates individual
+  /// people, bottles, pets & objects with per-subject masks and `#1..#N` chips.
+  Future<void> _runAiSplitSubjects() async {
+    if (_aiBusy) return;
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = 'Detecting AI subjects...';
+    });
+    try {
+      final png = await StudioBitmapEngine.rgbaToPngBytes(_rgba, _w, _h);
+      final slices = png != null
+          ? await MlKitSubjectSegmenter.segmentMultipleSubjects(png)
+          : null;
+      if (!mounted) return;
+      if (slices != null && slices.isNotEmpty) {
+        final regions = <StudioSubjectRegion>[];
+        var nextId = 1;
+        for (final s in slices) {
+          final fullMask = Uint8List(_w * _h);
+          var count = 0;
+          var sumX = 0.0;
+          var sumY = 0.0;
+          for (var sy = 0; sy < s.height; sy++) {
+            final dy = s.startY + sy;
+            if (dy < 0 || dy >= _h) continue;
+            for (var sx = 0; sx < s.width; sx++) {
+              final dx = s.startX + sx;
+              if (dx < 0 || dx >= _w) continue;
+              final mv = s.mask[sy * s.width + sx];
+              if (mv >= 120) {
+                fullMask[dy * _w + dx] = 255;
+                count++;
+                sumX += dx;
+                sumY += dy;
+              }
+            }
+          }
+          if (count < 24) continue;
+          final cx = (sumX / count) / _w;
+          final cy = (sumY / count) / _h;
+          regions.add(
+            StudioSubjectRegion(
+              id: nextId++,
+              left: s.startX.clamp(0, _w - 1),
+              top: s.startY.clamp(0, _h - 1),
+              right: (s.startX + s.width - 1).clamp(0, _w - 1),
+              bottom: (s.startY + s.height - 1).clamp(0, _h - 1),
+              pixelCount: count,
+              mask: fullMask,
+              centerNorm: Offset(cx.clamp(0.05, 0.95), cy.clamp(0.05, 0.95)),
+            ),
+          );
+        }
+        if (regions.isNotEmpty) {
+          setState(() {
+            _detectedSubjects = regions;
+            _disabledSubjectIds.clear();
+            _aiStatus = '✓ ML Kit AI: ${regions.length} subjects detected';
+          });
+          return;
+        }
+      }
+      _runSplitSubjects();
+      setState(() {
+        _aiStatus =
+            'Smart CV contour split (${MlKitSubjectSegmenter.lastError ?? '0 AI slices'})';
+      });
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  /// Removes white or colored background fringe halos around semi-transparent
+  /// cutout edges by pulling RGB from nearest opaque interior pixels.
+  void _runDefringeEdges() {
+    _pushUndo();
+    setState(() {
+      _cleanBaseRgba = MlKitSubjectSegmenter.defringeCutoutEdges(
+        _cleanBaseRgba,
+        _w,
+        _h,
+        radius: 3,
+      );
+      _rgba = MlKitSubjectSegmenter.defringeCutoutEdges(
+        _rgba,
+        _w,
+        _h,
+        radius: 3,
+      );
+      _aiStatus = '✓ Edge halos defringed';
     });
     _rebuildPreview();
   }
@@ -3151,6 +3296,26 @@ class _StudioImageCutoutAndEditSheetState
               onTap: () => setState(() => _wandSubtract = !_wandSubtract),
             ),
             _chip(
+              _aiBusy ? 'AI Working...' : '✨ AI Remove BG',
+              active: !_aiBusy,
+              color: const Color(0xFF8B5CF6),
+              key: const ValueKey('cutout-ai-remove-bg-btn'),
+              onTap: _runAiRemoveBackground,
+            ),
+            _chip(
+              '✨ AI Subjects',
+              active: _detectedSubjects.isNotEmpty,
+              color: const Color(0xFF06B6D4),
+              key: const ValueKey('cutout-ai-split-subjects-btn'),
+              onTap: _runAiSplitSubjects,
+            ),
+            _chip(
+              'Defringe',
+              color: const Color(0xFF10B981),
+              key: const ValueKey('cutout-defringe-btn'),
+              onTap: _runDefringeEdges,
+            ),
+            _chip(
               'Auto Subject',
               color: const Color(0xFFA855F7),
               onTap: _runAutoSubjectMask,
@@ -3192,6 +3357,20 @@ class _StudioImageCutoutAndEditSheetState
             ),
           ],
         ),
+        if (_aiStatus != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            _aiStatus!,
+            key: const ValueKey('cutout-ai-status-text'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF7DD3FC),
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
         if (_pickedColorArgb != null) ...[
           const SizedBox(height: 5),
           Row(

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/mlkit_subject_segmenter.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
@@ -5590,6 +5591,97 @@ void main() {
       final frost = StudioGlassSpec.resolve(0, 0.85);
       expect(frost.label, 'Frost');
       expect(frost.blurSigma, greaterThanOrEqualTo(8.0));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b193 Live Theme Editor + Custom Themes persistence & ML Kit AI PhotoLab defringe fallback',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1. Live-edit active theme geometry, stripe/wave colors & flags + save custom
+      ctrl.applyDesignTheme(kBuiltinDesignThemes[2]); // ICE POP Tri-Stripe
+      ctrl.editActiveTheme(
+        (cur) => cur.copyWith(
+          stripeColors: const [0xFF0EA5E9, 0xFF8B5CF6, 0xFFF43F5E],
+          bottomWaveColor: 0xFF4ADE80,
+          waveHeightRatio: 0.28,
+          radiusDelta: 6.0,
+          usePosterArch: true,
+        ),
+      );
+      expect(ctrl.effectiveDesignTheme.bottomWaveColor, 0xFF4ADE80);
+      expect(ctrl.effectiveDesignTheme.waveHeightRatio, closeTo(0.28, 0.001));
+      final saved = ctrl.saveCustomTheme(customName: 'Owner Neon Wave');
+      expect(saved.isCustom, isTrue);
+      expect(
+        ctrl.allDesignThemes.any((t) => t.name == 'Owner Neon Wave'),
+        isTrue,
+      );
+
+      // 2. JSON round-trip preserves customThemes cleanly
+      final exported = ctrl.exportJson();
+      expect(exported, contains('Owner Neon Wave'));
+      ctrl.deleteCustomTheme('Owner Neon Wave');
+      expect(
+        ctrl.allDesignThemes.any((t) => t.name == 'Owner Neon Wave'),
+        isFalse,
+      );
+      ctrl.importJson(exported);
+      expect(
+        ctrl.allDesignThemes.any((t) => t.name == 'Owner Neon Wave'),
+        isTrue,
+      );
+
+      // 3. Edit Theme tab renders inside Quick Theme tray cleanly at 320dp
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      ctrl.toggleEnabled();
+      ctrl.toggleQuickThemeTray();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('quick-theme-edit-toggle')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('quick-theme-edit-toggle')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('theme-editor-panel')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('theme-editor-save-custom')),
+        findsOneWidget,
+      );
+      tester.view.physicalSize = const Size(320, 700);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      // 4. ML Kit defringe removes colored edge halo on semi-transparent border pixels
+      final buf = Uint8List.fromList([
+        // (0,0) opaque green interior pixel
+        20, 220, 80, 255,
+        // (1,0) semi-transparent white-halo fringe pixel
+        255, 255, 255, 128,
+      ]);
+      final clean = MlKitSubjectSegmenter.defringeCutoutEdges(
+        buf,
+        2,
+        1,
+        radius: 1,
+      );
+      expect(clean[4], lessThan(100)); // red pulled down from 255 toward 20
+      expect(clean[5], greaterThan(200)); // green preserved near 220
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));

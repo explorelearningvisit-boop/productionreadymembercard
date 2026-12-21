@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -23,6 +24,9 @@ import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.subjectsegmentation.SubjectSegmentation
+import com.google.mlkit.vision.subjectsegmentation.SubjectSegmenterOptions
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -87,6 +91,29 @@ class MainActivity : FlutterActivity() {
     }
     val channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
     assetChannel = channel
+    val mlKitChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bad_gym/mlkit_segment")
+    mlKitChannel.setMethodCallHandler { call, result ->
+      when (call.method) {
+        "isAvailable" -> result.success(true)
+        "segmentForeground" -> {
+          val bytes = call.argument<ByteArray>("bytes")
+          if (bytes == null || bytes.isEmpty()) {
+            result.error("INVALID_ARGS", "Missing image bytes", null)
+            return@setMethodCallHandler
+          }
+          runMlKitForeground(bytes, result)
+        }
+        "segmentMultipleSubjects" -> {
+          val bytes = call.argument<ByteArray>("bytes")
+          if (bytes == null || bytes.isEmpty()) {
+            result.error("INVALID_ARGS", "Missing image bytes", null)
+            return@setMethodCallHandler
+          }
+          runMlKitMultiSubjects(bytes, result)
+        }
+        else -> result.notImplemented()
+      }
+    }
     AiAlertEngine.onAlertsChangedListener = {
       runOnUiThread {
         assetChannel?.invokeMethod("onAiAlertsUpdated", null)
@@ -1200,5 +1227,102 @@ class MainActivity : FlutterActivity() {
       fallback.writeText(content)
       fallback.absolutePath
     }
+  }
+
+  private fun runMlKitForeground(bytes: ByteArray, result: MethodChannel.Result) {
+    Thread {
+      try {
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        if (bmp == null) {
+          runOnUiThread { result.error("DECODE_FAIL", "Could not decode bitmap", null) }
+          return@Thread
+        }
+        val opts = SubjectSegmenterOptions.Builder()
+          .enableForegroundConfidenceMask()
+          .build()
+        val segmenter = SubjectSegmentation.getClient(opts)
+        val input = InputImage.fromBitmap(bmp, 0)
+        segmenter.process(input)
+          .addOnSuccessListener { seg ->
+            val buf = seg.foregroundConfidenceMask
+            val w = bmp.width
+            val h = bmp.height
+            if (buf == null) {
+              segmenter.close()
+              result.error("NO_MASK", "ML Kit returned empty foreground mask", null)
+              return@addOnSuccessListener
+            }
+            buf.rewind()
+            val out = ByteArray(w * h)
+            var i = 0
+            while (buf.hasRemaining() && i < out.size) {
+              val v = (buf.get() * 255f).toInt().coerceIn(0, 255)
+              out[i++] = v.toByte()
+            }
+            segmenter.close()
+            result.success(hashMapOf("width" to w, "height" to h, "mask" to out))
+          }
+          .addOnFailureListener { e ->
+            segmenter.close()
+            result.error("MLKIT_FAIL", e.localizedMessage ?: "ML Kit segmentation failed", null)
+          }
+      } catch (e: Exception) {
+        runOnUiThread { result.error("MLKIT_ERR", e.localizedMessage ?: "Unexpected error", null) }
+      }
+    }.start()
+  }
+
+  private fun runMlKitMultiSubjects(bytes: ByteArray, result: MethodChannel.Result) {
+    Thread {
+      try {
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        if (bmp == null) {
+          runOnUiThread { result.error("DECODE_FAIL", "Could not decode bitmap", null) }
+          return@Thread
+        }
+        val subjOpts = SubjectSegmenterOptions.SubjectResultOptions.Builder()
+          .enableConfidenceMask()
+          .build()
+        val opts = SubjectSegmenterOptions.Builder()
+          .enableMultipleSubjects(subjOpts)
+          .build()
+        val segmenter = SubjectSegmentation.getClient(opts)
+        val input = InputImage.fromBitmap(bmp, 0)
+        segmenter.process(input)
+          .addOnSuccessListener { seg ->
+            val w = bmp.width
+            val h = bmp.height
+            val list = ArrayList<HashMap<String, Any>>()
+            for (subject in seg.subjects) {
+              val buf = subject.confidenceMask ?: continue
+              buf.rewind()
+              val sw = subject.width
+              val sh = subject.height
+              val maskBytes = ByteArray(sw * sh)
+              var i = 0
+              while (buf.hasRemaining() && i < maskBytes.size) {
+                maskBytes[i++] = (buf.get() * 255f).toInt().coerceIn(0, 255).toByte()
+              }
+              list.add(
+                hashMapOf(
+                  "startX" to subject.startX,
+                  "startY" to subject.startY,
+                  "width" to sw,
+                  "height" to sh,
+                  "mask" to maskBytes,
+                ),
+              )
+            }
+            segmenter.close()
+            result.success(hashMapOf("width" to w, "height" to h, "subjects" to list))
+          }
+          .addOnFailureListener { e ->
+            segmenter.close()
+            result.error("MLKIT_MULTI_FAIL", e.localizedMessage ?: "ML Kit multi-subject failed", null)
+          }
+      } catch (e: Exception) {
+        runOnUiThread { result.error("MLKIT_ERR", e.localizedMessage ?: "Unexpected error", null) }
+      }
+    }.start()
   }
 }

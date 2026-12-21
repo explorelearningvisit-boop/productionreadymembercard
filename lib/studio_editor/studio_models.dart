@@ -2952,6 +2952,10 @@ class StudioDesignTheme {
     this.fontFamily,
     this.radiusDelta = 0.0,
     this.borderWidthDelta = 0.0,
+    this.isCustom = false,
+    this.stripeColors,
+    this.bottomWaveColor,
+    this.waveHeightRatio = 0.20,
   });
 
   final String name;
@@ -2988,10 +2992,211 @@ class StudioDesignTheme {
   final String? fontFamily;
   final double radiusDelta;
   final double borderWidthDelta;
+  final bool isCustom;
+  final List<int>? stripeColors;
+  final int? bottomWaveColor;
+  final double waveHeightRatio;
 
   int get primaryInk => isDarkPassCard ? 0xFFFFFFFF : 0xFF2B123F;
   int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
   int get kpiInk => isDarkKpiCard ? 0xFFFFFFFF : 0xFF20182E;
+
+  StudioDesignTheme copyWith({
+    String? name,
+    String? subtitle,
+    PosterStyleKind? styleKind,
+    String? tokenSetName,
+    int? canvasTop,
+    int? canvasBottom,
+    int? accentPrimary,
+    int? accentSecondary,
+    int? accentBadge,
+    int? cardSurfaceTop,
+    int? cardSurfaceBottom,
+    int? cardBorder,
+    List<int>? topLeftPillColors,
+    List<int>? topRightPillColors,
+    bool? topRightPillDarkText,
+    List<int>? kpiColors,
+    int? pedestalColor,
+    int? railTop,
+    int? railBottom,
+    int? railPillTop,
+    int? railPillBottom,
+    int? railText,
+    int? railActiveText,
+    int? workspaceSurface,
+    int? workspaceBorder,
+    bool? isDarkPassCard,
+    bool? isDarkKpiCard,
+    bool? useNeumorph,
+    bool? usePosterArch,
+    bool? useSCurve,
+    int? frameColor,
+    bool clearFrameColor = false,
+    String? fontFamily,
+    bool clearFontFamily = false,
+    double? radiusDelta,
+    double? borderWidthDelta,
+    bool? isCustom,
+    List<int>? stripeColors,
+    int? bottomWaveColor,
+    double? waveHeightRatio,
+  }) => StudioDesignTheme(
+    name: name ?? this.name,
+    subtitle: subtitle ?? this.subtitle,
+    styleKind: styleKind ?? this.styleKind,
+    tokenSetName: tokenSetName ?? this.tokenSetName,
+    canvasTop: canvasTop ?? this.canvasTop,
+    canvasBottom: canvasBottom ?? this.canvasBottom,
+    accentPrimary: accentPrimary ?? this.accentPrimary,
+    accentSecondary: accentSecondary ?? this.accentSecondary,
+    accentBadge: accentBadge ?? this.accentBadge,
+    cardSurfaceTop: cardSurfaceTop ?? this.cardSurfaceTop,
+    cardSurfaceBottom: cardSurfaceBottom ?? this.cardSurfaceBottom,
+    cardBorder: cardBorder ?? this.cardBorder,
+    topLeftPillColors: topLeftPillColors ?? this.topLeftPillColors,
+    topRightPillColors: topRightPillColors ?? this.topRightPillColors,
+    topRightPillDarkText: topRightPillDarkText ?? this.topRightPillDarkText,
+    kpiColors: kpiColors ?? this.kpiColors,
+    pedestalColor: pedestalColor ?? this.pedestalColor,
+    railTop: railTop ?? this.railTop,
+    railBottom: railBottom ?? this.railBottom,
+    railPillTop: railPillTop ?? this.railPillTop,
+    railPillBottom: railPillBottom ?? this.railPillBottom,
+    railText: railText ?? this.railText,
+    railActiveText: railActiveText ?? this.railActiveText,
+    workspaceSurface: workspaceSurface ?? this.workspaceSurface,
+    workspaceBorder: workspaceBorder ?? this.workspaceBorder,
+    isDarkPassCard: isDarkPassCard ?? this.isDarkPassCard,
+    isDarkKpiCard: isDarkKpiCard ?? this.isDarkKpiCard,
+    useNeumorph: useNeumorph ?? this.useNeumorph,
+    usePosterArch: usePosterArch ?? this.usePosterArch,
+    useSCurve: useSCurve ?? this.useSCurve,
+    frameColor: clearFrameColor ? null : (frameColor ?? this.frameColor),
+    fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
+    radiusDelta: radiusDelta ?? this.radiusDelta,
+    borderWidthDelta: borderWidthDelta ?? this.borderWidthDelta,
+    isCustom: isCustom ?? this.isCustom,
+    stripeColors: stripeColors ?? this.stripeColors,
+    bottomWaveColor: bottomWaveColor ?? this.bottomWaveColor,
+    waveHeightRatio: waveHeightRatio ?? this.waveHeightRatio,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'subtitle': subtitle,
+    'styleKind': styleKind.name,
+    'tokenSetName': tokenSetName,
+    'canvasTop': canvasTop,
+    'canvasBottom': canvasBottom,
+    'accentPrimary': accentPrimary,
+    'accentSecondary': accentSecondary,
+    'accentBadge': accentBadge,
+    'cardSurfaceTop': cardSurfaceTop,
+    'cardSurfaceBottom': cardSurfaceBottom,
+    'cardBorder': cardBorder,
+    'topLeftPillColors': topLeftPillColors,
+    'topRightPillColors': topRightPillColors,
+    'topRightPillDarkText': topRightPillDarkText,
+    'kpiColors': kpiColors,
+    'pedestalColor': pedestalColor,
+    'railTop': railTop,
+    'railBottom': railBottom,
+    'railPillTop': railPillTop,
+    'railPillBottom': railPillBottom,
+    'railText': railText,
+    'railActiveText': railActiveText,
+    'workspaceSurface': workspaceSurface,
+    'workspaceBorder': workspaceBorder,
+    if (isDarkPassCard) 'isDarkPassCard': true,
+    if (isDarkKpiCard) 'isDarkKpiCard': true,
+    if (useNeumorph) 'useNeumorph': true,
+    if (usePosterArch) 'usePosterArch': true,
+    if (useSCurve) 'useSCurve': true,
+    if (frameColor != null) 'frameColor': frameColor,
+    if (fontFamily != null) 'fontFamily': fontFamily,
+    if (radiusDelta != 0.0) 'radiusDelta': radiusDelta,
+    if (borderWidthDelta != 0.0) 'borderWidthDelta': borderWidthDelta,
+    if (stripeColors != null) 'stripeColors': stripeColors,
+    if (bottomWaveColor != null) 'bottomWaveColor': bottomWaveColor,
+    if (waveHeightRatio != 0.20) 'waveHeightRatio': waveHeightRatio,
+  };
+
+  static StudioDesignTheme fromJson(Map<String, dynamic> j) {
+    List<int> intList(dynamic raw, List<int> fallback) {
+      if (raw is! List) return fallback;
+      final out = [
+        for (final v in raw)
+          if (v is num) v.toInt(),
+      ];
+      return out.isEmpty ? fallback : out;
+    }
+
+    final kindName = j['styleKind'] as String?;
+    final kind = PosterStyleKind.values.firstWhere(
+      (k) => k.name == kindName,
+      orElse: () => PosterStyleKind.neumorphIce,
+    );
+    return StudioDesignTheme(
+      name: (j['name'] as String?) ?? 'Custom Theme',
+      subtitle: (j['subtitle'] as String?) ?? 'Custom edited theme',
+      styleKind: kind,
+      tokenSetName: (j['tokenSetName'] as String?) ?? 'Neumorph Ice',
+      canvasTop: (j['canvasTop'] as num?)?.toInt() ?? 0xFFF3F7FD,
+      canvasBottom: (j['canvasBottom'] as num?)?.toInt() ?? 0xFFDCE7F5,
+      accentPrimary: (j['accentPrimary'] as num?)?.toInt() ?? 0xFF1E88FF,
+      accentSecondary: (j['accentSecondary'] as num?)?.toInt() ?? 0xFF5E46E8,
+      accentBadge: (j['accentBadge'] as num?)?.toInt() ?? 0xFF2563EB,
+      cardSurfaceTop: (j['cardSurfaceTop'] as num?)?.toInt() ?? 0xFFFFFFFF,
+      cardSurfaceBottom:
+          (j['cardSurfaceBottom'] as num?)?.toInt() ?? 0xFFEAF1FA,
+      cardBorder: (j['cardBorder'] as num?)?.toInt() ?? 0xFFFFFFFF,
+      topLeftPillColors: intList(j['topLeftPillColors'], const [
+        0xFF1E88FF,
+        0xFF5E46E8,
+      ]),
+      topRightPillColors: intList(j['topRightPillColors'], const [
+        0xFFFFFFFF,
+        0xFFECF2FB,
+      ]),
+      topRightPillDarkText: (j['topRightPillDarkText'] as bool?) ?? true,
+      kpiColors: intList(j['kpiColors'], const [
+        0xFFF4F8FF,
+        0xFFF1F6FE,
+        0xFFF5F8FF,
+        0xFFF0F5FC,
+      ]),
+      pedestalColor: (j['pedestalColor'] as num?)?.toInt() ?? 0xFF93B4F5,
+      railTop: (j['railTop'] as num?)?.toInt() ?? 0xFF1E3A8A,
+      railBottom: (j['railBottom'] as num?)?.toInt() ?? 0xFF0F172A,
+      railPillTop: (j['railPillTop'] as num?)?.toInt() ?? 0xFF1E88FF,
+      railPillBottom: (j['railPillBottom'] as num?)?.toInt() ?? 0xFF5E46E8,
+      railText: (j['railText'] as num?)?.toInt() ?? 0xFFDBEAFE,
+      railActiveText: (j['railActiveText'] as num?)?.toInt() ?? 0xFFFFFFFF,
+      workspaceSurface: (j['workspaceSurface'] as num?)?.toInt() ?? 0xFFF5F8FE,
+      workspaceBorder: (j['workspaceBorder'] as num?)?.toInt() ?? 0xFFFFFFFF,
+      isDarkPassCard: (j['isDarkPassCard'] as bool?) ?? false,
+      isDarkKpiCard: (j['isDarkKpiCard'] as bool?) ?? false,
+      useNeumorph: (j['useNeumorph'] as bool?) ?? true,
+      usePosterArch: (j['usePosterArch'] as bool?) ?? false,
+      useSCurve: (j['useSCurve'] as bool?) ?? false,
+      frameColor: (j['frameColor'] as num?)?.toInt(),
+      fontFamily: j['fontFamily'] as String?,
+      radiusDelta: (j['radiusDelta'] as num?)?.toDouble() ?? 0.0,
+      borderWidthDelta: (j['borderWidthDelta'] as num?)?.toDouble() ?? 0.0,
+      isCustom: true,
+      stripeColors: j['stripeColors'] is List
+          ? intList(j['stripeColors'], const [
+              0xFFF9A800,
+              0xFF7E9A38,
+              0xFFF05270,
+            ])
+          : null,
+      bottomWaveColor: (j['bottomWaveColor'] as num?)?.toInt(),
+      waveHeightRatio: (j['waveHeightRatio'] as num?)?.toDouble() ?? 0.20,
+    );
+  }
 }
 
 const kBuiltinDesignThemes = <StudioDesignTheme>[

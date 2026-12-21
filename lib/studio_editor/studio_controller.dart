@@ -45,6 +45,8 @@ class LayoutDebugController extends ChangeNotifier {
   bool _multiMode = false;
   final Set<String> _multiSelected = {};
   final List<StudioTokenSet> _customTokenSets = [];
+  final List<StudioDesignTheme> _customDesignThemes = [];
+  StudioDesignTheme? _liveThemeDraft;
   String _activeTokenSetName = kBuiltinTokenSets.first.name;
   double _nudgeStep = 1.0;
   int _penPointIndex = 0;
@@ -2351,13 +2353,78 @@ class LayoutDebugController extends ChangeNotifier {
   /// Active visual language driving the entire dashboard canvas, pass card,
   /// KPI arches/pedestals, rail, and workspace — defaults to Açaí Berry Split
   /// on launch so the cloned poster design system renders immediately.
+  List<StudioDesignTheme> get allDesignThemes =>
+      List.unmodifiable([..._customDesignThemes, ...kBuiltinDesignThemes]);
+
+  List<StudioDesignTheme> get customDesignThemes =>
+      List.unmodifiable(_customDesignThemes);
+
   StudioDesignTheme get effectiveDesignTheme {
+    if (_liveThemeDraft != null) return _liveThemeDraft!;
     final name = _activeDesignThemeName;
     if (name == null) return kBuiltinDesignThemes.first;
-    return kBuiltinDesignThemes.firstWhere(
+    return allDesignThemes.firstWhere(
       (t) => t.name == name,
       orElse: () => kBuiltinDesignThemes.first,
     );
+  }
+
+  /// Live-edits any property of the currently active theme (background colors,
+  /// curve/stripe geometry, arch/neumorph/glass flags, fonts, radius/border)
+  /// without mutating built-in presets until saved as a Custom Theme.
+  void editActiveTheme(StudioDesignTheme Function(StudioDesignTheme) mutate) {
+    _recordUndo();
+    final base = effectiveDesignTheme;
+    final next = mutate(base);
+    _liveThemeDraft = next;
+    _dashboardBgColor = next.canvasTop;
+    _dashboardBgGradient = next.canvasBottom;
+    _dashboardFrameColor = next.frameColor;
+    _dashboardFontFamily = next.fontFamily;
+    _radiusDelta = next.radiusDelta;
+    _borderWidthDelta = next.borderWidthDelta;
+    savePersisted();
+    notifyListeners();
+  }
+
+  /// Saves the live-edited theme (or duplicates the active preset) as a
+  /// persistent Custom Theme appearing at the top of the Themes toolbar.
+  StudioDesignTheme saveCustomTheme({String? customName}) {
+    _recordUndo();
+    final base = effectiveDesignTheme;
+    final rawName = (customName ?? '').trim();
+    final targetName = rawName.isNotEmpty
+        ? rawName
+        : '${base.name.replaceFirst(RegExp(r' ★.*$'), '')} ★${_customDesignThemes.length + 1}';
+    final saved = base.copyWith(
+      name: targetName,
+      subtitle: 'Custom · ${base.styleKind.name}',
+      isCustom: true,
+    );
+    final idx = _customDesignThemes.indexWhere((t) => t.name == saved.name);
+    if (idx >= 0) {
+      _customDesignThemes[idx] = saved;
+    } else {
+      _customDesignThemes.insert(0, saved);
+    }
+    _activeDesignThemeName = saved.name;
+    _liveThemeDraft = null;
+    savePersisted();
+    notifyListeners();
+    return saved;
+  }
+
+  void deleteCustomTheme(String name) {
+    final idx = _customDesignThemes.indexWhere((t) => t.name == name);
+    if (idx < 0) return;
+    _recordUndo();
+    _customDesignThemes.removeAt(idx);
+    if (_activeDesignThemeName == name) {
+      _activeDesignThemeName = null;
+      _liveThemeDraft = null;
+    }
+    savePersisted();
+    notifyListeners();
   }
 
   void toggleQuickThemeTray() {
@@ -2391,6 +2458,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// look) across every card on the dashboard.
   void applyDesignTheme(StudioDesignTheme theme) {
     _recordUndo();
+    _liveThemeDraft = null;
     _activeDesignThemeName = theme.name;
     if (tokenSets.any((s) => s.name == theme.tokenSetName)) {
       _activeTokenSetName = theme.tokenSetName;
@@ -2911,6 +2979,7 @@ class LayoutDebugController extends ChangeNotifier {
     }
     _recordUndo();
     _activeDesignThemeName = null;
+    _liveThemeDraft = null;
     _activeTokenSetName = kBuiltinTokenSets.first.name;
     _dashboardBgColor = null;
     _dashboardBgGradient = null;
@@ -3714,6 +3783,19 @@ class LayoutDebugController extends ChangeNotifier {
         }
       }
     }
+    _customDesignThemes.clear();
+    final rawCustomThemes = decoded['customThemes'] as List<dynamic>?;
+    if (rawCustomThemes != null) {
+      for (final item in rawCustomThemes) {
+        if (item is Map<String, dynamic>) {
+          _customDesignThemes.add(StudioDesignTheme.fromJson(item));
+        }
+      }
+    }
+    final rawDraft = decoded['liveThemeDraft'];
+    _liveThemeDraft = rawDraft is Map<String, dynamic>
+        ? StudioDesignTheme.fromJson(rawDraft)
+        : null;
     final activeName = decoded['activeTokenSet'] as String?;
     _activeTokenSetName =
         (activeName != null && tokenSets.any((set) => set.name == activeName))
@@ -7791,6 +7873,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFrameColor = null;
     _dashboardFontFamily = null;
     _activeDesignThemeName = null;
+    _liveThemeDraft = null;
     _dashboardBgImage = null;
     _dashboardBgFit = 0;
     _dashboardBgOpacity = 1.0;
@@ -8129,6 +8212,9 @@ class LayoutDebugController extends ChangeNotifier {
       if (_pages.isNotEmpty) 'pages': Map<String, dynamic>.from(_pages),
       if (_customTokenSets.isNotEmpty)
         'tokenSets': [for (final set in _customTokenSets) set.toJson()],
+      if (_customDesignThemes.isNotEmpty)
+        'customThemes': [for (final t in _customDesignThemes) t.toJson()],
+      if (_liveThemeDraft != null) 'liveThemeDraft': _liveThemeDraft!.toJson(),
       if (_activeTokenSetName != kBuiltinTokenSets.first.name ||
           _customTokenSets.isNotEmpty)
         'activeTokenSet': _activeTokenSetName,
