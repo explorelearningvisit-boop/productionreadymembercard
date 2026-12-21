@@ -5425,10 +5425,13 @@ class LayoutDebugController extends ChangeNotifier {
       registerElement(s.id);
       if (s.kind != StudioShapeKind.line) registerElement('${s.id}:Text');
     }
-    if (specs.isNotEmpty) _selectedId = specs.last.id;
     _shapesPanelOpen = false;
-    savePersisted();
-    notifyListeners();
+    if (specs.isNotEmpty) {
+      selectElement(specs.last.id);
+    } else {
+      savePersisted();
+      notifyListeners();
+    }
     return specs;
   }
 

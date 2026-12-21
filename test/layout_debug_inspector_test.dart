@@ -4796,7 +4796,7 @@ void main() {
 
       // 3. Open Shapes drawer & verify new vector buttons + Poster Kit chips exist
       ctrl.resetAll();
-      ctrl.toggleEnabled();
+      if (!ctrl.enabled) ctrl.toggleEnabled();
       await tester.pump();
       await tester.ensureVisible(find.text('Shapes'));
       await tester.tap(find.text('Shapes'));
