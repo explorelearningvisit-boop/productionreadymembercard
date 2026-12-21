@@ -3967,6 +3967,8 @@ Widget? _buildRichShapeText(
   if (label.isEmpty) return null;
   final fColor = textOv.textColorValue != null
       ? Color(textOv.textColorValue!)
+      : shape.textColorValue != null
+      ? Color(shape.textColorValue!)
       : (shape.kind == StudioShapeKind.text
             ? Color(shape.fillValue)
             : Colors.white);

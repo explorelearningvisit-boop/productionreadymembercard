@@ -1468,7 +1468,7 @@ class _StudioImageCutoutAndEditSheetState
   int _bgColorTop = 0xFF1E293B;
   int _bgColorBottom = 0xFF312E81;
   bool _shadowEnabled = false;
-  int _shadowColor = 0xFF000000;
+  final int _shadowColor = 0xFF000000;
   double _shadowDx = 6;
   double _shadowDy = 10;
   double _shadowBlur = 8;

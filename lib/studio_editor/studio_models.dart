@@ -1758,6 +1758,7 @@ class StudioShape {
     this.fontFamily,
     this.fontWeightLevel = 2,
     this.letterSpacing = 0.0,
+    this.textColorValue,
     this.textStrokeWidth = 0.0,
     this.textStrokeColorValue = 0xFFFFFFFF,
     this.extrudeDepth = 0.0,
@@ -1820,6 +1821,7 @@ class StudioShape {
   final String? fontFamily;
   final int fontWeightLevel;
   final double letterSpacing;
+  final int? textColorValue;
   final double textStrokeWidth;
   final int textStrokeColorValue;
   final double extrudeDepth;
@@ -1887,6 +1889,7 @@ class StudioShape {
     bool clearFontFamily = false,
     int? fontWeightLevel,
     double? letterSpacing,
+    int? textColorValue,
     double? textStrokeWidth,
     int? textStrokeColorValue,
     double? extrudeDepth,
@@ -1938,6 +1941,7 @@ class StudioShape {
     fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
     fontWeightLevel: fontWeightLevel ?? this.fontWeightLevel,
     letterSpacing: letterSpacing ?? this.letterSpacing,
+    textColorValue: textColorValue ?? this.textColorValue,
     textStrokeWidth: textStrokeWidth ?? this.textStrokeWidth,
     textStrokeColorValue: textStrokeColorValue ?? this.textStrokeColorValue,
     extrudeDepth: extrudeDepth ?? this.extrudeDepth,
@@ -1994,6 +1998,7 @@ class StudioShape {
     if (fontWeightLevel != 2) 'fontWeightLevel': fontWeightLevel,
     if (letterSpacing != 0.0)
       'letterSpacing': double.parse(letterSpacing.toStringAsFixed(2)),
+    if (textColorValue != null) 'textColor': textColorValue,
     if (textStrokeWidth > 0)
       'textStrokeWidth': double.parse(textStrokeWidth.toStringAsFixed(1)),
     if (textStrokeWidth > 0) 'textStrokeColor': textStrokeColorValue,
@@ -2088,6 +2093,7 @@ class StudioShape {
         -2.0,
         12.0,
       ),
+      textColorValue: json['textColor'] as int?,
       textStrokeWidth: ((json['textStrokeWidth'] as num?)?.toDouble() ?? 0.0)
           .clamp(0.0, 10.0),
       textStrokeColorValue: json['textStrokeColor'] as int? ?? 0xFFFFFFFF,

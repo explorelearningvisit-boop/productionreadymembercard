@@ -5155,7 +5155,7 @@ void main() {
         erase: true,
         strength: 0.5,
       );
-      final hitIdx = (15 * sw + 15) * 4 + 3;
+      const hitIdx = (15 * sw + 15) * 4 + 3;
       expect(halfBrush[hitIdx], lessThan(255));
       expect(halfBrush[hitIdx], greaterThan(0));
 
