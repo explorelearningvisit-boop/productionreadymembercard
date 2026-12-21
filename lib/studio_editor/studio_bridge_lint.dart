@@ -825,6 +825,13 @@ class StudioBridgeEngine {
             }
           }
           break;
+        case 'applyKit':
+          final kitId = op['kitId'] as String?;
+          if (kitId != null && kitId.isNotEmpty) {
+            ctrl.applyPosterKit(kitId);
+            applied++;
+          }
+          break;
         case 'addShape':
           final kindRaw = (op['kind'] as String? ?? 'rect').toLowerCase();
           final kind = StudioShapeKind.values.firstWhere(

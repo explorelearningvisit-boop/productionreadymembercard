@@ -4295,7 +4295,10 @@ class _ShapeLayerItem extends StatelessWidget {
             StudioShapeKind.rayBurst ||
             StudioShapeKind.archWindow ||
             StudioShapeKind.sCurveSplit ||
-            StudioShapeKind.neumorphCard => buildCustomVector(
+            StudioShapeKind.neumorphCard ||
+            StudioShapeKind.capsulePortal ||
+            StudioShapeKind.neonBacklitCard ||
+            StudioShapeKind.goldRingBadge => buildCustomVector(
               _PosterVectorShapePainter(shape: shape, shaderSpec: grad),
               withText: shape.kind != StudioShapeKind.rayBurst,
             ),
@@ -4515,6 +4518,25 @@ class _PosterVectorShapePainter extends CustomPainter {
           ),
         );
         return path;
+      case StudioShapeKind.capsulePortal:
+        path.addRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(math.min(w, h) / 2),
+          ),
+        );
+        return path;
+      case StudioShapeKind.neonBacklitCard:
+        path.addRRect(
+          RRect.fromRectAndRadius(
+            Offset.zero & size,
+            Radius.circular(shape.cornerRadius.clamp(12.0, math.min(w, h) / 2)),
+          ),
+        );
+        return path;
+      case StudioShapeKind.goldRingBadge:
+        path.addOval(Offset.zero & size);
+        return path;
       default:
         path.addRect(Offset.zero & size);
         return path;
@@ -4568,6 +4590,59 @@ class _PosterVectorShapePainter extends CustomPainter {
           ..color = const Color(0x6694A3B8)
           ..style = PaintingStyle.fill
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur),
+      );
+    } else if (shape.kind == StudioShapeKind.neonBacklitCard) {
+      final glowBlur = (shape.shadowBlur > 0 ? shape.shadowBlur : 20.0).clamp(
+        6.0,
+        36.0,
+      );
+      // Dual-tone top/bottom neon backlight behind matte slate stadium panel
+      final topColor = Color(
+        shape.strokeValue != 0 ? shape.strokeValue : 0xFFFF5A00,
+      );
+      final botColor = Color(
+        shape.extrudeColorValue != 0 ? shape.extrudeColorValue : 0xFFA855F7,
+      );
+      canvas.drawPath(
+        path.shift(const Offset(-4, -10)),
+        Paint()
+          ..color = topColor.withValues(alpha: 0.90)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, glowBlur),
+      );
+      canvas.drawPath(
+        path.shift(const Offset(4, 12)),
+        Paint()
+          ..color = botColor.withValues(alpha: 0.85)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, glowBlur),
+      );
+    } else if (shape.kind == StudioShapeKind.capsulePortal) {
+      final neon = Color(
+        shape.strokeValue != 0 ? shape.strokeValue : 0xFF00A8FF,
+      );
+      final glowBlur = (shape.shadowBlur > 0 ? shape.shadowBlur : 16.0).clamp(
+        4.0,
+        30.0,
+      );
+      // Outer neon rim glow + subtle floor reflection beneath vertical capsule
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = neon.withValues(alpha: 0.78)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6.0
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, glowBlur * 0.65),
+      );
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(size.width / 2, size.height + 10),
+          width: size.width * 0.82,
+          height: 16,
+        ),
+        Paint()
+          ..color = neon.withValues(alpha: 0.65)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, glowBlur * 0.7),
       );
     } else if (shape.shadowBlur > 0.2) {
       canvas.drawPath(
@@ -5171,6 +5246,21 @@ class _ShapesDrawerPanel extends StatelessWidget {
                         Icons.layers_rounded,
                       ),
                       (
+                        StudioShapeKind.capsulePortal,
+                        'Portal',
+                        Icons.view_column_rounded,
+                      ),
+                      (
+                        StudioShapeKind.neonBacklitCard,
+                        'Backlit',
+                        Icons.light_mode_rounded,
+                      ),
+                      (
+                        StudioShapeKind.goldRingBadge,
+                        'Ring',
+                        Icons.radio_button_unchecked_rounded,
+                      ),
+                      (
                         StudioShapeKind.ellipse,
                         'Circle',
                         Icons.circle_outlined,
@@ -5282,6 +5372,23 @@ class _ShapesDrawerPanel extends StatelessWidget {
                           Color(0xFFF59E0B),
                         ),
                         ('icepop_stripes', 'ICE POP 3D', Color(0xFF07A6AF)),
+                        ('volt_sphere_270', 'Volt 270°', Color(0xFF18C729)),
+                        (
+                          'neon_backlit_slate',
+                          'Neon Backlit',
+                          Color(0xFFFF5A00),
+                        ),
+                        ('tri_portal_neon', 'Tri-Portal', Color(0xFFA855F7)),
+                        (
+                          'sparcli_emerald_glass',
+                          'Sparcli Green',
+                          Color(0xFF76C718),
+                        ),
+                        (
+                          'velvet_burgundy_gold',
+                          'Velvet Gold',
+                          Color(0xFFC89B5B),
+                        ),
                       ])
                         Padding(
                           padding: const EdgeInsets.only(right: 5),
@@ -17238,6 +17345,9 @@ Path buildStudioShapePath(
     case StudioShapeKind.archWindow:
     case StudioShapeKind.sCurveSplit:
     case StudioShapeKind.neumorphCard:
+    case StudioShapeKind.capsulePortal:
+    case StudioShapeKind.neonBacklitCard:
+    case StudioShapeKind.goldRingBadge:
     case StudioShapeKind.line:
     case StudioShapeKind.text:
     case StudioShapeKind.pen:

@@ -5285,4 +5285,80 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b190 5 reference visual themes, 3 neon/ring primitives, 5 poster kits & MCP applyKit bridge op',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance..resetAll();
+      addTearDown(ctrl.resetAll);
+
+      // 1. All 5 uploaded visual themes exist in kBuiltinDesignThemes and apply cleanly
+      for (final name in const [
+        'Volt 270° Sphere',
+        'Neon Backlit Slate',
+        'Tri-Portal Neon',
+        'Sparcli Emerald Glass',
+        'Velvet Burgundy Gold',
+      ]) {
+        final found = kBuiltinDesignThemes.firstWhere((t) => t.name == name);
+        ctrl.applyDesignTheme(found);
+        expect(ctrl.effectiveDesignTheme.name, name);
+      }
+
+      // 2. New primitives round-trip JSON cleanly
+      for (final kind in const [
+        StudioShapeKind.capsulePortal,
+        StudioShapeKind.neonBacklitCard,
+        StudioShapeKind.goldRingBadge,
+      ]) {
+        final s = ctrl.addShape(kind);
+        expect(StudioShape.fromJson(s.toJson()).kind, kind);
+      }
+
+      // 3. All 5 new 1-tap poster kits + MCP/Bridge applyKit op work cleanly
+      ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 180));
+
+      for (final kit in const [
+        'volt_sphere_270',
+        'neon_backlit_slate',
+        'tri_portal_neon',
+        'sparcli_emerald_glass',
+        'velvet_burgundy_gold',
+      ]) {
+        final created = ctrl.applyPosterKit(kit);
+        expect(created, isNotEmpty);
+      }
+      final res = StudioBridgeEngine.applyPatch(ctrl, [
+        {'op': 'applyKit', 'kitId': 'tri_portal_neon'},
+      ]);
+      expect(res['appliedCount'], 1);
+
+      ctrl.toggleShapesPanel();
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('add-shape-capsulePortal')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('add-shape-neonBacklitCard')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('add-shape-goldRingBadge')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('poster-kit-velvet_burgundy_gold')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
