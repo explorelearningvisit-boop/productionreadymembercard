@@ -130,7 +130,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
   bool _uiPurelyFlavorCaps = false;
-  bool _uiAuraPearlMode = false;
+  bool _uiAuraPearlMode = true;
   bool _uiEmeraldProgressBar = false;
   bool _uiMintLeaves = false;
 
@@ -2280,7 +2280,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
-    _uiAuraPearlMode = false;
+    _uiAuraPearlMode = true;
     _uiEmeraldProgressBar = false;
     _uiMintLeaves = false;
     savePersisted();
@@ -2415,7 +2415,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiPurelyGlass = true;
       _uiAdvertiserStage = true;
       _uiPurelyFlavorCaps = false;
-      _uiAuraPearlMode = false;
+      _uiAuraPearlMode = true;
       _uiEmeraldProgressBar = false;
     } else if (theme.name == 'Smoothie Arch Trio' ||
         theme.name == 'ICE POP Tri-Stripe') {
@@ -3620,7 +3620,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
-    _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? false;
+    _uiAuraPearlMode = (decoded['uiAuraPearlMode'] as bool?) ?? true;
     _uiEmeraldProgressBar = (decoded['uiEmeraldProgressBar'] as bool?) ?? false;
     _uiMintLeaves = (decoded['uiMintLeaves'] as bool?) ?? false;
     _dashboardBgColor = (decoded['dashboardBgColor'] as num?)?.toInt();
@@ -7783,7 +7783,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiPurelyGlass = true;
     _uiAdvertiserStage = true;
     _uiPurelyFlavorCaps = false;
-    _uiAuraPearlMode = false;
+    _uiAuraPearlMode = true;
     _uiEmeraldProgressBar = false;
     _uiMintLeaves = false;
     _dashboardBgColor = null;
@@ -8095,7 +8095,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (!_uiPurelyGlass) 'uiPurelyGlass': _uiPurelyGlass,
       if (!_uiAdvertiserStage) 'uiAdvertiserStage': _uiAdvertiserStage,
       if (_uiPurelyFlavorCaps) 'uiPurelyFlavorCaps': _uiPurelyFlavorCaps,
-      if (_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
+      if (!_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
       if (_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
       if (_uiMintLeaves) 'uiMintLeaves': _uiMintLeaves,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,

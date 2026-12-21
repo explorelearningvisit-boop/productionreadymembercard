@@ -3922,6 +3922,17 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         )
+                      : (activeTheme.styleKind == PosterStyleKind.neumorphIce)
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFF1E88FF),
+                            Color(0xFF2563EB),
+                            Color(0xFF5E46E8),
+                          ],
+                          stops: [0.0, 0.55, 1.0],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
                       : dbg.uiAuraPearlMode
                       ? const LinearGradient(
                           colors: [

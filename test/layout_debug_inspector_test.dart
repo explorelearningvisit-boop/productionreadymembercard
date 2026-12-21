@@ -1983,7 +1983,7 @@ void main() {
       final ctrl = LayoutDebugController.instance;
       expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
       expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFF3F7FD);
-      expect(ctrl.uiAuraPearlMode, isFalse);
+      expect(ctrl.uiAuraPearlMode, isTrue);
       expect(ctrl.uiEmeraldProgressBar, isFalse);
       expect(ctrl.uiCloudScallop, isFalse);
       expect(ctrl.uiTwoToneHeaders, isFalse);
