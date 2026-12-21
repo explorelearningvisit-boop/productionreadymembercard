@@ -4817,8 +4817,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('poster-kit-amx_panels')));
       await tester.pump();
 
-      // Selected shape is 3D Text -> inspect layer actions & AI addShape op
+      // Selected shape is 3D Text -> switch to Move/Size tab (auto-routed to Text tab)
       expect(ctrl.selectedId, startsWith('Shape:text'));
+      await tester.ensureVisible(find.text('Move/Size'));
+      await tester.tap(find.text('Move/Size'));
+      await tester.pump();
       expect(find.byKey(const ValueKey('shape-dup-btn')), findsOneWidget);
       expect(find.byKey(const ValueKey('shape-z--1')), findsOneWidget);
       expect(find.byKey(const ValueKey('shape-z-1')), findsOneWidget);
