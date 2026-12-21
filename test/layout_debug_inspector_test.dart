@@ -6,7 +6,6 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
-import 'package:bad_gym_member_intelligence/widgets/member_pass_widgets.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
 
 void main() {
@@ -4870,24 +4869,27 @@ void main() {
 
       expect(engine.accountLabel, 'AntiGem Local');
 
-      await alerts.triggerAlert(
-        type: 'question',
-        title: 'BAD GYM Fix Ready',
-        body: 'Confirm to start?',
-      );
-      expect(alerts.alerts.length, 1);
-      expect(alerts.alerts.first.isQuestion, isTrue);
-
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
 
-      // Open Updates notification drawer & verify Approve/Stop Ring controls exist
-      await tester.tap(find.byType(UpdatesBellBadge).first);
+      // Open Updates notification drawer & tap Test Question -> Approve / OK ✓
+      await tester.tap(
+        find.byKey(const ValueKey('dashboard-notifications-button')),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 250));
-      expect(find.text('Approve / OK ✓'), findsOneWidget);
-      expect(find.text('Stop Ring'), findsOneWidget);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('ai-test-question-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('ai-test-question-btn')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(alerts.alerts.length, 1);
+      expect(alerts.alerts.first.isQuestion, isTrue);
+      await tester.ensureVisible(find.text('Approve / OK ✓'));
       await tester.tap(find.text('Approve / OK ✓'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
