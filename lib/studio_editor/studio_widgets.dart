@@ -16440,6 +16440,7 @@ Path buildStudioShapePath(
   final path = Path();
   switch (kind) {
     case StudioShapeKind.ellipse:
+    case StudioShapeKind.glowOrb:
       path.addOval(Rect.fromLTWH(0, 0, w, h));
     case StudioShapeKind.triangle:
       path
@@ -16491,13 +16492,19 @@ Path buildStudioShapePath(
         ..lineTo(0, h * 0.72)
         ..close();
     case StudioShapeKind.rect:
+    case StudioShapeKind.pill:
+    case StudioShapeKind.ribbon:
+    case StudioShapeKind.wave:
+    case StudioShapeKind.flowerBlob:
+    case StudioShapeKind.starburst:
+    case StudioShapeKind.rayBurst:
     case StudioShapeKind.line:
     case StudioShapeKind.text:
     case StudioShapeKind.pen:
       path.addRRect(
         RRect.fromRectAndRadius(
           Rect.fromLTWH(0, 0, w, h),
-          const Radius.circular(10),
+          Radius.circular(kind == StudioShapeKind.pill ? h / 2 : 10),
         ),
       );
   }
