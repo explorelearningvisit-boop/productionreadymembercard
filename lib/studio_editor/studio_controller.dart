@@ -746,7 +746,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   void resizePanelBy(Offset delta) {
     final cur =
-        _panelSize ?? Size((_viewport.width - 16).clamp(240.0, 900.0), 300);
+        _panelSize ?? Size((_viewport.width - 16).clamp(240.0, 900.0), 325);
     _panelSize = Size(
       (cur.width + delta.dx).clamp(240.0, 1200.0),
       (cur.height + delta.dy).clamp(170.0, 1100.0),
