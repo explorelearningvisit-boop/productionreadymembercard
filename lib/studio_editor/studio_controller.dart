@@ -5009,16 +5009,58 @@ class LayoutDebugController extends ChangeNotifier {
   StudioShape addShape(StudioShapeKind kind) {
     _recordUndo();
     final id = 'Shape:${kind.name}${_nextShapeSeq(kind)}';
-    final (w, h, fill, strokeW, text) = switch (kind) {
-      StudioShapeKind.pen => (140.0, 120.0, 0xFF8B5CF6, 2.5, ''),
-      StudioShapeKind.rect => (120.0, 64.0, 0xFF10B981, 0.0, ''),
-      StudioShapeKind.triangle => (110.0, 90.0, 0xFF8B5CF6, 0.0, ''),
-      StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, 3.0, ''),
-      StudioShapeKind.text => (170.0, 36.0, 0xFF0F172A, 0.0, 'Text'),
-      StudioShapeKind.ellipse => (120.0, 80.0, 0xFF3B82F6, 0.0, ''),
-      StudioShapeKind.star => (120.0, 110.0, 0xFFFACC15, 0.0, ''),
-      StudioShapeKind.arrow => (170.0, 64.0, 0xFFF97316, 0.0, ''),
-      StudioShapeKind.polygon => (130.0, 120.0, 0xFF06B6D4, 0.0, ''),
+    final (w, h, fill, grad, strokeW, text) = switch (kind) {
+      StudioShapeKind.pen => (140.0, 120.0, 0xFF8B5CF6, null, 2.5, ''),
+      StudioShapeKind.rect => (120.0, 64.0, 0xFF10B981, null, 0.0, ''),
+      StudioShapeKind.triangle => (110.0, 90.0, 0xFF8B5CF6, null, 0.0, ''),
+      StudioShapeKind.line => (160.0, 24.0, 0xFF10B981, null, 3.0, ''),
+      StudioShapeKind.text => (180.0, 44.0, 0xFF0F172A, null, 0.0, 'DISPLAY'),
+      StudioShapeKind.ellipse => (120.0, 80.0, 0xFF3B82F6, null, 0.0, ''),
+      StudioShapeKind.star => (120.0, 110.0, 0xFFFACC15, null, 0.0, ''),
+      StudioShapeKind.arrow => (170.0, 64.0, 0xFFF97316, null, 0.0, ''),
+      StudioShapeKind.polygon => (130.0, 120.0, 0xFF06B6D4, null, 0.0, ''),
+      StudioShapeKind.ribbon => (
+        280.0,
+        74.0,
+        0xFFE11D48,
+        0xFFF472B6,
+        0.0,
+        'RIBBON',
+      ),
+      StudioShapeKind.wave => (320.0, 56.0, 0xFFFEF08A, 0xFFFACC15, 0.0, ''),
+      StudioShapeKind.flowerBlob => (
+        140.0,
+        140.0,
+        0xFFF9A8D4,
+        0xFFF472B6,
+        0.0,
+        '',
+      ),
+      StudioShapeKind.starburst => (
+        118.0,
+        118.0,
+        0xFFFACC15,
+        0xFFF97316,
+        0.0,
+        'NEW',
+      ),
+      StudioShapeKind.rayBurst => (180.0, 90.0, 0xFFFFFFFF, null, 3.5, ''),
+      StudioShapeKind.pill => (
+        148.0,
+        42.0,
+        0xFFEC4899,
+        0xFF9333EA,
+        0.0,
+        'SHOP NOW',
+      ),
+      StudioShapeKind.glowOrb => (
+        180.0,
+        180.0,
+        0x8838BDF8,
+        0x0038BDF8,
+        0.0,
+        '',
+      ),
     };
     final shape = StudioShape(
       id: id,
@@ -5028,6 +5070,24 @@ class LayoutDebugController extends ChangeNotifier {
       width: w,
       height: h,
       fillValue: fill,
+      fillGradientValue: grad,
+      rotationDeg: kind == StudioShapeKind.ribbon ? -18.0 : 0.0,
+      cornerRadius: kind == StudioShapeKind.pill ? 99.0 : 12.0,
+      blurSigma: kind == StudioShapeKind.glowOrb ? 26.0 : 0.0,
+      gradientType: kind == StudioShapeKind.glowOrb ? 1 : 0,
+      pointsCount: kind == StudioShapeKind.starburst
+          ? 16
+          : kind == StudioShapeKind.flowerBlob
+          ? 12
+          : kind == StudioShapeKind.rayBurst
+          ? 6
+          : kind == StudioShapeKind.wave
+          ? 7
+          : 10,
+      shadowBlur: kind == StudioShapeKind.pill ? 8.0 : 0.0,
+      fontSize: kind == StudioShapeKind.text ? 20.0 : 13.0,
+      fontWeightLevel:
+          kind == StudioShapeKind.text || kind == StudioShapeKind.pill ? 3 : 2,
       strokeWidth: strokeW,
       text: text,
       points: kind == StudioShapeKind.pen
@@ -5095,6 +5155,281 @@ class LayoutDebugController extends ChangeNotifier {
     _shapes.insert(target, item);
     savePersisted();
     notifyListeners();
+  }
+
+  void setShapeZLayer(String id, int zLayer) {
+    final s = shapeById(id);
+    if (s == null) return;
+    updateShape(s.copyWith(zLayer: zLayer.clamp(-1, 1)));
+  }
+
+  void toggleShapeLocked(String id) {
+    final s = shapeById(id);
+    if (s == null) return;
+    updateShape(s.copyWith(locked: !s.locked));
+  }
+
+  void toggleShapeHidden(String id) {
+    final s = shapeById(id);
+    if (s == null) return;
+    updateShape(s.copyWith(hidden: !s.hidden));
+  }
+
+  /// Drops a curated multi-layer editable Vector Poster Kit (matching our 5
+  /// benchmark visual languages) composed strictly of native [StudioShape]
+  /// layers so every color, angle, gradient, shadow & text remains editable.
+  List<StudioShape> applyPosterKit(String kitId) {
+    _recordUndo();
+    final vw = (_viewport.width > 120 ? _viewport.width : 360.0);
+    final specs = switch (kitId) {
+      'revital_ribbons' => <StudioShape>[
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon)}',
+          kind: StudioShapeKind.ribbon,
+          x: -24,
+          y: 44,
+          width: vw + 60,
+          height: 82,
+          fillValue: 0xFFC80000,
+          fillGradientValue: 0xFF991B1B,
+          gradientAngleDeg: 0,
+          rotationDeg: -22,
+          zLayer: -1,
+          text: 'Noix de Palme',
+          fontFamily: 'serif',
+          fontSize: 18,
+          shadowBlur: 10,
+          shadowDy: 4,
+        ),
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon) + 1}',
+          kind: StudioShapeKind.ribbon,
+          x: -18,
+          y: 128,
+          width: vw + 60,
+          height: 82,
+          fillValue: 0xFFFFAAD0,
+          fillGradientValue: 0xFFF472B6,
+          gradientAngleDeg: 0,
+          rotationDeg: -22,
+          zLayer: -1,
+          text: 'Fraise & Rose',
+          fontFamily: 'serif',
+          fontSize: 18,
+          shadowBlur: 10,
+          shadowDy: 4,
+        ),
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon) + 2}',
+          kind: StudioShapeKind.ribbon,
+          x: -12,
+          y: 212,
+          width: vw + 60,
+          height: 82,
+          fillValue: 0xFFDDA856,
+          fillGradientValue: 0xFFCA8A04,
+          gradientAngleDeg: 0,
+          rotationDeg: -22,
+          zLayer: -1,
+          text: 'Beurre de Karite',
+          fontFamily: 'serif',
+          fontSize: 18,
+          shadowBlur: 10,
+          shadowDy: 4,
+        ),
+      ],
+      'nivea_split' => <StudioShape>[
+        StudioShape(
+          id: 'Shape:glowOrb${_nextShapeSeq(StudioShapeKind.glowOrb)}',
+          kind: StudioShapeKind.glowOrb,
+          x: -30,
+          y: 36,
+          width: 220,
+          height: 220,
+          fillValue: 0x66F472B6,
+          fillGradientValue: 0x00FCE1E8,
+          gradientType: 1,
+          blurSigma: 28,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon)}',
+          kind: StudioShapeKind.ribbon,
+          x: vw * 0.42,
+          y: 54,
+          width: vw * 0.78,
+          height: 94,
+          fillValue: 0xFFFB7185,
+          fillGradientValue: 0xFFBE185D,
+          rotationDeg: -36,
+          zLayer: -1,
+          shadowBlur: 14,
+          shadowDx: 4,
+          shadowDy: 8,
+        ),
+        StudioShape(
+          id: 'Shape:pill${_nextShapeSeq(StudioShapeKind.pill)}',
+          kind: StudioShapeKind.pill,
+          x: 24,
+          y: 120,
+          width: 92,
+          height: 34,
+          fillValue: 0xFFEC4899,
+          fillGradientValue: 0xFF9D174D,
+          gradientAngleDeg: 0,
+          cornerRadius: 12,
+          text: 'NEW',
+          fontSize: 14,
+          fontWeightLevel: 3,
+          shadowBlur: 8,
+          shadowDy: 3,
+          zLayer: 1,
+        ),
+      ],
+      'poppi_scallop' => <StudioShape>[
+        StudioShape(
+          id: 'Shape:wave${_nextShapeSeq(StudioShapeKind.wave)}',
+          kind: StudioShapeKind.wave,
+          x: 0,
+          y: 180,
+          width: vw,
+          height: 62,
+          fillValue: 0xFFFFF000,
+          fillGradientValue: 0xFFFACC15,
+          pointsCount: 9,
+          waveAmplitude: 0.28,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:flowerBlob${_nextShapeSeq(StudioShapeKind.flowerBlob)}',
+          kind: StudioShapeKind.flowerBlob,
+          x: vw * 0.56,
+          y: 260,
+          width: 124,
+          height: 124,
+          fillValue: 0xFFFFC0D3,
+          fillGradientValue: 0xFFF43F5E,
+          pointsCount: 12,
+          zLayer: 0,
+        ),
+        StudioShape(
+          id: 'Shape:starburst${_nextShapeSeq(StudioShapeKind.starburst)}',
+          kind: StudioShapeKind.starburst,
+          x: 24,
+          y: 280,
+          width: 96,
+          height: 96,
+          fillValue: 0xFF00EAD3,
+          fillGradientValue: 0xFF0EA5E9,
+          pointsCount: 16,
+          text: '100%',
+          fontSize: 13,
+          fontWeightLevel: 3,
+          zLayer: 1,
+        ),
+      ],
+      'lightfit_horizon' => <StudioShape>[
+        StudioShape(
+          id: 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}',
+          kind: StudioShapeKind.rect,
+          x: 0,
+          y: 340,
+          width: vw,
+          height: 360,
+          fillValue: 0xFF7376E8,
+          fillGradientValue: 0xFF4F46E5,
+          gradientAngleDeg: 90,
+          cornerRadius: 0,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:glowOrb${_nextShapeSeq(StudioShapeKind.glowOrb)}',
+          kind: StudioShapeKind.glowOrb,
+          x: (vw - 240) / 2,
+          y: 72,
+          width: 240,
+          height: 160,
+          fillValue: 0x66FFFFFF,
+          fillGradientValue: 0x00B59EDB,
+          gradientType: 1,
+          blurSigma: 30,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:rayBurst${_nextShapeSeq(StudioShapeKind.rayBurst)}',
+          kind: StudioShapeKind.rayBurst,
+          x: 24,
+          y: 78,
+          width: vw - 48,
+          height: 78,
+          strokeValue: 0xFFFFFFFF,
+          strokeWidth: 3.0,
+          pointsCount: 6,
+          zLayer: 0,
+        ),
+      ],
+      'amx_panels' || _ => <StudioShape>[
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon)}',
+          kind: StudioShapeKind.ribbon,
+          x: -20,
+          y: 64,
+          width: vw * 0.62,
+          height: 220,
+          fillValue: 0xFFF9A8D4,
+          fillGradientValue: 0xFF6EE7B7,
+          rotationDeg: -20,
+          strokeValue: 0xFFFFFFFF,
+          strokeWidth: 2.5,
+          skewDeg: 18,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:ribbon${_nextShapeSeq(StudioShapeKind.ribbon) + 1}',
+          kind: StudioShapeKind.ribbon,
+          x: vw * 0.36,
+          y: 64,
+          width: vw * 0.72,
+          height: 220,
+          fillValue: 0xFFFACC15,
+          fillGradientValue: 0xFF2563EB,
+          rotationDeg: -20,
+          strokeValue: 0xFFFFFFFF,
+          strokeWidth: 2.5,
+          skewDeg: 18,
+          zLayer: -1,
+        ),
+        StudioShape(
+          id: 'Shape:text${_nextShapeSeq(StudioShapeKind.text)}',
+          kind: StudioShapeKind.text,
+          x: 24,
+          y: 230,
+          width: vw - 48,
+          height: 64,
+          fillValue: 0xFF0E7490,
+          text: 'PRO SEASONS',
+          fontSize: 32,
+          fontWeightLevel: 3,
+          letterSpacing: 1.5,
+          textStrokeWidth: 4.5,
+          textStrokeColorValue: 0xFFFFFFFF,
+          extrudeDepth: 5.0,
+          extrudeColorValue: 0xFF0F172A,
+          zLayer: 1,
+        ),
+      ],
+    };
+
+    for (final s in specs) {
+      _shapes.add(s);
+      registerElement(s.id);
+      if (s.kind != StudioShapeKind.line) registerElement('${s.id}:Text');
+    }
+    if (specs.isNotEmpty) _selectedId = specs.last.id;
+    _shapesPanelOpen = false;
+    savePersisted();
+    notifyListeners();
+    return specs;
   }
 
   /// Adobe XD repeat-grid for shapes: tiles copies of [id] into a

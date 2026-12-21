@@ -2802,13 +2802,18 @@ class DebugInspectorOverlay extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  for (final shape in ctrl.shapes)
+                  for (final shape
+                      in (ctrl.shapes
+                          .where((s) => !s.hidden && s.zLayer >= 0)
+                          .toList()
+                        ..sort((a, b) => a.zLayer.compareTo(b.zLayer))))
                     Positioned(
                       key: ValueKey('canvas-shape-${shape.id}'),
                       left: shape.x,
                       top: shape.y,
                       child: IgnorePointer(
-                        ignoring: !ctrl.enabled || !ctrl.editMode,
+                        ignoring:
+                            !ctrl.enabled || !ctrl.editMode || shape.locked,
                         child: _ShapeLayerItem(shape: shape),
                       ),
                     ),
@@ -3645,44 +3650,170 @@ class DebugInspectorOverlay extends StatelessWidget {
   }
 }
 
+/// Public entrypoint so MemberDashboardScreen can render `zLayer < 0` shapes
+/// behind dashboard cards using the identical vector/gradient/3D-text engine.
+Widget buildStudioBackShapeLayer(StudioShape shape) =>
+    _ShapeLayerItem(shape: shape, renderCleanOnly: true);
+
+Gradient? _buildShapeGradient(StudioShape s) {
+  if (s.fillGradientValue == null && s.fillMidValue == null) return null;
+  final cStart = Color(s.fillValue);
+  final cEnd = Color(s.fillGradientValue ?? s.fillValue);
+  final colors = <Color>[
+    cStart,
+    if (s.fillMidValue != null) Color(s.fillMidValue!),
+    cEnd,
+  ];
+  final stops = colors.length == 3 ? const [0.0, 0.5, 1.0] : const [0.0, 1.0];
+  if (s.gradientType == 1) {
+    return RadialGradient(colors: colors, stops: stops, radius: 0.72);
+  }
+  if (s.gradientType == 2) {
+    return SweepGradient(colors: colors, stops: stops);
+  }
+  final rad = s.gradientAngleDeg * math.pi / 180.0;
+  final dx = math.cos(rad);
+  final dy = math.sin(rad);
+  return LinearGradient(
+    colors: colors,
+    stops: stops,
+    begin: Alignment(-dx, -dy),
+    end: Alignment(dx, dy),
+  );
+}
+
+FontWeight _shapeWeightForLevel(int level) => switch (level.clamp(0, 3)) {
+  0 => FontWeight.w400,
+  1 => FontWeight.w600,
+  2 => FontWeight.w700,
+  _ => FontWeight.w900,
+};
+
+Widget? _buildRichShapeText(
+  StudioShape shape,
+  String label,
+  ElementOverride textOv,
+) {
+  if (label.isEmpty) return null;
+  final fColor = textOv.textColorValue != null
+      ? Color(textOv.textColorValue!)
+      : (shape.kind == StudioShapeKind.text
+            ? Color(shape.fillValue)
+            : Colors.white);
+  final fSize = (shape.fontSize + textOv.fontSizeDelta).clamp(6.0, 120.0);
+  final fWeight =
+      textOv.resolvedFontWeight ?? _shapeWeightForLevel(shape.fontWeightLevel);
+  final fFamily = textOv.fontFamily ?? shape.fontFamily;
+  final lSpacing = shape.letterSpacing + textOv.letterSpacingDelta;
+  final align = shape.kind == StudioShapeKind.text
+      ? TextAlign.start
+      : TextAlign.center;
+  final baseStyle = TextStyle(
+    fontFamily: fFamily,
+    color: fColor,
+    fontSize: fSize,
+    fontWeight: fWeight,
+    letterSpacing: lSpacing,
+    height: 1.12,
+  );
+  final hasExtrude = shape.extrudeDepth > 0.2;
+  final hasStroke = shape.textStrokeWidth > 0.1;
+  if (!hasExtrude && !hasStroke) {
+    return Text(
+      label,
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
+      textAlign: align,
+      style: baseStyle,
+    );
+  }
+  final steps = shape.extrudeDepth.ceil().clamp(0, 10);
+  return Stack(
+    clipBehavior: Clip.none,
+    alignment: shape.kind == StudioShapeKind.text
+        ? Alignment.centerLeft
+        : Alignment.center,
+    children: [
+      for (var i = steps; i >= 1; i--)
+        Transform.translate(
+          offset: Offset(i * 0.9, i * 1.0),
+          child: Text(
+            label,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: align,
+            style: baseStyle.copyWith(color: Color(shape.extrudeColorValue)),
+          ),
+        ),
+      if (hasStroke)
+        Text(
+          label,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          textAlign: align,
+          style: baseStyle.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = shape.textStrokeWidth * 2
+              ..strokeJoin = StrokeJoin.round
+              ..color = Color(shape.textStrokeColorValue),
+          ),
+        ),
+      Text(
+        label,
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        textAlign: align,
+        style: baseStyle,
+      ),
+    ],
+  );
+}
+
 /// One user-added primitive, positioned by its resting x/y and wrapped in
 /// the usual bounds tag so selection, drag, resize handles and the
 /// tri-tone ring all behave exactly like a dashboard component.
 class _ShapeLayerItem extends StatelessWidget {
-  const _ShapeLayerItem({required this.shape});
+  const _ShapeLayerItem({required this.shape, this.renderCleanOnly = false});
 
   final StudioShape shape;
+  final bool renderCleanOnly;
 
   @override
   Widget build(BuildContext context) {
+    if (shape.hidden) return const SizedBox.shrink();
     final ctrl = LayoutDebugController.instance;
     final textId = '${shape.id}:Text';
     final textOv = ctrl.overrideFor(textId);
     final label = ctrl.effectiveText(textId, shape.text);
-    final textStyle = TextStyle(
-      fontFamily: textOv.fontFamily,
-      color: textOv.textColorValue != null
-          ? Color(textOv.textColorValue!)
-          : (shape.kind == StudioShapeKind.text
-                ? Color(shape.fillValue)
-                : Colors.white),
-      fontSize: (shape.fontSize + textOv.fontSizeDelta).clamp(6.0, 120.0),
-      fontWeight: textOv.resolvedFontWeight ?? FontWeight.w700,
-      height: 1.15,
-    );
-    final textChild = label.isEmpty
-        ? null
-        : Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textAlign: shape.kind == StudioShapeKind.text
-                ? TextAlign.start
-                : TextAlign.center,
-            style: textStyle,
-          );
+    final textChild = _buildRichShapeText(shape, label, textOv);
+    final grad = _buildShapeGradient(shape);
+    final radius = BorderRadius.circular(shape.cornerRadius.clamp(0.0, 120.0));
+    final shadows = shape.shadowBlur > 0.1
+        ? [
+            BoxShadow(
+              color: Color(shape.shadowColorValue),
+              blurRadius: shape.shadowBlur,
+              offset: Offset(shape.shadowDx, shape.shadowDy),
+            ),
+          ]
+        : null;
 
-    final Widget body = shape.boolOpIndex > 0
+    Widget buildCustomVector(CustomPainter painter, {bool withText = true}) {
+      return SizedBox(
+        width: shape.width,
+        height: shape.height,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(child: CustomPaint(painter: painter)),
+            if (withText && textChild != null) Center(child: textChild),
+          ],
+        ),
+      );
+    }
+
+    Widget body = shape.boolOpIndex > 0
         ? SizedBox(
             width: shape.width,
             height: shape.height,
@@ -3733,6 +3864,7 @@ class _ShapeLayerItem extends StatelessWidget {
                         shadowBlur: shape.shadowBlur,
                         shadowColor: Color(shape.shadowColorValue),
                         showHandles:
+                            !renderCleanOnly &&
                             ctrl.enabled &&
                             ctrl.editMode &&
                             ctrl.selectedId == shape.id,
@@ -3771,25 +3903,37 @@ class _ShapeLayerItem extends StatelessWidget {
                 ],
               ),
             ),
-            StudioShapeKind.rect =>
+            StudioShapeKind.rect || StudioShapeKind.pill =>
               shape.glass
                   ? ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: shape.kind == StudioShapeKind.pill
+                          ? BorderRadius.circular(999)
+                          : radius,
                       child: BackdropFilter(
-                        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: Container(
                           width: shape.width,
                           height: shape.height,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            borderRadius: BorderRadius.circular(10),
+                            gradient:
+                                grad ??
+                                const LinearGradient(
+                                  colors: [
+                                    Color(0x59FFFFFF),
+                                    Color(0x1AFFFFFF),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                            borderRadius: shape.kind == StudioShapeKind.pill
+                                ? BorderRadius.circular(999)
+                                : radius,
+                            boxShadow: shadows,
                             border: Border.all(
-                              color: const Color(0x8CFFFFFF),
+                              color: shape.strokeWidth > 0
+                                  ? Color(shape.strokeValue)
+                                  : const Color(0x8CFFFFFF),
                               width: shape.strokeWidth > 0
                                   ? shape.strokeWidth
                                   : 1.5,
@@ -3804,20 +3948,12 @@ class _ShapeLayerItem extends StatelessWidget {
                       height: shape.height,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: shape.fillGradientValue == null
-                            ? Color(shape.fillValue)
-                            : null,
-                        gradient: shape.fillGradientValue == null
-                            ? null
-                            : LinearGradient(
-                                colors: [
-                                  Color(shape.fillValue),
-                                  Color(shape.fillGradientValue!),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                        borderRadius: BorderRadius.circular(10),
+                        color: grad == null ? Color(shape.fillValue) : null,
+                        gradient: grad,
+                        borderRadius: shape.kind == StudioShapeKind.pill
+                            ? BorderRadius.circular(999)
+                            : radius,
+                        boxShadow: shadows,
                         border: shape.strokeWidth > 0
                             ? Border.all(
                                 color: Color(shape.strokeValue),
@@ -3827,24 +3963,32 @@ class _ShapeLayerItem extends StatelessWidget {
                       ),
                       child: textChild,
                     ),
-            StudioShapeKind.ellipse =>
+            StudioShapeKind.ellipse || StudioShapeKind.glowOrb =>
               shape.glass
                   ? ClipOval(
                       child: BackdropFilter(
-                        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                         child: Container(
                           width: shape.width,
                           height: shape.height,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0x59FFFFFF), Color(0x1AFFFFFF)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
+                            gradient:
+                                grad ??
+                                const LinearGradient(
+                                  colors: [
+                                    Color(0x59FFFFFF),
+                                    Color(0x1AFFFFFF),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
                             shape: BoxShape.circle,
+                            boxShadow: shadows,
                             border: Border.all(
-                              color: const Color(0x8CFFFFFF),
+                              color: shape.strokeWidth > 0
+                                  ? Color(shape.strokeValue)
+                                  : const Color(0x8CFFFFFF),
                               width: shape.strokeWidth > 0
                                   ? shape.strokeWidth
                                   : 1.5,
@@ -3859,20 +4003,10 @@ class _ShapeLayerItem extends StatelessWidget {
                       height: shape.height,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: shape.fillGradientValue == null
-                            ? Color(shape.fillValue)
-                            : null,
-                        gradient: shape.fillGradientValue == null
-                            ? null
-                            : LinearGradient(
-                                colors: [
-                                  Color(shape.fillValue),
-                                  Color(shape.fillGradientValue!),
-                                ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
+                        color: grad == null ? Color(shape.fillValue) : null,
+                        gradient: grad,
                         shape: BoxShape.circle,
+                        boxShadow: shadows,
                         border: shape.strokeWidth > 0
                             ? Border.all(
                                 color: Color(shape.strokeValue),
@@ -3882,99 +4016,58 @@ class _ShapeLayerItem extends StatelessWidget {
                       ),
                       child: textChild,
                     ),
-            StudioShapeKind.triangle => Container(
-              width: shape.width,
-              height: shape.height,
-              color: Colors.transparent,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _TriangleShapePainter(
-                        fill: Color(shape.fillValue),
-                        gradientTo: shape.fillGradientValue == null
-                            ? null
-                            : Color(shape.fillGradientValue!),
-                        stroke: Color(shape.strokeValue),
-                        strokeWidth: shape.strokeWidth,
-                      ),
-                    ),
-                  ),
-                  if (textChild != null) Center(child: textChild),
-                ],
+            StudioShapeKind.ribbon ||
+            StudioShapeKind.wave ||
+            StudioShapeKind.flowerBlob ||
+            StudioShapeKind.starburst ||
+            StudioShapeKind.rayBurst => buildCustomVector(
+              _PosterVectorShapePainter(shape: shape, shaderSpec: grad),
+              withText: shape.kind != StudioShapeKind.rayBurst,
+            ),
+            StudioShapeKind.triangle => buildCustomVector(
+              _TriangleShapePainter(
+                fill: Color(shape.fillValue),
+                gradientTo: shape.fillGradientValue == null
+                    ? null
+                    : Color(shape.fillGradientValue!),
+                stroke: Color(shape.strokeValue),
+                strokeWidth: shape.strokeWidth,
               ),
             ),
-            StudioShapeKind.star => Container(
-              width: shape.width,
-              height: shape.height,
-              color: Colors.transparent,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _StarShapePainter(
-                        fill: Color(shape.fillValue),
-                        gradientTo: shape.fillGradientValue == null
-                            ? null
-                            : Color(shape.fillGradientValue!),
-                        stroke: Color(shape.strokeValue),
-                        strokeWidth: shape.strokeWidth,
-                      ),
-                    ),
-                  ),
-                  if (textChild != null) Center(child: textChild),
-                ],
+            StudioShapeKind.star => buildCustomVector(
+              _StarShapePainter(
+                fill: Color(shape.fillValue),
+                gradientTo: shape.fillGradientValue == null
+                    ? null
+                    : Color(shape.fillGradientValue!),
+                stroke: Color(shape.strokeValue),
+                strokeWidth: shape.strokeWidth,
               ),
             ),
-            StudioShapeKind.arrow => Container(
-              width: shape.width,
-              height: shape.height,
-              color: Colors.transparent,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _ArrowShapePainter(
-                        fill: Color(shape.fillValue),
-                        gradientTo: shape.fillGradientValue == null
-                            ? null
-                            : Color(shape.fillGradientValue!),
-                        stroke: Color(shape.strokeValue),
-                        strokeWidth: shape.strokeWidth,
-                      ),
-                    ),
-                  ),
-                  if (textChild != null) Center(child: textChild),
-                ],
+            StudioShapeKind.arrow => buildCustomVector(
+              _ArrowShapePainter(
+                fill: Color(shape.fillValue),
+                gradientTo: shape.fillGradientValue == null
+                    ? null
+                    : Color(shape.fillGradientValue!),
+                stroke: Color(shape.strokeValue),
+                strokeWidth: shape.strokeWidth,
               ),
             ),
-            StudioShapeKind.polygon => Container(
-              width: shape.width,
-              height: shape.height,
-              color: Colors.transparent,
-              child: Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _PolygonShapePainter(
-                        fill: Color(shape.fillValue),
-                        gradientTo: shape.fillGradientValue == null
-                            ? null
-                            : Color(shape.fillGradientValue!),
-                        stroke: Color(shape.strokeValue),
-                        strokeWidth: shape.strokeWidth,
-                        sides: shape.sides,
-                      ),
-                    ),
-                  ),
-                  if (textChild != null) Center(child: textChild),
-                ],
+            StudioShapeKind.polygon => buildCustomVector(
+              _PolygonShapePainter(
+                fill: Color(shape.fillValue),
+                gradientTo: shape.fillGradientValue == null
+                    ? null
+                    : Color(shape.fillGradientValue!),
+                stroke: Color(shape.strokeValue),
+                strokeWidth: shape.strokeWidth,
+                sides: shape.sides,
               ),
             ),
-            StudioShapeKind.line => Container(
+            StudioShapeKind.line => SizedBox(
               width: shape.width,
               height: shape.height < 24 ? 24 : shape.height,
-              color: Colors.transparent,
               child: CustomPaint(
                 painter: _LineShapePainter(
                   color: Color(shape.strokeValue),
@@ -3982,24 +4075,205 @@ class _ShapeLayerItem extends StatelessWidget {
                 ),
               ),
             ),
-            StudioShapeKind.text => Container(
+            StudioShapeKind.text => SizedBox(
               width: shape.width,
               height: shape.height,
-              color: Colors.transparent,
-              alignment: Alignment.centerLeft,
-              child: textChild,
+              child: Align(alignment: Alignment.centerLeft, child: textChild),
             ),
           };
 
+    if (shape.blurSigma > 0.2) {
+      body = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(
+          sigmaX: shape.blurSigma,
+          sigmaY: shape.blurSigma,
+          tileMode: ui.TileMode.decal,
+        ),
+        child: body,
+      );
+    }
+    if (shape.opacity < 0.995) {
+      body = Opacity(opacity: shape.opacity.clamp(0.05, 1.0), child: body);
+    }
+    if (shape.rotationDeg.abs() > 0.2) {
+      body = Transform.rotate(
+        angle: shape.rotationDeg * math.pi / 180.0,
+        child: body,
+      );
+    }
+    if (shape.animType != DebugAnimType.none) {
+      body = StudioAnimWrapper(
+        animType: shape.animType,
+        speed: shape.animSpeed,
+        child: body,
+      );
+    }
+    if (renderCleanOnly) {
+      return body;
+    }
+
     return DebugBoundsTag(
       label: shape.id,
-      radius: 10,
+      radius: shape.cornerRadius.clamp(0.0, 40.0),
       fontSize: shape.fontSize,
       isGraphic: true,
       color: const Color(0xFF0EA5E9),
       child: body,
     );
   }
+}
+
+/// Renders Figma/Framer/Poppi/Revital/Light+Fit/AMX vector poster primitives:
+/// angled ribbons, sine/scalloped section waves, flower blobs, jagged starbursts
+/// and radial highlight rays — each with gradient shader + directional shadow.
+class _PosterVectorShapePainter extends CustomPainter {
+  const _PosterVectorShapePainter({required this.shape, this.shaderSpec});
+
+  final StudioShape shape;
+  final Gradient? shaderSpec;
+
+  Path _buildPath(Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path();
+    switch (shape.kind) {
+      case StudioShapeKind.ribbon:
+        final skew =
+            (h * math.tan(shape.skewDeg.clamp(-40.0, 40.0) * math.pi / 180.0))
+                .clamp(-w * 0.35, w * 0.35);
+        final leftTop = skew >= 0 ? skew : 0.0;
+        final leftBot = skew >= 0 ? 0.0 : -skew;
+        final rightTop = skew >= 0 ? w : w + skew;
+        final rightBot = skew >= 0 ? w - skew : w;
+        path
+          ..moveTo(leftTop, 0)
+          ..lineTo(rightTop, 0)
+          ..lineTo(rightBot, h)
+          ..lineTo(leftBot, h)
+          ..close();
+        return path;
+      case StudioShapeKind.wave:
+        final bumps = shape.pointsCount.clamp(3, 20);
+        final seg = w / bumps;
+        final amp = (h * shape.waveAmplitude.clamp(0.05, 0.45));
+        path.moveTo(0, amp);
+        for (var i = 0; i < bumps; i++) {
+          final x0 = i * seg;
+          final dir = i.isEven ? -amp : amp;
+          path.quadraticBezierTo(x0 + seg * 0.5, amp + dir, x0 + seg, amp);
+        }
+        path
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        return path;
+      case StudioShapeKind.flowerBlob:
+        final lobes = shape.pointsCount.clamp(6, 24);
+        final cx = w / 2;
+        final cy = h / 2;
+        final rx = math.min(w, h) / 2 - 2;
+        final inner = rx * 0.78;
+        for (var i = 0; i < lobes; i++) {
+          final a0 = i * 2 * math.pi / lobes;
+          final aMid = (i + 0.5) * 2 * math.pi / lobes;
+          final a1 = (i + 1) * 2 * math.pi / lobes;
+          final p0 = Offset(
+            cx + inner * math.cos(a0),
+            cy + inner * math.sin(a0),
+          );
+          final pCtrl = Offset(
+            cx + rx * 1.08 * math.cos(aMid),
+            cy + rx * 1.08 * math.sin(aMid),
+          );
+          final p1 = Offset(
+            cx + inner * math.cos(a1),
+            cy + inner * math.sin(a1),
+          );
+          if (i == 0) path.moveTo(p0.dx, p0.dy);
+          path.quadraticBezierTo(pCtrl.dx, pCtrl.dy, p1.dx, p1.dy);
+        }
+        path.close();
+        return path;
+      case StudioShapeKind.starburst:
+        final pts = shape.pointsCount.clamp(8, 28) * 2;
+        final cx = w / 2;
+        final cy = h / 2;
+        final outer = math.min(w, h) / 2 - 2;
+        final inner = outer * 0.72;
+        for (var i = 0; i < pts; i++) {
+          final r = i.isEven ? outer : inner;
+          final ang = -math.pi / 2 + i * 2 * math.pi / pts;
+          final pt = Offset(cx + r * math.cos(ang), cy + r * math.sin(ang));
+          if (i == 0) {
+            path.moveTo(pt.dx, pt.dy);
+          } else {
+            path.lineTo(pt.dx, pt.dy);
+          }
+        }
+        path.close();
+        return path;
+      default:
+        path.addRect(Offset.zero & size);
+        return path;
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (shape.kind == StudioShapeKind.rayBurst) {
+      final count = shape.pointsCount.clamp(4, 16);
+      final half = count ~/ 2;
+      final strokePaint = Paint()
+        ..color = Color(shape.strokeValue)
+        ..strokeWidth = shape.strokeWidth > 0 ? shape.strokeWidth : 3.2
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < half; i++) {
+        final t = half == 1 ? 0.5 : i / (half - 1);
+        final y = size.height * (0.2 + 0.6 * t);
+        final tilt = (t - 0.5) * 14.0;
+        canvas.drawLine(Offset(2, y + tilt), Offset(22, y), strokePaint);
+        canvas.drawLine(
+          Offset(size.width - 22, y),
+          Offset(size.width - 2, y + tilt),
+          strokePaint,
+        );
+      }
+      return;
+    }
+
+    final path = _buildPath(size);
+    if (shape.shadowBlur > 0.2) {
+      canvas.drawPath(
+        path.shift(Offset(shape.shadowDx, shape.shadowDy)),
+        Paint()
+          ..color = Color(shape.shadowColorValue)
+          ..style = PaintingStyle.fill
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, shape.shadowBlur),
+      );
+    }
+    final fillPaint = Paint()..style = PaintingStyle.fill;
+    if (shaderSpec != null) {
+      fillPaint.shader = shaderSpec!.createShader(Offset.zero & size);
+    } else {
+      fillPaint.color = Color(shape.fillValue);
+    }
+    canvas.drawPath(path, fillPaint);
+
+    if (shape.strokeWidth > 0.1) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = Color(shape.strokeValue)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = shape.strokeWidth
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PosterVectorShapePainter old) =>
+      old.shape != shape || old.shaderSpec != shaderSpec;
 }
 
 class _TriangleShapePainter extends CustomPainter {
@@ -4489,7 +4763,7 @@ class _ShapesDrawerPanel extends StatelessWidget {
               children: [
                 _PanelGripHandle(ctrl: ctrl),
                 const Text(
-                  'Add shape',
+                  'Vector & Poster Shapes (Tap to Add)',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -4497,78 +4771,146 @@ class _ShapesDrawerPanel extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
                   children: [
                     for (final entry in const [
                       (StudioShapeKind.rect, 'Rect', Icons.crop_square_rounded),
                       (
-                        StudioShapeKind.triangle,
-                        'Triangle',
-                        Icons.change_history_rounded,
+                        StudioShapeKind.pill,
+                        'Pill',
+                        Icons.smart_button_rounded,
                       ),
                       (
-                        StudioShapeKind.line,
-                        'Line',
-                        Icons.horizontal_rule_rounded,
+                        StudioShapeKind.ribbon,
+                        'Ribbon',
+                        Icons.view_carousel_rounded,
                       ),
-                      (StudioShapeKind.text, 'Text', Icons.text_fields_rounded),
+                      (StudioShapeKind.wave, 'Wave', Icons.waves_rounded),
+                      (
+                        StudioShapeKind.flowerBlob,
+                        'Scallop',
+                        Icons.filter_vintage_rounded,
+                      ),
+                      (
+                        StudioShapeKind.starburst,
+                        'Burst',
+                        Icons.brightness_high_rounded,
+                      ),
+                      (StudioShapeKind.rayBurst, 'Rays', Icons.flare_rounded),
+                      (StudioShapeKind.glowOrb, 'Glow', Icons.blur_on_rounded),
                       (
                         StudioShapeKind.ellipse,
-                        'Ellipse',
+                        'Circle',
                         Icons.circle_outlined,
                       ),
                       (StudioShapeKind.star, 'Star', Icons.star_border_rounded),
+                      (StudioShapeKind.polygon, 'Poly', Icons.hexagon_outlined),
+                      (
+                        StudioShapeKind.triangle,
+                        'Tri',
+                        Icons.change_history_rounded,
+                      ),
                       (
                         StudioShapeKind.arrow,
                         'Arrow',
                         Icons.arrow_forward_rounded,
                       ),
                       (
-                        StudioShapeKind.polygon,
-                        'Polygon',
-                        Icons.hexagon_outlined,
+                        StudioShapeKind.line,
+                        'Line',
+                        Icons.horizontal_rule_rounded,
+                      ),
+                      (
+                        StudioShapeKind.text,
+                        '3D Text',
+                        Icons.text_fields_rounded,
                       ),
                       (StudioShapeKind.pen, 'Pen', Icons.edit_rounded),
-                    ]) ...[
-                      Expanded(
-                        child: InkWell(
-                          onTap: () {
-                            final shape = ctrl.addShape(entry.$1);
-                            ctrl.selectElement(shape.id);
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 9),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.07),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white24),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(entry.$3, color: Colors.white, size: 18),
-                                const SizedBox(height: 3),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    entry.$2,
-                                    maxLines: 1,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                    ])
+                      InkWell(
+                        key: ValueKey('add-shape-${entry.$1.name}'),
+                        onTap: () {
+                          final shape = ctrl.addShape(entry.$1);
+                          ctrl.selectElement(shape.id);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 50,
+                          padding: const EdgeInsets.symmetric(vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(entry.$3, color: Colors.white, size: 17),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  entry.$2,
+                                  maxLines: 1,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                    ],
                   ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '1-Tap Multi-Layer Poster Kits',
+                  style: TextStyle(
+                    color: Color(0xFF93C5FD),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final kit in const [
+                        (
+                          'revital_ribbons',
+                          'Diagonal Ribbons',
+                          Color(0xFFE11D48),
+                        ),
+                        (
+                          'nivea_split',
+                          'Pastel Split + Pill',
+                          Color(0xFFEC4899),
+                        ),
+                        ('poppi_scallop', 'Scallop + Burst', Color(0xFFF59E0B)),
+                        (
+                          'lightfit_horizon',
+                          '2-Zone + Rays',
+                          Color(0xFF6366F1),
+                        ),
+                        ('amx_panels', 'AMX 3D Panels', Color(0xFF0EA5E9)),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 5),
+                          child: _ActionChip(
+                            key: ValueKey('poster-kit-${kit.$1}'),
+                            label: '+ ${kit.$2}',
+                            color: kit.$3,
+                            onTap: () => ctrl.applyPosterKit(kit.$1),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Row(
@@ -4665,15 +5007,39 @@ class _ShapesDrawerPanel extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                '${shape.id}  ${shape.width.toStringAsFixed(0)}×${shape.height.toStringAsFixed(0)}',
+                                '${shape.id} · ${shape.width.round()}×${shape.height.round()}dp · ${shape.rotationDeg.round()}° · ${shape.zLayer < 0 ? "Back" : (shape.zLayer > 0 ? "Front" : "Mid")}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 10.5,
+                                  fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                shape.hidden
+                                    ? Icons.visibility_off_rounded
+                                    : Icons.visibility_rounded,
+                                color: Colors.white70,
+                                size: 15,
+                              ),
+                              onPressed: () => ctrl.toggleShapeHidden(shape.id),
+                            ),
+                            IconButton(
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                shape.locked
+                                    ? Icons.lock_rounded
+                                    : Icons.lock_open_rounded,
+                                color: shape.locked
+                                    ? const Color(0xFFFACC15)
+                                    : Colors.white54,
+                                size: 15,
+                              ),
+                              onPressed: () => ctrl.toggleShapeLocked(shape.id),
                             ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
@@ -11200,12 +11566,64 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ),
             const SizedBox(height: 4),
             if (shape != null) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _ActionChip(
+                      key: const ValueKey('shape-dup-btn'),
+                      label: 'Dup',
+                      color: const Color(0xFF38BDF8),
+                      onTap: () => ctrl.duplicateShape(shape.id),
+                    ),
+                    const SizedBox(width: 4),
+                    _ActionChip(
+                      key: const ValueKey('shape-up-btn'),
+                      label: 'Up',
+                      color: const Color(0xFF22C55E),
+                      onTap: () =>
+                          ctrl.moveShapeInStack(shape.id, forward: true),
+                    ),
+                    const SizedBox(width: 4),
+                    _ActionChip(
+                      key: const ValueKey('shape-down-btn'),
+                      label: 'Down',
+                      color: const Color(0xFF64748B),
+                      onTap: () =>
+                          ctrl.moveShapeInStack(shape.id, forward: false),
+                    ),
+                    const SizedBox(width: 4),
+                    for (final z in const [
+                      (-1, 'Behind Cards'),
+                      (0, 'Mid'),
+                      (1, 'Front'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          key: ValueKey('shape-z-${z.$1}'),
+                          label: z.$2,
+                          active: shape.zLayer == z.$1,
+                          onTap: () => ctrl.setShapeZLayer(shape.id, z.$1),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
               _ColorSwatchRow(
                 label: 'Fill',
                 selected: shape.fillValue,
                 onSelect: (c) {
                   if (c != null) ctrl.updateShape(shape.copyWith(fillValue: c));
                 },
+              ),
+              _ColorSwatchRow(
+                label: 'Mid',
+                selected: shape.fillMidValue,
+                onSelect: (c) => ctrl.updateShape(
+                  shape.copyWith(fillMidValue: c, clearMidGradient: c == null),
+                ),
               ),
               _ColorSwatchRow(
                 label: 'Grad',
@@ -11216,6 +11634,76 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     clearGradient: c == null,
                   ),
                 ),
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Grad Type ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final gt in const [
+                      (0, 'Linear'),
+                      (1, 'Radial'),
+                      (2, 'Sweep'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: gt.$2,
+                          active: shape.gradientType == gt.$1,
+                          onTap: () => ctrl.updateShape(
+                            shape.copyWith(gradientType: gt.$1),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              _SliderRow(
+                label: 'Grad Ang',
+                valueText: '${shape.gradientAngleDeg.round()}°',
+                value: shape.gradientAngleDeg,
+                min: -180,
+                max: 180,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(gradientAngleDeg: v)),
+              ),
+              _SliderRow(
+                label: 'Rotate',
+                valueText: '${shape.rotationDeg.round()}°',
+                value: shape.rotationDeg,
+                min: -180,
+                max: 180,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(rotationDeg: v)),
+              ),
+              _SliderRow(
+                label: 'Radius',
+                valueText: '${shape.cornerRadius.round()}dp',
+                value: shape.cornerRadius.clamp(0.0, 60.0),
+                min: 0,
+                max: 60,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(cornerRadius: v)),
+              ),
+              _SliderRow(
+                label: 'Opacity',
+                valueText: '${(shape.opacity * 100).round()}%',
+                value: shape.opacity.clamp(0.05, 1.0),
+                min: 0.05,
+                max: 1.0,
+                onChanged: (v) => ctrl.updateShape(shape.copyWith(opacity: v)),
+              ),
+              _SliderRow(
+                label: 'GlowBlur',
+                valueText: '${shape.blurSigma.round()}dp',
+                value: shape.blurSigma.clamp(0.0, 48.0),
+                min: 0,
+                max: 48,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(blurSigma: v)),
               ),
               _ColorSwatchRow(
                 label: 'Stroke',
@@ -11238,6 +11726,77 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 onChanged: (v) =>
                     ctrl.updateShape(shape.copyWith(strokeWidth: v)),
               ),
+              _SliderRow(
+                label: 'Shd Blur',
+                valueText: '${shape.shadowBlur.round()}dp',
+                value: shape.shadowBlur.clamp(0.0, 48.0),
+                min: 0,
+                max: 48,
+                onChanged: (v) =>
+                    ctrl.updateShape(shape.copyWith(shadowBlur: v)),
+              ),
+              _SliderRow(
+                label: 'Shd Dx',
+                valueText: '${shape.shadowDx.round()}dp',
+                value: shape.shadowDx.clamp(-32.0, 32.0),
+                min: -32,
+                max: 32,
+                onChanged: (v) => ctrl.updateShape(shape.copyWith(shadowDx: v)),
+              ),
+              _SliderRow(
+                label: 'Shd Dy',
+                valueText: '${shape.shadowDy.round()}dp',
+                value: shape.shadowDy.clamp(-32.0, 32.0),
+                min: -32,
+                max: 32,
+                onChanged: (v) => ctrl.updateShape(shape.copyWith(shadowDy: v)),
+              ),
+              if (shape.kind == StudioShapeKind.text ||
+                  shape.kind == StudioShapeKind.pill ||
+                  shape.kind == StudioShapeKind.ribbon ||
+                  shape.kind == StudioShapeKind.starburst) ...[
+                _SliderRow(
+                  label: 'Txt Strk',
+                  valueText: shape.textStrokeWidth.toStringAsFixed(1),
+                  value: shape.textStrokeWidth.clamp(0.0, 10.0),
+                  min: 0,
+                  max: 10,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(textStrokeWidth: v)),
+                ),
+                _SliderRow(
+                  label: '3D Ext',
+                  valueText: '${shape.extrudeDepth.toStringAsFixed(1)}dp',
+                  value: shape.extrudeDepth.clamp(0.0, 12.0),
+                  min: 0,
+                  max: 12,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(extrudeDepth: v)),
+                ),
+              ],
+              if (shape.kind == StudioShapeKind.wave ||
+                  shape.kind == StudioShapeKind.flowerBlob ||
+                  shape.kind == StudioShapeKind.starburst ||
+                  shape.kind == StudioShapeKind.rayBurst)
+                _SliderRow(
+                  label: 'Pts/Wave',
+                  valueText: '${shape.pointsCount}',
+                  value: shape.pointsCount.toDouble().clamp(4.0, 28.0),
+                  min: 4,
+                  max: 28,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(pointsCount: v.round())),
+                ),
+              if (shape.kind == StudioShapeKind.ribbon)
+                _SliderRow(
+                  label: 'Skew°',
+                  valueText: '${shape.skewDeg.round()}°',
+                  value: shape.skewDeg.clamp(-40.0, 40.0),
+                  min: -40,
+                  max: 40,
+                  onChanged: (v) =>
+                      ctrl.updateShape(shape.copyWith(skewDeg: v)),
+                ),
               if (shape.kind == StudioShapeKind.polygon)
                 _SliderRow(
                   label: 'Sides',
@@ -11365,17 +11924,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ],
                 ),
-                _SliderRow(
-                  label: 'Shadow',
-                  valueText: '${shape.shadowBlur.toStringAsFixed(0)}dp',
-                  value: shape.shadowBlur.clamp(0.0, 24.0),
-                  min: 0,
-                  max: 24,
-                  onChanged: (v) =>
-                      ctrl.updateShape(shape.copyWith(shadowBlur: v)),
-                ),
               ],
               if (shape.kind == StudioShapeKind.rect ||
+                  shape.kind == StudioShapeKind.pill ||
+                  shape.kind == StudioShapeKind.glowOrb ||
                   shape.kind == StudioShapeKind.ellipse) ...[
                 const SizedBox(height: 4),
                 Row(
@@ -11393,6 +11945,71 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ],
                 ),
               ],
+              if (shape.kind == StudioShapeKind.text ||
+                  shape.kind == StudioShapeKind.pill ||
+                  shape.kind == StudioShapeKind.ribbon ||
+                  shape.kind == StudioShapeKind.starburst) ...[
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Font ',
+                        style: TextStyle(color: Colors.white70, fontSize: 10),
+                      ),
+                      for (final ff in const [
+                        (null, 'Sans'),
+                        ('serif', 'Serif'),
+                        ('cursive', 'Script'),
+                        ('monospace', 'Mono'),
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: _TabChip(
+                            label: ff.$2,
+                            active: shape.fontFamily == ff.$1,
+                            onTap: () => ctrl.updateShape(
+                              shape.copyWith(
+                                fontFamily: ff.$1,
+                                clearFontFamily: ff.$1 == null,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 4),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    const Text(
+                      'Motion ',
+                      style: TextStyle(color: Colors.white70, fontSize: 10),
+                    ),
+                    for (final an in const [
+                      (DebugAnimType.none, 'None'),
+                      (DebugAnimType.floatY, 'Float'),
+                      (DebugAnimType.pulse, 'Pulse'),
+                      (DebugAnimType.shimmer, 'Shimmer'),
+                      (DebugAnimType.glow, 'Glow'),
+                      (DebugAnimType.rotateSlow, 'Spin'),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 4),
+                        child: _TabChip(
+                          label: an.$2,
+                          active: shape.animType == an.$1,
+                          onTap: () =>
+                              ctrl.updateShape(shape.copyWith(animType: an.$1)),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(

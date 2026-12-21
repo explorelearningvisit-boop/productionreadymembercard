@@ -1698,8 +1698,9 @@ class ElementOverride {
   }
 }
 
-/// Free-form canvas primitives the studio can add on top of the dashboard:
-/// rectangles, triangles, divider lines and standalone text blocks.
+/// Free-form canvas & poster vector primitives the studio can compose layer by layer:
+/// rectangles, pills, diagonal ribbons, wavy dividers, flower blobs, starbursts,
+/// radial action rays, glowing blur orbs, Bezier pen paths and 3D extruded text.
 enum StudioShapeKind {
   pen,
   rect,
@@ -1710,11 +1711,20 @@ enum StudioShapeKind {
   star,
   arrow,
   polygon,
+  ribbon,
+  wave,
+  flowerBlob,
+  starburst,
+  rayBurst,
+  pill,
+  glowOrb,
 }
 
-/// A persisted user-added shape. Position is the resting top-left in overlay
-/// logical dp; live move/resize still flows through [ElementOverride] on the
-/// same id, so drag, corner handles and zoom keep working unchanged.
+/// A persisted user-added vector shape, backdrop band, or 3D text block.
+/// Position is resting top-left in overlay logical dp; rotation, 3-stop
+/// angled gradients, directional cast shadows, Gaussian glow blur, 3D extruded
+/// stroke typography, and Z-layering (-1 behind cards .. +1 front overlay)
+/// replicate Figma / Framer / Spline vector workflows natively on Android.
 class StudioShape {
   const StudioShape({
     required this.id,
@@ -1724,18 +1734,43 @@ class StudioShape {
     this.width = 120,
     this.height = 64,
     this.fillValue = 0xFF10B981,
+    this.fillMidValue,
     this.fillGradientValue,
+    this.gradientType = 0,
+    this.gradientAngleDeg = 45.0,
     this.sides = 6,
+    this.pointsCount = 12,
+    this.waveAmplitude = 0.22,
+    this.skewDeg = 14.0,
+    this.cornerRadius = 10.0,
+    this.rotationDeg = 0.0,
+    this.opacity = 1.0,
+    this.blurSigma = 0.0,
+    this.blendModeIndex = 0,
+    this.zLayer = 0,
     this.strokeValue = 0xFF0F172A,
     this.strokeWidth = 0,
     this.text = '',
     this.fontSize = 14,
+    this.fontFamily,
+    this.fontWeightLevel = 2,
+    this.letterSpacing = 0.0,
+    this.textStrokeWidth = 0.0,
+    this.textStrokeColorValue = 0xFFFFFFFF,
+    this.extrudeDepth = 0.0,
+    this.extrudeColorValue = 0xFF0F4C5C,
     this.points = const [],
     this.penClosed = true,
     this.penSmooth = true,
+    this.shadowDx = 0.0,
+    this.shadowDy = 4.0,
     this.shadowBlur = 0.0,
     this.shadowColorValue = 0x66000000,
     this.glass = false,
+    this.locked = false,
+    this.hidden = false,
+    this.animType = DebugAnimType.none,
+    this.animSpeed = 1.0,
     this.boolOpIndex = 0,
     this.boolSecondaryKind,
     this.boolOffsetX = 18.0,
@@ -1749,17 +1784,43 @@ class StudioShape {
   final double width;
   final double height;
   final int fillValue;
+  final int? fillMidValue;
 
-  /// Optional second gradient stop: when set, fills render as a
-  /// fillValue -> fillGradientValue linear gradient (Figma gradient fill).
+  /// Optional end gradient stop: when set, fills render as a
+  /// 2-stop or 3-stop Linear / Radial / Sweep gradient.
   final int? fillGradientValue;
+
+  /// 0 = Linear, 1 = Radial, 2 = Sweep.
+  final int gradientType;
+  final double gradientAngleDeg;
 
   /// Regular-polygon side count (polygon kind only), clamped 3..12.
   final int sides;
+
+  /// Petal/spike/bump count for starburst, flowerBlob, rayBurst, wave (4..28).
+  final int pointsCount;
+  final double waveAmplitude;
+  final double skewDeg;
+  final double cornerRadius;
+  final double rotationDeg;
+  final double opacity;
+  final double blurSigma;
+  final int blendModeIndex;
+
+  /// `-1` = Behind dashboard cards, `0` = Mid canvas, `1` = Front overlay.
+  final int zLayer;
+
   final int strokeValue;
   final double strokeWidth;
   final String text;
   final double fontSize;
+  final String? fontFamily;
+  final int fontWeightLevel;
+  final double letterSpacing;
+  final double textStrokeWidth;
+  final int textStrokeColorValue;
+  final double extrudeDepth;
+  final int extrudeColorValue;
 
   /// Free-form pen anchors, normalised to the shape box (0..1 x/y).
   /// Only meaningful for [StudioShapeKind.pen].
@@ -1771,13 +1832,18 @@ class StudioShape {
   /// Smooth Catmull-Rom cubic Bezier curve interpolation vs straight segments.
   final bool penSmooth;
 
-  /// Soft drop shadow radius & color for vector paths/shapes.
+  /// Directional drop shadow offset, blur radius & color.
+  final double shadowDx;
+  final double shadowDy;
   final double shadowBlur;
   final int shadowColorValue;
 
-  /// Frosted-glass fill (rect/ellipse): translucent gradient over a
-  /// backdrop blur instead of a solid fill.
+  /// Frosted-glass fill: translucent gradient over a backdrop blur.
   final bool glass;
+  final bool locked;
+  final bool hidden;
+  final DebugAnimType animType;
+  final double animSpeed;
 
   /// Figma Boolean Path Operation (`0=None, 1=Union, 2=Subtract, 3=Intersect, 4=Exclude`)
   /// combining [kind] with [boolSecondaryKind] offset by ([boolOffsetX], [boolOffsetY]).
@@ -1794,19 +1860,46 @@ class StudioShape {
     double? width,
     double? height,
     int? fillValue,
+    int? fillMidValue,
+    bool clearMidGradient = false,
     int? fillGradientValue,
     bool clearGradient = false,
+    int? gradientType,
+    double? gradientAngleDeg,
     int? sides,
+    int? pointsCount,
+    double? waveAmplitude,
+    double? skewDeg,
+    double? cornerRadius,
+    double? rotationDeg,
+    double? opacity,
+    double? blurSigma,
+    int? blendModeIndex,
+    int? zLayer,
     int? strokeValue,
     double? strokeWidth,
     String? text,
     double? fontSize,
+    String? fontFamily,
+    bool clearFontFamily = false,
+    int? fontWeightLevel,
+    double? letterSpacing,
+    double? textStrokeWidth,
+    int? textStrokeColorValue,
+    double? extrudeDepth,
+    int? extrudeColorValue,
     List<Offset>? points,
     bool? penClosed,
     bool? penSmooth,
+    double? shadowDx,
+    double? shadowDy,
     double? shadowBlur,
     int? shadowColorValue,
     bool? glass,
+    bool? locked,
+    bool? hidden,
+    DebugAnimType? animType,
+    double? animSpeed,
     int? boolOpIndex,
     StudioShapeKind? boolSecondaryKind,
     double? boolOffsetX,
@@ -1819,20 +1912,45 @@ class StudioShape {
     width: width ?? this.width,
     height: height ?? this.height,
     fillValue: fillValue ?? this.fillValue,
+    fillMidValue: clearMidGradient ? null : (fillMidValue ?? this.fillMidValue),
     fillGradientValue: clearGradient
         ? null
         : (fillGradientValue ?? this.fillGradientValue),
+    gradientType: gradientType ?? this.gradientType,
+    gradientAngleDeg: gradientAngleDeg ?? this.gradientAngleDeg,
     sides: sides ?? this.sides,
+    pointsCount: pointsCount ?? this.pointsCount,
+    waveAmplitude: waveAmplitude ?? this.waveAmplitude,
+    skewDeg: skewDeg ?? this.skewDeg,
+    cornerRadius: cornerRadius ?? this.cornerRadius,
+    rotationDeg: rotationDeg ?? this.rotationDeg,
+    opacity: opacity ?? this.opacity,
+    blurSigma: blurSigma ?? this.blurSigma,
+    blendModeIndex: blendModeIndex ?? this.blendModeIndex,
+    zLayer: zLayer ?? this.zLayer,
     strokeValue: strokeValue ?? this.strokeValue,
     strokeWidth: strokeWidth ?? this.strokeWidth,
     text: text ?? this.text,
     fontSize: fontSize ?? this.fontSize,
+    fontFamily: clearFontFamily ? null : (fontFamily ?? this.fontFamily),
+    fontWeightLevel: fontWeightLevel ?? this.fontWeightLevel,
+    letterSpacing: letterSpacing ?? this.letterSpacing,
+    textStrokeWidth: textStrokeWidth ?? this.textStrokeWidth,
+    textStrokeColorValue: textStrokeColorValue ?? this.textStrokeColorValue,
+    extrudeDepth: extrudeDepth ?? this.extrudeDepth,
+    extrudeColorValue: extrudeColorValue ?? this.extrudeColorValue,
     points: points ?? this.points,
     penClosed: penClosed ?? this.penClosed,
     penSmooth: penSmooth ?? this.penSmooth,
+    shadowDx: shadowDx ?? this.shadowDx,
+    shadowDy: shadowDy ?? this.shadowDy,
     shadowBlur: shadowBlur ?? this.shadowBlur,
     shadowColorValue: shadowColorValue ?? this.shadowColorValue,
     glass: glass ?? this.glass,
+    locked: locked ?? this.locked,
+    hidden: hidden ?? this.hidden,
+    animType: animType ?? this.animType,
+    animSpeed: animSpeed ?? this.animSpeed,
     boolOpIndex: boolOpIndex ?? this.boolOpIndex,
     boolSecondaryKind: boolSecondaryKind ?? this.boolSecondaryKind,
     boolOffsetX: boolOffsetX ?? this.boolOffsetX,
@@ -1847,12 +1965,38 @@ class StudioShape {
     'w': double.parse(width.toStringAsFixed(1)),
     'h': double.parse(height.toStringAsFixed(1)),
     'fill': fillValue,
+    if (fillMidValue != null) 'fillMid': fillMidValue,
     if (fillGradientValue != null) 'fillGradient': fillGradientValue,
+    if (gradientType != 0) 'gradientType': gradientType,
+    if (gradientAngleDeg != 45.0)
+      'gradientAngleDeg': double.parse(gradientAngleDeg.toStringAsFixed(1)),
     'sides': sides,
+    if (pointsCount != 12) 'pointsCount': pointsCount,
+    if (waveAmplitude != 0.22)
+      'waveAmplitude': double.parse(waveAmplitude.toStringAsFixed(2)),
+    if (skewDeg != 14.0) 'skewDeg': double.parse(skewDeg.toStringAsFixed(1)),
+    if (cornerRadius != 10.0)
+      'cornerRadius': double.parse(cornerRadius.toStringAsFixed(1)),
+    if (rotationDeg != 0.0)
+      'rotationDeg': double.parse(rotationDeg.toStringAsFixed(1)),
+    if (opacity != 1.0) 'opacity': double.parse(opacity.toStringAsFixed(2)),
+    if (blurSigma > 0) 'blurSigma': double.parse(blurSigma.toStringAsFixed(1)),
+    if (blendModeIndex != 0) 'blendModeIndex': blendModeIndex,
+    if (zLayer != 0) 'zLayer': zLayer,
     'stroke': strokeValue,
     'strokeW': double.parse(strokeWidth.toStringAsFixed(1)),
     'text': text,
     'fontSize': double.parse(fontSize.toStringAsFixed(1)),
+    if (fontFamily != null) 'fontFamily': fontFamily,
+    if (fontWeightLevel != 2) 'fontWeightLevel': fontWeightLevel,
+    if (letterSpacing != 0.0)
+      'letterSpacing': double.parse(letterSpacing.toStringAsFixed(2)),
+    if (textStrokeWidth > 0)
+      'textStrokeWidth': double.parse(textStrokeWidth.toStringAsFixed(1)),
+    if (textStrokeWidth > 0) 'textStrokeColor': textStrokeColorValue,
+    if (extrudeDepth > 0)
+      'extrudeDepth': double.parse(extrudeDepth.toStringAsFixed(1)),
+    if (extrudeDepth > 0) 'extrudeColor': extrudeColorValue,
     if (points.isNotEmpty)
       'penPoints': [
         for (final pt in points)
@@ -1863,10 +2007,17 @@ class StudioShape {
       ],
     if (kind == StudioShapeKind.pen) 'penClosed': penClosed,
     if (kind == StudioShapeKind.pen && !penSmooth) 'penSmooth': false,
+    if (shadowDx != 0.0) 'shadowDx': double.parse(shadowDx.toStringAsFixed(1)),
+    if (shadowDy != 4.0) 'shadowDy': double.parse(shadowDy.toStringAsFixed(1)),
     if (shadowBlur > 0)
       'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
     if (shadowBlur > 0) 'shadowColor': shadowColorValue,
     if (glass) 'glass': true,
+    if (locked) 'locked': true,
+    if (hidden) 'hidden': true,
+    if (animType != DebugAnimType.none) 'animType': animType.name,
+    if (animSpeed != 1.0)
+      'animSpeed': double.parse(animSpeed.toStringAsFixed(2)),
     if (boolOpIndex != 0) 'boolOpIndex': boolOpIndex,
     if (boolSecondaryKind != null) 'boolSecondary': boolSecondaryKind!.name,
     if (boolOpIndex != 0)
@@ -1878,6 +2029,7 @@ class StudioShape {
   factory StudioShape.fromJson(Map<String, dynamic> json) {
     final kindName = json['kind'] as String?;
     final secName = json['boolSecondary'] as String?;
+    final animName = json['animType'] as String?;
     return StudioShape(
       id: json['id'] as String? ?? 'Shape:Unknown',
       kind: StudioShapeKind.values.firstWhere(
@@ -1886,24 +2038,88 @@ class StudioShape {
       ),
       x: (json['x'] as num?)?.toDouble() ?? 16,
       y: (json['y'] as num?)?.toDouble() ?? 120,
-      width: ((json['w'] as num?)?.toDouble() ?? 120).clamp(8, 720),
-      height: ((json['h'] as num?)?.toDouble() ?? 64).clamp(8, 720),
+      width: ((json['w'] as num?)?.toDouble() ?? 120).clamp(8, 960),
+      height: ((json['h'] as num?)?.toDouble() ?? 64).clamp(8, 960),
       fillValue: json['fill'] as int? ?? 0xFF10B981,
+      fillMidValue: json['fillMid'] as int?,
       fillGradientValue: json['fillGradient'] as int?,
+      gradientType: ((json['gradientType'] as num?)?.toInt() ?? 0).clamp(0, 2),
+      gradientAngleDeg: ((json['gradientAngleDeg'] as num?)?.toDouble() ?? 45.0)
+          .clamp(-180.0, 180.0),
       sides: (((json['sides'] as num?)?.toInt() ?? 6).clamp(3, 12)),
+      pointsCount: ((json['pointsCount'] as num?)?.toInt() ?? 12).clamp(4, 28),
+      waveAmplitude: ((json['waveAmplitude'] as num?)?.toDouble() ?? 0.22)
+          .clamp(0.04, 0.5),
+      skewDeg: ((json['skewDeg'] as num?)?.toDouble() ?? 14.0).clamp(
+        -45.0,
+        45.0,
+      ),
+      cornerRadius: ((json['cornerRadius'] as num?)?.toDouble() ?? 10.0).clamp(
+        0.0,
+        120.0,
+      ),
+      rotationDeg: ((json['rotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
+        -180.0,
+        180.0,
+      ),
+      opacity: ((json['opacity'] as num?)?.toDouble() ?? 1.0).clamp(0.05, 1.0),
+      blurSigma: ((json['blurSigma'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        48.0,
+      ),
+      blendModeIndex: ((json['blendModeIndex'] as num?)?.toInt() ?? 0).clamp(
+        0,
+        5,
+      ),
+      zLayer: ((json['zLayer'] as num?)?.toInt() ?? 0).clamp(-1, 1),
       strokeValue: json['stroke'] as int? ?? 0xFF0F172A,
       strokeWidth: ((json['strokeW'] as num?)?.toDouble() ?? 0).clamp(0, 24),
       text: json['text'] as String? ?? '',
-      fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 96),
+      fontSize: ((json['fontSize'] as num?)?.toDouble() ?? 14).clamp(6, 120),
+      fontFamily: json['fontFamily'] as String?,
+      fontWeightLevel: ((json['fontWeightLevel'] as num?)?.toInt() ?? 2).clamp(
+        0,
+        3,
+      ),
+      letterSpacing: ((json['letterSpacing'] as num?)?.toDouble() ?? 0.0).clamp(
+        -2.0,
+        12.0,
+      ),
+      textStrokeWidth: ((json['textStrokeWidth'] as num?)?.toDouble() ?? 0.0)
+          .clamp(0.0, 10.0),
+      textStrokeColorValue: json['textStrokeColor'] as int? ?? 0xFFFFFFFF,
+      extrudeDepth: ((json['extrudeDepth'] as num?)?.toDouble() ?? 0.0).clamp(
+        0.0,
+        12.0,
+      ),
+      extrudeColorValue: json['extrudeColor'] as int? ?? 0xFF0F4C5C,
       points: _penPointsFromJson(json['penPoints']),
       penClosed: json['penClosed'] as bool? ?? true,
       penSmooth: json['penSmooth'] as bool? ?? true,
+      shadowDx: ((json['shadowDx'] as num?)?.toDouble() ?? 0.0).clamp(
+        -48.0,
+        48.0,
+      ),
+      shadowDy: ((json['shadowDy'] as num?)?.toDouble() ?? 4.0).clamp(
+        -48.0,
+        48.0,
+      ),
       shadowBlur: ((json['shadowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
         0.0,
-        36.0,
+        48.0,
       ),
       shadowColorValue: json['shadowColor'] as int? ?? 0x66000000,
       glass: json['glass'] as bool? ?? false,
+      locked: json['locked'] as bool? ?? false,
+      hidden: json['hidden'] as bool? ?? false,
+      animType: DebugAnimType.values.firstWhere(
+        (e) => e.name == animName,
+        orElse: () => DebugAnimType.none,
+      ),
+      animSpeed: ((json['animSpeed'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.2,
+        3.0,
+      ),
       boolOpIndex: ((json['boolOpIndex'] as num?)?.toInt() ?? 0).clamp(0, 4),
       boolSecondaryKind: secName == null
           ? null

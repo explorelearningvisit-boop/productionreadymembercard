@@ -4719,4 +4719,131 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b186 Pro Vector Composer: 7 poster primitives, 3-stop gradients, 3D extruded text, zLayer back/front & all 5 poster kits',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      addTearDown(ctrl.resetAll);
+
+      // 1. JSON round-trip preserves all Figma/Framer/Spline vector fields
+      const complex = StudioShape(
+        id: 'Shape:ribbon99',
+        kind: StudioShapeKind.ribbon,
+        x: 12,
+        y: 48,
+        width: 300,
+        height: 82,
+        fillValue: 0xFFC80000,
+        fillMidValue: 0xFFF472B6,
+        fillGradientValue: 0xFFDDA856,
+        gradientType: 1,
+        gradientAngleDeg: -24,
+        rotationDeg: -24,
+        cornerRadius: 18,
+        opacity: 0.92,
+        blurSigma: 4,
+        zLayer: -1,
+        skewDeg: 18,
+        pointsCount: 16,
+        shadowDx: 4,
+        shadowDy: 8,
+        shadowBlur: 12,
+        text: 'PRO SERIF',
+        fontFamily: 'serif',
+        textStrokeWidth: 3.5,
+        extrudeDepth: 5.0,
+        animType: DebugAnimType.floatY,
+      );
+      final rt = StudioShape.fromJson(complex.toJson());
+      expect(rt.kind, StudioShapeKind.ribbon);
+      expect(rt.rotationDeg, closeTo(-24, 0.1));
+      expect(rt.fillMidValue, 0xFFF472B6);
+      expect(rt.gradientType, 1);
+      expect(rt.zLayer, -1);
+      expect(rt.textStrokeWidth, closeTo(3.5, 0.1));
+      expect(rt.extrudeDepth, closeTo(5.0, 0.1));
+      expect(rt.fontFamily, 'serif');
+      expect(rt.animType, DebugAnimType.floatY);
+
+      // 2. Render BadGymApp, test Shapes drawer + Poster Kits + Back/Front Z-layers
+      ctrl.toggleEnabled();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      for (final kit in const [
+        'revital_ribbons',
+        'nivea_split',
+        'poppi_scallop',
+        'lightfit_horizon',
+        'amx_panels',
+      ]) {
+        final created = ctrl.applyPosterKit(kit);
+        expect(created, isNotEmpty);
+      }
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('back-shape-Shape:ribbon1')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('canvas-shapes-layer')), findsOneWidget);
+
+      // 3. Open Shapes drawer & verify new vector buttons + Poster Kit chips exist
+      ctrl.resetAll();
+      ctrl.toggleEnabled();
+      await tester.pump();
+      await tester.ensureVisible(find.text('Shapes'));
+      await tester.tap(find.text('Shapes'));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('add-shape-ribbon')), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-shape-wave')), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-shape-starburst')), findsOneWidget);
+      expect(find.byKey(const ValueKey('add-shape-glowOrb')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('poster-kit-amx_panels')),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('poster-kit-amx_panels')),
+      );
+      await tester.tap(find.byKey(const ValueKey('poster-kit-amx_panels')));
+      await tester.pump();
+
+      // Selected shape is 3D Text -> inspect layer actions & AI addShape op
+      expect(ctrl.selectedId, startsWith('Shape:text'));
+      expect(find.byKey(const ValueKey('shape-dup-btn')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shape-z--1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('shape-z-1')), findsOneWidget);
+
+      final patchRes = StudioBridgeEngine.applyPatch(ctrl, [
+        {
+          'op': 'addShape',
+          'kind': 'starburst',
+          'text': 'NEW',
+          'rotationDeg': 12.0,
+          'extrudeDepth': 3.0,
+          'zLayer': 1,
+        },
+      ]);
+      expect(patchRes['appliedCount'], 1);
+      expect(
+        ctrl.shapes.any(
+          (s) => s.kind == StudioShapeKind.starburst && s.rotationDeg == 12.0,
+        ),
+        isTrue,
+      );
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

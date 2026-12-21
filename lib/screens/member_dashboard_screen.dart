@@ -341,6 +341,17 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                           const Positioned.fill(
                             child: AuroraBackdrop(opacity: 0.15),
                           ),
+                          for (final backShape in dbgCtrl.shapes.where(
+                            (s) => !s.hidden && s.zLayer < 0,
+                          ))
+                            Positioned(
+                              key: ValueKey('back-shape-${backShape.id}'),
+                              left: backShape.x,
+                              top: backShape.y,
+                              child: IgnorePointer(
+                                child: buildStudioBackShapeLayer(backShape),
+                              ),
+                            ),
                           if (dbgCtrl.uiMintLeaves) ...[
                             Positioned(
                               left: -12,

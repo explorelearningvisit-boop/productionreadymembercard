@@ -839,8 +839,41 @@ class StudioBridgeEngine {
               width: (op['width'] as num?)?.toDouble() ?? created.width,
               height: (op['height'] as num?)?.toDouble() ?? created.height,
               fillValue: parseColorValue(op['fillColor']) ?? created.fillValue,
+              fillMidValue:
+                  parseColorValue(op['fillMidColor']) ?? created.fillMidValue,
+              fillGradientValue:
+                  parseColorValue(op['fillGradientColor']) ??
+                  created.fillGradientValue,
+              gradientType:
+                  (op['gradientType'] as num?)?.toInt() ?? created.gradientType,
+              gradientAngleDeg:
+                  (op['gradientAngleDeg'] as num?)?.toDouble() ??
+                  created.gradientAngleDeg,
+              rotationDeg:
+                  (op['rotationDeg'] as num?)?.toDouble() ??
+                  created.rotationDeg,
+              cornerRadius:
+                  (op['cornerRadius'] as num?)?.toDouble() ??
+                  created.cornerRadius,
+              blurSigma:
+                  (op['blurSigma'] as num?)?.toDouble() ?? created.blurSigma,
+              shadowDx:
+                  (op['shadowDx'] as num?)?.toDouble() ?? created.shadowDx,
+              shadowDy:
+                  (op['shadowDy'] as num?)?.toDouble() ?? created.shadowDy,
+              shadowBlur:
+                  (op['shadowBlur'] as num?)?.toDouble() ?? created.shadowBlur,
               text: op['text'] as String? ?? created.text,
-              glass: op['glass'] == true,
+              fontSize:
+                  (op['fontSize'] as num?)?.toDouble() ?? created.fontSize,
+              textStrokeWidth:
+                  (op['textStrokeWidth'] as num?)?.toDouble() ??
+                  created.textStrokeWidth,
+              extrudeDepth:
+                  (op['extrudeDepth'] as num?)?.toDouble() ??
+                  created.extrudeDepth,
+              zLayer: (op['zLayer'] as num?)?.toInt() ?? created.zLayer,
+              glass: op['glass'] == true || created.glass,
             ),
           );
           applied++;
