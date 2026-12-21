@@ -107,8 +107,20 @@ class GoldMemberPassFrame extends StatelessWidget {
                   : dbg.uiAuraPearlMode
                   ? LinearGradient(
                       colors: [
-                        Colors.white.withValues(alpha: 0.34),
-                        const Color(0xFFEAE8FF).withValues(alpha: 0.22),
+                        Colors.white.withValues(
+                          alpha:
+                              activeTheme.styleKind ==
+                                  PosterStyleKind.neumorphIce
+                              ? 0.58
+                              : 0.34,
+                        ),
+                        const Color(0xFFE0ECFF).withValues(
+                          alpha:
+                              activeTheme.styleKind ==
+                                  PosterStyleKind.neumorphIce
+                              ? 0.42
+                              : 0.22,
+                        ),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -886,9 +898,34 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         child: IgnorePointer(
                                           child: DecoratedBox(
                                             decoration: BoxDecoration(
-                                              color: Colors.white.withValues(
-                                                alpha: 0.34,
-                                              ),
+                                              gradient:
+                                                  activeTheme.styleKind ==
+                                                      PosterStyleKind
+                                                          .neumorphIce
+                                                  ? LinearGradient(
+                                                      colors: [
+                                                        const Color(0xFF4F46E5)
+                                                            .withValues(
+                                                              alpha: 0.56,
+                                                            ),
+                                                        const Color(0xFF7C3AED)
+                                                            .withValues(
+                                                              alpha: 0.48,
+                                                            ),
+                                                      ],
+                                                      begin: Alignment.topLeft,
+                                                      end:
+                                                          Alignment.bottomRight,
+                                                    )
+                                                  : null,
+                                              color:
+                                                  activeTheme.styleKind ==
+                                                      PosterStyleKind
+                                                          .neumorphIce
+                                                  ? null
+                                                  : Colors.white.withValues(
+                                                      alpha: 0.28,
+                                                    ),
                                               borderRadius: radius,
                                             ),
                                           ),
@@ -2500,164 +2537,264 @@ class MemberIdentityCard extends StatelessWidget {
                                           child: SizedBox(
                                             width: portraitSize,
                                             height: portraitSize,
-                                            child: Stack(
-                                              clipBehavior: Clip.none,
-                                              children: [
-                                                Positioned(
-                                                  left: -3,
-                                                  right: -3,
-                                                  top: -3,
-                                                  bottom: -3,
-                                                  child: IgnorePointer(
-                                                    child: CustomPaint(
-                                                      painter:
-                                                          ScallopedBadgePainter(
-                                                            color: const Color(
-                                                              0x36B6E62E,
-                                                            ),
-                                                            strokeColor:
-                                                                const Color(
-                                                                  0x8816A34A,
-                                                                ),
-                                                            lobes: 14,
-                                                            cornerStickerColor:
-                                                                dbg.uiCloudScallop
-                                                                ? const Color(
-                                                                    0xFFFF6D3B,
-                                                                  )
-                                                                : null,
-                                                          ),
+                                            child:
+                                                infoTheme.styleKind ==
+                                                    PosterStyleKind.neumorphIce
+                                                ? Container(
+                                                    key: const ValueKey(
+                                                      'member-portrait-glow-ring',
                                                     ),
-                                                  ),
-                                                ),
-                                                Positioned.fill(
-                                                  child: DebugBoundsTag(
-                                                    label: 'Portrait:Plate',
-                                                    radius: 16,
-                                                    isGraphic: true,
-                                                    color: const Color(
-                                                      0xFFEAB308,
-                                                    ),
-                                                    child: Container(
-                                                      decoration: BoxDecoration(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              16,
-                                                            ),
-                                                        boxShadow: const [
-                                                          BoxShadow(
-                                                            color: Color(
-                                                              0x1A12251B,
-                                                            ),
-                                                            blurRadius: 4,
-                                                            offset: Offset(
-                                                              0,
-                                                              1.5,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                      child: dbg
-                                                          .buildResolvedImage(
-                                                            'Portrait:Plate',
-                                                            'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                                            key: const ValueKey(
-                                                              'member-gold-photo-backplate',
-                                                            ),
-                                                            fit: BoxFit.contain,
-                                                          ),
-                                                    ),
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  left: 3.0,
-                                                  right: 3.0,
-                                                  bottom: 3.0,
-                                                  top: -4,
-                                                  child: DebugBoundsTag(
-                                                    label: 'Portrait:Art',
-                                                    radius: 14,
-                                                    isGraphic: true,
-                                                    color: const Color(
-                                                      0xFF22C55E,
-                                                    ),
-                                                    child: ClipRRect(
-                                                      borderRadius:
-                                                          const BorderRadius.vertical(
-                                                            bottom:
-                                                                Radius.circular(
-                                                                  13.5,
-                                                                ),
-                                                          ),
-                                                      child: Transform.translate(
-                                                        offset: const Offset(
-                                                          0,
-                                                          2.0,
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                          2.8,
                                                         ),
-                                                        child: dbg.buildResolvedImage(
-                                                          'Portrait:Art',
-                                                          dbg
-                                                                  .overrideFor(
-                                                                    'Portrait',
-                                                                  )
-                                                                  .imageSource ??
-                                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
-                                                          fit: BoxFit.contain,
-                                                          alignment: Alignment
-                                                              .bottomCenter,
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          gradient:
+                                                              LinearGradient(
+                                                                colors: [
+                                                                  Color(
+                                                                    0xFF38BDF8,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFF6366F1,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFC084FC,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFEC4899,
+                                                                  ),
+                                                                ],
+                                                                begin: Alignment
+                                                                    .topLeft,
+                                                                end: Alignment
+                                                                    .bottomRight,
+                                                              ),
+                                                          boxShadow: [
+                                                            BoxShadow(
+                                                              color: Color(
+                                                                0x666366F1,
+                                                              ),
+                                                              blurRadius: 10,
+                                                              spreadRadius: 0.5,
+                                                            ),
+                                                          ],
+                                                        ),
+                                                    child: Container(
+                                                      decoration:
+                                                          const BoxDecoration(
+                                                            shape:
+                                                                BoxShape.circle,
+                                                            color: Colors.white,
+                                                          ),
+                                                      padding:
+                                                          const EdgeInsets.all(
+                                                            1.8,
+                                                          ),
+                                                      child: ClipOval(
+                                                        child: Stack(
+                                                          fit: StackFit.expand,
+                                                          children: [
+                                                            dbg.buildResolvedImage(
+                                                              'Portrait:Plate',
+                                                              'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                                              key:
+                                                                  const ValueKey(
+                                                                    'member-gold-photo-backplate',
+                                                                  ),
+                                                              fit: BoxFit.cover,
+                                                            ),
+                                                            dbg.buildResolvedImage(
+                                                              'Portrait:Art',
+                                                              dbg
+                                                                      .overrideFor(
+                                                                        'Portrait',
+                                                                      )
+                                                                      .imageSource ??
+                                                                  'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                              fit: BoxFit.cover,
+                                                              alignment:
+                                                                  Alignment
+                                                                      .topCenter,
+                                                            ),
+                                                          ],
                                                         ),
                                                       ),
                                                     ),
-                                                  ),
-                                                ),
-                                                Positioned(
-                                                  top: -3,
-                                                  right: -3,
-                                                  child: IgnorePointer(
-                                                    child: Container(
-                                                      width: compact ? 15 : 17,
-                                                      height: compact ? 15 : 17,
-                                                      decoration: BoxDecoration(
-                                                        gradient:
-                                                            const LinearGradient(
-                                                              colors: [
-                                                                Color(
-                                                                  0xFFFFE066,
-                                                                ),
-                                                                Color(
-                                                                  0xFFFFB703,
+                                                  )
+                                                : Stack(
+                                                    clipBehavior: Clip.none,
+                                                    children: [
+                                                      Positioned(
+                                                        left: -3,
+                                                        right: -3,
+                                                        top: -3,
+                                                        bottom: -3,
+                                                        child: IgnorePointer(
+                                                          child: CustomPaint(
+                                                            painter: ScallopedBadgePainter(
+                                                              color:
+                                                                  const Color(
+                                                                    0x36B6E62E,
+                                                                  ),
+                                                              strokeColor:
+                                                                  const Color(
+                                                                    0x8816A34A,
+                                                                  ),
+                                                              lobes: 14,
+                                                              cornerStickerColor:
+                                                                  dbg.uiCloudScallop
+                                                                  ? const Color(
+                                                                      0xFFFF6D3B,
+                                                                    )
+                                                                  : null,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Positioned.fill(
+                                                        child: DebugBoundsTag(
+                                                          label:
+                                                              'Portrait:Plate',
+                                                          radius: 16,
+                                                          isGraphic: true,
+                                                          color: const Color(
+                                                            0xFFEAB308,
+                                                          ),
+                                                          child: Container(
+                                                            decoration: BoxDecoration(
+                                                              borderRadius:
+                                                                  BorderRadius.circular(
+                                                                    16,
+                                                                  ),
+                                                              boxShadow: const [
+                                                                BoxShadow(
+                                                                  color: Color(
+                                                                    0x1A12251B,
+                                                                  ),
+                                                                  blurRadius: 4,
+                                                                  offset:
+                                                                      Offset(
+                                                                        0,
+                                                                        1.5,
+                                                                      ),
                                                                 ),
                                                               ],
                                                             ),
-                                                        shape: BoxShape.circle,
-                                                        border: Border.all(
-                                                          color: Colors.white,
-                                                          width: 1.0,
-                                                        ),
-                                                        boxShadow: const [
-                                                          BoxShadow(
-                                                            color: Color(
-                                                              0x33D97706,
-                                                            ),
-                                                            blurRadius: 4,
+                                                            child: dbg
+                                                                .buildResolvedImage(
+                                                                  'Portrait:Plate',
+                                                                  'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                                                  key:
+                                                                      const ValueKey(
+                                                                        'member-gold-photo-backplate',
+                                                                      ),
+                                                                  fit: BoxFit
+                                                                      .contain,
+                                                                ),
                                                           ),
-                                                        ],
-                                                      ),
-                                                      child: Icon(
-                                                        Icons
-                                                            .workspace_premium_rounded,
-                                                        color: const Color(
-                                                          0xFF451A03,
                                                         ),
-                                                        size: compact
-                                                            ? 9.5
-                                                            : 11,
                                                       ),
-                                                    ),
+                                                      Positioned(
+                                                        left: 3.0,
+                                                        right: 3.0,
+                                                        bottom: 3.0,
+                                                        top: -4,
+                                                        child: DebugBoundsTag(
+                                                          label: 'Portrait:Art',
+                                                          radius: 14,
+                                                          isGraphic: true,
+                                                          color: const Color(
+                                                            0xFF22C55E,
+                                                          ),
+                                                          child: ClipRRect(
+                                                            borderRadius:
+                                                                const BorderRadius.vertical(
+                                                                  bottom:
+                                                                      Radius.circular(
+                                                                        13.5,
+                                                                      ),
+                                                                ),
+                                                            child: Transform.translate(
+                                                              offset:
+                                                                  const Offset(
+                                                                    0,
+                                                                    2.0,
+                                                                  ),
+                                                              child: dbg.buildResolvedImage(
+                                                                'Portrait:Art',
+                                                                dbg
+                                                                        .overrideFor(
+                                                                          'Portrait',
+                                                                        )
+                                                                        .imageSource ??
+                                                                    'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                                fit: BoxFit
+                                                                    .contain,
+                                                                alignment: Alignment
+                                                                    .bottomCenter,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      Positioned(
+                                                        top: -3,
+                                                        right: -3,
+                                                        child: IgnorePointer(
+                                                          child: Container(
+                                                            width: compact
+                                                                ? 15
+                                                                : 17,
+                                                            height: compact
+                                                                ? 15
+                                                                : 17,
+                                                            decoration: BoxDecoration(
+                                                              gradient: const LinearGradient(
+                                                                colors: [
+                                                                  Color(
+                                                                    0xFFFFE066,
+                                                                  ),
+                                                                  Color(
+                                                                    0xFFFFB703,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              border: Border.all(
+                                                                color: Colors
+                                                                    .white,
+                                                                width: 1.0,
+                                                              ),
+                                                              boxShadow: const [
+                                                                BoxShadow(
+                                                                  color: Color(
+                                                                    0x33D97706,
+                                                                  ),
+                                                                  blurRadius: 4,
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            child: Icon(
+                                                              Icons
+                                                                  .workspace_premium_rounded,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF451A03,
+                                                                  ),
+                                                              size: compact
+                                                                  ? 9.5
+                                                                  : 11,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
                                                   ),
-                                                ),
-                                              ],
-                                            ),
                                           ),
                                         ),
                                         SizedBox(width: compact ? 6 : 8),
@@ -5248,6 +5385,13 @@ class MembershipProgressCard extends StatelessWidget {
                                                 Color(0xFF00E676),
                                                 Color(0xFF00C853),
                                                 Color(0xFF009624),
+                                              ]
+                                            : activeTheme.styleKind ==
+                                                  PosterStyleKind.neumorphIce
+                                            ? const [
+                                                Color(0xFF38BDF8),
+                                                Color(0xFF1E88FF),
+                                                Color(0xFF6366F1),
                                               ]
                                             : [
                                                 accentStart,

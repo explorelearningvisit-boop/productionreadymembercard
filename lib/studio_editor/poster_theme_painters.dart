@@ -22,73 +22,101 @@ class PosterBackdropPainter extends CustomPainter {
 
     switch (theme.styleKind) {
       case PosterStyleKind.neumorphIce:
-        // Clean porcelain ice-blue soft-UI embossed corner rings (zero busy blobs).
-        final topLeftRing = Offset(w * 0.04, h * 0.08);
-        canvas.drawCircle(
-          topLeftRing,
-          w * 0.28,
+        // Futuristic curved glassmorphism backdrop (electric blue, royal blue,
+        // violet & subtle neon-purple translucent silk ribbons over icy blue).
+        final topRibbon = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.24)
+          ..cubicTo(w * 0.72, h * 0.14, w * 0.34, h * 0.31, 0, h * 0.17)
+          ..close();
+        canvas.drawPath(
+          topRibbon,
           Paint()
-            ..color = const Color(0xFF93B4F5).withValues(alpha: 0.24)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 18,
+            ..shader = const LinearGradient(
+              colors: [
+                Color(0x8838BDF8),
+                Color(0x771E88FF),
+                Color(0x777C3AED),
+                Color(0x55C084FC),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w, h * 0.32)),
         );
-        canvas.drawCircle(
-          topLeftRing,
-          w * 0.28,
+        final midRibbon = Path()
+          ..moveTo(0, h * 0.14)
+          ..cubicTo(w * 0.28, h * 0.04, w * 0.68, h * 0.25, w, h * 0.11)
+          ..lineTo(w, h * 0.29)
+          ..cubicTo(w * 0.66, h * 0.36, w * 0.32, h * 0.20, 0, h * 0.30)
+          ..close();
+        canvas.drawPath(
+          midRibbon,
           Paint()
-            ..color = Colors.white.withValues(alpha: 0.85)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.2,
+            ..shader = const LinearGradient(
+              colors: [Color(0x44A855F7), Color(0x382563EB), Color(0x4438BDF8)],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ).createShader(Rect.fromLTWH(0, h * 0.04, w, h * 0.34)),
         );
-        final rightDisc = Offset(w * 0.96, h * 0.31);
-        canvas.drawCircle(
-          rightDisc.translate(-4, 6),
-          w * 0.16,
-          Paint()..color = const Color(0xFF9EB4DA).withValues(alpha: 0.32),
-        );
-        canvas.drawCircle(
-          rightDisc,
-          w * 0.16,
-          Paint()
-            ..shader =
-                const LinearGradient(
-                  colors: [Color(0xFFFFFFFF), Color(0xFFBDD3F7)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ).createShader(
-                  Rect.fromCircle(center: rightDisc, radius: w * 0.16),
-                ),
-        );
-        final botLeftRing = Offset(w * 0.02, h * 0.92);
-        canvas.drawCircle(
-          botLeftRing,
-          w * 0.24,
-          Paint()
-            ..color = const Color(0xFFA9C3ED).withValues(alpha: 0.22)
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 14,
-        );
-        canvas.drawCircle(
-          botLeftRing,
-          w * 0.24,
+        final rimStroke = Path()
+          ..moveTo(0, h * 0.17)
+          ..cubicTo(w * 0.34, h * 0.31, w * 0.72, h * 0.14, w, h * 0.24);
+        canvas.drawPath(
+          rimStroke,
           Paint()
             ..color = Colors.white.withValues(alpha: 0.78)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.8,
+            ..strokeWidth = 1.6,
         );
-        final botRightRing = Offset(w * 0.95, h * 0.94);
+        final topGlowCenter = Offset(w * 0.10, h * 0.08);
         canvas.drawCircle(
-          botRightRing,
-          w * 0.21,
-          Paint()..color = const Color(0xFFD6E2F5).withValues(alpha: 0.52),
-        );
-        canvas.drawCircle(
-          botRightRing,
-          w * 0.21,
+          topGlowCenter,
+          w * 0.42,
           Paint()
-            ..color = Colors.white.withValues(alpha: 0.75)
+            ..shader =
+                const RadialGradient(
+                  colors: [Color(0x44FFFFFF), Color(0x00FFFFFF)],
+                ).createShader(
+                  Rect.fromCircle(center: topGlowCenter, radius: w * 0.42),
+                ),
+        );
+        final botGlowCenter = Offset(w * 0.92, h * 0.78);
+        canvas.drawCircle(
+          botGlowCenter,
+          w * 0.48,
+          Paint()
+            ..shader =
+                const RadialGradient(
+                  colors: [Color(0x387C3AED), Color(0x007C3AED)],
+                ).createShader(
+                  Rect.fromCircle(center: botGlowCenter, radius: w * 0.48),
+                ),
+        );
+        final botRibbon = Path()
+          ..moveTo(0, h * 0.87)
+          ..cubicTo(w * 0.30, h * 0.80, w * 0.68, h * 0.95, w, h * 0.84)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          botRibbon,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x442563EB), Color(0x4A7C3AED), Color(0x3338BDF8)],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.78, w, h * 0.22)),
+        );
+        final botRim = Path()
+          ..moveTo(0, h * 0.87)
+          ..cubicTo(w * 0.30, h * 0.80, w * 0.68, h * 0.95, w, h * 0.84);
+        canvas.drawPath(
+          botRim,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.68)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 2.0,
+            ..strokeWidth = 1.4,
         );
       case PosterStyleKind.smoothieArchTrio:
         // Three crisp vertical color-block columns edge-to-edge (live-editable!).

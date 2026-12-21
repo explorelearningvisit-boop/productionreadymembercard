@@ -1983,7 +1983,7 @@ void main() {
 
       final ctrl = LayoutDebugController.instance;
       expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
-      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFF3F7FD);
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFEAF2FF);
       expect(ctrl.uiAuraPearlMode, isTrue);
       expect(ctrl.uiEmeraldProgressBar, isFalse);
       expect(ctrl.uiCloudScallop, isFalse);
@@ -5689,6 +5689,44 @@ void main() {
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b194 Complete Futuristic Glassmorphism dashboard transformation: glowing circular portrait, Check-in violet veil, 4-KPI color identity across 320/360/390dp',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      final theme = ctrl.effectiveDesignTheme;
+      expect(theme.name, 'Neumorph Ice Blue');
+      expect(theme.canvasTop, 0xFFEAF2FF);
+      expect(theme.topLeftPillColors.first, 0xFF6366F1);
+      expect(theme.topLeftPillColors.last, 0xFF7C3AED);
+      expect(theme.kpiColors.length, 4);
+      expect(theme.kpiColors.toSet().length, 4); // 4 distinct identities
+      expect(
+        find.byKey(const ValueKey('member-portrait-glow-ring')),
+        findsOneWidget,
+      );
+      expect(find.byType(AuroraBackdrop), findsNothing);
+
+      // Verify clean responsive layout at 320dp and 390dp
+      for (final sz in const [Size(320, 700), Size(390, 844)]) {
+        tester.view.physicalSize = sz;
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
     },
   );
 }
