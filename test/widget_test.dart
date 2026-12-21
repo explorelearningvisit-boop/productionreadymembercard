@@ -766,6 +766,7 @@ void main() {
           findsWidgets,
         );
 
+        // Owner 2026-12-21 directive: mint corner leaves are hidden by default.
         expect(
           find.byWidgetPredicate(
             (w) =>
@@ -775,7 +776,7 @@ void main() {
                   'corner_leaves_3d_cutout.png',
                 ),
           ),
-          findsWidgets,
+          findsNothing,
         );
         expect(
           find.byKey(const ValueKey('unified-footer-dock')),

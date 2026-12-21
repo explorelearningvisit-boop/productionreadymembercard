@@ -4668,7 +4668,18 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
 
-      expect(ctrl.registeredIds, isNot(contains('Info:Leaves')));
+      expect(ctrl.rectFor('Info:Leaves'), isNull);
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName.contains(
+                'corner_leaves_3d_cutout.png',
+              ),
+        ),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('metric-attendance')), findsOneWidget);
 
       await tester.ensureVisible(

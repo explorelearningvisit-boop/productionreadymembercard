@@ -16476,20 +16476,24 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             ),
                           ),
                           const SizedBox(width: 5),
-                          Text(
-                            engine.isVoiceListening
-                                ? 'MIC ON · ${engine.voiceDurationSec}s (Continuous — रुकने पर भी चलता रहेगा)'
-                                : 'MIC OFF · Tap 🎙️ Voice for long Hindi/English speech',
-                            style: TextStyle(
-                              color: engine.isVoiceListening
-                                  ? const Color(0xFFFECACA)
-                                  : const Color(0xFFCBD5E1),
-                              fontSize: 9.2,
-                              fontWeight: FontWeight.w800,
+                          Expanded(
+                            child: Text(
+                              engine.isVoiceListening
+                                  ? 'MIC ON · ${engine.voiceDurationSec}s (Continuous)'
+                                  : 'MIC OFF · Tap 🎙️ Voice for long speech',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: engine.isVoiceListening
+                                    ? const Color(0xFFFECACA)
+                                    : const Color(0xFFCBD5E1),
+                                fontSize: 9.2,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
-                          const Spacer(),
-                          if (engine.isVoiceListening)
+                          if (engine.isVoiceListening) ...[
+                            const SizedBox(width: 6),
                             SizedBox(
                               width: 38,
                               height: 5,
@@ -16505,6 +16509,7 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                       if (engine.isVoiceListening) ...[
