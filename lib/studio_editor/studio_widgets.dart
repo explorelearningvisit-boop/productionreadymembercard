@@ -4030,7 +4030,7 @@ Path _buildUniversalShapePath(StudioShape shape, Size size) {
       smooth: shape.penSmooth,
     ).getClip(size);
   }
-  return _booleanSubPath(shape.kind, w, h, shape.sides);
+  return buildStudioShapePath(shape.kind, w, h, sides: shape.sides);
 }
 
 class _UniversalShapeClipper extends CustomClipper<Path> {
