@@ -118,6 +118,100 @@ class PosterBackdropPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
         );
+      case PosterStyleKind.cosmicNeonGlass:
+        // Image 3: deep midnight cosmic navy with glowing neon blue/cyan/magenta ribbons.
+        final cTop = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.25)
+          ..cubicTo(w * 0.66, h * 0.10, w * 0.34, h * 0.30, 0, h * 0.14)
+          ..close();
+        canvas.drawPath(
+          cTop,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x990EA5E9), Color(0x886366F1), Color(0xAAEC4899)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w, h * 0.30)),
+        );
+        final cGlowEdge = Path()
+          ..moveTo(0, h * 0.14)
+          ..cubicTo(w * 0.34, h * 0.30, w * 0.66, h * 0.10, w, h * 0.25);
+        canvas.drawPath(
+          cGlowEdge,
+          Paint()
+            ..color = const Color(0xFF38BDF8).withValues(alpha: 0.72)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+        );
+        // Bottom glowing magenta/blue wave + glass sphere orb.
+        final cBot = Path()
+          ..moveTo(0, h * 0.78)
+          ..cubicTo(w * 0.36, h * 0.70, w * 0.68, h * 0.90, w, h * 0.72)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          cBot,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x661E88FF), Color(0x887C3AED), Color(0x99EC4899)],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.70, w, h * 0.30)),
+        );
+        final orbCenter = Offset(w * 0.18, h * 0.90);
+        canvas.drawCircle(
+          orbCenter,
+          w * 0.22,
+          Paint()
+            ..color = const Color(0xFF38BDF8).withValues(alpha: 0.55)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0,
+        );
+      case PosterStyleKind.pearlAuroraWave:
+        // Image 4: soft pearl-white lavender with pastel silk ribbons + vivid footer wave.
+        final pTop = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.18)
+          ..cubicTo(w * 0.68, h * 0.08, w * 0.32, h * 0.26, 0, h * 0.12)
+          ..close();
+        canvas.drawPath(
+          pTop,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x55C084FC), Color(0x4493C5FD), Color(0x44A5F3FC)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w, h * 0.26)),
+        );
+        final pBot = Path()
+          ..moveTo(0, h * 0.84)
+          ..cubicTo(w * 0.32, h * 0.76, w * 0.64, h * 0.94, w, h * 0.80)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          pBot,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x8838BDF8), Color(0x772563EB), Color(0x77C084FC)],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.76, w, h * 0.24)),
+        );
+        final pRim = Path()
+          ..moveTo(0, h * 0.84)
+          ..cubicTo(w * 0.32, h * 0.76, w * 0.64, h * 0.94, w, h * 0.80);
+        canvas.drawPath(
+          pRim,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.85)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+        );
       case PosterStyleKind.smoothieArchTrio:
         // Three crisp vertical color-block columns edge-to-edge (live-editable!).
         final sc = theme.stripeColors;
@@ -459,6 +553,28 @@ class PosterPassCardPainter extends CustomPainter {
               colors: [Color(0xFF1E88FF), Color(0xFF5E46E8)],
             ).createShader(Rect.fromLTWH(0, h - 2.6, w, 2.6)),
         );
+      case PosterStyleKind.cosmicNeonGlass:
+        canvas.drawRect(
+          Rect.fromLTWH(0, h - 2.6, w, 2.6),
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF22D3EE), Color(0xFF6366F1), Color(0xFFEC4899)],
+            ).createShader(Rect.fromLTWH(0, h - 2.6, w, 2.6)),
+        );
+      case PosterStyleKind.pearlAuroraWave:
+        final pCardWave = Path()
+          ..moveTo(0, h * 0.80)
+          ..quadraticBezierTo(w * 0.45, h * 0.68, w, h * 0.84)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          pCardWave,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0x28C026D3), Color(0x2438BDF8)],
+            ).createShader(Rect.fromLTWH(0, h * 0.68, w, h * 0.32)),
+        );
       case PosterStyleKind.smoothieArchTrio:
         // Crisp white arch-top window outline inside pass card.
         final insetArch = RRect.fromRectAndCorners(
@@ -700,6 +816,46 @@ class PosterKpiArchPainter extends CustomPainter {
           ..strokeWidth = 1.2,
       );
       return;
+    }
+
+    if (theme.styleKind == PosterStyleKind.neumorphIce ||
+        theme.styleKind == PosterStyleKind.cosmicNeonGlass ||
+        theme.styleKind == PosterStyleKind.pearlAuroraWave) {
+      // Signature flowing silk wave under 3D KPI cutouts (Images 2, 3, 4!).
+      final waveClr = accentColor ?? Color(theme.pedestalColor);
+      final isDark = theme.styleKind == PosterStyleKind.cosmicNeonGlass;
+      final backWave = Path()
+        ..moveTo(0, h * 0.72)
+        ..cubicTo(w * 0.30, h * 0.58, w * 0.68, h * 0.80, w, h * 0.64)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        backWave,
+        Paint()..color = waveClr.withValues(alpha: isDark ? 0.24 : 0.26),
+      );
+      final frontWave = Path()
+        ..moveTo(0, h * 0.82)
+        ..cubicTo(w * 0.34, h * 0.70, w * 0.66, h * 0.90, w, h * 0.74)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        frontWave,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              waveClr.withValues(alpha: isDark ? 0.42 : 0.52),
+              Color.lerp(
+                waveClr,
+                Colors.white,
+                isDark ? 0.12 : 0.22,
+              )!.withValues(alpha: isDark ? 0.26 : 0.38),
+            ],
+            begin: Alignment.bottomLeft,
+            end: Alignment.topRight,
+          ).createShader(Rect.fromLTWH(0, h * 0.68, w, h * 0.32)),
+      );
     }
 
     if (theme.styleKind == PosterStyleKind.icePopTriStripe) {

@@ -1814,7 +1814,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(ctrl.effectiveDesignTheme.name, 'Futuristic Ice Glass');
 
       // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
@@ -1886,7 +1886,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(ctrl.effectiveDesignTheme.name, 'Futuristic Ice Glass');
       expect(
         find.byKey(const ValueKey('kpi-advertiser-stage')),
         findsOneWidget,
@@ -1982,7 +1982,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
-      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(ctrl.effectiveDesignTheme.name, 'Futuristic Ice Glass');
       expect(ctrl.effectiveDesignTheme.canvasTop, 0xFFEAF2FF);
       expect(ctrl.uiAuraPearlMode, isTrue);
       expect(ctrl.uiEmeraldProgressBar, isFalse);
@@ -5546,18 +5546,18 @@ void main() {
       final ctrl = LayoutDebugController.instance;
       ctrl.resetAll();
 
-      // 1. All 3 new PosterStyleKind values, Themes, and Token Sets exist at top.
-      expect(kBuiltinDesignThemes[0].name, 'Neumorph Ice Blue');
+      // 1. All 3 flagship futuristic themes exist right at top.
+      expect(kBuiltinDesignThemes[0].name, 'Futuristic Ice Glass');
       expect(kBuiltinDesignThemes[0].styleKind, PosterStyleKind.neumorphIce);
-      expect(kBuiltinDesignThemes[1].name, 'Smoothie Arch Trio');
+      expect(kBuiltinDesignThemes[1].name, 'Cosmic Neon Glass');
       expect(
         kBuiltinDesignThemes[1].styleKind,
-        PosterStyleKind.smoothieArchTrio,
+        PosterStyleKind.cosmicNeonGlass,
       );
-      expect(kBuiltinDesignThemes[2].name, 'ICE POP Tri-Stripe');
+      expect(kBuiltinDesignThemes[2].name, 'Pearl Aurora Wave');
       expect(
         kBuiltinDesignThemes[2].styleKind,
-        PosterStyleKind.icePopTriStripe,
+        PosterStyleKind.pearlAuroraWave,
       );
       for (final tokenName in const [
         'Neumorph Ice',
@@ -5567,27 +5567,25 @@ void main() {
         expect(kBuiltinTokenSets.any((s) => s.name == tokenName), isTrue);
       }
 
-      // 2. Default dashboard renders Neumorph Ice Blue without old AuroraBackdrop.
+      // 2. Default dashboard renders Futuristic Ice Glass without old AuroraBackdrop.
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 220));
-      expect(ctrl.effectiveDesignTheme.name, 'Neumorph Ice Blue');
+      expect(ctrl.effectiveDesignTheme.name, 'Futuristic Ice Glass');
       expect(find.byType(AuroraBackdrop), findsNothing);
       expect(find.byKey(const ValueKey('dashboard-shell')), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // 3. Switch cleanly through Smoothie Arch Trio & ICE POP Tri-Stripe at 320dp.
+      // 3. Switch cleanly through Cosmic Neon Glass & Pearl Aurora Wave at 320dp.
       tester.view.physicalSize = const Size(320, 700);
       ctrl.applyDesignTheme(kBuiltinDesignThemes[1]);
       await tester.pump();
-      expect(ctrl.effectiveDesignTheme.name, 'Smoothie Arch Trio');
-      expect(ctrl.activeTokenSetName, 'Smoothie Arch');
+      expect(ctrl.effectiveDesignTheme.name, 'Cosmic Neon Glass');
       expect(tester.takeException(), isNull);
 
       ctrl.applyDesignTheme(kBuiltinDesignThemes[2]);
       await tester.pump();
-      expect(ctrl.effectiveDesignTheme.name, 'ICE POP Tri-Stripe');
-      expect(ctrl.activeTokenSetName, 'ICE POP Tri-Stripe');
+      expect(ctrl.effectiveDesignTheme.name, 'Pearl Aurora Wave');
       expect(tester.takeException(), isNull);
 
       // 4. Studio Glass Chrome Frost skin resolves cleanly with luminous rim.
@@ -5615,7 +5613,9 @@ void main() {
       ctrl.resetAll();
 
       // 1. Live-edit active theme geometry, stripe/wave colors & flags + save custom
-      ctrl.applyDesignTheme(kBuiltinDesignThemes[2]); // ICE POP Tri-Stripe
+      ctrl.applyDesignTheme(
+        kBuiltinDesignThemes.firstWhere((t) => t.name == 'ICE POP Tri-Stripe'),
+      );
       ctrl.editActiveTheme(
         (cur) => cur.copyWith(
           stripeColors: const [0xFF0EA5E9, 0xFF8B5CF6, 0xFFF43F5E],
@@ -5709,7 +5709,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final theme = ctrl.effectiveDesignTheme;
-      expect(theme.name, 'Neumorph Ice Blue');
+      expect(theme.name, 'Futuristic Ice Glass');
       expect(theme.canvasTop, 0xFFEAF2FF);
       expect(theme.topLeftPillColors.first, 0xFF6366F1);
       expect(theme.topLeftPillColors.last, 0xFF7C3AED);
@@ -5727,6 +5727,64 @@ void main() {
         await tester.pump();
         expect(tester.takeException(), isNull);
       }
+    },
+  );
+
+  testWidgets(
+    'b195 Images 2/3/4 themes (Futuristic Ice Glass, Cosmic Neon Glass, Pearl Aurora Wave), Check-In guard & Clean Art button',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+
+      // Stale TopActionRow override must NOT break futuristic Check-In glass
+      ctrl.applyImageToElement(
+        'TopActionRow',
+        'assets/material_pack/inbox/PulseVault/14_lavender_glass_cta_background.png',
+      );
+      await tester.pump();
+
+      for (final name in const [
+        'Futuristic Ice Glass',
+        'Cosmic Neon Glass',
+        'Pearl Aurora Wave',
+      ]) {
+        final t = kBuiltinDesignThemes.firstWhere((e) => e.name == name);
+        ctrl.applyDesignTheme(t);
+        await tester.pump();
+        expect(ctrl.effectiveDesignTheme.name, name);
+        expect(
+          find.byKey(const ValueKey('member-portrait-glow-ring')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      // Edit Theme tray exposes Clean Art chip & 4 KPI color swatches
+      ctrl.toggleEnabled();
+      ctrl.toggleQuickThemeTray();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('quick-theme-edit-toggle')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('quick-theme-clean-art')),
+        findsOneWidget,
+      );
+      expect(find.text('KPI 1'), findsOneWidget);
+      expect(find.text('KPI 4'), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
     },
   );
 }

@@ -579,11 +579,16 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final topFg = dbg.effectiveImage('TopActionRow', null);
         final stripHasStudioBg = topBg != null || topFg != null;
         final activeTheme = dbg.effectiveDesignTheme;
+        final isGlassFamily =
+            activeTheme.styleKind == PosterStyleKind.neumorphIce ||
+            activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
+            activeTheme.styleKind == PosterStyleKind.pearlAuroraWave;
         final isClassicPearl =
             activeTheme.styleKind == PosterStyleKind.emeraldPearl;
-        // Owner Image-1: Keep CHECK-IN (emerald) and FREEZE (sky-ice) as two
-        // separate glossy pills unless the user drops a custom image on TopActionRow.
-        final showSharedShell = !isUrgentAlert && stripHasStudioBg;
+        // Never allow a stale TopActionRow shell to strip the rich violet/indigo
+        // Check-In glass backing on our 3 futuristic glassmorphism themes.
+        final showSharedShell =
+            !isUrgentAlert && stripHasStudioBg && !isGlassFamily;
         final checkInOv = dbg.overrideFor('CheckIn');
         final checkInBg = dbg.effectiveBgImage('CheckIn');
         final checkInFg = dbg.effectiveImage('CheckIn', null);
@@ -690,7 +695,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
 
         // Owner b156: custom art shell lagne par text hamesha dark ink —
         // pehle white text light artwork par invisible ho jata tha.
-        final leftLight = checkInGradient != null
+        final leftLight = isGlassFamily
+            ? false
+            : checkInGradient != null
             ? effectiveGradientLum(checkInGradient) > 0.52
             : checkInCustomImg != null ||
                   (isClassicPearl || cardBaseBg.computeLuminance() > 0.52);
@@ -2539,7 +2546,14 @@ class MemberIdentityCard extends StatelessWidget {
                                             height: portraitSize,
                                             child:
                                                 infoTheme.styleKind ==
-                                                    PosterStyleKind.neumorphIce
+                                                        PosterStyleKind
+                                                            .neumorphIce ||
+                                                    infoTheme.styleKind ==
+                                                        PosterStyleKind
+                                                            .cosmicNeonGlass ||
+                                                    infoTheme.styleKind ==
+                                                        PosterStyleKind
+                                                            .pearlAuroraWave
                                                 ? Stack(
                                                     clipBehavior: Clip.none,
                                                     children: [
@@ -2573,24 +2587,55 @@ class MemberIdentityCard extends StatelessWidget {
                                                               const EdgeInsets.all(
                                                                 2.8,
                                                               ),
-                                                          decoration: const BoxDecoration(
+                                                          decoration: BoxDecoration(
                                                             shape:
                                                                 BoxShape.circle,
                                                             gradient: LinearGradient(
-                                                              colors: [
-                                                                Color(
-                                                                  0xFF38BDF8,
-                                                                ),
-                                                                Color(
-                                                                  0xFF6366F1,
-                                                                ),
-                                                                Color(
-                                                                  0xFFC084FC,
-                                                                ),
-                                                                Color(
-                                                                  0xFFEC4899,
-                                                                ),
-                                                              ],
+                                                              colors:
+                                                                  infoTheme
+                                                                          .styleKind ==
+                                                                      PosterStyleKind
+                                                                          .pearlAuroraWave
+                                                                  ? const [
+                                                                      Color(
+                                                                        0xFFFDE047,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFFF59E0B,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFFFBBF24,
+                                                                      ),
+                                                                    ]
+                                                                  : infoTheme
+                                                                            .styleKind ==
+                                                                        PosterStyleKind
+                                                                            .cosmicNeonGlass
+                                                                  ? const [
+                                                                      Color(
+                                                                        0xFF22D3EE,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFF6366F1,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFFEC4899,
+                                                                      ),
+                                                                    ]
+                                                                  : const [
+                                                                      Color(
+                                                                        0xFF38BDF8,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFF6366F1,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFFC084FC,
+                                                                      ),
+                                                                      Color(
+                                                                        0xFFEC4899,
+                                                                      ),
+                                                                    ],
                                                               begin: Alignment
                                                                   .topLeft,
                                                               end: Alignment
@@ -2598,9 +2643,17 @@ class MemberIdentityCard extends StatelessWidget {
                                                             ),
                                                             boxShadow: [
                                                               BoxShadow(
-                                                                color: Color(
-                                                                  0x666366F1,
-                                                                ),
+                                                                color:
+                                                                    infoTheme
+                                                                            .styleKind ==
+                                                                        PosterStyleKind
+                                                                            .pearlAuroraWave
+                                                                    ? const Color(
+                                                                        0x66F59E0B,
+                                                                      )
+                                                                    : const Color(
+                                                                        0x666366F1,
+                                                                      ),
                                                                 blurRadius: 10,
                                                                 spreadRadius:
                                                                     0.5,
@@ -4111,11 +4164,35 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                       : (activeTheme.styleKind == PosterStyleKind.neumorphIce)
                       ? const LinearGradient(
                           colors: [
-                            Color(0xFF1E88FF),
-                            Color(0xFF2563EB),
-                            Color(0xFF5E46E8),
+                            Color(0xFF0F62FE),
+                            Color(0xFF1D4ED8),
+                            Color(0xFF3B28CC),
                           ],
                           stops: [0.0, 0.55, 1.0],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : (activeTheme.styleKind ==
+                            PosterStyleKind.cosmicNeonGlass)
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFF0F172A),
+                            Color(0xFF1D4ED8),
+                            Color(0xFF4C1D95),
+                          ],
+                          stops: [0.0, 0.55, 1.0],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
+                      : (activeTheme.styleKind ==
+                            PosterStyleKind.pearlAuroraWave)
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFFC026D3),
+                            Color(0xFF6D28D9),
+                            Color(0xFF2563EB),
+                          ],
+                          stops: [0.0, 0.52, 1.0],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         )

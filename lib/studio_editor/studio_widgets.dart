@@ -16512,7 +16512,7 @@ class _ThemeEditorPanel extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Row 1: Save Custom / Delete Custom / Reset
+        // Row 1: Save Custom / Clean Art / Reset / Quick Flagship Switches
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -16529,6 +16529,25 @@ class _ThemeEditorPanel extends StatelessWidget {
                       SnackBar(
                         content: Text('Saved custom theme: ${saved.name}'),
                         duration: const Duration(milliseconds: 1600),
+                      ),
+                    );
+                },
+              ),
+              const SizedBox(width: 5),
+              _ActionChip(
+                key: const ValueKey('quick-theme-clean-art'),
+                label: 'Clean Art',
+                color: const Color(0xFFEC4899),
+                onTap: () {
+                  ctrl.resetElementOverridesKeepTheme();
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Stale custom art/stickers cleared — pure theme active!',
+                        ),
+                        duration: Duration(milliseconds: 1600),
                       ),
                     );
                 },
@@ -16634,6 +16653,68 @@ class _ThemeEditorPanel extends StatelessWidget {
               t.cardBorder,
               (c) => ctrl.editActiveTheme((cur) => cur.copyWith(cardBorder: c)),
             ),
+            if (t.kpiColors.length >= 4) ...[
+              _swatch(
+                context,
+                'KPI 1',
+                t.kpiColors[0],
+                (c) => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(
+                    kpiColors: [
+                      c,
+                      cur.kpiColors[1],
+                      cur.kpiColors[2],
+                      cur.kpiColors[3],
+                    ],
+                  ),
+                ),
+              ),
+              _swatch(
+                context,
+                'KPI 2',
+                t.kpiColors[1],
+                (c) => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(
+                    kpiColors: [
+                      cur.kpiColors[0],
+                      c,
+                      cur.kpiColors[2],
+                      cur.kpiColors[3],
+                    ],
+                  ),
+                ),
+              ),
+              _swatch(
+                context,
+                'KPI 3',
+                t.kpiColors[2],
+                (c) => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(
+                    kpiColors: [
+                      cur.kpiColors[0],
+                      cur.kpiColors[1],
+                      c,
+                      cur.kpiColors[3],
+                    ],
+                  ),
+                ),
+              ),
+              _swatch(
+                context,
+                'KPI 4',
+                t.kpiColors[3],
+                (c) => ctrl.editActiveTheme(
+                  (cur) => cur.copyWith(
+                    kpiColors: [
+                      cur.kpiColors[0],
+                      cur.kpiColors[1],
+                      cur.kpiColors[2],
+                      c,
+                    ],
+                  ),
+                ),
+              ),
+            ],
             if (isTriStyle) ...[
               _swatch(
                 context,

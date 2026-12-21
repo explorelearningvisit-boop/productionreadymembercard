@@ -2472,7 +2472,10 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.name == 'Neumorph Ice Blue') {
+    if (theme.name == 'Futuristic Ice Glass' ||
+        theme.name == 'Cosmic Neon Glass' ||
+        theme.name == 'Pearl Aurora Wave' ||
+        theme.name == 'Neumorph Ice Blue') {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = true;
       _uiSquadBentoKpi = false;

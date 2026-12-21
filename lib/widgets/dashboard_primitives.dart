@@ -257,12 +257,25 @@ class DashboardMetricTile extends StatelessWidget {
       Color(0xFF06B6D4), // Payment: Cyan / Royal Blue
       Color(0xFF10B981), // Body: Emerald / Mint
     ];
+    const pearlWaveKpiColors = <Color>[
+      Color(0xFFD946EF), // Attendance: Magenta / Violet wave
+      Color(0xFF2563EB), // Workout: Electric Blue wave
+      Color(0xFF16A34A), // Payment: Emerald / Mint wave
+      Color(0xFFF59E0B), // Body: Warm Amber / Gold wave
+    ];
+    final isPearlWave =
+        activeTheme.styleKind == PosterStyleKind.pearlAuroraWave;
     final isFuturisticIce =
-        activeTheme.styleKind == PosterStyleKind.neumorphIce;
+        activeTheme.styleKind == PosterStyleKind.neumorphIce ||
+        activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
+        isPearlWave;
+    final glassAccentList = isPearlWave
+        ? pearlWaveKpiColors
+        : futuristicKpiBorders;
     final activeGlowColor = tileOv.borderColorValue != null
         ? Color(tileOv.borderColorValue!)
         : isFuturisticIce
-        ? futuristicKpiBorders[kpiIdx % futuristicKpiBorders.length]
+        ? glassAccentList[kpiIdx % glassAccentList.length]
         : isThemeKpi
         ? Color(activeTheme.accentPrimary)
         : isPurelyClean
@@ -275,8 +288,8 @@ class DashboardMetricTile extends StatelessWidget {
         : selected
         ? activeGlowColor.withValues(alpha: isFuturisticIce ? 0.78 : 1.0)
         : isFuturisticIce
-        ? futuristicKpiBorders[kpiIdx % futuristicKpiBorders.length].withValues(
-            alpha: 0.42,
+        ? glassAccentList[kpiIdx % glassAccentList.length].withValues(
+            alpha: activeTheme.isDarkKpiCard ? 0.62 : 0.42,
           )
         : isThemeKpi
         ? Color(activeTheme.cardBorder).withValues(alpha: 0.85)
@@ -309,7 +322,7 @@ class DashboardMetricTile extends StatelessWidget {
           : activeTheme.isDarkKpiCard
           ? Color(activeTheme.accentSecondary)
           : isFuturisticIce
-          ? futuristicKpiBorders[kpiIdx % futuristicKpiBorders.length]
+          ? glassAccentList[kpiIdx % glassAccentList.length]
           : (isClassicPearl || isAuraClean)
           ? (headerIconColor ?? valueColor)
           : Color(activeTheme.accentPrimary);
