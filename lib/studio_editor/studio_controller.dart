@@ -8297,7 +8297,7 @@ class LayoutDebugController extends ChangeNotifier {
       }
     }
 
-    addPath('CanvasBg', 'BG', _dashboardBgImagePath);
+    addPath('CanvasBg', 'BG', _dashboardBgImage);
     for (final entry in _overrides.entries) {
       final id = entry.key;
       final ov = entry.value;
@@ -8330,8 +8330,8 @@ class LayoutDebugController extends ChangeNotifier {
         'rimGlow=${t.rimGlowIntensity.toStringAsFixed(2)} gridOpacity=${t.gridOpacity.toStringAsFixed(2)} '
         'gloss=${t.glossSheenIntensity.toStringAsFixed(2)}',
       );
-    if (_dashboardBgImagePath != null) {
-      b.writeln('canvas_bg_image: $_dashboardBgImagePath');
+    if (_dashboardBgImage != null) {
+      b.writeln('canvas_bg_image: $_dashboardBgImage');
     }
     b.writeln('edited_elements_count: ${_overrides.length}');
     for (final entry in _overrides.entries) {
@@ -8354,12 +8354,12 @@ class LayoutDebugController extends ChangeNotifier {
         if (ov.locked) 'LOCKED',
         if (ov.hidden) 'HIDDEN',
         if (ov.imageSource != null && ov.imageSource!.isNotEmpty)
-          'fgImg=${ov.imageSource} (zoom=${ov.imgScale.toStringAsFixed(2)}x dx=${ov.imgDx.toStringAsFixed(0)} dy=${ov.imgDy.toStringAsFixed(0)} anim=${ov.imgAnimType.name})',
+          'fgImg=${ov.imageSource} (zoom=${ov.imgScale.toStringAsFixed(2)}x dx=${ov.imgDx.toStringAsFixed(0)} dy=${ov.imgDy.toStringAsFixed(0)} anim=${ov.animType.name})',
         if (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty)
           'bgImg=${ov.bgImageSource} (zoom=${ov.bgScale.toStringAsFixed(2)}x dx=${ov.bgDx.toStringAsFixed(0)} dy=${ov.bgDy.toStringAsFixed(0)} anim=${ov.bgAnimType.name})',
         if (ov.animType != DebugAnimType.none)
           'elemAnim=${ov.animType.name}@${ov.animSpeed.toStringAsFixed(1)}x',
-        if (ov.customText != null) 'text="${ov.customText}"',
+        if (ov.textOverride != null) 'text="${ov.textOverride}"',
         if (ov.fontFamily != null) 'font=${ov.fontFamily}',
         if (ov.extraImages.isNotEmpty) 'extraLayers=${ov.extraImages.length}',
       ];
