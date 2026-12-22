@@ -5885,9 +5885,7 @@ void main() {
       const fmtChannel = MethodChannel('bad_gym/mlkit_segment');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-      addTearDown(
-        () => messenger.setMockMethodCallHandler(fmtChannel, null),
-      );
+      addTearDown(() => messenger.setMockMethodCallHandler(fmtChannel, null));
       final dummyPng = Uint8List.fromList([137, 80, 78, 71]);
       messenger.setMockMethodCallHandler(fmtChannel, (_) async => null);
       final fallback = await StudioFormatExporter.encode(
@@ -6016,6 +6014,110 @@ void main() {
         findsOneWidget,
       );
 
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b198 Full Design & Motion Ecosystem: flutter_svg, lottie, flutter_animate, mesh_gradient, lucide_icons_flutter & AI/MCP directory',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      ctrl.toggleEnabled();
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')));
+      await tester.pumpAndSettle();
+
+      // 1. SVG Vector Studio renders built-in presets cleanly
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-svg')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-svg')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('svg-live-preview-box')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('svg-preset-1')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      // 2. Lottie Studio renders built-in offline Lottie JSON animation
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-lottie')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-lottie')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('lottie-live-preview-box')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      // 3. Framer Motion Playground (flutter_animate) switches presets cleanly
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-motion')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-motion')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('motion-live-stage')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('motion-preset-1')));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+
+      // 4. Mesh GPU Shader Studio pushes 4 colors directly to active theme
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-mesh')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-mesh')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('mesh-live-preview-box')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('mesh-palette-1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('mesh-apply-theme-btn')));
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.canvasTop, 0xFF0A142D);
+
+      // 5. Lucide Vector Icons searchable grid
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-icons')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-icons')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('lucide-icon-sparkles')),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('lucide-search-input')),
+        'crown',
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('lucide-icon-crown')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lucide-icon-sparkles')), findsNothing);
+
+      // 6. Open-source AI, Vector & MCP Directory renders at 320dp
+      tester.view.physicalSize = const Size(320, 700);
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-stitch')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-stitch')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('open-repos-directory-list')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('hub-close-btn')));
+      await tester.pumpAndSettle();
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
       expect(tester.takeException(), isNull);

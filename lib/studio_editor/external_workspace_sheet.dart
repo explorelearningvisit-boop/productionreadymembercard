@@ -5,6 +5,9 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'penpot_token_bridge.dart';
 import 'rive_studio_player.dart';
 import 'studio_controller.dart';
+import 'studio_motion_mesh_panel.dart';
+import 'studio_open_directory.dart';
+import 'studio_svg_lottie_hub.dart';
 
 /// Unified **External Studios & Ecosystem Hub** integrating the ChatGPT
 /// blueprint tools cleanly without bloating the core APK or hardcoding API keys:
@@ -452,13 +455,23 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                 children: [
                   _tabBtn(0, 'Tokens JSON', const ValueKey('hub-tab-tokens')),
                   const SizedBox(width: 5),
-                  _tabBtn(1, 'Rive .riv', const ValueKey('hub-tab-rive')),
+                  _tabBtn(1, 'SVG Vector', const ValueKey('hub-tab-svg')),
                   const SizedBox(width: 5),
-                  _tabBtn(2, 'Penpot', const ValueKey('hub-tab-penpot')),
+                  _tabBtn(2, 'Lottie', const ValueKey('hub-tab-lottie')),
                   const SizedBox(width: 5),
-                  _tabBtn(3, 'Spline 3D', const ValueKey('hub-tab-spline')),
+                  _tabBtn(3, 'Motion', const ValueKey('hub-tab-motion')),
                   const SizedBox(width: 5),
-                  _tabBtn(4, 'Stitch AI', const ValueKey('hub-tab-stitch')),
+                  _tabBtn(4, 'Mesh GPU', const ValueKey('hub-tab-mesh')),
+                  const SizedBox(width: 5),
+                  _tabBtn(5, 'Icons', const ValueKey('hub-tab-icons')),
+                  const SizedBox(width: 5),
+                  _tabBtn(6, 'Rive .riv', const ValueKey('hub-tab-rive')),
+                  const SizedBox(width: 5),
+                  _tabBtn(7, 'Penpot', const ValueKey('hub-tab-penpot')),
+                  const SizedBox(width: 5),
+                  _tabBtn(8, 'Spline 3D', const ValueKey('hub-tab-spline')),
+                  const SizedBox(width: 5),
+                  _tabBtn(9, 'AI & Repos', const ValueKey('hub-tab-stitch')),
                 ],
               ),
             ),
@@ -466,24 +479,31 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
             Expanded(
               child: switch (_tab) {
                 0 => _buildTokensTab(),
-                1 => _buildRiveTab(),
-                2 => _buildWebTab(
+                1 => const StudioSvgPreviewPanel(),
+                2 => const StudioLottiePreviewPanel(),
+                3 => const StudioFramerMotionPlayground(),
+                4 => StudioMeshShaderPlayground(ctrl: widget.ctrl),
+                5 => const StudioLucideIconBrowser(),
+                6 => _buildRiveTab(),
+                7 => _buildWebTab(
                   title: 'Penpot',
                   subtitle: 'Connect cloud or self-hosted Penpot workspace (export tokens → paste in Tokens JSON tab).',
                   urlCtrl: _penpotUrlCtrl,
                   loadBtnKey: 'hub-penpot-open-btn',
                 ),
-                3 => _buildWebTab(
+                8 => _buildWebTab(
                   title: 'Spline 3D',
                   subtitle: 'Load interactive Spline 3D scenes & export transparent PNG/WebP cutouts into PhotoLab.',
                   urlCtrl: _splineUrlCtrl,
                   loadBtnKey: 'hub-spline-open-btn',
                 ),
-                _ => _buildWebTab(
-                  title: 'Google Stitch',
-                  subtitle: 'Preview Stitch AI web workspace safely (zero API keys in APK). Paste Stitch JSON in Tokens tab to apply colors/radius.',
-                  urlCtrl: _stitchUrlCtrl,
-                  loadBtnKey: 'hub-stitch-open-btn',
+                _ => StudioOpenReposDirectory(
+                  onOpenUrl: (url) {
+                    _stitchUrlCtrl.text = url;
+                    _penpotUrlCtrl.text = url;
+                    setState(() => _tab = 7);
+                    _openWebUrl(url);
+                  },
                 ),
               },
             ),
