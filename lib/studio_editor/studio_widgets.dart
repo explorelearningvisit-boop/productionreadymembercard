@@ -2887,7 +2887,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                     ? 46.0
                     : ctrl.toolBarMinimized
                     ? 48.0
-                    : 184.0)
+                    : 196.0)
               : 42.0;
           final maxPanelW = (screen.width - 4) < 220.0
               ? 220.0
