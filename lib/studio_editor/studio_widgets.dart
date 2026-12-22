@@ -2220,6 +2220,35 @@ class _ToolBarGripHandleState extends State<_ToolBarGripHandle> {
             ),
           ),
           InkWell(
+            key: const ValueKey('toolbar-dual-mode-btn'),
+            onTap: ctrl.toggleSimpleCreativeMode,
+            borderRadius: BorderRadius.circular(5),
+            child: Container(
+              margin: const EdgeInsets.only(right: 3),
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: ctrl.simpleCreativeMode
+                    ? const Color(0xFF10B981).withValues(alpha: 0.35)
+                    : const Color(0xFF6366F1).withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(5),
+                border: Border.all(
+                  color: ctrl.simpleCreativeMode
+                      ? const Color(0xFF6EE7B7)
+                      : const Color(0xFFA5B4FC),
+                  width: 0.7,
+                ),
+              ),
+              child: Text(
+                ctrl.simpleCreativeMode ? 'Simple' : 'Pro',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 8.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          InkWell(
             key: const ValueKey('toolbar-skin-btn'),
             onTap: ctrl.cycleGlassSkin,
             borderRadius: BorderRadius.circular(5),
@@ -3518,45 +3547,47 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: false,
                           onTap: () => _openQuickPhotoLab(context, ctrl),
                         ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Shapes',
-                          active: ctrl.shapesPanelOpen,
-                          onTap: ctrl.toggleShapesPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.multiMode
-                              ? 'Multi:${ctrl.multiSelectedIds.length}'
-                              : 'Multi',
-                          active: ctrl.multiMode,
-                          onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Pages',
-                          active: ctrl.pagesPanelOpen,
-                          onTap: ctrl.togglePagesPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Features',
-                          active: ctrl.featuresPanelOpen,
-                          onTap: ctrl.toggleFeaturesPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: 'Pro',
-                          active: ctrl.proToolsPanelOpen,
-                          onTap: ctrl.toggleProToolsPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          key: const ValueKey('toolbar-code-btn'),
-                          label: '</> Code',
-                          active: ctrl.codePanelOpen,
-                          onTap: ctrl.toggleCodePanel,
-                        ),
+                        if (!ctrl.simpleCreativeMode) ...[
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: 'Shapes',
+                            active: ctrl.shapesPanelOpen,
+                            onTap: ctrl.toggleShapesPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: ctrl.multiMode
+                                ? 'Multi:${ctrl.multiSelectedIds.length}'
+                                : 'Multi',
+                            active: ctrl.multiMode,
+                            onTap: () => ctrl.setMultiMode(!ctrl.multiMode),
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: 'Pages',
+                            active: ctrl.pagesPanelOpen,
+                            onTap: ctrl.togglePagesPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: 'Features',
+                            active: ctrl.featuresPanelOpen,
+                            onTap: ctrl.toggleFeaturesPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: 'Pro',
+                            active: ctrl.proToolsPanelOpen,
+                            onTap: ctrl.toggleProToolsPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            key: const ValueKey('toolbar-code-btn'),
+                            label: '</> Code',
+                            active: ctrl.codePanelOpen,
+                            onTap: ctrl.toggleCodePanel,
+                          ),
+                        ],
                         const SizedBox(width: 3),
                         _MiniPill(
                           key: const ValueKey('toolbar-ai-copilot-btn'),
@@ -3564,19 +3595,21 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: ctrl.aiPanelOpen,
                           onTap: ctrl.toggleAiPanel,
                         ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          key: const ValueKey('toolbar-team-collab-btn'),
-                          label: 'Team',
-                          active: ctrl.teamPanelOpen,
-                          onTap: ctrl.toggleTeamPanel,
-                        ),
-                        const SizedBox(width: 3),
-                        _MiniPill(
-                          label: ctrl.showHudBanner ? 'HUD ✓' : 'HUD',
-                          active: ctrl.showHudBanner,
-                          onTap: ctrl.toggleHudBanner,
-                        ),
+                        if (!ctrl.simpleCreativeMode) ...[
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            key: const ValueKey('toolbar-team-collab-btn'),
+                            label: 'Team',
+                            active: ctrl.teamPanelOpen,
+                            onTap: ctrl.toggleTeamPanel,
+                          ),
+                          const SizedBox(width: 3),
+                          _MiniPill(
+                            label: ctrl.showHudBanner ? 'HUD ✓' : 'HUD',
+                            active: ctrl.showHudBanner,
+                            onTap: ctrl.toggleHudBanner,
+                          ),
+                        ],
                         const SizedBox(width: 3),
                         _MiniPill(
                           label: 'Undo',

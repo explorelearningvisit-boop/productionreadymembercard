@@ -111,6 +111,16 @@ class MainActivity : FlutterActivity() {
           }
           runMlKitMultiSubjects(bytes, result)
         }
+        "encodeImage" -> {
+          val bytes = call.argument<ByteArray>("bytes")
+          val format = call.argument<String>("format") ?: "png"
+          val quality = (call.argument<Int>("quality") ?: 90).coerceIn(40, 100)
+          if (bytes == null || bytes.isEmpty()) {
+            result.error("INVALID_ARGS", "Missing image bytes", null)
+            return@setMethodCallHandler
+          }
+          runEncodeImage(bytes, format, quality, result)
+        }
         else -> result.notImplemented()
       }
     }
@@ -1322,6 +1332,50 @@ class MainActivity : FlutterActivity() {
           }
       } catch (e: Exception) {
         runOnUiThread { result.error("MLKIT_ERR", e.localizedMessage ?: "Unexpected error", null) }
+      }
+    }.start()
+  }
+
+  private fun runEncodeImage(
+    bytes: ByteArray,
+    format: String,
+    quality: Int,
+    result: MethodChannel.Result,
+  ) {
+    Thread {
+      try {
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        if (bmp == null) {
+          runOnUiThread { result.error("DECODE_FAIL", "Could not decode bitmap", null) }
+          return@Thread
+        }
+        val compressFmt = when (format.lowercase()) {
+          "jpg", "jpeg" -> Bitmap.CompressFormat.JPEG
+          "webp" -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSY
+          } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+          }
+          else -> Bitmap.CompressFormat.PNG
+        }
+        val out = ByteArrayOutputStream()
+        if (compressFmt == Bitmap.CompressFormat.JPEG) {
+          // Flatten transparency over crisp white before JPEG encode.
+          val rgb = Bitmap.createBitmap(bmp.width, bmp.height, Bitmap.Config.ARGB_8888)
+          val canvas = android.graphics.Canvas(rgb)
+          canvas.drawColor(android.graphics.Color.WHITE)
+          canvas.drawBitmap(bmp, 0f, 0f, null)
+          rgb.compress(compressFmt, quality, out)
+          rgb.recycle()
+        } else {
+          bmp.compress(compressFmt, quality, out)
+        }
+        bmp.recycle()
+        val encoded = out.toByteArray()
+        runOnUiThread { result.success(encoded) }
+      } catch (e: Exception) {
+        runOnUiThread { result.error("ENCODE_ERR", e.localizedMessage ?: "Encode failed", null) }
       }
     }.start()
   }

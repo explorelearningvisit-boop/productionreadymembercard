@@ -6,6 +6,7 @@ import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/mlkit_subject_segmenter.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_format_exporter.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
@@ -5781,6 +5782,106 @@ void main() {
       );
       expect(find.text('KPI 1'), findsOneWidget);
       expect(find.text('KPI 4'), findsOneWidget);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b196 Phase 1 Dual Mode (Simple Canva vs Pro Dev) + PhotoLab Checkerboard, Show Mask, BG Replace & WebP/JPG exporter',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1. Dual Mode switch hides developer pills in Simple mode & persists cleanly
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      ctrl.toggleEnabled();
+      await tester.pump();
+      expect(ctrl.simpleCreativeMode, isFalse);
+      expect(
+        find.byKey(const ValueKey('toolbar-dual-mode-btn')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('toolbar-code-btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('toolbar-dual-mode-btn')));
+      await tester.pump();
+      expect(ctrl.simpleCreativeMode, isTrue);
+      expect(find.byKey(const ValueKey('toolbar-code-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('toolbar-photolab-btn')),
+        findsOneWidget,
+      );
+      expect(ctrl.exportJson(), contains('"simpleMode": true'));
+
+      // Restore Pro mode
+      await tester.tap(find.byKey(const ValueKey('toolbar-dual-mode-btn')));
+      await tester.pump();
+      expect(ctrl.simpleCreativeMode, isFalse);
+      expect(find.byKey(const ValueKey('toolbar-code-btn')), findsOneWidget);
+
+      // 2. PhotoLab working modes: Show Mask, Checkerboard, BG Replace, Format cycle
+      final px = Uint8List.fromList(List.filled(4 * 4 * 4, 255));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: px,
+              initialWidth: 4,
+              initialHeight: 4,
+              title: 'sample.png',
+              onSavePng: (_, __, ___) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('cutout-show-mask-toggle')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('cutout-checker-toggle')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('cutout-bg-replace-btn')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('cutout-export-format-chip')),
+        findsOneWidget,
+      );
+      expect(find.text('Fmt: PNG'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cutout-export-format-chip')));
+      await tester.pump();
+      expect(find.text('Fmt: WebP'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cutout-export-format-chip')));
+      await tester.pump();
+      expect(find.text('Fmt: JPG'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
+      await tester.pump();
+      expect(find.text('Check: Light'), findsOneWidget);
+
+      // 3. Headless format encoder falls back safely to PNG bytes
+      final dummyPng = Uint8List.fromList([137, 80, 78, 71]);
+      final enc = await StudioFormatExporter.encode(
+        dummyPng,
+        StudioExportFormat.webp,
+      );
+      expect(enc.bytes, dummyPng);
+      expect(enc.actualFormat, StudioExportFormat.png);
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));

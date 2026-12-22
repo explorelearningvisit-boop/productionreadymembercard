@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'mlkit_subject_segmenter.dart';
+import 'studio_format_exporter.dart';
 
 /// Detected disconnected foreground subject region from [StudioBitmapEngine.detectSubjectRegions].
 class StudioSubjectRegion {
@@ -1481,6 +1482,9 @@ class _StudioImageCutoutAndEditSheetState
   final Set<int> _disabledSubjectIds = <int>{};
   bool _aiBusy = false;
   String? _aiStatus;
+  bool _showMaskOverlay = true;
+  int _checkerMode = 0; // 0 = Dark Check, 1 = Light Check, 2 = Solid White
+  StudioExportFormat _exportFormat = StudioExportFormat.png;
 
   // Eyedropper & Smart Gradient Extraction state
   int? _pickedColorArgb;
@@ -1694,7 +1698,7 @@ class _StudioImageCutoutAndEditSheetState
   Future<void> _rebuildPreview() async {
     final graded = _currentGradedRgba(_rgba);
     final overlayRgba = Uint8List.fromList(graded);
-    if (_tab == 0) {
+    if (_tab == 0 && _showMaskOverlay) {
       for (var i = 0; i < _w * _h; i++) {
         if (_mask[i] >= 128) {
           final p = i * 4;
@@ -2523,9 +2527,14 @@ class _StudioImageCutoutAndEditSheetState
         exported.height,
       );
       if (png != null) {
+        final outEncoded = await StudioFormatExporter.encode(
+          png,
+          _exportFormat,
+          quality: 90,
+        );
         if (widget.onSaveWithDestinations != null) {
           await widget.onSaveWithDestinations!(
-            png,
+            outEncoded.bytes,
             exported.width,
             exported.height,
             saveToVault: _saveToVault,
@@ -2533,7 +2542,11 @@ class _StudioImageCutoutAndEditSheetState
             applyToTarget: applyToTarget,
           );
         } else {
-          await widget.onSavePng(png, exported.width, exported.height);
+          await widget.onSavePng(
+            outEncoded.bytes,
+            exported.width,
+            exported.height,
+          );
         }
       }
       if (mounted) Navigator.of(context).pop(true);
@@ -3004,7 +3017,7 @@ class _StudioImageCutoutAndEditSheetState
 
                                 final tip = cursorTip(e.localPosition);
                                 final norm = toNorm(tip);
-                                if (_tab == 0) {
+                                if (_tab == 0 && _showMaskOverlay) {
                                   if (_tool == _CutoutTool.eyedropper) {
                                     final c =
                                         StudioBitmapEngine.samplePixelArgb(
@@ -3191,6 +3204,7 @@ class _StudioImageCutoutAndEditSheetState
                                   previewBgBottom: _bgMode == 2
                                       ? Color(_bgColorBottom)
                                       : null,
+                                  checkerMode: _checkerMode,
                                 ),
                               ),
                             );
@@ -3308,6 +3322,45 @@ class _StudioImageCutoutAndEditSheetState
                 color: const Color(0xFF10B981),
                 key: const ValueKey('cutout-defringe-btn'),
                 onTap: _runDefringeEdges,
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                _showMaskOverlay ? 'Mask ON' : 'Mask OFF',
+                active: _showMaskOverlay,
+                color: const Color(0xFF0EA5E9),
+                key: const ValueKey('cutout-show-mask-toggle'),
+                onTap: () {
+                  setState(() => _showMaskOverlay = !_showMaskOverlay);
+                  _rebuildPreview();
+                },
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                _checkerMode == 0
+                    ? 'Check: Dark'
+                    : _checkerMode == 1
+                    ? 'Check: Light'
+                    : 'BG: White',
+                active: _checkerMode != 0,
+                color: const Color(0xFF64748B),
+                key: const ValueKey('cutout-checker-toggle'),
+                onTap: () =>
+                    setState(() => _checkerMode = (_checkerMode + 1) % 3),
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'BG Replace',
+                color: const Color(0xFFF59E0B),
+                key: const ValueKey('cutout-bg-replace-btn'),
+                onTap: () => setState(() => _tab = 3),
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'Fmt: ${_exportFormat.label}',
+                active: _exportFormat != StudioExportFormat.png,
+                color: const Color(0xFFEC4899),
+                key: const ValueKey('cutout-export-format-chip'),
+                onTap: () => setState(() => _exportFormat = _exportFormat.next),
               ),
             ],
           ),
@@ -4003,6 +4056,7 @@ class _StudioCanvasPainter extends CustomPainter {
     this.loupeColor,
     this.previewBgTop,
     this.previewBgBottom,
+    this.checkerMode = 0,
   });
 
   final ui.Image? image;
@@ -4021,6 +4075,7 @@ class _StudioCanvasPainter extends CustomPainter {
   final int? loupeColor;
   final Color? previewBgTop;
   final Color? previewBgBottom;
+  final int checkerMode;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -4037,9 +4092,17 @@ class _StudioCanvasPainter extends CustomPainter {
             end: Alignment.bottomCenter,
           ).createShader(imageRect),
       );
+    } else if (checkerMode == 2) {
+      canvas.drawRect(imageRect, Paint()..color = Colors.white);
     } else {
-      final cLight = Paint()..color = const Color(0xFF334155);
-      final cDark = Paint()..color = const Color(0xFF1E293B);
+      final cLight = Paint()
+        ..color = checkerMode == 1
+            ? const Color(0xFFFFFFFF)
+            : const Color(0xFF334155);
+      final cDark = Paint()
+        ..color = checkerMode == 1
+            ? const Color(0xFFDCE3EC)
+            : const Color(0xFF1E293B);
       canvas.drawRect(imageRect, cDark);
       for (var y = imageRect.top; y < imageRect.bottom; y += cell * 2) {
         for (var x = imageRect.left; x < imageRect.right; x += cell * 2) {

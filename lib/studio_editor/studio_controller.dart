@@ -67,6 +67,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _snapToGrid = false;
   bool _keepAssetsDrawerOpen = true;
   bool _wireframeMode = false;
+  bool _simpleCreativeMode = false;
   int _studioDeviceProfile = 0; // 0=Phone, 1=Tablet, 2=Laptop, 3=TV D-Pad
   String _lastStitchSummary = '';
   final Map<String, String> _pages = {};
@@ -293,6 +294,22 @@ class LayoutDebugController extends ChangeNotifier {
   bool get showAllTags => _showAllTags;
   bool get canvasZoomEnabled => _enabled && _canvasZoomEnabled;
   bool get panelExpanded => _panelExpanded;
+  bool get simpleCreativeMode => _simpleCreativeMode;
+
+  void toggleSimpleCreativeMode() {
+    _simpleCreativeMode = !_simpleCreativeMode;
+    if (_simpleCreativeMode) {
+      _proToolsPanelOpen = false;
+      _codePanelOpen = false;
+      _teamPanelOpen = false;
+      _featuresPanelOpen = false;
+      _pagesPanelOpen = false;
+      _shapesPanelOpen = false;
+    }
+    savePersisted();
+    notifyListeners();
+  }
+
   bool get assetsTrayOpen => _enabled && _assetsTrayOpen;
   bool get layersPanelOpen => _enabled && _layersPanelOpen;
   bool get shapesPanelOpen => _enabled && _shapesPanelOpen;
@@ -3679,6 +3696,7 @@ class LayoutDebugController extends ChangeNotifier {
     _showBottomPromoBanner =
         (decoded['showBottomPromoBanner'] as bool?) ?? false;
     _wireframeMode = (decoded['wireframeMode'] as bool?) ?? false;
+    _simpleCreativeMode = (decoded['simpleMode'] as bool?) ?? false;
     _studioDeviceProfile =
         ((decoded['studioDeviceProfile'] as num?)?.toInt() ?? 0).clamp(0, 3);
     _previewWidth = _widthForDeviceProfile(_studioDeviceProfile);
@@ -7894,6 +7912,7 @@ class LayoutDebugController extends ChangeNotifier {
     _panelSize = null;
     _previewWidth = 0;
     _wireframeMode = false;
+    _simpleCreativeMode = false;
     _studioDeviceProfile = 0;
     _lastStitchSummary = '';
     _activeTokenSetName = kBuiltinTokenSets.first.name;
@@ -8184,6 +8203,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (!_uiAuraPearlMode) 'uiAuraPearlMode': _uiAuraPearlMode,
       if (_uiEmeraldProgressBar) 'uiEmeraldProgressBar': _uiEmeraldProgressBar,
       if (_uiMintLeaves) 'uiMintLeaves': _uiMintLeaves,
+      if (_simpleCreativeMode) 'simpleMode': _simpleCreativeMode,
       if (_dashboardBgColor != null) 'dashboardBgColor': _dashboardBgColor,
       if (_dashboardBgGradient != null)
         'dashboardBgGradient': _dashboardBgGradient,
