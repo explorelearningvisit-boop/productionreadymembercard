@@ -1605,16 +1605,12 @@ class _HeightClipRenderWidget extends SingleChildRenderObjectWidget {
 
 class _HeightClipRender extends RenderProxyBox {
   _HeightClipRender({
-    required double factor,
-    required bool alignBottom,
-    required Color? borderColor,
-    required double borderWidth,
-    required double radius,
-  }) : _factor = factor,
-       _alignBottom = alignBottom,
-       _borderColor = borderColor,
-       _borderWidth = borderWidth,
-       _radius = radius;
+    required this._factor,
+    required this._alignBottom,
+    required this._borderColor,
+    required this._borderWidth,
+    required this._radius,
+  });
 
   Color? _borderColor;
   set borderColor(Color? value) {
@@ -1781,14 +1777,11 @@ class _CropBoxRenderWidget extends SingleChildRenderObjectWidget {
 
 class _CropBoxRender extends RenderProxyBox {
   _CropBoxRender({
-    required double top,
-    required double bottom,
-    required double left,
-    required double right,
-  }) : _top = top,
-       _bottom = bottom,
-       _left = left,
-       _right = right;
+    required this._top,
+    required this._bottom,
+    required this._left,
+    required this._right,
+  });
 
   double _top;
   set top(double v) {
