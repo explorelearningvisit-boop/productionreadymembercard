@@ -1508,11 +1508,14 @@ class ElementOverride {
       bgImageSource: json['bgImageSource'] as String?,
       bgImageFit: (json['bgImageFit'] as num?)?.toInt() ?? 0,
       bgOpacity: (json['bgOpacity'] as num?)?.toDouble() ?? 1.0,
-      bgScale: ((json['bgScale'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 4.0),
+      bgScale: ((json['bgScale'] as num?)?.toDouble() ?? 1.0).clamp(
+        0.05,
+        100.0,
+      ),
       bgDx: ((json['bgDx'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       bgDy: ((json['bgDy'] as num?)?.toDouble() ?? 0.0).clamp(-240.0, 240.0),
       bgInside: (json['bgInside'] as bool?) ?? true,
-      bgBlur: ((json['bgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 24.0),
+      bgBlur: ((json['bgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 64.0),
       bgRotationDeg: ((json['bgRotationDeg'] as num?)?.toDouble() ?? 0.0).clamp(
         -360.0,
         360.0,
@@ -1620,7 +1623,7 @@ class ElementOverride {
         0.02,
         1.0,
       ),
-      imgBlur: ((json['imgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 24.0),
+      imgBlur: ((json['imgBlur'] as num?)?.toDouble() ?? 0.0).clamp(0.0, 64.0),
       imgRotationDeg: ((json['imgRotationDeg'] as num?)?.toDouble() ?? 0.0)
           .clamp(-360.0, 360.0),
       imgFeatherFade: ((json['imgFeatherFade'] as num?)?.toDouble() ?? 0.0)

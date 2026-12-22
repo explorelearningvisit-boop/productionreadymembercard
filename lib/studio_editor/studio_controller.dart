@@ -5127,21 +5127,21 @@ class LayoutDebugController extends ChangeNotifier {
       // the visible edge (identical to the old formula at Height × = 1).
       final newW =
           (cur.widthScale + delta.dx * _resizeCornerX / _resizeBase.width)
-              .clamp(0.1, 4.0);
+              .clamp(0.05, 100.0);
       final newH =
           (cur.heightScale +
                   delta.dy *
                       _resizeCornerY *
                       cur.heightScale /
                       _resizeBase.height)
-              .clamp(0.1, 4.0);
+              .clamp(0.05, 100.0);
       if (_aspectLock && _resizeCornerX != 0 && _resizeCornerY != 0) {
         // Uniform scale from the dominant axis — ratio can never break.
         // Owner b80: sirf corner par; edge drag single-axis rehta hai.
         final fW = delta.dx * _resizeCornerX / _resizeBase.width;
         final fH = delta.dy * _resizeCornerY / _resizeBase.height;
         final f = fW.abs() >= fH.abs() ? fW : fH;
-        final nextScale = (cur.scale * (1 + f)).clamp(0.1, 4.0);
+        final nextScale = (cur.scale * (1 + f)).clamp(0.05, 100.0);
         updateElement(
           id,
           cur.copyWith(
@@ -5261,7 +5261,9 @@ class LayoutDebugController extends ChangeNotifier {
     _applyGestureDelta(
       id,
       focalDelta,
-      pinchScale: pinching ? (_pinchStartScale * scale).clamp(0.1, 4.0) : null,
+      pinchScale: pinching
+          ? (_pinchStartScale * scale).clamp(0.05, 100.0)
+          : null,
     );
   }
 
@@ -5505,9 +5507,9 @@ class LayoutDebugController extends ChangeNotifier {
       updateElement(
         peer,
         ov.copyWith(
-          widthScale: (ov.widthScale + dWidth).clamp(0.1, 4.0),
-          heightScale: (ov.heightScale + dHeight).clamp(0.1, 4.0),
-          scale: (ov.scale + dScale).clamp(0.1, 4.0),
+          widthScale: (ov.widthScale + dWidth).clamp(0.05, 100.0),
+          heightScale: (ov.heightScale + dHeight).clamp(0.05, 100.0),
+          scale: (ov.scale + dScale).clamp(0.05, 100.0),
           dx: (ov.dx + dDx).clamp(-600.0, 600.0),
           dy: (ov.dy + dDy).clamp(-900.0, 900.0),
           widthAnchor: widthAnchor ?? ov.widthAnchor,

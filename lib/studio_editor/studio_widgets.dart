@@ -1422,14 +1422,14 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           // (at Height × = 1 this is the exact old formula).
           final newW =
               (current.widthScale + delta.dx * horizontalSign / size.width)
-                  .clamp(0.1, 4.0);
+                  .clamp(0.05, 100.0);
           final newH =
               (current.heightScale +
                       delta.dy *
                           verticalSign *
                           current.heightScale /
                           size.height)
-                  .clamp(0.1, 4.0);
+                  .clamp(0.05, 100.0);
           // Owner b80: ratio lock sirf CORNER ke liye hai. Edge handle
           // (ek axis) hamesha sirf wahi axis badalta hai warna "sirf
           // height kam karni thi par pura dashboard scale ho gaya".
@@ -1440,7 +1440,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ctrl.updateElement(
               widget.label,
               current.copyWith(
-                scale: (current.scale * (1 + f)).clamp(0.1, 4.0),
+                scale: (current.scale * (1 + f)).clamp(0.05, 100.0),
                 widthAnchor: horizontalSign > 0 ? -1 : 1,
                 heightAnchorBottom: verticalSign < 0,
               ),
@@ -4789,7 +4789,7 @@ class _ShapeLayerItem extends StatelessWidget {
                       child: Transform.translate(
                         offset: Offset(shape.maskImageDx, shape.maskImageDy),
                         child: Transform.scale(
-                          scale: shape.maskImageScale.clamp(0.4, 4.0),
+                          scale: shape.maskImageScale.clamp(0.05, 100.0),
                           child: shape.maskImageSource!.startsWith('/')
                               ? Image.file(
                                   File(shape.maskImageSource!),
@@ -8337,7 +8337,14 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ctrl.updateElement(
                               selected,
                               ov.copyWith(
-                                imgScale: (ov.imgScale - 0.15).clamp(0.2, 4.0),
+                                imgScale:
+                                    (ov.imgScale -
+                                            (ov.imgScale > 10
+                                                ? 1.0
+                                                : ov.imgScale > 4
+                                                ? 0.5
+                                                : 0.15))
+                                        .clamp(0.05, 100.0),
                               ),
                             );
                           },
@@ -8351,7 +8358,14 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             ctrl.updateElement(
                               selected,
                               ov.copyWith(
-                                imgScale: (ov.imgScale + 0.15).clamp(0.2, 4.0),
+                                imgScale:
+                                    (ov.imgScale +
+                                            (ov.imgScale >= 10
+                                                ? 1.0
+                                                : ov.imgScale >= 4
+                                                ? 0.5
+                                                : 0.15))
+                                        .clamp(0.05, 100.0),
                               ),
                             );
                           },
@@ -8891,12 +8905,28 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         _ActionChip(
           label: 'Zoom -',
           color: const Color(0xFF38BDF8),
-          onTap: () => onScale((scale - 0.15).clamp(0.2, 4.0)),
+          onTap: () => onScale(
+            (scale -
+                    (scale > 10
+                        ? 1.0
+                        : scale > 4
+                        ? 0.5
+                        : 0.15))
+                .clamp(0.05, 100.0),
+          ),
         ),
         _ActionChip(
           label: 'Zoom +',
           color: const Color(0xFF22C55E),
-          onTap: () => onScale((scale + 0.15).clamp(0.2, 4.0)),
+          onTap: () => onScale(
+            (scale +
+                    (scale >= 10
+                        ? 1.0
+                        : scale >= 4
+                        ? 0.5
+                        : 0.15))
+                .clamp(0.05, 100.0),
+          ),
         ),
         _TabChip(
           label: '◀',
@@ -9237,7 +9267,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ctrl.updateElement(
                       t,
                       tov.copyWith(
-                        widthScale: (tov.widthScale - 0.1).clamp(0.15, 4.0),
+                        widthScale:
+                            (tov.widthScale -
+                                    (tov.widthScale > 10
+                                        ? 1.0
+                                        : tov.widthScale > 4
+                                        ? 0.5
+                                        : 0.1))
+                                .clamp(0.05, 100.0),
                       ),
                     );
                   }
@@ -9253,7 +9290,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ctrl.updateElement(
                       t,
                       tov.copyWith(
-                        widthScale: (tov.widthScale + 0.1).clamp(0.15, 4.0),
+                        widthScale:
+                            (tov.widthScale +
+                                    (tov.widthScale >= 10
+                                        ? 1.0
+                                        : tov.widthScale >= 4
+                                        ? 0.5
+                                        : 0.1))
+                                .clamp(0.05, 100.0),
                       ),
                     );
                   }
@@ -9269,7 +9313,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ctrl.updateElement(
                       t,
                       tov.copyWith(
-                        heightScale: (tov.heightScale - 0.1).clamp(0.15, 4.0),
+                        heightScale:
+                            (tov.heightScale -
+                                    (tov.heightScale > 10
+                                        ? 1.0
+                                        : tov.heightScale > 4
+                                        ? 0.5
+                                        : 0.1))
+                                .clamp(0.05, 100.0),
                       ),
                     );
                   }
@@ -9285,7 +9336,14 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ctrl.updateElement(
                       t,
                       tov.copyWith(
-                        heightScale: (tov.heightScale + 0.1).clamp(0.15, 4.0),
+                        heightScale:
+                            (tov.heightScale +
+                                    (tov.heightScale >= 10
+                                        ? 1.0
+                                        : tov.heightScale >= 4
+                                        ? 0.5
+                                        : 0.1))
+                                .clamp(0.05, 100.0),
                       ),
                     );
                   }
@@ -9295,13 +9353,29 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               _ActionChip(
                 label: 'Q-Zoom-',
                 color: const Color(0xFF38BDF8),
-                onTap: () => patchScale((curScale - 0.15).clamp(0.2, 4.0)),
+                onTap: () => patchScale(
+                  (curScale -
+                          (curScale > 10
+                              ? 1.0
+                              : curScale > 4
+                              ? 0.5
+                              : 0.15))
+                      .clamp(0.05, 100.0),
+                ),
               ),
               const SizedBox(width: 4),
               _ActionChip(
                 label: 'Q-Zoom+',
                 color: const Color(0xFF22C55E),
-                onTap: () => patchScale((curScale + 0.15).clamp(0.2, 4.0)),
+                onTap: () => patchScale(
+                  (curScale +
+                          (curScale >= 10
+                              ? 1.0
+                              : curScale >= 4
+                              ? 0.5
+                              : 0.15))
+                      .clamp(0.05, 100.0),
+                ),
               ),
               const SizedBox(width: 4),
               _TabChip(
@@ -9494,24 +9568,24 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           label: '${p}Zoom',
           valueText: '${scale.toStringAsFixed(2)}x',
           value: scale,
-          min: 0.2,
-          max: 4.0,
+          min: 0.05,
+          max: 20.0,
           onChanged: onScale,
         ),
         _SliderRow(
           label: '${p}X',
           valueText: '${dx.toStringAsFixed(0)}dp',
           value: dx,
-          min: -240,
-          max: 240,
+          min: -600,
+          max: 600,
           onChanged: onDx,
         ),
         _SliderRow(
           label: '${p}Y',
           valueText: '${dy.toStringAsFixed(0)}dp',
           value: dy,
-          min: -240,
-          max: 240,
+          min: -600,
+          max: 600,
           onChanged: onDy,
         ),
         _SliderRow(
@@ -9523,7 +9597,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           onChanged: onOpacity,
         ),
         _SliderRow(
-          label: '${p}EdgeFade',
+          label: '${p}Edge',
           valueText: '${(featherFade * 100).round()}%',
           value: featherFade,
           min: 0.0,
@@ -9535,7 +9609,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           valueText: '${blur.toStringAsFixed(1)}dp',
           value: blur,
           min: 0.0,
-          max: 20.0,
+          max: 64.0,
           onChanged: onBlur,
         ),
         _SliderRow(
@@ -13426,9 +13500,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 _SliderRow(
                   label: 'Mask Z',
                   valueText: '${shape.maskImageScale.toStringAsFixed(2)}x',
-                  value: shape.maskImageScale.clamp(0.4, 4.0),
-                  min: 0.4,
-                  max: 4.0,
+                  value: shape.maskImageScale.clamp(0.05, 20.0),
+                  min: 0.05,
+                  max: 20.0,
                   onChanged: (v) =>
                       ctrl.updateShape(shape.copyWith(maskImageScale: v)),
                 ),
@@ -13866,8 +13940,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Scale',
               valueText: '${ov.scale.toStringAsFixed(2)}x',
               value: ov.scale,
-              min: 0.1,
-              max: 4.0,
+              min: 0.05,
+              max: 20.0,
               onChanged: (v) {
                 for (final t in targets) {
                   ctrl.updateElement(t, ctrl.overrideFor(t).copyWith(scale: v));
@@ -13878,8 +13952,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Width ×',
               valueText: '${ov.widthScale.toStringAsFixed(2)}x',
               value: ov.widthScale,
-              min: 0.1,
-              max: 4.0,
+              min: 0.05,
+              max: 20.0,
               onChanged: (v) {
                 for (final t in targets) {
                   // Owner b80: Width × sirf width badalta hai. Pehle
@@ -13896,8 +13970,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               label: 'Height ×',
               valueText: '${ov.heightScale.toStringAsFixed(2)}x',
               value: ov.heightScale,
-              min: 0.1,
-              max: 4.0,
+              min: 0.05,
+              max: 20.0,
               onChanged: (v) {
                 for (final t in targets) {
                   // Owner b80: Height × sirf height clip karta hai.
@@ -15865,10 +15939,16 @@ class _SliderRow extends StatelessWidget {
       child: Row(
         children: [
           SizedBox(
-            width: 50,
+            width: 58,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 10),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
           Expanded(

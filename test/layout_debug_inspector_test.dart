@@ -5976,10 +5976,12 @@ void main() {
       expect(ctrl.effectiveDesignTheme.isCustom, isTrue);
 
       for (final tabKey in const [
-        'hub-tab-rive',
-        'hub-tab-penpot',
-        'hub-tab-spline',
-        'hub-tab-stitch',
+        'hub-tab-mesh',
+        'hub-tab-svg',
+        'hub-tab-icons',
+        'hub-tab-motion',
+        'hub-tab-lottie',
+        'hub-tab-device',
       ]) {
         await tester.ensureVisible(find.byKey(ValueKey(tabKey)));
         await tester.tap(find.byKey(ValueKey(tabKey)));
@@ -6102,13 +6104,13 @@ void main() {
       expect(find.byKey(const ValueKey('lucide-icon-crown')), findsOneWidget);
       expect(find.byKey(const ValueKey('lucide-icon-sparkles')), findsNothing);
 
-      // 6. Open-source AI, Vector & MCP Directory renders at 320dp
+      // 6. Device responsive preview renders cleanly at 320dp
       tester.view.physicalSize = const Size(320, 700);
-      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-stitch')));
-      await tester.tap(find.byKey(const ValueKey('hub-tab-stitch')));
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-device')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-device')));
       await tester.pump();
       expect(
-        find.byKey(const ValueKey('open-repos-directory-list')),
+        find.byKey(const ValueKey('device-preview-stage')),
         findsOneWidget,
       );
       expect(tester.takeException(), isNull);
@@ -6197,18 +6199,17 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
 
-      // Rive quick-tap sample chips visible, URL box hidden by default
-      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-rive')));
-      await tester.tap(find.byKey(const ValueKey('hub-tab-rive')));
-      await tester.pump();
-      expect(find.byKey(const ValueKey('hub-rive-url-input')), findsNothing);
-      expect(
-        find.byKey(const ValueKey('rive-sample-vehicles')),
-        findsOneWidget,
-      );
-
       await tester.tap(find.byKey(const ValueKey('hub-close-btn')));
       await tester.pumpAndSettle();
+
+      // b200: Verify Zoom & sizing are no longer hard-capped at 4.0x
+      ctrl.updateElement(
+        'CheckIn:Art',
+        ctrl.overrideFor('CheckIn:Art').copyWith(scale: 12.5, imgScale: 16.0),
+      );
+      expect(ctrl.overrideFor('CheckIn:Art').scale, 12.5);
+      expect(ctrl.overrideFor('CheckIn:Art').imgScale, 16.0);
+      await tester.pump();
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
       expect(tester.takeException(), isNull);

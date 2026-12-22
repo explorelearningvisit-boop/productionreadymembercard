@@ -9,7 +9,6 @@ export 'mlkit_subject_segmenter.dart';
 export 'penpot_token_bridge.dart';
 export 'poster_theme_painters.dart';
 export 'pro_photo_editor_bridge.dart';
-export 'rive_studio_player.dart';
 export 'shade_catalog.dart';
 export 'studio_ai_copilot.dart';
 export 'studio_bridge_lint.dart';

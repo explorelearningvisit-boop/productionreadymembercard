@@ -2,23 +2,24 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 
 import 'penpot_token_bridge.dart';
-import 'rive_studio_player.dart';
 import 'studio_controller.dart';
 import 'studio_motion_mesh_panel.dart';
-import 'studio_open_directory.dart';
 import 'studio_svg_lottie_hub.dart';
 
-/// Unified **Frosted-Glass Floating Design Studio Hub** integrating the
-/// ChatGPT blueprint tools cleanly for non-technical users:
-/// - **Real Frosted Glass Transparency** (`BackdropFilter` + live opacity slider)
-/// - **Minimize (`—`)**, **Size Cycle (`□`: Compact / Half / Full)** & **Drag**
-/// - **Raw Code / URL fields tucked behind clean toggles**
-/// - **Visual 1-Tap Controls**: Tokens Swatches, 10 SVGs, 3 Offline Lotties,
-///   6 Framer Motion presets, GPU Mesh Shaders, 32 Lucide Icons, Rive Samples,
-///   Multi-Device Preview, Penpot, Spline 3D & Open AI/MCP Directory.
+/// Lightweight **100% Offline Frosted-Glass Floating Design Studio Hub**.
+///
+/// External API-key / login / bloated WebView & native Rive runtimes were
+/// removed in `b200` (~25 MB APK reduction). Every tab here works offline
+/// immediately with zero URLs or API keys:
+/// 1. **Tokens** — visual color swatches + 1-tap theme apply (`Code` hidden)
+/// 2. **Mesh GPU** — animated shader palettes applied live behind the glass
+/// 3. **SVG Vector** — 10 crisp offline vector SVGs + tint + copy
+/// 4. **Icons** — 32 searchable Lucide vector icons
+/// 5. **Motion** — 6 live Framer-style `flutter_animate` presets + `Replay`
+/// 6. **Lottie** — 3 offline built-in Lottie vector animations
+/// 7. **Device** — multi-device responsive preview frame (`360dp`–`1280dp`)
 class ExternalEcosystemHubSheet extends StatefulWidget {
   const ExternalEcosystemHubSheet({super.key, required this.ctrl});
 
@@ -30,34 +31,18 @@ class ExternalEcosystemHubSheet extends StatefulWidget {
 }
 
 class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
-  int _tab = 0;
+  int _tab =
+      0; // 0=Tokens, 1=SVG, 2=Lottie, 3=Motion, 4=Mesh, 5=Icons, 6=Device
   bool _minimized = false;
   int _sizeStep = 1; // 0=Compact(0.42), 1=Half(0.60), 2=Tall(0.84)
   double _glassOpacity = 0.78;
   double _dragOffsetY = 0;
   bool _showTokenCode = false;
-  bool _showRiveUrl = false;
   int _selectedDeviceIdx = 0;
 
   late final TextEditingController _jsonCtrl;
-  late final TextEditingController _riveUrlCtrl;
-  late final TextEditingController _penpotUrlCtrl;
-  late final TextEditingController _splineUrlCtrl;
-  late final TextEditingController _stitchUrlCtrl;
-
   String? _statusMsg;
   bool _statusIsError = false;
-  String? _activeRiveUrl;
-  String? _activeWebUrl;
-  WebViewController? _webCtrl;
-  String? _webError;
-
-  static const _riveSamples = <({String name, String url})>[
-    (name: 'Vehicles', url: 'https://cdn.rive.app/animations/vehicles.riv'),
-    (name: 'Runner', url: 'https://cdn.rive.app/animations/little_boy.riv'),
-    (name: 'Loader', url: 'https://cdn.rive.app/animations/juice.riv'),
-    (name: 'Knight', url: 'https://cdn.rive.app/animations/knight.riv'),
-  ];
 
   static const _deviceProfiles =
       <({String name, String size, String note, double ratio})>[
@@ -107,21 +92,11 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
         widget.ctrl.effectiveDesignTheme,
       ),
     );
-    _riveUrlCtrl = TextEditingController(text: _riveSamples.first.url);
-    _penpotUrlCtrl = TextEditingController(text: 'https://design.penpot.app');
-    _splineUrlCtrl = TextEditingController(text: 'https://app.spline.design');
-    _stitchUrlCtrl = TextEditingController(
-      text: 'https://stitch.withgoogle.com',
-    );
   }
 
   @override
   void dispose() {
     _jsonCtrl.dispose();
-    _riveUrlCtrl.dispose();
-    _penpotUrlCtrl.dispose();
-    _splineUrlCtrl.dispose();
-    _stitchUrlCtrl.dispose();
     super.dispose();
   }
 
@@ -132,33 +107,6 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
     });
   }
 
-  void _openWebUrl(String rawUrl) {
-    final trimmed = rawUrl.trim();
-    final uri = Uri.tryParse(trimmed);
-    if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) {
-      _setStatus('Enter a valid http(s):// URL', isError: true);
-      return;
-    }
-    try {
-      final vc = WebViewController()
-        ..setJavaScriptMode(JavaScriptMode.unrestricted)
-        ..loadRequest(uri);
-      setState(() {
-        _webCtrl = vc;
-        _activeWebUrl = trimmed;
-        _webError = null;
-        _statusMsg = 'Loaded $trimmed';
-        _statusIsError = false;
-      });
-    } catch (e) {
-      setState(() {
-        _webCtrl = null;
-        _activeWebUrl = trimmed;
-        _webError = 'WebView unavailable in this environment ($e)';
-      });
-    }
-  }
-
   Widget _tabBtn(int idx, String label, Key key) {
     final active = _tab == idx;
     return InkWell(
@@ -166,9 +114,6 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
       borderRadius: BorderRadius.circular(9),
       onTap: () => setState(() {
         _tab = idx;
-        _webCtrl = null;
-        _activeWebUrl = null;
-        _webError = null;
         _statusMsg = null;
       }),
       child: Container(
@@ -176,7 +121,7 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
         decoration: BoxDecoration(
           color: active
               ? const Color(0xFF2563EB)
-              : const Color(0xFF0F172A).withValues(alpha: 0.42),
+              : const Color(0xFF0F172A).withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(9),
           border: Border.all(
             color: active ? Colors.white : Colors.white38,
@@ -307,52 +252,44 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
         if (!_showTokenCode)
           Expanded(
             child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0x880F172A),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white24),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0x880F172A),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Active Theme: ${t.name}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 3),
+                    const Text(
+                      '100% offline visual tokens — no external API keys required.',
+                      style: TextStyle(color: Colors.white70, fontSize: 9.5),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        Text(
-                          'Active Theme: ${t.name}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        const Text(
-                          'Visual color tokens (tap "Code" only if you want raw Penpot / Stitch JSON).',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 9.5,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            _swatchCard('Canvas Top', t.canvasTop),
-                            _swatchCard('Canvas Bot', t.canvasBottom),
-                            _swatchCard('Primary', t.accentPrimary),
-                            _swatchCard('Secondary', t.accentSecondary),
-                            _swatchCard('Surface', t.cardSurfaceTop),
-                            _swatchCard('Badge', t.accentBadge),
-                          ],
-                        ),
+                        _swatchCard('Canvas Top', t.canvasTop),
+                        _swatchCard('Canvas Bot', t.canvasBottom),
+                        _swatchCard('Primary', t.accentPrimary),
+                        _swatchCard('Secondary', t.accentSecondary),
+                        _swatchCard('Surface', t.cardSurfaceTop),
+                        _swatchCard('Badge', t.accentBadge),
                       ],
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           )
@@ -372,8 +309,7 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
               decoration: InputDecoration(
                 filled: true,
                 fillColor: const Color(0xE0071022),
-                hintText:
-                    'Paste Penpot / W3C DTCG / Stitch designTokens JSON...',
+                hintText: 'Paste W3C DTCG / Design Tokens JSON...',
                 hintStyle: const TextStyle(color: Colors.white38, fontSize: 10),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -382,94 +318,6 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _buildRiveTab() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final sample in _riveSamples)
-                Padding(
-                  padding: const EdgeInsets.only(right: 5),
-                  child: _actionChip(
-                    key: ValueKey('rive-sample-${sample.name.toLowerCase()}'),
-                    label: sample.name,
-                    color: _activeRiveUrl == sample.url
-                        ? const Color(0xFF7C3AED)
-                        : const Color(0xFF334155),
-                    onTap: () {
-                      _riveUrlCtrl.text = sample.url;
-                      setState(() => _activeRiveUrl = sample.url);
-                      _setStatus('Loading ${sample.name} (.riv)...');
-                    },
-                  ),
-                ),
-              _actionChip(
-                key: const ValueKey('hub-rive-toggle-url-btn'),
-                label: _showRiveUrl ? 'Hide URL' : 'URL',
-                color: const Color(0xFF0EA5E9),
-                onTap: () => setState(() => _showRiveUrl = !_showRiveUrl),
-              ),
-            ],
-          ),
-        ),
-        if (_showRiveUrl) ...[
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('hub-rive-url-input'),
-                  controller: _riveUrlCtrl,
-                  style: const TextStyle(color: Colors.white, fontSize: 10.5),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    hintText: 'https://.../animation.riv',
-                    hintStyle: const TextStyle(color: Colors.white38),
-                    filled: true,
-                    fillColor: const Color(0xCC0F172A),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              _actionChip(
-                key: const ValueKey('hub-rive-load-btn'),
-                label: 'Load',
-                color: const Color(0xFF8B5CF6),
-                onTap: () =>
-                    setState(() => _activeRiveUrl = _riveUrlCtrl.text.trim()),
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 8),
-        Expanded(
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xA80F172A),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white24),
-            ),
-            child: _activeRiveUrl == null || _activeRiveUrl!.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Tap any sample button above\n(Vehicles, Runner, Loader, Knight)\nto preview interactive Rive animation.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 11),
-                    ),
-                  )
-                : RiveStudioPlayer(rivUrl: _activeRiveUrl!),
-          ),
-        ),
       ],
     );
   }
@@ -566,99 +414,6 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
             ),
           ),
         ),
-      ],
-    );
-  }
-
-  Widget _buildWebTab({
-    required String title,
-    required String subtitle,
-    required TextEditingController urlCtrl,
-    required String loadBtnKey,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          subtitle,
-          style: const TextStyle(color: Colors.white, fontSize: 9.8),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: urlCtrl,
-                style: const TextStyle(color: Colors.white, fontSize: 10.5),
-                decoration: InputDecoration(
-                  isDense: true,
-                  filled: true,
-                  fillColor: const Color(0xCC0F172A),
-                  hintText: 'https://...',
-                  hintStyle: const TextStyle(color: Colors.white38),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
-            _actionChip(
-              key: ValueKey(loadBtnKey),
-              label: 'Open',
-              color: const Color(0xFF2563EB),
-              onTap: () => _openWebUrl(urlCtrl.text),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: const Color(0xB80F172A),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white24),
-            ),
-            child: _webCtrl != null
-                ? WebViewWidget(controller: _webCtrl!)
-                : Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Text(
-                        _webError ??
-                            '$title WebView ready.\nTap Open to launch your workspace URL safely (no API keys stored in APK).',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 10.8,
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-        ),
-        if (_activeWebUrl != null && _webCtrl != null) ...[
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              _actionChip(
-                label: 'Reload',
-                color: const Color(0xFF0EA5E9),
-                onTap: () => _webCtrl?.reload(),
-              ),
-              const SizedBox(width: 6),
-              _actionChip(
-                label: 'Close View',
-                color: const Color(0xFF64748B),
-                onTap: () => setState(() {
-                  _webCtrl = null;
-                  _activeWebUrl = null;
-                }),
-              ),
-            ],
-          ),
-        ],
       ],
     );
   }
@@ -831,7 +586,7 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                           const SizedBox(width: 5),
                           const Expanded(
                             child: Text(
-                              'Visual Studio Hub',
+                              'Offline Studio Hub',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -954,32 +709,8 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                             const SizedBox(width: 5),
                             _tabBtn(
                               6,
-                              'Rive .riv',
-                              const ValueKey('hub-tab-rive'),
-                            ),
-                            const SizedBox(width: 5),
-                            _tabBtn(
-                              10,
                               'Device',
                               const ValueKey('hub-tab-device'),
-                            ),
-                            const SizedBox(width: 5),
-                            _tabBtn(
-                              7,
-                              'Penpot',
-                              const ValueKey('hub-tab-penpot'),
-                            ),
-                            const SizedBox(width: 5),
-                            _tabBtn(
-                              8,
-                              'Spline 3D',
-                              const ValueKey('hub-tab-spline'),
-                            ),
-                            const SizedBox(width: 5),
-                            _tabBtn(
-                              9,
-                              'AI & Repos',
-                              const ValueKey('hub-tab-stitch'),
                             ),
                           ],
                         ),
@@ -993,28 +724,7 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                           3 => const StudioFramerMotionPlayground(),
                           4 => StudioMeshShaderPlayground(ctrl: widget.ctrl),
                           5 => const StudioLucideIconBrowser(),
-                          6 => _buildRiveTab(),
-                          7 => _buildWebTab(
-                            title: 'Penpot',
-                            subtitle: 'Cloud or self-hosted Penpot UI workspace (WebView).',
-                            urlCtrl: _penpotUrlCtrl,
-                            loadBtnKey: 'hub-penpot-open-btn',
-                          ),
-                          8 => _buildWebTab(
-                            title: 'Spline 3D',
-                            subtitle: 'Interactive Spline 3D scenes (export PNG/WebP to PhotoLab).',
-                            urlCtrl: _splineUrlCtrl,
-                            loadBtnKey: 'hub-spline-open-btn',
-                          ),
-                          10 => _buildDevicePreviewTab(),
-                          _ => StudioOpenReposDirectory(
-                            onOpenUrl: (url) {
-                              _stitchUrlCtrl.text = url;
-                              _penpotUrlCtrl.text = url;
-                              setState(() => _tab = 7);
-                              _openWebUrl(url);
-                            },
-                          ),
+                          _ => _buildDevicePreviewTab(),
                         },
                       ),
                       if (_statusMsg != null) ...[
