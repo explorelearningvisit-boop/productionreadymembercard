@@ -6391,7 +6391,7 @@ void main() {
             .copyWith(bgScale: 2.5, bgDx: 14.0, bgDy: -8.0),
       );
       ctrl.applyImageToElement(
-        'Freeze',
+        'Freeze:Art',
         '/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/ice_cube.webp',
       );
       await ctrl.saveSpecToDownloads();
@@ -6402,14 +6402,14 @@ void main() {
         isTrue,
       );
       expect(
-        mappings.any((m) => m['destName'] == 'Freeze_FG_ice_cube.webp'),
+        mappings.any((m) => m['destName'] == 'Freeze_Art_FG_ice_cube.webp'),
         isTrue,
       );
       expect(memSpecJson, isNotNull);
       expect(memChangelog, contains('BAD GYM AI DESIGN MEMORY CHANGELOG'));
       expect(memChangelog, contains('[CheckIn]'));
       expect(memChangelog, contains('bgImg='));
-      expect(memChangelog, contains('[Freeze]'));
+      expect(memChangelog, contains('[Freeze:Art]'));
       expect(memChangelog, contains('fgImg='));
       expect(memAssets?.length, greaterThanOrEqualTo(2));
 
