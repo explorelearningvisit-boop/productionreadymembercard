@@ -4247,6 +4247,11 @@ void main() {
       expect(find.byKey(const ValueKey('team-collab-drawer')), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const ValueKey('collab-revert-0')));
+      await tester.drag(
+        find.byKey(const ValueKey('collab-revert-0')),
+        const Offset(0, -80),
+        warnIfMissed: false,
+      );
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('collab-revert-0')));
       await tester.pump();
@@ -5881,14 +5886,30 @@ void main() {
       await tester.pump();
       expect(find.text('Check: Light'), findsOneWidget);
 
-      // 3. Headless format encoder falls back safely to PNG bytes
+      // 3. Format encoder: mock null -> PNG fallback, mock WebP bytes -> WebP
+      const fmtChannel = MethodChannel('bad_gym/mlkit_segment');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(fmtChannel, null),
+      );
       final dummyPng = Uint8List.fromList([137, 80, 78, 71]);
-      final enc = await StudioFormatExporter.encode(
+      messenger.setMockMethodCallHandler(fmtChannel, (_) async => null);
+      final fallback = await StudioFormatExporter.encode(
         dummyPng,
         StudioExportFormat.webp,
       );
-      expect(enc.bytes, dummyPng);
-      expect(enc.actualFormat, StudioExportFormat.png);
+      expect(fallback.bytes, dummyPng);
+      expect(fallback.actualFormat, StudioExportFormat.png);
+
+      final fakeWebp = Uint8List.fromList([82, 73, 70, 70]);
+      messenger.setMockMethodCallHandler(fmtChannel, (_) async => fakeWebp);
+      final encodedWebp = await StudioFormatExporter.encode(
+        dummyPng,
+        StudioExportFormat.webp,
+      );
+      expect(encodedWebp.bytes, fakeWebp);
+      expect(encodedWebp.actualFormat, StudioExportFormat.webp);
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
