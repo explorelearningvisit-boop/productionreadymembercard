@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import 'mlkit_subject_segmenter.dart';
+import 'pro_photo_editor_bridge.dart';
 import 'studio_format_exporter.dart';
 
 /// Detected disconnected foreground subject region from [StudioBitmapEngine.detectSubjectRegions].
@@ -1921,6 +1922,51 @@ class _StudioImageCutoutAndEditSheetState
     }
   }
 
+  /// Launches `hm21/pro_image_editor` (`14.36.0`) on top of the current
+  /// cutout buffer for full freehand paint, stickers, text-on-image, blur,
+  /// pixelate & filters, then imports the edited bytes back into PhotoLab.
+  Future<void> _openProImageEditor() async {
+    if (_aiBusy) return;
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = 'Opening Pro Image Editor...';
+    });
+    try {
+      var workRgba = _rgba;
+      if (_mask.any((v) => v >= 128)) {
+        workRgba = StudioBitmapEngine.applyMaskCutout(
+          workRgba,
+          _w,
+          _h,
+          _mask,
+          keepSelected: true,
+          featherPx: _featherPx,
+        );
+      }
+      final png = await StudioBitmapEngine.rgbaToPngBytes(workRgba, _w, _h);
+      if (png == null || !mounted) return;
+      final editedBytes = await ProPhotoEditorBridge.open(context, png);
+      if (editedBytes == null || !mounted) return;
+      final codec = await ui.instantiateImageCodec(editedBytes);
+      final frame = await codec.getNextFrame();
+      final img = frame.image;
+      final rawData = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+      if (rawData == null || !mounted) return;
+      _pushUndo();
+      _loadMasterImage(
+        rawData.buffer.asUint8List(),
+        img.width,
+        img.height,
+        '$_currentTitle (Pro FX)',
+      );
+      setState(() => _aiStatus = '✓ Pro Image Editor changes applied');
+    } catch (e) {
+      if (mounted) setState(() => _aiStatus = 'Pro Editor error: $e');
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
   /// Removes white or colored background fringe halos around semi-transparent
   /// cutout edges by pulling RGB from nearest opaque interior pixels.
   void _runDefringeEdges() {
@@ -3361,6 +3407,13 @@ class _StudioImageCutoutAndEditSheetState
                 color: const Color(0xFFEC4899),
                 key: const ValueKey('cutout-export-format-chip'),
                 onTap: () => setState(() => _exportFormat = _exportFormat.next),
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'Pro FX',
+                color: const Color(0xFF6366F1),
+                key: const ValueKey('cutout-open-pro-editor-btn'),
+                onTap: _openProImageEditor,
               ),
             ],
           ),

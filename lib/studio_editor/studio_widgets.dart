@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../services/ai_alert_service.dart';
+import 'external_workspace_sheet.dart';
 import 'image_studio_editor.dart';
 import 'owner_asset_library.dart';
 import 'pro_studio_engines.dart';
@@ -3588,6 +3589,17 @@ class DebugInspectorOverlay extends StatelessWidget {
                             onTap: ctrl.toggleCodePanel,
                           ),
                         ],
+                        const SizedBox(width: 3),
+                        _MiniPill(
+                          key: const ValueKey('toolbar-ecosystem-hub-btn'),
+                          label: 'Hub',
+                          active: false,
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) =>
+                                ExternalEcosystemHubSheet(ctrl: ctrl),
+                          ),
+                        ),
                         const SizedBox(width: 3),
                         _MiniPill(
                           key: const ValueKey('toolbar-ai-copilot-btn'),

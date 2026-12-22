@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/mlkit_subject_segmenter.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/penpot_token_bridge.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_format_exporter.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
@@ -5888,6 +5889,116 @@ void main() {
       );
       expect(enc.bytes, dummyPng);
       expect(enc.actualFormat, StudioExportFormat.png);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b197 Ecosystem Hub: Penpot/DTCG/Stitch token bridge, Rive .riv tab, WebView slots & Pro Image Editor hook',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+
+      // 1. W3C DTCG / penpot-export round-trip
+      final base = kBuiltinDesignThemes.first;
+      final exported = PenpotTokenBridge.exportToDtcgJson(base);
+      expect(exported, contains(r'$schema'));
+      final reimported = PenpotTokenBridge.importFromJson(
+        exported,
+        baseTheme: base,
+      );
+      expect(reimported.canvasTop, base.canvasTop);
+      expect(reimported.accentPrimary, base.accentPrimary);
+      expect(reimported.accentSecondary, base.accentSecondary);
+      expect(reimported.isCustom, isTrue);
+
+      // 2. Google Stitch JSON designTokens import
+      const stitchJson = '''
+      {
+        "project": "Badminton Glass",
+        "designTokens": {
+          "primary": "#245BEB",
+          "secondary": "#743CDE",
+          "surface": "#EDF3FF",
+          "radius": 20,
+          "fontFamily": "Poppins"
+        }
+      }
+      ''';
+      final stitchTheme = PenpotTokenBridge.importFromJson(
+        stitchJson,
+        baseTheme: base,
+      );
+      expect(stitchTheme.name, 'Badminton Glass');
+      expect(stitchTheme.accentPrimary, 0xFF245BEB);
+      expect(stitchTheme.accentSecondary, 0xFF743CDE);
+      expect(stitchTheme.cardSurfaceTop, 0xFFEDF3FF);
+      expect(stitchTheme.fontFamily, 'Poppins');
+
+      // 3. Hub opens cleanly via Drag Bar -> all 5 tabs render + Apply As Theme
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 220));
+      ctrl.toggleEnabled();
+      await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('ecosystem-hub-dialog')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('hub-tokens-import-btn')));
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.isCustom, isTrue);
+
+      for (final tabKey in const [
+        'hub-tab-rive',
+        'hub-tab-penpot',
+        'hub-tab-spline',
+        'hub-tab-stitch',
+      ]) {
+        await tester.ensureVisible(find.byKey(ValueKey(tabKey)));
+        await tester.tap(find.byKey(ValueKey(tabKey)));
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      }
+
+      // Close hub & verify PhotoLab exposes Pro FX (hm21/pro_image_editor)
+      await tester.tap(find.byKey(const ValueKey('hub-close-btn')));
+      await tester.pumpAndSettle();
+
+      final px = Uint8List.fromList(List.filled(4 * 4 * 4, 255));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StudioImageCutoutAndEditSheet(
+              initialRgba: px,
+              initialWidth: 4,
+              initialHeight: 4,
+              title: 'profx.png',
+              onSavePng: (_, __, ___) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('cutout-open-pro-editor-btn')),
+        findsOneWidget,
+      );
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
