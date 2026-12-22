@@ -10387,7 +10387,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     onTap: () {
                       if (isExtra) {
                         ctrl.selectElement(item.id);
-                        ctrl.setSelectedLayerSlot(item.id, item.extraLayerId);
+                        ctrl.selectLayerId(item.extraLayerId);
                         setState(() => _tabIndex = 4);
                       } else {
                         ctrl.selectElement(item.id);
