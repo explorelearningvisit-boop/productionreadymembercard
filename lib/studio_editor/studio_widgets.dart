@@ -9478,6 +9478,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 label: 'Trim Visible ✂',
                 color: const Color(0xFF14B8A6),
                 onTap: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   final src = isBg
                       ? ctrl.effectiveBgImage(id)
                       : ctrl.effectiveImage(id, null);
@@ -9489,7 +9490,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   );
                   final dx = isBg ? ov.bgDx : ov.imgDx;
                   final dy = isBg ? ov.bgDy : ov.imgDy;
-                  final box = ctrl.measuredSize(id) ?? const Size(180, 90);
+                  final box = ctrl.sizeFor(id) ?? const Size(180, 90);
                   final fracW = (1.0 / scale).clamp(0.05, 1.0);
                   final fracH = (1.0 / scale).clamp(0.05, 1.0);
                   final shiftX =
@@ -9521,7 +9522,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     cropHeight: fracH,
                     maxDim: (box.longestSide * 3.0).round().clamp(240, 960),
                   );
-                  if (!context.mounted) return;
+                  if (!mounted) return;
                   if (trimmed != null) {
                     if (isBg) {
                       ctrl.applyBgImageToElement(id, trimmed.path);
@@ -9540,7 +9541,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                             .copyWith(imgScale: 1.0, imgDx: 0.0, imgDy: 0.0),
                       );
                     }
-                    ScaffoldMessenger.of(context)
+                    messenger
                       ..hideCurrentSnackBar()
                       ..showSnackBar(
                         SnackBar(
