@@ -4246,11 +4246,14 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('team-collab-drawer')), findsOneWidget);
 
-      await tester.ensureVisible(find.byKey(const ValueKey('collab-revert-0')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const ValueKey('collab-revert-0'))),
+        alignment: 0.1,
+      );
+      await tester.pump();
       await tester.drag(
-        find.byKey(const ValueKey('collab-revert-0')),
-        const Offset(0, -80),
-        warnIfMissed: false,
+        find.byKey(const ValueKey('team-collab-drawer')),
+        const Offset(0, -140),
       );
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('collab-revert-0')));
