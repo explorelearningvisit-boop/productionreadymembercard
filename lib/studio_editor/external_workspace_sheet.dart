@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'penpot_token_bridge.dart';
 import 'studio_controller.dart';
 import 'studio_motion_mesh_panel.dart';
+import 'studio_open_directory.dart';
 import 'studio_svg_lottie_hub.dart';
 
 /// Lightweight **100% Offline Frosted-Glass Floating Design Studio Hub**.
