@@ -37,14 +37,6 @@ class ProPhotoEditorBridge {
                 },
               ),
               configs: ProImageEditorConfigs(
-                theme: ThemeData.dark(useMaterial3: true).copyWith(
-                  scaffoldBackgroundColor: const Color(0xFF070C1E),
-                  colorScheme: const ColorScheme.dark(
-                    primary: Color(0xFF38BDF8),
-                    secondary: Color(0xFF22C55E),
-                    surface: Color(0xFF0F172A),
-                  ),
-                ),
                 stickerEditor: StickerEditorConfigs(
                   initWidth: 110,
                   builder: (setLayer, scrollController) {

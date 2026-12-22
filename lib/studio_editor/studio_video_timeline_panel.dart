@@ -9,7 +9,6 @@ import 'package:video_ultra_player/video_ultra_player.dart';
 import 'studio_controller.dart';
 import 'studio_models.dart';
 import 'studio_onnx_ai_engine.dart';
-import 'studio_open_directory.dart';
 
 /// Real **`rive-app/rive-flutter`** (`rive: ^0.14.11`, MIT) runtime panel.
 /// Lets users pick `.riv` files from `/sdcard/Download/BADGYM_ASSETS_INBOX/` or
@@ -57,19 +56,37 @@ class _StudioRivePanelState extends State<StudioRivePanel> {
 
   Future<void> _pickRivFromStorage() async {
     try {
-      final res = await StudioSystemFilePicker.pickFile(
-        mimeTypes: const ['application/octet-stream', '*/*'],
-      );
-      if (res == null || !mounted) return;
-      final name = (res.name).toLowerCase();
-      if (!name.endsWith('.riv')) {
+      File? chosen;
+      final inbox = Directory('/sdcard/Download/BADGYM_ASSETS_INBOX');
+      if (await inbox.exists()) {
+        await for (final ent in inbox.list(
+          recursive: true,
+          followLinks: false,
+        )) {
+          if (ent is File && ent.path.toLowerCase().endsWith('.riv')) {
+            chosen = ent;
+            break;
+          }
+        }
+      }
+      if (chosen == null) {
+        const channel = MethodChannel('bad_gym/asset_picker');
+        final picked = await channel.invokeMethod<String>('pickImage', {
+          'folder': 'rive',
+        });
+        if (picked != null && picked.toLowerCase().endsWith('.riv')) {
+          chosen = File(picked);
+        }
+      }
+      if (chosen == null || !mounted) {
         setState(
-          () => _status = 'Selected "${res.name}" — please choose a .riv file',
+          () => _status = 'Drop any .riv file into /sdcard/Download/BADGYM_ASSETS_INBOX/ or load a URL',
         );
         return;
       }
+      final bytes = await chosen.readAsBytes();
       final decoded = await rive.File.decode(
-        res.bytes,
+        bytes,
         riveFactory: rive.Factory.rive,
       );
       if (!mounted || decoded == null) {
@@ -80,10 +97,13 @@ class _StudioRivePanelState extends State<StudioRivePanel> {
         decoded,
         riveFactory: rive.Factory.rive,
       );
+      final name = chosen.uri.pathSegments.isEmpty
+          ? chosen.path
+          : chosen.uri.pathSegments.last;
       setState(() {
         _fileLoader?.dispose();
         _fileLoader = nextLoader;
-        _status = '✓ Loaded ${res.name} (${res.bytes.length} B)';
+        _status = '✓ Loaded $name (${bytes.length} B)';
       });
     } catch (e) {
       if (mounted) setState(() => _status = 'Rive load failed: $e');
@@ -279,7 +299,7 @@ class _StudioVideoTimelinePanelState extends State<StudioVideoTimelinePanel> {
   double _keyX = 0;
   double _keyScale = 1.0;
   double _keyRotDeg = 0;
-  double _keyOpacity = 1.0;
+  final double _keyOpacity = 1.0;
   double _exportProgress = 0.0;
   bool _exporting = false;
   String _status = 'Keyframe Timeline & Media3 Video Composer Ready';
@@ -308,22 +328,19 @@ class _StudioVideoTimelinePanelState extends State<StudioVideoTimelinePanel> {
 
   Future<void> _addMediaClip() async {
     try {
-      final res = await StudioSystemFilePicker.pickFile(
-        mimeTypes: const ['video/*', 'image/*'],
-      );
-      if (res == null || !mounted) return;
+      const channel = MethodChannel('bad_gym/asset_picker');
+      final picked = await channel.invokeMethod<String>('pickImage', {
+        'folder': 'clips',
+      });
+      if (picked == null || picked.isEmpty || !mounted) return;
+      final low = picked.toLowerCase();
       final isVid =
-          res.name.toLowerCase().endsWith('.mp4') ||
-          res.name.toLowerCase().endsWith('.mov') ||
-          res.name.toLowerCase().endsWith('.webm');
-      final tmp = File(
-        '${Directory.systemTemp.path}/badgym_clip_${DateTime.now().millisecondsSinceEpoch}_${res.name}',
-      );
-      await tmp.writeAsBytes(res.bytes, flush: true);
+          low.endsWith('.mp4') || low.endsWith('.mov') || low.endsWith('.webm');
+      final name = Uri.file(picked).pathSegments.last;
       setState(() {
         _clips.add((
-          name: res.name,
-          path: tmp.path,
+          name: name,
+          path: picked,
           type: isVid ? MediaType.video : MediaType.image,
           sec: isVid ? 5.0 : 3.0,
         ));

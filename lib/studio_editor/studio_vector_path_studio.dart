@@ -257,7 +257,7 @@ class _StudioEffectsGlassNeumorphicPanelState
 
   int _modeIdx = 0;
   double _glassBlur = 16;
-  double _glassFrost = 0.28;
+  final double _glassFrost = 0.28;
   double _neuDepth = 7;
   neu.NeumorphicShape _neuShape = neu.NeumorphicShape.convex;
   bool _darkCanvas = true;
@@ -294,7 +294,7 @@ class _StudioEffectsGlassNeumorphicPanelState
   }
 
   Widget _buildLiveEffectPreview() {
-    final titleCard = const Padding(
+    const titleCard = Padding(
       padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -352,7 +352,7 @@ class _StudioEffectsGlassNeumorphicPanelState
                   blurSigma: _glassBlur,
                   tintOpacity: _glassFrost,
                   corners: GlassCorners.continuous,
-                  rimWidth: 1.4,
+                  borderWidth: 1.4,
                 ),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -373,7 +373,7 @@ class _StudioEffectsGlassNeumorphicPanelState
         return Center(
           child: AnimatedGradientBorder(
             borderWidth: 2.5,
-            glowOpacity: 0.45,
+            glow: 0.45,
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -457,7 +457,7 @@ class _StudioEffectsGlassNeumorphicPanelState
       c.updateElement(
         id,
         ov.copyWith(
-          surfaceBlurSigma: _glassBlur,
+          frostBlur: _glassBlur,
           bgOpacity: (1.0 - _glassFrost).clamp(0.18, 0.92),
           borderWidth: 1.3,
           borderColorValue: 0xAAFFFFFF,
@@ -479,9 +479,9 @@ class _StudioEffectsGlassNeumorphicPanelState
       c.updateElement(
         id,
         ov.copyWith(
+          neumorph: true,
           shadowBlur: _neuDepth.abs() * 2.2,
-          shadowDx: 4,
-          shadowDy: 6,
+          depthZ: _neuDepth.abs(),
           shadowColorValue: _darkCanvas ? 0x99000000 : 0x55475569,
           borderWidth: 1.0,
           borderColorValue: _darkCanvas ? 0x33FFFFFF : 0xAAFFFFFF,

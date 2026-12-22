@@ -4,8 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/external_workspace_sheet.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/image_studio_editor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_onnx_ai_engine.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
