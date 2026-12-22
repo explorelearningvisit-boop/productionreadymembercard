@@ -6132,7 +6132,7 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump(const Duration(milliseconds: 300));
       final ctrl = LayoutDebugController.instance;
-      ctrl.setEnabled(true);
+      ctrl.toggleEnabled();
       await tester.pump();
 
       await tester.ensureVisible(
