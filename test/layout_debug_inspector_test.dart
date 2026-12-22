@@ -6120,4 +6120,98 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b199 Frosted Glass Hub: minimize/restore, resize, opacity, hidden code toggles & device preview',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 300));
+      final ctrl = LayoutDebugController.instance;
+      ctrl.setEnabled(true);
+      await tester.pump();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')),
+      );
+      await tester.tap(find.byKey(const ValueKey('toolbar-ecosystem-hub-btn')));
+      await tester.pumpAndSettle();
+
+      // Raw JSON code field is hidden by default for non-technical simplicity
+      expect(find.byKey(const ValueKey('hub-tokens-editor')), findsNothing);
+      await tester.tap(
+        find.byKey(const ValueKey('hub-tokens-toggle-code-btn')),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('hub-tokens-editor')), findsOneWidget);
+
+      // Opacity slider & resize cycle work cleanly
+      expect(find.byKey(const ValueKey('hub-opacity-slider')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hub-resize-btn')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('hub-resize-btn')));
+      await tester.pump();
+
+      // Minimize pill collapses hub & restores cleanly
+      await tester.tap(find.byKey(const ValueKey('hub-minimize-btn')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('hub-restore-pill')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hub-restore-pill')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('ecosystem-hub-dialog')),
+        findsOneWidget,
+      );
+
+      // SVG code hidden by default, 10 built-in presets available
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-svg')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-svg')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('svg-code-input')), findsNothing);
+      await tester.ensureVisible(find.byKey(const ValueKey('svg-preset-5')));
+      await tester.tap(find.byKey(const ValueKey('svg-preset-5')));
+      await tester.pump();
+
+      // Lottie offline presets work without URL box open
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-lottie')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-lottie')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('lottie-url-input')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('lottie-preset-1')));
+      await tester.pump();
+
+      // Multi-device responsive preview tab
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-device')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-device')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('device-preview-stage')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.byKey(const ValueKey('device-preset-3')));
+      await tester.tap(find.byKey(const ValueKey('device-preset-3')));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      // Rive quick-tap sample chips visible, URL box hidden by default
+      await tester.ensureVisible(find.byKey(const ValueKey('hub-tab-rive')));
+      await tester.tap(find.byKey(const ValueKey('hub-tab-rive')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('hub-rive-url-input')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('rive-sample-vehicles')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('hub-close-btn')));
+      await tester.pumpAndSettle();
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

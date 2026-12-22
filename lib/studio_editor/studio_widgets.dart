@@ -3589,6 +3589,7 @@ class DebugInspectorOverlay extends StatelessWidget {
                           active: false,
                           onTap: () => showDialog<void>(
                             context: context,
+                            barrierColor: Colors.transparent,
                             builder: (_) =>
                                 ExternalEcosystemHubSheet(ctrl: ctrl),
                           ),

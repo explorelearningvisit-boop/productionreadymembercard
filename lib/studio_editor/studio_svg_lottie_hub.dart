@@ -55,23 +55,108 @@ const kStudioSvgPresets = <({String name, String svg})>[
         '<path d="M60 32 L68 50 L88 52 L73 65 L77 84 L60 74 L43 84 L47 65 L32 52 L52 50 Z" fill="#F59E0B"/>'
         '</svg>',
   ),
+  (
+    name: 'Neon Crown',
+    svg:
+        '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">'
+        '<defs><linearGradient id="cr" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F59E0B"/>'
+        '</linearGradient></defs>'
+        '<path d="M16 86 L24 36 L48 56 L60 28 L72 56 L96 36 L104 86 Z" fill="url(#cr)" stroke="#FFFBEB" stroke-width="3"/>'
+        '<rect x="20" y="90" width="80" height="10" rx="5" fill="#F59E0B"/>'
+        '</svg>',
+  ),
+  (
+    name: 'Energy Flame',
+    svg:
+        '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">'
+        '<defs><linearGradient id="fl" x1="0" y1="1" x2="0" y2="0">'
+        '<stop offset="0%" stop-color="#EF4444"/><stop offset="55%" stop-color="#F97316"/><stop offset="100%" stop-color="#FDE047"/>'
+        '</linearGradient></defs>'
+        '<path d="M62 12 C78 38, 98 50, 96 76 C94 96, 79 110, 60 110 C39 110, 24 95, 26 74 C27 60, 38 48, 44 40 C43 52, 50 58, 52 54 C50 38, 54 24, 62 12 Z" fill="url(#fl)"/>'
+        '<path d="M61 54 C70 68, 76 74, 74 86 C72 95, 66 100, 60 100 C51 100, 45 94, 46 84 C47 74, 55 66, 61 54 Z" fill="#FEF08A"/>'
+        '</svg>',
+  ),
+  (
+    name: 'Pulse Wave',
+    svg:
+        '<svg viewBox="0 0 180 100" xmlns="http://www.w3.org/2000/svg">'
+        '<rect x="6" y="6" width="168" height="88" rx="22" fill="#0F172A" opacity="0.22" stroke="#38BDF8" stroke-width="3"/>'
+        '<polyline points="16,54 44,54 58,24 78,80 96,38 112,62 124,54 164,54" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+        '</svg>',
+  ),
+  (
+    name: 'Diamond Gem',
+    svg:
+        '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">'
+        '<defs><linearGradient id="dm" x1="0" y1="0" x2="1" y2="1">'
+        '<stop offset="0%" stop-color="#67E8F9"/><stop offset="50%" stop-color="#6366F1"/><stop offset="100%" stop-color="#C026D3"/>'
+        '</linearGradient></defs>'
+        '<polygon points="30,24 90,24 110,50 60,104 10,50" fill="url(#dm)" stroke="#FFFFFF" stroke-width="3"/>'
+        '<polyline points="10,50 110,50" stroke="#FFFFFF" stroke-width="2" opacity="0.6"/>'
+        '<polygon points="44,24 76,24 60,50" fill="#FFFFFF" opacity="0.35"/>'
+        '</svg>',
+  ),
+  (
+    name: 'Halo Badge',
+    svg:
+        '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">'
+        '<circle cx="60" cy="60" r="46" fill="#10B981" opacity="0.18"/>'
+        '<circle cx="60" cy="60" r="34" fill="#10B981" stroke="#ECFDF5" stroke-width="4"/>'
+        '<polyline points="44,62 55,73 78,48" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+        '</svg>',
+  ),
 ];
 
-/// Minimal valid offline Lottie JSON animation (pulsing neon ring) so users
-/// can verify & preview **`lottie 3.5.1`** instantly with zero internet needed.
-const String kBuiltinPulseLottieJson =
-    '{"v":"5.7.4","fr":30,"ip":0,"op":60,"w":200,"h":200,"nm":"BADGYM Pulse","ddd":0,"assets":[],"layers":['
-    '{"ddd":0,"ind":1,"ty":4,"nm":"Ring","sr":1,"ks":{'
-    '"o":{"a":1,"k":[{"t":0,"s":[95]},{"t":30,"s":[40]},{"t":60,"s":[95]}]},'
-    '"r":{"a":0,"k":0},'
-    '"p":{"a":0,"k":[100,100,0]},'
-    '"a":{"a":0,"k":[0,0,0]},'
-    '"s":{"a":1,"k":[{"t":0,"s":[60,60,100]},{"t":30,"s":[115,115,100]},{"t":60,"s":[60,60,100]}]}},'
-    '"shapes":[{"ty":"el","p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[120,120]},"nm":"Ellipse"},'
-    '{"ty":"st","c":{"a":0,"k":[0.22,0.74,0.97,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":12},"nm":"Stroke"},'
-    '{"ty":"fl","c":{"a":0,"k":[0.49,0.23,0.93,0.28]},"o":{"a":0,"k":100},"nm":"Fill"}]}]}';
+/// Offline built-in Lottie JSON animation presets so users never need to find
+/// or paste a URL just to preview vector motion.
+const kStudioLottiePresets = <({String name, String json})>[
+  (
+    name: 'Pulse Ring',
+    json:
+        '{"v":"5.7.4","fr":30,"ip":0,"op":60,"w":200,"h":200,"nm":"Pulse Ring","ddd":0,"assets":[],"layers":['
+        '{"ddd":0,"ind":1,"ty":4,"nm":"Ring","sr":1,"ks":{'
+        '"o":{"a":1,"k":[{"t":0,"s":[95]},{"t":30,"s":[40]},{"t":60,"s":[95]}]},'
+        '"r":{"a":0,"k":0},'
+        '"p":{"a":0,"k":[100,100,0]},'
+        '"a":{"a":0,"k":[0,0,0]},'
+        '"s":{"a":1,"k":[{"t":0,"s":[60,60,100]},{"t":30,"s":[115,115,100]},{"t":60,"s":[60,60,100]}]}},'
+        '"shapes":[{"ty":"el","p":{"a":0,"k":[0,0]},"s":{"a":0,"k":[120,120]},"nm":"Ellipse"},'
+        '{"ty":"st","c":{"a":0,"k":[0.22,0.74,0.97,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":12},"nm":"Stroke"},'
+        '{"ty":"fl","c":{"a":0,"k":[0.49,0.23,0.93,0.28]},"o":{"a":0,"k":100},"nm":"Fill"}]}]}',
+  ),
+  (
+    name: 'Glow Orbit',
+    json:
+        '{"v":"5.7.4","fr":30,"ip":0,"op":60,"w":200,"h":200,"nm":"Glow Orbit","ddd":0,"assets":[],"layers":['
+        '{"ddd":0,"ind":1,"ty":4,"nm":"Outer","sr":1,"ks":{'
+        '"o":{"a":0,"k":90},"r":{"a":1,"k":[{"t":0,"s":[0]},{"t":60,"s":[360]}]},'
+        '"p":{"a":0,"k":[100,100,0]},"a":{"a":0,"k":[0,0,0]},"s":{"a":0,"k":[100,100,100]}},'
+        '"shapes":[{"ty":"rc","d":1,"s":{"a":0,"k":[96,96]},"p":{"a":0,"k":[0,0]},"r":{"a":0,"k":28},"nm":"Rect"},'
+        '{"ty":"st","c":{"a":0,"k":[0.16,0.85,0.62,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":10},"nm":"Stroke"},'
+        '{"ty":"fl","c":{"a":0,"k":[0.14,0.52,0.98,0.22]},"o":{"a":0,"k":100},"nm":"Fill"}]}]}',
+  ),
+  (
+    name: 'Core Beat',
+    json:
+        '{"v":"5.7.4","fr":30,"ip":0,"op":45,"w":200,"h":200,"nm":"Core Beat","ddd":0,"assets":[],"layers":['
+        '{"ddd":0,"ind":1,"ty":4,"nm":"Core","sr":1,"ks":{'
+        '"o":{"a":1,"k":[{"t":0,"s":[100]},{"t":22,"s":[70]},{"t":45,"s":[100]}]},'
+        '"r":{"a":0,"k":45},'
+        '"p":{"a":0,"k":[100,100,0]},"a":{"a":0,"k":[0,0,0]},'
+        '"s":{"a":1,"k":[{"t":0,"s":[75,75,100]},{"t":14,"s":[118,118,100]},{"t":28,"s":[82,82,100]},{"t":45,"s":[75,75,100]}]}},'
+        '"shapes":[{"ty":"rc","d":1,"s":{"a":0,"k":[84,84]},"p":{"a":0,"k":[0,0]},"r":{"a":0,"k":20},"nm":"Diamond"},'
+        '{"ty":"st","c":{"a":0,"k":[0.98,0.75,0.14,1]},"o":{"a":0,"k":100},"w":{"a":0,"k":10},"nm":"Stroke"},'
+        '{"ty":"fl","c":{"a":0,"k":[0.93,0.28,0.60,0.35]},"o":{"a":0,"k":100},"nm":"Fill"}]}]}',
+  ),
+];
+
+/// Backwards-compatible alias for the first built-in Lottie preset.
+String get kBuiltinPulseLottieJson => kStudioLottiePresets.first.json;
 
 /// Interactive **SVG Vector Studio** powered by `flutter_svg 2.6.0`.
+/// Code editor is cleanly tucked behind a **Code** toggle so non-technical
+/// users see a big live visual canvas first.
 class StudioSvgPreviewPanel extends StatefulWidget {
   const StudioSvgPreviewPanel({super.key});
 
@@ -82,7 +167,8 @@ class StudioSvgPreviewPanel extends StatefulWidget {
 class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
   late final TextEditingController _svgCtrl;
   int _selectedPreset = 0;
-  bool _darkBg = true;
+  bool _darkBg = false;
+  bool _showCode = false;
   Color? _tint;
   String? _status;
 
@@ -126,15 +212,17 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
         ),
         const SizedBox(height: 6),
         Expanded(
-          flex: 5,
+          flex: _showCode ? 5 : 8,
           child: Container(
             key: const ValueKey('svg-live-preview-box'),
             decoration: BoxDecoration(
-              color: _darkBg ? const Color(0xFF071022) : Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white24),
+              color: _darkBg
+                  ? const Color(0xCC0F172A)
+                  : Colors.white.withValues(alpha: 0.72),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white38),
             ),
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(14),
             child: Center(
               child: SvgPicture.string(
                 _svgCtrl.text,
@@ -159,9 +247,10 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
             ),
             for (final c in const <(String, Color?)>[
               ('Original', null),
-              ('Cyan', Color(0xFF38BDF8)),
-              ('Violet', Color(0xFFA855F7)),
-              ('Gold', Color(0xFFFACC15)),
+              ('Cyan', Color(0xFF0EA5E9)),
+              ('Violet', Color(0xFF7C3AED)),
+              ('Gold', Color(0xFFF59E0B)),
+              ('Rose', Color(0xFFEC4899)),
             ])
               _pillChip(
                 label: c.$1,
@@ -181,41 +270,57 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
                 }
               },
             ),
+            _pillChip(
+              key: const ValueKey('svg-toggle-code-btn'),
+              label: _showCode ? 'Hide Code' : 'Code',
+              active: _showCode,
+              color: const Color(0xFF0F766E),
+              onTap: () => setState(() => _showCode = !_showCode),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
-        Expanded(
-          flex: 4,
-          child: TextField(
-            key: const ValueKey('svg-code-input'),
-            controller: _svgCtrl,
-            expands: true,
-            maxLines: null,
-            minLines: null,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(
-              color: Color(0xFFBAE6FD),
-              fontSize: 9.5,
-              fontFamily: 'monospace',
-            ),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFF071022),
-              hintText: 'Paste any <svg>...</svg> markup (Lucide, unDraw, Heroicons)...',
-              hintStyle: const TextStyle(color: Colors.white38, fontSize: 9.5),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(10),
-                borderSide: const BorderSide(color: Colors.white24),
+        if (_showCode) ...[
+          const SizedBox(height: 6),
+          Expanded(
+            flex: 4,
+            child: TextField(
+              key: const ValueKey('svg-code-input'),
+              controller: _svgCtrl,
+              expands: true,
+              maxLines: null,
+              minLines: null,
+              onChanged: (_) => setState(() {}),
+              style: const TextStyle(
+                color: Color(0xFFBAE6FD),
+                fontSize: 9.5,
+                fontFamily: 'monospace',
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: const Color(0xE0071022),
+                hintText: 'Paste any <svg>...</svg> markup...',
+                hintStyle: const TextStyle(
+                  color: Colors.white38,
+                  fontSize: 9.5,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Colors.white24),
+                ),
               ),
             ),
           ),
-        ),
+        ],
         if (_status != null)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
               _status!,
-              style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 9.5),
+              style: const TextStyle(
+                color: Color(0xFF047857),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
       ],
@@ -224,6 +329,8 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
 }
 
 /// Interactive **Lottie JSON Vector Motion Studio** powered by `lottie 3.5.1`.
+/// Offers 3 built-in offline presets first; URL input is tucked behind a
+/// clean **URL** toggle for non-technical simplicity.
 class StudioLottiePreviewPanel extends StatefulWidget {
   const StudioLottiePreviewPanel({super.key});
 
@@ -234,7 +341,9 @@ class StudioLottiePreviewPanel extends StatefulWidget {
 
 class _StudioLottiePreviewPanelState extends State<StudioLottiePreviewPanel> {
   late final TextEditingController _urlCtrl;
+  int _presetIdx = 0;
   bool _useNetwork = false;
+  bool _showUrl = false;
   bool _repeat = true;
   bool _playing = true;
   double _speed = 1.0;
@@ -254,61 +363,85 @@ class _StudioLottiePreviewPanelState extends State<StudioLottiePreviewPanel> {
   @override
   Widget build(BuildContext context) {
     final offlineBytes = Uint8List.fromList(
-      utf8.encode(kBuiltinPulseLottieJson),
+      utf8.encode(kStudioLottiePresets[_presetIdx].json),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const ValueKey('lottie-url-input'),
-                controller: _urlCtrl,
-                style: const TextStyle(color: Colors.white, fontSize: 10),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: 'https://.../animation.json (LottieFiles)',
-                  hintStyle: const TextStyle(
-                    color: Colors.white38,
-                    fontSize: 9.5,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var i = 0; i < kStudioLottiePresets.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 5),
+                  child: _pillChip(
+                    key: ValueKey('lottie-preset-$i'),
+                    label: kStudioLottiePresets[i].name,
+                    active: !_useNetwork && _presetIdx == i,
+                    color: const Color(0xFF7C3AED),
+                    onTap: () => setState(() {
+                      _useNetwork = false;
+                      _presetIdx = i;
+                    }),
                   ),
-                  filled: true,
-                  fillColor: const Color(0xFF071022),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
+                ),
+              _pillChip(
+                key: const ValueKey('lottie-toggle-url-btn'),
+                label: _showUrl ? 'Hide URL' : 'URL',
+                active: _showUrl,
+                color: const Color(0xFF0EA5E9),
+                onTap: () => setState(() => _showUrl = !_showUrl),
+              ),
+            ],
+          ),
+        ),
+        if (_showUrl) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('lottie-url-input'),
+                  controller: _urlCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'https://.../animation.json (LottieFiles)',
+                    hintStyle: const TextStyle(
+                      color: Colors.white54,
+                      fontSize: 9.5,
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xCC0F172A),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 5),
-            _pillChip(
-              key: const ValueKey('lottie-load-url-btn'),
-              label: 'Load URL',
-              active: _useNetwork,
-              color: const Color(0xFF0EA5E9),
-              onTap: () {
-                if (_urlCtrl.text.trim().isNotEmpty) {
-                  setState(() => _useNetwork = true);
-                }
-              },
-            ),
-            const SizedBox(width: 4),
-            _pillChip(
-              label: 'Sample',
-              active: !_useNetwork,
-              color: const Color(0xFF8B5CF6),
-              onTap: () => setState(() => _useNetwork = false),
-            ),
-          ],
-        ),
+              const SizedBox(width: 5),
+              _pillChip(
+                key: const ValueKey('lottie-load-url-btn'),
+                label: 'Load',
+                active: _useNetwork,
+                color: const Color(0xFF0EA5E9),
+                onTap: () {
+                  if (_urlCtrl.text.trim().isNotEmpty) {
+                    setState(() => _useNetwork = true);
+                  }
+                },
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 8),
         Expanded(
           child: Container(
             key: const ValueKey('lottie-live-preview-box'),
             decoration: BoxDecoration(
-              color: const Color(0xFF071022),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xB80F172A),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Colors.white24),
             ),
             child: Center(
@@ -331,6 +464,7 @@ class _StudioLottiePreviewPanelState extends State<StudioLottiePreviewPanel> {
                     )
                   : Lottie.memory(
                       offlineBytes,
+                      key: ValueKey('lottie-offline-$_presetIdx'),
                       animate: _playing,
                       repeat: _repeat,
                       width: 170,
@@ -381,13 +515,13 @@ class _StudioLottiePreviewPanelState extends State<StudioLottiePreviewPanel> {
             ),
             Text(
               '${_speed.toStringAsFixed(1)}x',
-              style: const TextStyle(color: Colors.white70, fontSize: 9.5),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ],
-        ),
-        const Text(
-          'Powered by lottie 3.5.1 (offline JSON sample active; paste any LottieFiles JSON URL above).',
-          style: TextStyle(color: Colors.white54, fontSize: 9),
         ),
       ],
     );
@@ -406,13 +540,11 @@ Widget _pillChip({
     borderRadius: BorderRadius.circular(8),
     onTap: onTap,
     child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
       decoration: BoxDecoration(
-        color: active
-            ? color.withValues(alpha: 0.30)
-            : Colors.white.withValues(alpha: 0.08),
+        color: active ? color.withValues(alpha: 0.85) : const Color(0x991E293B),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: active ? color : Colors.white24),
+        border: Border.all(color: active ? Colors.white : Colors.white24),
       ),
       child: Text(
         label,

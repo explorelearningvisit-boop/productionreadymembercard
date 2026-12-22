@@ -6,7 +6,8 @@ import 'package:mesh_gradient/mesh_gradient.dart';
 import 'studio_controller.dart';
 
 /// **Framer Motion-style Declarative Animation Studio** powered by
-/// **`flutter_animate 4.5.2`** with live preview & ready-to-copy Dart code.
+/// **`flutter_animate 4.5.2`** with live preview & optional Dart code toggle
+/// (hidden by default for clean non-technical usability).
 class StudioFramerMotionPlayground extends StatefulWidget {
   const StudioFramerMotionPlayground({super.key});
 
@@ -20,6 +21,7 @@ class _StudioFramerMotionPlaygroundState
   int _presetIdx = 0;
   int _replayTick = 0;
   double _durationMs = 600;
+  bool _showCode = false;
   String? _status;
 
   static const _presets = <({String name, String code})>[
@@ -122,7 +124,7 @@ class _StudioFramerMotionPlaygroundState
             ),
           ),
           const Text(
-            'Framer Motion · Live',
+            'Tap Replay or any preset',
             style: TextStyle(color: Color(0xFFDBEAFE), fontSize: 9.5),
           ),
         ],
@@ -150,13 +152,11 @@ class _StudioFramerMotionPlaygroundState
                   ),
                   decoration: BoxDecoration(
                     color: _presetIdx == i
-                        ? const Color(0xFF6366F1).withValues(alpha: 0.45)
-                        : Colors.white.withValues(alpha: 0.08),
+                        ? const Color(0xFF6366F1)
+                        : const Color(0x991E293B),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: _presetIdx == i
-                          ? const Color(0xFFA5B4FC)
-                          : Colors.white24,
+                      color: _presetIdx == i ? Colors.white : Colors.white24,
                     ),
                   ),
                   child: Text(
@@ -173,22 +173,30 @@ class _StudioFramerMotionPlaygroundState
         ),
         const SizedBox(height: 8),
         Expanded(
-          child: Container(
-            key: const ValueKey('motion-live-stage'),
-            decoration: BoxDecoration(
-              color: const Color(0xFF071022),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white24),
+          child: InkWell(
+            onTap: () => setState(() => _replayTick++),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              key: const ValueKey('motion-live-stage'),
+              decoration: BoxDecoration(
+                color: const Color(0x880F172A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Center(child: _applyPreset(previewCard)),
             ),
-            child: Center(child: _applyPreset(previewCard)),
           ),
         ),
         const SizedBox(height: 6),
         Row(
           children: [
             const Text(
-              'Duration',
-              style: TextStyle(color: Colors.white70, fontSize: 10),
+              'Speed',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+              ),
             ),
             Expanded(
               child: SliderTheme(
@@ -208,54 +216,51 @@ class _StudioFramerMotionPlaygroundState
             ),
             Text(
               '${_durationMs.round()}ms',
-              style: const TextStyle(color: Colors.white, fontSize: 9.5),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0B142C),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: Text(
-                  snippet,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF7DD3FC),
-                    fontSize: 9,
-                    fontFamily: 'monospace',
-                  ),
-                ),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(width: 6),
             InkWell(
-              key: const ValueKey('motion-copy-code-btn'),
-              onTap: () async {
-                await Clipboard.setData(ClipboardData(text: snippet));
-                if (mounted) {
-                  setState(() => _status = 'Copied flutter_animate snippet!');
-                }
-              },
+              onTap: () => setState(() => _replayTick++),
               borderRadius: BorderRadius.circular(8),
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.30),
+                  color: const Color(0xFF0EA5E9),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFF10B981)),
                 ),
                 child: const Text(
-                  'Copy',
+                  'Replay',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 10,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 4),
+            InkWell(
+              key: const ValueKey('motion-toggle-code-btn'),
+              onTap: () => setState(() => _showCode = !_showCode),
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                decoration: BoxDecoration(
+                  color: _showCode
+                      ? const Color(0xFF10B981)
+                      : const Color(0x991E293B),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Text(
+                  _showCode ? 'Hide' : 'Code',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 9.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -263,12 +268,72 @@ class _StudioFramerMotionPlaygroundState
             ),
           ],
         ),
+        if (_showCode) ...[
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE0071022),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Text(
+                    snippet,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF7DD3FC),
+                      fontSize: 9,
+                      fontFamily: 'monospace',
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                key: const ValueKey('motion-copy-code-btn'),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: snippet));
+                  if (mounted) {
+                    setState(() => _status = 'Copied animation code');
+                  }
+                },
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF10B981),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'Copy',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (_status != null)
           Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text(
               _status!,
-              style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 9.5),
+              style: const TextStyle(
+                color: Color(0xFF047857),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
       ],
@@ -277,7 +342,8 @@ class _StudioFramerMotionPlaygroundState
 }
 
 /// **GPU Fragment-Shader Mesh Gradient Studio** powered by
-/// **`mesh_gradient 1.3.8`** with 1-tap `Apply Colors to Theme`.
+/// **`mesh_gradient 1.3.8`** with live color swatches & 1-tap theme apply
+/// visible live behind the frosted-glass Hub window.
 class StudioMeshShaderPlayground extends StatefulWidget {
   const StudioMeshShaderPlayground({super.key, required this.ctrl});
 
@@ -345,6 +411,20 @@ class _StudioMeshShaderPlaygroundState
     ),
   ];
 
+  void _applyPalette(int idx) {
+    final pal = _palettes[idx];
+    widget.ctrl.editActiveTheme(
+      (cur) => cur.copyWith(
+        canvasTop: pal.colors[0].toARGB32(),
+        accentPrimary: pal.colors[1].toARGB32(),
+        accentSecondary: pal.colors[2].toARGB32(),
+        canvasBottom: pal.colors[3].toARGB32(),
+        topLeftPillColors: [pal.colors[1].toARGB32(), pal.colors[2].toARGB32()],
+      ),
+    );
+    setState(() => _status = '✓ Live applied ${pal.name} behind this window');
+  }
+
   @override
   Widget build(BuildContext context) {
     final pal = _palettes[_paletteIdx];
@@ -360,31 +440,53 @@ class _StudioMeshShaderPlaygroundState
                   padding: const EdgeInsets.only(right: 5),
                   child: InkWell(
                     key: ValueKey('mesh-palette-$i'),
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: () => setState(() => _paletteIdx = i),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      setState(() => _paletteIdx = i);
+                      _applyPalette(i);
+                    },
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 4.5,
+                        vertical: 5,
                       ),
                       decoration: BoxDecoration(
                         color: _paletteIdx == i
-                            ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
-                            : Colors.white.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(8),
+                            ? const Color(0xFF0EA5E9)
+                            : const Color(0x991E293B),
+                        borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: _paletteIdx == i
-                              ? const Color(0xFF7DD3FC)
+                              ? Colors.white
                               : Colors.white24,
                         ),
                       ),
-                      child: Text(
-                        _palettes[i].name,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: LinearGradient(
+                                colors: [
+                                  _palettes[i].colors[1],
+                                  _palettes[i].colors[2],
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            _palettes[i].name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -407,11 +509,11 @@ class _StudioMeshShaderPlaygroundState
               ),
               child: const Center(
                 child: Text(
-                  'GPU Fragment Shader Mesh',
+                  'Tap any preset above to apply live',
                   style: TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
-                    fontSize: 13,
+                    fontSize: 12,
                     shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
                   ),
                 ),
@@ -452,23 +554,7 @@ class _StudioMeshShaderPlaygroundState
         InkWell(
           key: const ValueKey('mesh-apply-theme-btn'),
           borderRadius: BorderRadius.circular(10),
-          onTap: () {
-            widget.ctrl.editActiveTheme(
-              (cur) => cur.copyWith(
-                canvasTop: pal.colors[0].toARGB32(),
-                accentPrimary: pal.colors[1].toARGB32(),
-                accentSecondary: pal.colors[2].toARGB32(),
-                canvasBottom: pal.colors[3].toARGB32(),
-                topLeftPillColors: [
-                  pal.colors[1].toARGB32(),
-                  pal.colors[2].toARGB32(),
-                ],
-              ),
-            );
-            setState(
-              () => _status = '✓ Applied ${pal.name} colors to active theme!',
-            );
-          },
+          onTap: () => _applyPalette(_paletteIdx),
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
@@ -491,7 +577,11 @@ class _StudioMeshShaderPlaygroundState
             padding: const EdgeInsets.only(top: 3),
             child: Text(
               _status!,
-              style: const TextStyle(color: Color(0xFF6EE7B7), fontSize: 9.5),
+              style: const TextStyle(
+                color: Color(0xFF047857),
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
       ],
@@ -513,7 +603,11 @@ class _StudioMeshShaderPlaygroundState
             width: 44,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 9.5),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           Expanded(
@@ -535,7 +629,11 @@ class _StudioMeshShaderPlaygroundState
             child: Text(
               value.toStringAsFixed(1),
               textAlign: TextAlign.end,
-              style: const TextStyle(color: Colors.white, fontSize: 9),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
