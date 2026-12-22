@@ -4,10 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/mlkit_subject_segmenter.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/penpot_token_bridge.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
-import 'package:bad_gym_member_intelligence/studio_editor/studio_format_exporter.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
