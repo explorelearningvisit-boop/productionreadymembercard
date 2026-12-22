@@ -5864,12 +5864,18 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Fmt: PNG'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cutout-export-format-chip')),
+      );
       await tester.tap(find.byKey(const ValueKey('cutout-export-format-chip')));
       await tester.pump();
       expect(find.text('Fmt: WebP'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('cutout-export-format-chip')));
       await tester.pump();
       expect(find.text('Fmt: JPG'), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('cutout-checker-toggle')),
+      );
       await tester.tap(find.byKey(const ValueKey('cutout-checker-toggle')));
       await tester.pump();
       expect(find.text('Check: Light'), findsOneWidget);
