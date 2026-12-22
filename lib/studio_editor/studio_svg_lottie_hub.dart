@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:full_svg_flutter/full_svg_flutter.dart'
+    as full_svg
+    show AnimatedSvgPicture;
 import 'package:lottie/lottie.dart';
 
 /// Built-in crisp starter vector SVGs (pure geometric vector paths) for instant
@@ -169,6 +172,7 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
   int _selectedPreset = 0;
   bool _darkBg = false;
   bool _showCode = false;
+  bool _useFullSvg = false;
   Color? _tint;
   String? _status;
 
@@ -224,13 +228,18 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
             ),
             padding: const EdgeInsets.all(14),
             child: Center(
-              child: SvgPicture.string(
-                _svgCtrl.text,
-                fit: BoxFit.contain,
-                colorFilter: _tint == null
-                    ? null
-                    : ColorFilter.mode(_tint!, BlendMode.srcIn),
-              ),
+              child: _useFullSvg
+                  ? full_svg.AnimatedSvgPicture.string(
+                      _svgCtrl.text,
+                      fit: BoxFit.contain,
+                    )
+                  : SvgPicture.string(
+                      _svgCtrl.text,
+                      fit: BoxFit.contain,
+                      colorFilter: _tint == null
+                          ? null
+                          : ColorFilter.mode(_tint!, BlendMode.srcIn),
+                    ),
             ),
           ),
         ),
@@ -239,6 +248,13 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
           spacing: 5,
           runSpacing: 4,
           children: [
+            _pillChip(
+              key: const ValueKey('svg-engine-toggle-btn'),
+              label: _useFullSvg ? 'FullSVG SMIL ✓' : 'FullSVG SMIL',
+              active: _useFullSvg,
+              color: const Color(0xFF7C3AED),
+              onTap: () => setState(() => _useFullSvg = !_useFullSvg),
+            ),
             _pillChip(
               label: _darkBg ? 'BG: Dark' : 'BG: Light',
               active: !_darkBg,

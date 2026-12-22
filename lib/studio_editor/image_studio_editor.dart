@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'mlkit_subject_segmenter.dart';
 import 'pro_photo_editor_bridge.dart';
 import 'studio_format_exporter.dart';
+import 'studio_onnx_ai_engine.dart';
 
 /// Detected disconnected foreground subject region from [StudioBitmapEngine.detectSubjectRegions].
 class StudioSubjectRegion {
@@ -1348,6 +1349,9 @@ enum _CutoutTool {
   keepBrush,
   eraseAlpha,
   restoreBrush,
+  aiPoint,
+  aiBox,
+  inpaintErase,
   eyedropper,
   pan,
 }
@@ -1514,10 +1518,25 @@ class _StudioImageCutoutAndEditSheetState
   double _hueDeg = 0.0;
   double _warmth = 0.0;
   double _sharpen = 0.0;
+  double _vignette = 0.0;
+  double _grain = 0.0;
+  bool _useGpuShader = false;
+  ui.FragmentProgram? _photoShaderProgram;
+
+  // Priority 1 AI Engines (NativeCutout + EdgeTAM ONNX + LaMa Inpaint ONNX)
+  final EdgeTamInteractiveSegmenter _edgeTam = EdgeTamInteractiveSegmenter();
+  final LaMaInpaintEngine _lama = LaMaInpaintEngine();
+  List<SegmentPromptPoint> _aiPoints = [];
+  bool _aiPointExcludeMode = false;
+  Rect? _aiBoxNorm;
+  bool _aiFillHoles = true;
+  bool _aiRemoveIslands = true;
+  List<InpaintStroke> _inpaintStrokes = [];
 
   @override
   void initState() {
     super.initState();
+    _initPhotoShader();
     _loadMasterImage(
       widget.initialRgba,
       widget.initialWidth,
@@ -1525,6 +1544,23 @@ class _StudioImageCutoutAndEditSheetState
       widget.title,
       isInit: true,
     );
+  }
+
+  Future<void> _initPhotoShader() async {
+    try {
+      final prog = await ui.FragmentProgram.fromAsset(
+        'shaders/studio_photo_grade.frag',
+      );
+      if (mounted) setState(() => _photoShaderProgram = prog);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _edgeTam.dispose();
+    _lama.dispose();
+    _previewImg?.dispose();
+    super.dispose();
   }
 
   void _loadMasterImage(
@@ -1962,6 +1998,146 @@ class _StudioImageCutoutAndEditSheetState
       setState(() => _aiStatus = '✓ Pro Image Editor changes applied');
     } catch (e) {
       if (mounted) setState(() => _aiStatus = 'Pro Editor error: $e');
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  /// **`xcc3641/flutter_native_cutout`** (`native_cutout: ^0.5.0`) single-tap
+  /// subject cutout using Android Google ML Kit / iOS Apple Vision.
+  Future<void> _runNativeCutoutRemoveBg() async {
+    if (_aiBusy) return;
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = 'Running NativeCutout plugin...';
+    });
+    try {
+      final png = await StudioBitmapEngine.rgbaToPngBytes(_rgba, _w, _h);
+      if (png == null || !mounted) return;
+      final outPng = await NativeCutoutBridge.removeBackgroundPng(png);
+      if (outPng == null || !mounted) {
+        setState(
+          () => _aiStatus =
+              NativeCutoutBridge.lastError ??
+              'NativeCutout fallback -> AI Remove BG',
+        );
+        return;
+      }
+      final codec = await ui.instantiateImageCodec(outPng);
+      final frame = await codec.getNextFrame();
+      final raw = await frame.image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      );
+      if (raw == null || !mounted) return;
+      _pushUndo();
+      final next = StudioBitmapEngine.resizeRgbaBilinear(
+        raw.buffer.asUint8List(),
+        frame.image.width,
+        frame.image.height,
+        _w,
+        _h,
+      );
+      setState(() {
+        _rgba = next;
+        _cleanBaseRgba = Uint8List.fromList(next);
+        _mask = Uint8List.fromList([
+          for (var i = 0; i < _w * _h; i++) next[i * 4 + 3] >= 120 ? 255 : 0,
+        ]);
+        _aiStatus = '✓ NativeCutout subject PNG ready';
+      });
+      _rebuildPreview();
+    } catch (e) {
+      if (mounted) setState(() => _aiStatus = 'NativeCutout error: $e');
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  /// **`IoT-gamer/flutter_segment_anything_app`** EdgeTAM ONNX (or offline
+  /// interactive Smart-CV fallback) using positive/negative tap points & box.
+  Future<void> _runEdgeTamInteractiveSegment() async {
+    if (_aiBusy) return;
+    if (_aiPoints.isEmpty && _aiBoxNorm == null) {
+      setState(
+        () => _aiStatus =
+            'Tap subject with AI Point or drag box with AI Box first',
+      );
+      return;
+    }
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = _edgeTam.hasOnnxModels
+          ? 'Running EdgeTAM ONNX...'
+          : 'Running Interactive Point/Box Segment...';
+    });
+    try {
+      Rect? pxBox;
+      if (_aiBoxNorm != null) {
+        pxBox = Rect.fromLTRB(
+          _aiBoxNorm!.left * _w,
+          _aiBoxNorm!.top * _h,
+          _aiBoxNorm!.right * _w,
+          _aiBoxNorm!.bottom * _h,
+        );
+      }
+      final res = await _edgeTam.segment(
+        rgba: _rgba,
+        width: _w,
+        height: _h,
+        imageCacheKey: '$_currentTitle:$_w:$_h',
+        points: _aiPoints,
+        boundingBox: pxBox,
+        tolerance: _tolerance.round(),
+        fillHoles: _aiFillHoles,
+        removeIslands: _aiRemoveIslands,
+      );
+      if (!mounted) return;
+      _pushUndo();
+      setState(() {
+        _mask = res.mask;
+        _aiStatus = res.usedOnnx
+            ? '✓ EdgeTAM ONNX mask ready'
+            : '✓ Interactive Segment ready (Smart CV fallback)';
+      });
+      _rebuildPreview();
+    } finally {
+      if (mounted) setState(() => _aiBusy = false);
+    }
+  }
+
+  /// **`Laurtiv27/ondevice-inpaint-app-flutter`** LaMa ONNX object/watermark
+  /// removal (or offline multi-ring patch diffusion fallback).
+  Future<void> _runLaMaInpaintRepair() async {
+    if (_aiBusy) return;
+    if (_inpaintStrokes.isEmpty) {
+      setState(() => _aiStatus = 'Paint over object/text with Inpaint Eraser');
+      return;
+    }
+    setState(() {
+      _aiBusy = true;
+      _aiStatus = _lama.isOnnxReady
+          ? 'Running LaMa ${_lama.modelInputSize}px ONNX...'
+          : 'Running AI Patch Inpaint...';
+    });
+    try {
+      final res = await _lama.runInpaint(
+        rgba: _rgba,
+        width: _w,
+        height: _h,
+        maskStrokes: InpaintMaskStrokes(_inpaintStrokes),
+      );
+      if (!mounted) return;
+      _pushUndo();
+      setState(() {
+        _rgba = res.rgba;
+        _cleanBaseRgba = Uint8List.fromList(res.rgba);
+        _usedPixelColorMutation = true;
+        _inpaintStrokes = [];
+        _aiStatus = res.usedOnnx
+            ? '✓ LaMa ONNX object erased cleanly'
+            : '✓ Object patched (add lama_fp32.onnx for neural LaMa)';
+      });
+      _rebuildPreview();
     } finally {
       if (mounted) setState(() => _aiBusy = false);
     }
@@ -2965,6 +3141,20 @@ class _StudioImageCutoutAndEditSheetState
                                   _toggleSubjectAtNorm(norm)) {
                                 return;
                               }
+                              if (_tool == _CutoutTool.aiPoint) {
+                                final pt = Offset(norm.dx * _w, norm.dy * _h);
+                                setState(() {
+                                  _aiPoints = [
+                                    ..._aiPoints,
+                                    SegmentPromptPoint(
+                                      point: pt,
+                                      label: _aiPointExcludeMode ? 0 : 1,
+                                    ),
+                                  ];
+                                });
+                                _runEdgeTamInteractiveSegment();
+                                return;
+                              }
                               if (_tool == _CutoutTool.wand) {
                                 _pushUndo();
                                 setState(() {
@@ -3025,9 +3215,14 @@ class _StudioImageCutoutAndEditSheetState
                                       (_tool == _CutoutTool.lasso ||
                                           _tool == _CutoutTool.keepBrush ||
                                           _tool == _CutoutTool.eraseAlpha ||
-                                          _tool == _CutoutTool.restoreBrush)) {
+                                          _tool == _CutoutTool.restoreBrush ||
+                                          _tool == _CutoutTool.inpaintErase ||
+                                          _tool == _CutoutTool.aiBox)) {
                                     _pushUndo();
                                     _livePts = [norm];
+                                    if (_tool == _CutoutTool.aiBox) {
+                                      _aiBoxNorm = Rect.fromPoints(norm, norm);
+                                    }
                                   }
                                 });
                               },
@@ -3080,10 +3275,23 @@ class _StudioImageCutoutAndEditSheetState
                                   } else if (_tool == _CutoutTool.lasso ||
                                       _tool == _CutoutTool.keepBrush ||
                                       _tool == _CutoutTool.eraseAlpha ||
-                                      _tool == _CutoutTool.restoreBrush) {
+                                      _tool == _CutoutTool.restoreBrush ||
+                                      _tool == _CutoutTool.inpaintErase) {
                                     setState(() {
                                       _pointerLocal = e.localPosition;
                                       _livePts = [..._livePts, norm];
+                                    });
+                                  } else if (_tool == _CutoutTool.aiBox &&
+                                      _livePts.isNotEmpty) {
+                                    final anchor = _livePts.first;
+                                    setState(() {
+                                      _pointerLocal = e.localPosition;
+                                      _aiBoxNorm = Rect.fromLTWH(
+                                        math.min(anchor.dx, norm.dx),
+                                        math.min(anchor.dy, norm.dy),
+                                        (anchor.dx - norm.dx).abs(),
+                                        (anchor.dy - norm.dy).abs(),
+                                      );
                                     });
                                   } else {
                                     setState(
@@ -3135,7 +3343,32 @@ class _StudioImageCutoutAndEditSheetState
                                 }
                                 if (pts.isEmpty) return;
 
-                                if (_tool == _CutoutTool.lasso &&
+                                if (_tool == _CutoutTool.aiBox) {
+                                  if (_aiBoxNorm != null &&
+                                      _aiBoxNorm!.width > 0.02 &&
+                                      _aiBoxNorm!.height > 0.02) {
+                                    _runEdgeTamInteractiveSegment();
+                                  }
+                                } else if (_tool == _CutoutTool.inpaintErase) {
+                                  final pxPts = [
+                                    for (final p in pts)
+                                      Offset(p.dx * _w, p.dy * _h),
+                                  ];
+                                  setState(() {
+                                    _inpaintStrokes = [
+                                      ..._inpaintStrokes,
+                                      InpaintStroke(
+                                        pxPts,
+                                        (_brushPx / _viewScale).clamp(
+                                          4.0,
+                                          96.0,
+                                        ),
+                                      ),
+                                    ];
+                                    _aiStatus =
+                                        '${_inpaintStrokes.length} mask stroke(s) — tap Run Inpaint';
+                                  });
+                                } else if (_tool == _CutoutTool.lasso &&
                                     pts.length >= 3) {
                                   setState(() {
                                     _mask =
@@ -3234,7 +3467,8 @@ class _StudioImageCutoutAndEditSheetState
                                   cursorRadiusPx:
                                       (_tool == _CutoutTool.keepBrush ||
                                           _tool == _CutoutTool.eraseAlpha ||
-                                          _tool == _CutoutTool.restoreBrush)
+                                          _tool == _CutoutTool.restoreBrush ||
+                                          _tool == _CutoutTool.inpaintErase)
                                       ? (_brushPx * 0.42 * _viewScale).clamp(
                                           6.0,
                                           34.0,
@@ -3251,6 +3485,40 @@ class _StudioImageCutoutAndEditSheetState
                                       ? Color(_bgColorBottom)
                                       : null,
                                   checkerMode: _checkerMode,
+                                  aiPointsNorm: _tab == 0
+                                      ? [
+                                          for (final p in _aiPoints)
+                                            (
+                                              norm: Offset(
+                                                p.point.dx / math.max(1, _w),
+                                                p.point.dy / math.max(1, _h),
+                                              ),
+                                              label: p.label,
+                                            ),
+                                        ]
+                                      : const [],
+                                  aiBoxNorm: _tab == 0 ? _aiBoxNorm : null,
+                                  inpaintStrokesNorm: _tab == 0
+                                      ? [
+                                          for (final st in _inpaintStrokes)
+                                            [
+                                              for (final p in st.points)
+                                                Offset(
+                                                  p.dx / math.max(1, _w),
+                                                  p.dy / math.max(1, _h),
+                                                ),
+                                            ],
+                                        ]
+                                      : const [],
+                                  gpuShader: _useGpuShader
+                                      ? _photoShaderProgram
+                                      : null,
+                                  gpuExposure: _brightness,
+                                  gpuContrast: _contrast,
+                                  gpuSaturation: _saturation,
+                                  gpuTemperature: _warmth,
+                                  gpuVignette: _vignette,
+                                  gpuGrain: _grain,
                                 ),
                               ),
                             );
@@ -3328,6 +3596,27 @@ class _StudioImageCutoutAndEditSheetState
               onTap: () => setState(() => _tool = _CutoutTool.restoreBrush),
             ),
             _chip(
+              'AI Point',
+              active: _tool == _CutoutTool.aiPoint,
+              color: const Color(0xFF7C3AED),
+              key: const ValueKey('cutout-tool-ai-point'),
+              onTap: () => setState(() => _tool = _CutoutTool.aiPoint),
+            ),
+            _chip(
+              'AI Box',
+              active: _tool == _CutoutTool.aiBox,
+              color: const Color(0xFF0EA5E9),
+              key: const ValueKey('cutout-tool-ai-box'),
+              onTap: () => setState(() => _tool = _CutoutTool.aiBox),
+            ),
+            _chip(
+              'Inpaint Erase',
+              active: _tool == _CutoutTool.inpaintErase,
+              color: const Color(0xFFF59E0B),
+              key: const ValueKey('cutout-tool-inpaint-erase'),
+              onTap: () => setState(() => _tool = _CutoutTool.inpaintErase),
+            ),
+            _chip(
               'Pipette',
               active: _tool == _CutoutTool.eyedropper,
               color: const Color(0xFFEC4899),
@@ -3353,6 +3642,14 @@ class _StudioImageCutoutAndEditSheetState
                 color: const Color(0xFF8B5CF6),
                 key: const ValueKey('cutout-ai-remove-bg-btn'),
                 onTap: _runAiRemoveBackground,
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'NativeCutout',
+                active: !_aiBusy,
+                color: const Color(0xFF0EA5E9),
+                key: const ValueKey('cutout-native-cutout-btn'),
+                onTap: _runNativeCutoutRemoveBg,
               ),
               const SizedBox(width: 5),
               _chip(
@@ -3473,6 +3770,77 @@ class _StudioImageCutoutAndEditSheetState
             ),
           ],
         ),
+        if (_tool == _CutoutTool.aiPoint || _tool == _CutoutTool.aiBox) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              _chip(
+                _aiPointExcludeMode ? '- Exclude Pt' : '+ Include Pt',
+                active: true,
+                color: _aiPointExcludeMode
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFF22C55E),
+                onTap: () =>
+                    setState(() => _aiPointExcludeMode = !_aiPointExcludeMode),
+              ),
+              _chip(
+                _aiFillHoles ? 'Fill Holes ✓' : 'Fill Holes',
+                active: _aiFillHoles,
+                onTap: () => setState(() => _aiFillHoles = !_aiFillHoles),
+              ),
+              _chip(
+                _aiRemoveIslands ? 'De-island ✓' : 'De-island',
+                active: _aiRemoveIslands,
+                onTap: () =>
+                    setState(() => _aiRemoveIslands = !_aiRemoveIslands),
+              ),
+              _chip(
+                'Segment (${_aiPoints.length})',
+                key: const ValueKey('cutout-edgetam-run-btn'),
+                active: true,
+                color: const Color(0xFF7C3AED),
+                onTap: _runEdgeTamInteractiveSegment,
+              ),
+              _chip(
+                'Clear AI',
+                color: const Color(0xFF64748B),
+                onTap: () => setState(() {
+                  _aiPoints = [];
+                  _aiBoxNorm = null;
+                }),
+              ),
+            ],
+          ),
+        ],
+        if (_tool == _CutoutTool.inpaintErase ||
+            _inpaintStrokes.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              _chip(
+                'Run Inpaint (${_inpaintStrokes.length})',
+                key: const ValueKey('cutout-lama-inpaint-run-btn'),
+                active: _inpaintStrokes.isNotEmpty,
+                color: const Color(0xFFF59E0B),
+                onTap: _runLaMaInpaintRepair,
+              ),
+              _chip(
+                'LaMa ${_lama.modelInputSize}px',
+                color: const Color(0xFF6366F1),
+                onTap: () => setState(() => _lama.cycleQuality()),
+              ),
+              _chip(
+                'Clear Erase',
+                color: const Color(0xFF64748B),
+                onTap: () => setState(() => _inpaintStrokes = []),
+              ),
+            ],
+          ),
+        ],
         if (_aiStatus != null) ...[
           const SizedBox(height: 4),
           Text(
@@ -4007,6 +4375,13 @@ class _StudioImageCutoutAndEditSheetState
                 _rebuildPreview();
               },
             ),
+            _chip(
+              _useGpuShader ? 'GLSL GPU ✓' : 'GLSL GPU',
+              key: const ValueKey('color-glsl-shader-toggle'),
+              active: _useGpuShader,
+              color: const Color(0xFF8B5CF6),
+              onTap: () => setState(() => _useGpuShader = !_useGpuShader),
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -4034,6 +4409,18 @@ class _StudioImageCutoutAndEditSheetState
           setState(() => _sharpen = v);
           _rebuildPreview();
         }, labelText: _sharpen.toStringAsFixed(2)),
+        _smallSlider('Vignette', _vignette, 0.0, 1.0, (v) {
+          setState(() {
+            _vignette = v;
+            if (v > 0) _useGpuShader = true;
+          });
+        }, labelText: '${(_vignette * 100).round()}%'),
+        _smallSlider('Film Grain', _grain, 0.0, 0.25, (v) {
+          setState(() {
+            _grain = v;
+            if (v > 0) _useGpuShader = true;
+          });
+        }, labelText: '${(_grain * 400).round()}%'),
       ],
     );
   }
@@ -4110,6 +4497,16 @@ class _StudioCanvasPainter extends CustomPainter {
     this.previewBgTop,
     this.previewBgBottom,
     this.checkerMode = 0,
+    this.aiPointsNorm = const [],
+    this.aiBoxNorm,
+    this.inpaintStrokesNorm = const [],
+    this.gpuShader,
+    this.gpuExposure = 0.0,
+    this.gpuContrast = 1.0,
+    this.gpuSaturation = 1.0,
+    this.gpuTemperature = 0.0,
+    this.gpuVignette = 0.0,
+    this.gpuGrain = 0.0,
   });
 
   final ui.Image? image;
@@ -4129,6 +4526,16 @@ class _StudioCanvasPainter extends CustomPainter {
   final Color? previewBgTop;
   final Color? previewBgBottom;
   final int checkerMode;
+  final List<({Offset norm, int label})> aiPointsNorm;
+  final Rect? aiBoxNorm;
+  final List<List<Offset>> inpaintStrokesNorm;
+  final ui.FragmentProgram? gpuShader;
+  final double gpuExposure;
+  final double gpuContrast;
+  final double gpuSaturation;
+  final double gpuTemperature;
+  final double gpuVignette;
+  final double gpuGrain;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -4168,15 +4575,92 @@ class _StudioCanvasPainter extends CustomPainter {
       }
     }
     if (image != null) {
-      paintImage(
-        canvas: canvas,
-        rect: imageRect,
-        image: image!,
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.medium,
-      );
+      if (gpuShader != null) {
+        final shader = gpuShader!.fragmentShader()
+          ..setFloat(0, math.max(1.0, imageRect.width))
+          ..setFloat(1, math.max(1.0, imageRect.height))
+          ..setFloat(2, gpuExposure)
+          ..setFloat(3, gpuContrast)
+          ..setFloat(4, gpuSaturation)
+          ..setFloat(5, gpuTemperature)
+          ..setFloat(6, gpuVignette)
+          ..setFloat(7, gpuGrain)
+          ..setImageSampler(0, image!);
+        canvas.save();
+        canvas.translate(imageRect.left, imageRect.top);
+        canvas.drawRect(Offset.zero & imageRect.size, Paint()..shader = shader);
+        canvas.restore();
+      } else {
+        paintImage(
+          canvas: canvas,
+          rect: imageRect,
+          image: image!,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.medium,
+        );
+      }
     }
     canvas.restore();
+
+    if (aiBoxNorm != null) {
+      final bx = Rect.fromLTWH(
+        imageRect.left + aiBoxNorm!.left * imageRect.width,
+        imageRect.top + aiBoxNorm!.top * imageRect.height,
+        aiBoxNorm!.width * imageRect.width,
+        aiBoxNorm!.height * imageRect.height,
+      );
+      canvas.drawRect(
+        bx,
+        Paint()
+          ..color = const Color(0xFF38BDF8)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.0,
+      );
+    }
+
+    for (final pt in aiPointsNorm) {
+      final pos = Offset(
+        imageRect.left + pt.norm.dx * imageRect.width,
+        imageRect.top + pt.norm.dy * imageRect.height,
+      );
+      final c = pt.label == 1
+          ? const Color(0xFF22C55E)
+          : const Color(0xFFEF4444);
+      canvas.drawCircle(pos, 5.5, Paint()..color = c);
+      canvas.drawCircle(
+        pos,
+        5.5,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      );
+    }
+
+    if (inpaintStrokesNorm.isNotEmpty) {
+      final inpPaint = Paint()
+        ..color = const Color(0x99F59E0B)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = 12.0;
+      for (final st in inpaintStrokesNorm) {
+        if (st.isEmpty) continue;
+        final path = Path();
+        for (var i = 0; i < st.length; i++) {
+          final p = Offset(
+            imageRect.left + st[i].dx * imageRect.width,
+            imageRect.top + st[i].dy * imageRect.height,
+          );
+          if (i == 0) {
+            path.moveTo(p.dx, p.dy);
+          } else {
+            path.lineTo(p.dx, p.dy);
+          }
+        }
+        canvas.drawPath(path, inpPaint);
+      }
+    }
 
     if (lassoPoints.length >= 2) {
       final path = Path();
@@ -4340,5 +4824,15 @@ class _StudioCanvasPainter extends CustomPainter {
       oldDelegate.cursorColor != cursorColor ||
       oldDelegate.loupeColor != loupeColor ||
       oldDelegate.previewBgTop != previewBgTop ||
-      oldDelegate.previewBgBottom != previewBgBottom;
+      oldDelegate.previewBgBottom != previewBgBottom ||
+      oldDelegate.aiPointsNorm != aiPointsNorm ||
+      oldDelegate.aiBoxNorm != aiBoxNorm ||
+      oldDelegate.inpaintStrokesNorm != inpaintStrokesNorm ||
+      oldDelegate.gpuShader != gpuShader ||
+      oldDelegate.gpuExposure != gpuExposure ||
+      oldDelegate.gpuContrast != gpuContrast ||
+      oldDelegate.gpuSaturation != gpuSaturation ||
+      oldDelegate.gpuTemperature != gpuTemperature ||
+      oldDelegate.gpuVignette != gpuVignette ||
+      oldDelegate.gpuGrain != gpuGrain;
 }

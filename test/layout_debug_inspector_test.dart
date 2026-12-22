@@ -4,7 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/external_workspace_sheet.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/image_studio_editor.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_onnx_ai_engine.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/ui_ux_feature_widgets.dart';
@@ -6504,6 +6507,115 @@ void main() {
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b204: GitHub OSS Suite (NativeCutout, EdgeTAM, LaMa, PathEditor, Glass/Neumorphic/Shaders, Rive, Timeline)',
+    (tester) async {
+      // 1. Unit-verify EdgeTAM interactive segmentation fallback + LaMa stroke raster & inpaint fallback
+      const w = 24;
+      const h = 24;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          final inside = x >= 6 && x <= 17 && y >= 6 && y <= 17;
+          rgba[i] = inside ? 40 : 230;
+          rgba[i + 1] = inside ? 190 : 230;
+          rgba[i + 2] = inside ? 90 : 230;
+          rgba[i + 3] = 255;
+        }
+      }
+      final seg = EdgeTamInteractiveSegmenter();
+      final segRes = await seg.segment(
+        rgba: rgba,
+        width: w,
+        height: h,
+        imageCacheKey: 'test_box',
+        points: const [SegmentPromptPoint(point: Offset(12, 12), label: 1)],
+        boundingBox: const Rect.fromLTRB(4, 4, 20, 20),
+      );
+      expect(segRes.mask[12 * w + 12], 255);
+      await seg.dispose();
+
+      final lama = LaMaInpaintEngine();
+      final inpRes = await lama.runInpaint(
+        rgba: rgba,
+        width: w,
+        height: h,
+        maskStrokes: const InpaintMaskStrokes([
+          InpaintStroke([Offset(10, 10), Offset(14, 14)], 4.0),
+        ]),
+      );
+      expect(inpRes.rgba.length, rgba.length);
+      await lama.dispose();
+
+      // 2. Widget-verify Offline Studio Hub new GitHub-backed tabs
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ExternalEcosystemHubSheet(ctrl: ctrl)),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      for (final tabKey in const [
+        ValueKey('hub-tab-pen-vector'),
+        ValueKey('hub-tab-glass-fx'),
+        ValueKey('hub-tab-rive'),
+        ValueKey('hub-tab-timeline'),
+        ValueKey('hub-tab-ai-models'),
+        ValueKey('hub-tab-svg'),
+      ]) {
+        final f = find.byKey(tabKey);
+        await tester.ensureVisible(f);
+        await tester.tap(f);
+        await tester.pump(const Duration(milliseconds: 80));
+        expect(tester.takeException(), isNull);
+      }
+
+      // Verify FullSVG SMIL toggle inside SVG Vector tab
+      final svgToggle = find.byKey(const ValueKey('svg-engine-toggle-btn'));
+      expect(svgToggle, findsOneWidget);
+      await tester.tap(svgToggle);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull);
+
+      // 3. Widget-verify PhotoLab Priority 1 tools (NativeCutout, AI Point, AI Box, Inpaint Erase)
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StudioImageCutoutAndEditSheet(
+            initialRgba: rgba,
+            initialWidth: w,
+            initialHeight: h,
+            title: 'b204_test',
+            onSavePng: (_, __, ___) async {},
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(
+        find.byKey(const ValueKey('cutout-tool-ai-point')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('cutout-tool-ai-box')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('cutout-tool-inpaint-erase')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('cutout-native-cutout-btn')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );

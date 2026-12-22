@@ -8,6 +8,8 @@ import 'studio_controller.dart';
 import 'studio_motion_mesh_panel.dart';
 import 'studio_open_directory.dart';
 import 'studio_svg_lottie_hub.dart';
+import 'studio_vector_path_studio.dart';
+import 'studio_video_timeline_panel.dart';
 
 /// Lightweight **100% Offline Frosted-Glass Floating Design Studio Hub**.
 ///
@@ -713,6 +715,36 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                               'Device',
                               const ValueKey('hub-tab-device'),
                             ),
+                            const SizedBox(width: 5),
+                            _tabBtn(
+                              7,
+                              'Pen Vector',
+                              const ValueKey('hub-tab-pen-vector'),
+                            ),
+                            const SizedBox(width: 5),
+                            _tabBtn(
+                              8,
+                              'Glass & FX',
+                              const ValueKey('hub-tab-glass-fx'),
+                            ),
+                            const SizedBox(width: 5),
+                            _tabBtn(
+                              9,
+                              'Rive .riv',
+                              const ValueKey('hub-tab-rive'),
+                            ),
+                            const SizedBox(width: 5),
+                            _tabBtn(
+                              10,
+                              'Timeline',
+                              const ValueKey('hub-tab-timeline'),
+                            ),
+                            const SizedBox(width: 5),
+                            _tabBtn(
+                              11,
+                              'AI Models',
+                              const ValueKey('hub-tab-ai-models'),
+                            ),
                           ],
                         ),
                       ),
@@ -725,6 +757,13 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                           3 => const StudioFramerMotionPlayground(),
                           4 => StudioMeshShaderPlayground(ctrl: widget.ctrl),
                           5 => const StudioLucideIconBrowser(),
+                          7 => StudioVectorPathPanel(ctrl: widget.ctrl),
+                          8 => StudioEffectsGlassNeumorphicPanel(
+                            ctrl: widget.ctrl,
+                          ),
+                          9 => const StudioRivePanel(),
+                          10 => StudioVideoTimelinePanel(ctrl: widget.ctrl),
+                          11 => const StudioAiModelsManagerPanel(),
                           _ => _buildDevicePreviewTab(),
                         },
                       ),
