@@ -8063,6 +8063,7 @@ class LayoutDebugController extends ChangeNotifier {
       await _channel.invokeMethod<void>('saveOverrides', {
         'json': exportJson(),
       });
+      await _syncAiDesignMemory();
       _lastSavedAt = DateTime.now();
     } catch (_) {}
   }
@@ -8084,6 +8085,7 @@ class LayoutDebugController extends ChangeNotifier {
         'fileName': 'BADGYM_STUDIO_SPEC.json',
         'json': spec,
       });
+      await _syncAiDesignMemory(spec);
       if (saved != null) {
         _lastSavedAt = DateTime.now();
         notifyListeners();
@@ -8092,6 +8094,19 @@ class LayoutDebugController extends ChangeNotifier {
     } catch (_) {
       return null;
     }
+  }
+
+  Future<void> _syncAiDesignMemory([String? prebuiltSpec]) async {
+    try {
+      final spec = prebuiltSpec ?? exportFullCodeSpecJson();
+      final changelog = buildAiDesignChangelog();
+      final assets = collectActiveAssetMappings();
+      await _channel.invokeMethod<String>('saveAiDesignMemory', {
+        'specJson': spec,
+        'changelog': changelog,
+        'assets': assets,
+      });
+    } catch (_) {}
   }
 
   void _loadShapesFrom(Map<String, dynamic> decoded) {
@@ -8258,6 +8273,106 @@ class LayoutDebugController extends ChangeNotifier {
     final base = jsonDecode(exportJson()) as Map<String, dynamic>;
     base['measuredSizes'] = sizesMap;
     base['exportedAt'] = DateTime.now().toIso8601String();
+    base['aiMemoryDir'] =
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY';
     return const JsonEncoder.withIndent('  ').convert(base);
+  }
+
+  /// Collects standalone copy instructions for every local/vault image path
+  /// used in overrides so `AI_DESIGN_MEMORY/assets/` keeps permanent labeled
+  /// image files matching each dashboard component (`CheckIn_BG_...`, etc.).
+  List<Map<String, String>> collectActiveAssetMappings() {
+    final out = <Map<String, String>>[];
+    final seen = <String>{};
+    void addPath(String elemId, String role, String? path) {
+      if (path == null || path.isEmpty || !path.startsWith('/')) return;
+      final safeId = elemId.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+      final baseName = path
+          .split('/')
+          .last
+          .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final destName = '${safeId}_${role}_$baseName';
+      if (seen.add(destName)) {
+        out.add({'srcPath': path, 'destName': destName});
+      }
+    }
+
+    addPath('CanvasBg', 'BG', _dashboardBgImagePath);
+    for (final entry in _overrides.entries) {
+      final id = entry.key;
+      final ov = entry.value;
+      addPath(id, 'FG', ov.imageSource);
+      addPath(id, 'BG', ov.bgImageSource);
+      for (var i = 0; i < ov.extraImages.length; i++) {
+        addPath(id, 'EX$i', ov.extraImages[i].source);
+      }
+    }
+    return out;
+  }
+
+  /// Builds a clean human + AI readable precision changelog of every edited
+  /// theme parameter, surface/border/text mode, image placement, dimension,
+  /// animation & vector shape so any future AI session continues cleanly.
+  String buildAiDesignChangelog() {
+    final t = effectiveDesignTheme;
+    final b = StringBuffer()
+      ..writeln('=== BAD GYM AI DESIGN MEMORY CHANGELOG ===')
+      ..writeln('updated_at: ${DateTime.now().toIso8601String()}')
+      ..writeln('mode: ${_simpleCreativeMode ? "Simple" : "Pro"}')
+      ..writeln(
+        'active_theme: ${t.name} (style=${t.styleKind.name}, tokenSet=${t.tokenSetName})',
+      )
+      ..writeln(
+        'global_styles: box=${t.surfaceStyle.name} rim=${t.borderStyle.name} textFx=${t.textEffectMode.name}',
+      )
+      ..writeln(
+        'curve_params: waveH=${t.waveHeightRatio.toStringAsFixed(2)} swing=${t.curveSwing.toStringAsFixed(2)} '
+        'rimGlow=${t.rimGlowIntensity.toStringAsFixed(2)} gridOpacity=${t.gridOpacity.toStringAsFixed(2)} '
+        'gloss=${t.glossSheenIntensity.toStringAsFixed(2)}',
+      );
+    if (_dashboardBgImagePath != null) {
+      b.writeln('canvas_bg_image: $_dashboardBgImagePath');
+    }
+    b.writeln('edited_elements_count: ${_overrides.length}');
+    for (final entry in _overrides.entries) {
+      final id = entry.key;
+      final ov = entry.value;
+      final sz = _measuredSizes[id];
+      final szStr = sz == null
+          ? 'unmeasured'
+          : '${sz.width.toStringAsFixed(1)}x${sz.height.toStringAsFixed(1)}dp';
+      final parts = <String>[
+        'size=$szStr',
+        if (ov.dx != 0 || ov.dy != 0)
+          'pos=(${ov.dx.toStringAsFixed(1)},${ov.dy.toStringAsFixed(1)})',
+        if (ov.scale != 1.0) 'scale=${ov.scale.toStringAsFixed(2)}x',
+        if (ov.widthScale != 1.0 || ov.heightScale != 1.0)
+          'whScale=(${ov.widthScale.toStringAsFixed(2)},${ov.heightScale.toStringAsFixed(2)})',
+        if (ov.rotationDeg != 0) 'rot=${ov.rotationDeg.toStringAsFixed(1)}deg',
+        if (ov.zLayer != 0) 'zLayer=${ov.zLayer}',
+        if (ov.clipContent != null) 'clip=${ov.clipContent}',
+        if (ov.locked) 'LOCKED',
+        if (ov.hidden) 'HIDDEN',
+        if (ov.imageSource != null && ov.imageSource!.isNotEmpty)
+          'fgImg=${ov.imageSource} (zoom=${ov.imgScale.toStringAsFixed(2)}x dx=${ov.imgDx.toStringAsFixed(0)} dy=${ov.imgDy.toStringAsFixed(0)} anim=${ov.imgAnimType.name})',
+        if (ov.bgImageSource != null && ov.bgImageSource!.isNotEmpty)
+          'bgImg=${ov.bgImageSource} (zoom=${ov.bgScale.toStringAsFixed(2)}x dx=${ov.bgDx.toStringAsFixed(0)} dy=${ov.bgDy.toStringAsFixed(0)} anim=${ov.bgAnimType.name})',
+        if (ov.animType != DebugAnimType.none)
+          'elemAnim=${ov.animType.name}@${ov.animSpeed.toStringAsFixed(1)}x',
+        if (ov.customText != null) 'text="${ov.customText}"',
+        if (ov.fontFamily != null) 'font=${ov.fontFamily}',
+        if (ov.extraImages.isNotEmpty) 'extraLayers=${ov.extraImages.length}',
+      ];
+      b.writeln('- [$id] ${parts.join(" | ")}');
+    }
+    if (_shapes.isNotEmpty) {
+      b.writeln('vector_shapes_count: ${_shapes.length}');
+      for (final s in _shapes) {
+        b.writeln(
+          '- [shape:${s.id}] kind=${s.kind.name} w=${s.width.toStringAsFixed(0)} h=${s.height.toStringAsFixed(0)} at=(${s.x.toStringAsFixed(0)},${s.y.toStringAsFixed(0)})',
+        );
+      }
+    }
+    return b.toString();
   }
 }

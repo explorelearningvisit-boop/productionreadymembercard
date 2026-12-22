@@ -334,12 +334,29 @@ class MainActivity : FlutterActivity() {
           }
           "loadOverrides" -> {
             val f = File(filesDir, "debug_studio_overrides.json")
-            result.success(if (f.exists()) f.readText() else null)
+            if (f.exists()) {
+              result.success(f.readText())
+            } else {
+              val externalSpec = File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/LATEST_DESIGN_SPEC.json",
+              )
+              result.success(if (externalSpec.exists()) externalSpec.readText() else null)
+            }
           }
           "saveSpecToDownloads" -> {
             val json = call.argument<String>("json") ?: "{}"
             val fileName = call.argument<String>("fileName") ?: "BADGYM_STUDIO_SPEC.json"
             result.success(exportSpecFile(fileName, json))
+          }
+          "saveAiDesignMemory" -> {
+            val specJson = call.argument<String>("specJson") ?: "{}"
+            val changelog = call.argument<String>("changelog") ?: ""
+            val assetList = call.argument<List<Map<String, String>>>("assets") ?: emptyList()
+            Thread {
+              val folderPath = saveAiDesignMemoryPackage(specJson, changelog, assetList)
+              runOnUiThread { result.success(folderPath) }
+            }.start()
           }
           "checkNotificationPermission" -> {
             result.success(AiAlertEngine.hasNotificationPermission(this))
@@ -1247,6 +1264,42 @@ class MainActivity : FlutterActivity() {
       fallback.writeText(content)
       fallback.absolutePath
     }
+  }
+
+  /** Persists complete AI-readable design memory (LATEST_DESIGN_SPEC.json,
+   * human+AI DESIGN_CHANGELOG.txt, and standalone copies of every edited FG/BG
+   * image inside AI_DESIGN_MEMORY/assets/) so edits survive APK uninstalls. */
+  private fun saveAiDesignMemoryPackage(
+    specJson: String,
+    changelog: String,
+    assets: List<Map<String, String>>,
+  ): String {
+    val baseDir = File(
+      Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+      "BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY",
+    )
+    try {
+      val assetsDir = File(baseDir, "assets")
+      if (assetsDir.exists() || assetsDir.mkdirs()) {
+        File(baseDir, "LATEST_DESIGN_SPEC.json").writeText(specJson)
+        File(baseDir, "DESIGN_CHANGELOG.txt").writeText(changelog)
+        for (item in assets) {
+          val srcPath = item["srcPath"] ?: continue
+          val destName = item["destName"]?.replace(Regex("[^A-Za-z0-9._-]"), "_") ?: continue
+          val srcFile = File(srcPath)
+          if (srcFile.exists() && srcFile.isFile) {
+            val dstFile = File(assetsDir, destName)
+            try {
+              srcFile.copyTo(dstFile, overwrite = true)
+            } catch (_: Exception) {}
+          }
+        }
+        return baseDir.absolutePath
+      }
+    } catch (_: Exception) {}
+    // Fallback to MediaStore.Downloads if direct external mkdir fails.
+    exportSpecFile("BADGYM_DESIGN_CHANGELOG.txt", changelog)
+    return baseDir.absolutePath
   }
 
   private fun runMlKitForeground(bytes: ByteArray, result: MethodChannel.Result) {

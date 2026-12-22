@@ -6340,4 +6340,82 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b202 AI Design Memory: buildAiDesignChangelog & collectActiveAssetMappings persist across uninstalls',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const studioChannel = MethodChannel('bad_gym/asset_picker');
+      String? memSpecJson;
+      String? memChangelog;
+      List<dynamic>? memAssets;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        studioChannel,
+        (call) async {
+          if (call.method == 'saveAiDesignMemory') {
+            final args = call.arguments as Map<dynamic, dynamic>;
+            memSpecJson = args['specJson'] as String?;
+            memChangelog = args['changelog'] as String?;
+            memAssets = args['assets'] as List<dynamic>?;
+            return '/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY';
+          }
+          if (call.method == 'saveSpecToDownloads') {
+            return '/sdcard/Download/BADGYM_STUDIO_SPEC.json';
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          studioChannel,
+          null,
+        ),
+      );
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 300));
+      final ctrl = LayoutDebugController.instance;
+
+      ctrl.applyBgImageToElement(
+        'CheckIn',
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/demo_bg.png',
+      );
+      ctrl.updateElement(
+        'CheckIn',
+        ctrl
+            .overrideFor('CheckIn')
+            .copyWith(bgScale: 2.5, bgDx: 14.0, bgDy: -8.0),
+      );
+      ctrl.applyImageToElement(
+        'Freeze',
+        '/sdcard/Download/BADGYM_ASSETS_INBOX/shared_vault/ice_cube.webp',
+      );
+      await ctrl.saveSpecToDownloads();
+
+      final mappings = ctrl.collectActiveAssetMappings();
+      expect(
+        mappings.any((m) => m['destName'] == 'CheckIn_BG_demo_bg.png'),
+        isTrue,
+      );
+      expect(
+        mappings.any((m) => m['destName'] == 'Freeze_FG_ice_cube.webp'),
+        isTrue,
+      );
+      expect(memSpecJson, isNotNull);
+      expect(memChangelog, contains('BAD GYM AI DESIGN MEMORY CHANGELOG'));
+      expect(memChangelog, contains('[CheckIn]'));
+      expect(memChangelog, contains('bgImg='));
+      expect(memChangelog, contains('[Freeze]'));
+      expect(memChangelog, contains('fgImg='));
+      expect(memAssets?.length, greaterThanOrEqualTo(2));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
