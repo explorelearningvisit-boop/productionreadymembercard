@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -1375,101 +1376,169 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           const SizedBox(
                                                             height: 2,
                                                           ),
-                                                          Semantics(
-                                                            label: 'Powered by blinkit Demo',
-                                                            child: Container(
-                                                              key:
-                                                                  const ValueKey(
-                                                                    'checkin-blinkit-badge',
-                                                                  ),
-                                                              padding:
-                                                                  EdgeInsets.symmetric(
-                                                                    horizontal:
-                                                                        compact
-                                                                        ? 5.0
-                                                                        : 6.0,
-                                                                    vertical:
-                                                                        compact
-                                                                        ? 1.0
-                                                                        : 1.5,
-                                                                  ),
-                                                              decoration: BoxDecoration(
-                                                                gradient: const LinearGradient(
-                                                                  colors: [
-                                                                    Color(
-                                                                      0xFFFFEA47,
-                                                                    ),
-                                                                    Color(
+                                                          Builder(
+                                                            builder: (context) {
+                                                              final sponsorOv =
+                                                                  dbg.overrideFor(
+                                                                    'CheckIn:Sponsor',
+                                                                  );
+                                                              final hasCustomTxt =
+                                                                  sponsorOv
+                                                                      .textOverride !=
+                                                                  null;
+                                                              final spColor =
+                                                                  sponsorOv
+                                                                          .textColorValue !=
+                                                                      null
+                                                                  ? Color(
+                                                                      sponsorOv
+                                                                          .textColorValue!,
+                                                                    )
+                                                                  : const Color(
+                                                                      0xFF0F172A,
+                                                                    );
+                                                              final spFontSize =
+                                                                  ((compact
+                                                                              ? 7.4
+                                                                              : 8.2) +
+                                                                          sponsorOv
+                                                                              .fontSizeDelta)
+                                                                      .clamp(
+                                                                        5.5,
+                                                                        24.0,
+                                                                      );
+                                                              return DebugBoundsTag(
+                                                                label:
+                                                                    'CheckIn:Sponsor',
+                                                                radius: 999,
+                                                                color:
+                                                                    const Color(
                                                                       0xFFFACC15,
                                                                     ),
-                                                                  ],
-                                                                ),
-                                                                borderRadius:
-                                                                    BorderRadius.circular(
-                                                                      999,
+                                                                child: Semantics(
+                                                                  label:
+                                                                      'Powered by blinkit Demo',
+                                                                  child: Container(
+                                                                    key: const ValueKey(
+                                                                      'checkin-blinkit-badge',
                                                                     ),
-                                                                boxShadow: const [
-                                                                  BoxShadow(
-                                                                    color: Color(
-                                                                      0x26000000,
+                                                                    padding: EdgeInsets.symmetric(
+                                                                      horizontal:
+                                                                          compact
+                                                                          ? 5.0
+                                                                          : 6.0,
+                                                                      vertical:
+                                                                          compact
+                                                                          ? 1.0
+                                                                          : 1.5,
                                                                     ),
-                                                                    blurRadius:
-                                                                        2,
-                                                                    offset:
-                                                                        Offset(
-                                                                          0,
-                                                                          1,
+                                                                    decoration: BoxDecoration(
+                                                                      gradient: LinearGradient(
+                                                                        colors: sponsorOv.bgColorValue != null
+                                                                            ? [
+                                                                                Color(sponsorOv.bgColorValue!),
+                                                                                Color(sponsorOv.bgGradientValue ?? sponsorOv.bgColorValue!),
+                                                                              ]
+                                                                            : const [
+                                                                                Color(0xFFFFEA47),
+                                                                                Color(0xFFFACC15),
+                                                                              ],
+                                                                      ),
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                            sponsorOv.borderRadius ??
+                                                                                999,
+                                                                          ),
+                                                                      boxShadow: const [
+                                                                        BoxShadow(
+                                                                          color: Color(
+                                                                            0x26000000,
+                                                                          ),
+                                                                          blurRadius:
+                                                                              2,
+                                                                          offset: Offset(
+                                                                            0,
+                                                                            1,
+                                                                          ),
                                                                         ),
+                                                                      ],
+                                                                    ),
+                                                                    child: hasCustomTxt
+                                                                        ? Text(
+                                                                            dbg.effectiveText(
+                                                                              'CheckIn:Sponsor',
+                                                                              'Powered by blinkit',
+                                                                            ),
+                                                                            maxLines:
+                                                                                1,
+                                                                            style: TextStyle(
+                                                                              fontFamily:
+                                                                                  sponsorOv.fontFamily ??
+                                                                                  'PlusJakartaSans',
+                                                                              fontSize:
+                                                                                  spFontSize,
+                                                                              height:
+                                                                                  1.0,
+                                                                              color:
+                                                                                  spColor,
+                                                                              fontWeight:
+                                                                                  sponsorOv.resolvedFontWeight ??
+                                                                                  FontWeight.w800,
+                                                                            ),
+                                                                          )
+                                                                        : Text.rich(
+                                                                            maxLines:
+                                                                                1,
+                                                                            TextSpan(
+                                                                              style: TextStyle(
+                                                                                fontFamily:
+                                                                                    sponsorOv.fontFamily ??
+                                                                                    'PlusJakartaSans',
+                                                                                fontSize:
+                                                                                    spFontSize,
+                                                                                height:
+                                                                                    1.0,
+                                                                              ),
+                                                                              children: [
+                                                                                TextSpan(
+                                                                                  text:
+                                                                                      'Powered by ',
+                                                                                  style: TextStyle(
+                                                                                    color: sponsorOv.textColorValue != null
+                                                                                        ? spColor
+                                                                                        : const Color(0xFF1E293B),
+                                                                                    fontWeight:
+                                                                                        FontWeight.w700,
+                                                                                  ),
+                                                                                ),
+                                                                                TextSpan(
+                                                                                  text:
+                                                                                      'blink',
+                                                                                  style: TextStyle(
+                                                                                    color:
+                                                                                        spColor,
+                                                                                    fontWeight:
+                                                                                        FontWeight.w900,
+                                                                                  ),
+                                                                                ),
+                                                                                TextSpan(
+                                                                                  text:
+                                                                                      'it',
+                                                                                  style: TextStyle(
+                                                                                    color: sponsorOv.textColorValue != null
+                                                                                        ? spColor
+                                                                                        : const Color(0xFF15803D),
+                                                                                    fontWeight:
+                                                                                        FontWeight.w900,
+                                                                                  ),
+                                                                                ),
+                                                                              ],
+                                                                            ),
+                                                                          ),
                                                                   ),
-                                                                ],
-                                                              ),
-                                                              child: Text.rich(
-                                                                maxLines: 1,
-                                                                TextSpan(
-                                                                  style: TextStyle(
-                                                                    fontFamily: 'PlusJakartaSans',
-                                                                    fontSize:
-                                                                        compact
-                                                                        ? 7.4
-                                                                        : 8.2,
-                                                                    height: 1.0,
-                                                                  ),
-                                                                  children: const [
-                                                                    TextSpan(
-                                                                      text: 'Powered by ',
-                                                                      style: TextStyle(
-                                                                        color: Color(
-                                                                          0xFF1E293B,
-                                                                        ),
-                                                                        fontWeight:
-                                                                            FontWeight.w700,
-                                                                      ),
-                                                                    ),
-                                                                    TextSpan(
-                                                                      text: 'blink',
-                                                                      style: TextStyle(
-                                                                        color: Color(
-                                                                          0xFF0F172A,
-                                                                        ),
-                                                                        fontWeight:
-                                                                            FontWeight.w900,
-                                                                      ),
-                                                                    ),
-                                                                    TextSpan(
-                                                                      text:
-                                                                          'it',
-                                                                      style: TextStyle(
-                                                                        color: Color(
-                                                                          0xFF15803D,
-                                                                        ),
-                                                                        fontWeight:
-                                                                            FontWeight.w900,
-                                                                      ),
-                                                                    ),
-                                                                  ],
                                                                 ),
-                                                              ),
-                                                            ),
+                                                              );
+                                                            },
                                                           ),
                                                         ],
                                                       ],
@@ -2506,173 +2575,217 @@ class MemberIdentityCard extends StatelessWidget {
                   SizedBox(height: stripGap),
                 ],
                 // Identity section with portrait, name, metadata + Active, PlanPill, and BellBadge
-                SizedBox(
-                  height: identityHeight,
-                  child: Builder(
-                    builder: (context) {
-                      final infoTheme = dbg.effectiveDesignTheme;
-                      final infoOv = dbg.overrideFor('Info');
-                      final useInfoCardDeco =
-                          dbg.uiAuraPearlMode || infoTheme.isDarkPassCard;
-                      final clipInfo = infoOv.clipContent ?? false;
-                      final darkInfo = infoTheme.isDarkPassCard;
-                      final stackBody = Stack(
-                        clipBehavior: clipInfo ? Clip.antiAlias : Clip.none,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                Builder(
+                  builder: (context) {
+                    final portraitOv = dbg.overrideFor('Portrait');
+                    final portraitW =
+                        (portraitSize *
+                                portraitOv.widthScale *
+                                portraitOv.scale)
+                            .clamp(32.0, 140.0);
+                    final portraitH =
+                        (portraitSize *
+                                portraitOv.heightScale *
+                                portraitOv.scale)
+                            .clamp(32.0, 140.0);
+                    final dynIdentityH = math.max(
+                      identityHeight,
+                      portraitH + 10.0,
+                    );
+                    final ringPad =
+                        (portraitOv.borderWidth ?? (2.8 + dbg.borderWidthDelta))
+                            .clamp(0.5, 12.0);
+                    final portraitRadius = portraitOv.borderRadius;
+                    final portraitShape = portraitRadius != null
+                        ? BoxShape.rectangle
+                        : BoxShape.circle;
+                    return SizedBox(
+                      height: dynIdentityH,
+                      child: Builder(
+                        builder: (context) {
+                          final infoTheme = dbg.effectiveDesignTheme;
+                          final infoOv = dbg.overrideFor('Info');
+                          final useInfoCardDeco =
+                              dbg.uiAuraPearlMode || infoTheme.isDarkPassCard;
+                          final clipInfo = infoOv.clipContent ?? false;
+                          final darkInfo = infoTheme.isDarkPassCard;
+                          final stackBody = Stack(
+                            clipBehavior: clipInfo ? Clip.antiAlias : Clip.none,
                             children: [
-                              Expanded(
-                                child: SpringTapCard(
-                                  onTap: onTapProfile,
-                                  borderRadius: BorderRadius.circular(14),
-                                  child: InkWell(
-                                    key: const ValueKey(
-                                      'member-profile-button',
-                                    ),
-                                    onTap: onTapProfile,
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        DebugBoundsTag(
-                                          label: 'Portrait',
-                                          radius: 16,
-                                          isGraphic: true,
-                                          color: const Color(0xFFD97706),
-                                          child: SizedBox(
-                                            width: portraitSize,
-                                            height: portraitSize,
-                                            child:
-                                                infoTheme.styleKind ==
-                                                        PosterStyleKind
-                                                            .neumorphIce ||
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Expanded(
+                                    child: SpringTapCard(
+                                      onTap: onTapProfile,
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: InkWell(
+                                        key: const ValueKey(
+                                          'member-profile-button',
+                                        ),
+                                        onTap: onTapProfile,
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.center,
+                                          children: [
+                                            DebugBoundsTag(
+                                              label: 'Portrait',
+                                              radius: portraitRadius ?? 16,
+                                              isGraphic: true,
+                                              color: const Color(0xFFD97706),
+                                              child: SizedBox(
+                                                width: portraitW,
+                                                height: portraitH,
+                                                child:
                                                     infoTheme.styleKind ==
-                                                        PosterStyleKind
-                                                            .cosmicNeonGlass ||
-                                                    infoTheme.styleKind ==
-                                                        PosterStyleKind
-                                                            .pearlAuroraWave
-                                                ? Stack(
-                                                    clipBehavior: Clip.none,
-                                                    children: [
-                                                      const Positioned(
-                                                        left: -3,
-                                                        right: -3,
-                                                        top: -3,
-                                                        bottom: -3,
-                                                        child: IgnorePointer(
-                                                          child: CustomPaint(
-                                                            painter:
-                                                                ScallopedBadgePainter(
-                                                                  color: Color(
-                                                                    0x126366F1,
-                                                                  ),
-                                                                  strokeColor:
-                                                                      Color(
-                                                                        0x2238BDF8,
+                                                            PosterStyleKind
+                                                                .neumorphIce ||
+                                                        infoTheme.styleKind ==
+                                                            PosterStyleKind
+                                                                .cosmicNeonGlass ||
+                                                        infoTheme.styleKind ==
+                                                            PosterStyleKind
+                                                                .pearlAuroraWave
+                                                    ? Stack(
+                                                        clipBehavior: Clip.none,
+                                                        children: [
+                                                          const Positioned(
+                                                            left: -3,
+                                                            right: -3,
+                                                            top: -3,
+                                                            bottom: -3,
+                                                            child: IgnorePointer(
+                                                              child: CustomPaint(
+                                                                painter:
+                                                                    ScallopedBadgePainter(
+                                                                      color: Color(
+                                                                        0x126366F1,
                                                                       ),
-                                                                  lobes: 16,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      Positioned.fill(
-                                                        child: Container(
-                                                          key: const ValueKey(
-                                                            'member-portrait-glow-ring',
-                                                          ),
-                                                          padding:
-                                                              const EdgeInsets.all(
-                                                                2.8,
+                                                                      strokeColor:
+                                                                          Color(
+                                                                            0x2238BDF8,
+                                                                          ),
+                                                                      lobes: 16,
+                                                                    ),
                                                               ),
-                                                          decoration: BoxDecoration(
-                                                            shape:
-                                                                BoxShape.circle,
-                                                            gradient: LinearGradient(
-                                                              colors:
-                                                                  infoTheme
-                                                                          .styleKind ==
-                                                                      PosterStyleKind
-                                                                          .pearlAuroraWave
-                                                                  ? const [
-                                                                      Color(
-                                                                        0xFFFDE047,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFFF59E0B,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFFFBBF24,
-                                                                      ),
-                                                                    ]
-                                                                  : infoTheme
-                                                                            .styleKind ==
-                                                                        PosterStyleKind
-                                                                            .cosmicNeonGlass
-                                                                  ? const [
-                                                                      Color(
-                                                                        0xFF22D3EE,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFF6366F1,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFFEC4899,
-                                                                      ),
-                                                                    ]
-                                                                  : const [
-                                                                      Color(
-                                                                        0xFF38BDF8,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFF6366F1,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFFC084FC,
-                                                                      ),
-                                                                      Color(
-                                                                        0xFFEC4899,
-                                                                      ),
-                                                                    ],
-                                                              begin: Alignment
-                                                                  .topLeft,
-                                                              end: Alignment
-                                                                  .bottomRight,
                                                             ),
-                                                            boxShadow: [
-                                                              BoxShadow(
-                                                                color:
-                                                                    infoTheme
-                                                                            .styleKind ==
-                                                                        PosterStyleKind
-                                                                            .pearlAuroraWave
-                                                                    ? const Color(
-                                                                        0x66F59E0B,
-                                                                      )
-                                                                    : const Color(
-                                                                        0x666366F1,
-                                                                      ),
-                                                                blurRadius: 10,
-                                                                spreadRadius:
-                                                                    0.5,
-                                                              ),
-                                                            ],
                                                           ),
-                                                          child: Container(
-                                                            decoration:
-                                                                const BoxDecoration(
-                                                                  shape: BoxShape
-                                                                      .circle,
+                                                          Positioned.fill(
+                                                            child: Container(
+                                                              key: const ValueKey(
+                                                                'member-portrait-glow-ring',
+                                                              ),
+                                                              padding:
+                                                                  EdgeInsets.all(
+                                                                    ringPad,
+                                                                  ),
+                                                              decoration: BoxDecoration(
+                                                                shape:
+                                                                    portraitShape,
+                                                                borderRadius:
+                                                                    portraitRadius !=
+                                                                        null
+                                                                    ? BorderRadius.circular(
+                                                                        portraitRadius,
+                                                                      )
+                                                                    : null,
+                                                                gradient: portraitOv
+                                                                            .borderColorValue !=
+                                                                        null
+                                                                    ? LinearGradient(
+                                                                        colors: [
+                                                                          Color(
+                                                                            portraitOv.borderColorValue!,
+                                                                          ),
+                                                                          Color(
+                                                                            portraitOv.borderColorValue!,
+                                                                          ),
+                                                                        ],
+                                                                      )
+                                                                    : LinearGradient(
+                                                                        colors:
+                                                                            infoTheme.styleKind ==
+                                                                                PosterStyleKind.pearlAuroraWave
+                                                                            ? const [
+                                                                                Color(0xFFFDE047),
+                                                                                Color(0xFFF59E0B),
+                                                                                Color(0xFFFBBF24),
+                                                                              ]
+                                                                            : infoTheme.styleKind ==
+                                                                                  PosterStyleKind.cosmicNeonGlass
+                                                                            ? const [
+                                                                                Color(0xFF22D3EE),
+                                                                                Color(0xFF6366F1),
+                                                                                Color(0xFFEC4899),
+                                                                              ]
+                                                                            : const [
+                                                                                Color(0xFF38BDF8),
+                                                                                Color(0xFF6366F1),
+                                                                                Color(0xFFC084FC),
+                                                                                Color(0xFFEC4899),
+                                                                              ],
+                                                                        begin:
+                                                                            Alignment
+                                                                                .topLeft,
+                                                                        end:
+                                                                            Alignment
+                                                                                .bottomRight,
+                                                                      ),
+                                                                boxShadow: [
+                                                                  BoxShadow(
+                                                                    color: portraitOv.borderColorValue !=
+                                                                            null
+                                                                        ? Color(
+                                                                            portraitOv.borderColorValue!,
+                                                                          ).withValues(
+                                                                            alpha:
+                                                                                0.45,
+                                                                          )
+                                                                        : infoTheme.styleKind ==
+                                                                              PosterStyleKind.pearlAuroraWave
+                                                                        ? const Color(
+                                                                            0x66F59E0B,
+                                                                          )
+                                                                        : const Color(
+                                                                            0x666366F1,
+                                                                          ),
+                                                                    blurRadius:
+                                                                        10,
+                                                                    spreadRadius:
+                                                                        0.5,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              child: Container(
+                                                                decoration: BoxDecoration(
+                                                                  shape:
+                                                                      portraitShape,
+                                                                  borderRadius:
+                                                                      portraitRadius !=
+                                                                          null
+                                                                      ? BorderRadius.circular(
+                                                                          (portraitRadius -
+                                                                                  1.5)
+                                                                              .clamp(
+                                                                                2.0,
+                                                                                64.0,
+                                                                              ),
+                                                                        )
+                                                                      : null,
                                                                   color: Colors
                                                                       .white,
                                                                 ),
-                                                            padding:
-                                                                const EdgeInsets.all(
-                                                                  1.8,
-                                                                ),
-                                                            child: ClipOval(
+                                                                padding:
+                                                                    const EdgeInsets.all(
+                                                                      1.8,
+                                                                    ),
+                                                                child: ClipRRect(
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        portraitRadius ??
+                                                                            999,
+                                                                      ),
                                                               child: Stack(
                                                                 fit: StackFit
                                                                     .expand,

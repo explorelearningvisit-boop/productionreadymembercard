@@ -358,6 +358,55 @@ class _StudioAnimWrapperState extends State<StudioAnimWrapper>
               ),
               child: child,
             );
+          case DebugAnimType.springPop:
+            final s = 0.88 + 0.16 * Curves.easeOutBack.transform(v);
+            return Transform.scale(scale: s, child: child);
+          case DebugAnimType.elasticBounce:
+            final dy = -12.0 * Curves.bounceOut.transform(v).abs();
+            return Transform.translate(offset: Offset(0, dy), child: child);
+          case DebugAnimType.flip3d:
+            final angle = (raw * math.pi * 2.0);
+            return Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0014)
+                ..rotateY(angle),
+              child: child,
+            );
+          case DebugAnimType.glitchJitter:
+            final phase = math.sin(raw * math.pi * 12.0);
+            final active = phase.abs() > 0.78 ? phase * 3.5 : 0.0;
+            return Transform.translate(
+              offset: Offset(active, -active * 0.4),
+              child: child,
+            );
+          case DebugAnimType.neonFlicker:
+            final flick =
+                (math.sin(raw * math.pi * 10.0) +
+                        math.cos(raw * math.pi * 6.0)) >
+                    0.2
+                ? 1.0
+                : 0.62;
+            return Opacity(
+              opacity: flick,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFEC4899)
+                          .withValues(alpha: 0.48 * flick),
+                      blurRadius: 16 * flick,
+                    ),
+                  ],
+                ),
+                child: child,
+              ),
+            );
+          case DebugAnimType.kenBurns:
+            return Transform.translate(
+              offset: Offset((v - 0.5) * 8.0, (0.5 - v) * 5.0),
+              child: Transform.scale(scale: 1.0 + 0.08 * v, child: child),
+            );
         }
       },
     );

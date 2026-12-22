@@ -8271,8 +8271,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               selected,
                               ov.copyWith(
                                 widthScale: (ov.widthScale - 0.1).clamp(
-                                  0.15,
-                                  4.0,
+                                  0.05,
+                                  100.0,
                                 ),
                               ),
                             );
@@ -8288,8 +8288,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               selected,
                               ov.copyWith(
                                 widthScale: (ov.widthScale + 0.1).clamp(
-                                  0.15,
-                                  4.0,
+                                  0.05,
+                                  100.0,
                                 ),
                               ),
                             );
@@ -8305,8 +8305,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               selected,
                               ov.copyWith(
                                 heightScale: (ov.heightScale - 0.1).clamp(
-                                  0.15,
-                                  4.0,
+                                  0.05,
+                                  100.0,
                                 ),
                               ),
                             );
@@ -8322,8 +8322,8 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               selected,
                               ov.copyWith(
                                 heightScale: (ov.heightScale + 0.1).clamp(
-                                  0.15,
-                                  4.0,
+                                  0.05,
+                                  100.0,
                                 ),
                               ),
                             );
@@ -8757,6 +8757,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   final ScrollController _bodyScrollController = ScrollController();
   String? _syncedId;
   String? _autoRoutedId;
+  bool _showLayerTree = false;
 
   static int _tabForKind(String kind) => switch (kind) {
     'text' => 1,
@@ -10297,6 +10298,193 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
     );
   }
 
+  /// Interactive Component Layer Stack showing every visual layer inside the
+  /// tapped component (BG/Border, Back Plate/Wave, Art, Badge, Derived Texts &
+  /// Extra image overlays) with 1-tap selection, Eye Visibility toggle & Solo.
+  Widget _buildComponentLayerTree(
+    LayoutDebugController ctrl,
+    String selectedId,
+  ) {
+    final stack = ctrl.componentLayerStackFor(selectedId);
+    final root = selectedId.contains(':')
+        ? selectedId.split(':').first
+        : selectedId;
+    return Container(
+      key: const ValueKey('component-layer-tree'),
+      constraints: const BoxConstraints(maxHeight: 132),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: const Color(0xCC0F172A),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+        ),
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        itemCount: stack.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 3),
+        itemBuilder: (_, idx) {
+          final item = stack[idx];
+          final isExtra = item.extraLayerId != null;
+          final layerOv = ctrl.overrideFor(item.id);
+          final extraObj = isExtra
+              ? layerOv.extraImages
+                    .where((e) => e.id == item.extraLayerId)
+                    .firstOrNull
+              : null;
+          final isHidden = isExtra
+              ? (extraObj?.hidden ?? false)
+              : layerOv.hidden;
+          final active = isExtra
+              ? (ctrl.resolveActiveImageSlot(item.id) == item.extraLayerId)
+              : (item.id == selectedId);
+          return Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3.5),
+            decoration: BoxDecoration(
+              color: active
+                  ? const Color(0xFF2563EB).withValues(alpha: 0.32)
+                  : Colors.white.withValues(alpha: 0.05),
+              borderRadius: BorderRadius.circular(7),
+              border: Border.all(
+                color: active ? const Color(0xFF7DD3FC) : Colors.white12,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 1.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: item.role == 'BG'
+                        ? const Color(0xFF0EA5E9).withValues(alpha: 0.35)
+                        : item.role == 'Plate'
+                        ? const Color(0xFF10B981).withValues(alpha: 0.35)
+                        : item.role == 'Art'
+                        ? const Color(0xFFA855F7).withValues(alpha: 0.35)
+                        : const Color(0xFFF59E0B).withValues(alpha: 0.30),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Text(
+                    item.role,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: InkWell(
+                    key: ValueKey(
+                      isExtra
+                          ? 'layer-select-${item.extraLayerId}'
+                          : 'layer-select-${item.id}',
+                    ),
+                    onTap: () {
+                      if (isExtra) {
+                        ctrl.selectElement(item.id);
+                        ctrl.setSelectedLayerSlot(item.id, item.extraLayerId);
+                        setState(() => _tabIndex = 4);
+                      } else {
+                        ctrl.selectElement(item.id);
+                      }
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          isExtra ? '${item.id} · Extra' : item.id,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isHidden ? Colors.white38 : Colors.white,
+                            fontSize: 9.8,
+                            fontWeight: FontWeight.w700,
+                            decoration: isHidden
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        Text(
+                          item.detail,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 8.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!isExtra && item.id != root)
+                  InkWell(
+                    key: ValueKey('layer-solo-${item.id}'),
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () => ctrl.soloComponentChild(root, item.id),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                      child: Text(
+                        '◎',
+                        style: TextStyle(
+                          color: Color(0xFF7DD3FC),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ),
+                InkWell(
+                  key: ValueKey(
+                    isExtra
+                        ? 'layer-eye-${item.extraLayerId}'
+                        : 'layer-eye-${item.id}',
+                  ),
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () {
+                    if (isExtra && extraObj != null) {
+                      ctrl.updateImageLayer(
+                        item.id,
+                        extraObj.id,
+                        extraObj.copyWith(hidden: !extraObj.hidden),
+                      );
+                    } else {
+                      ctrl.updateElement(
+                        item.id,
+                        layerOv.copyWith(hidden: !layerOv.hidden),
+                      );
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Icon(
+                      isHidden
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      color: isHidden
+                          ? Colors.white38
+                          : const Color(0xFF4ADE80),
+                      size: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ctrl = widget.ctrl;
@@ -10350,9 +10538,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           constraints: ctrl.panelSize == null
               ? BoxConstraints(
                   maxHeight:
-                      ((_tabIndex == 4 || _tabIndex == 1) && selectedId != null)
-                      ? 356
-                      : 300,
+                      ((_tabIndex == 4 || _tabIndex == 1 || _showLayerTree) &&
+                          selectedId != null)
+                      ? 388
+                      : 316,
                 )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -10594,6 +10783,112 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
               ],
               if (selectedId != null) ...[
+                const SizedBox(height: 4),
+                SingleChildScrollView(
+                  key: const ValueKey('frequent-quick-bar'),
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _TabChip(
+                        key: const ValueKey('quick-layer-tree-toggle'),
+                        label:
+                            'Layers (${ctrl.componentLayerStackFor(selectedId).length})',
+                        active: _showLayerTree,
+                        onTap: () =>
+                            setState(() => _showLayerTree = !_showLayerTree),
+                      ),
+                      const SizedBox(width: 4),
+                      _TabChip(
+                        key: const ValueKey('quick-clip-toggle-btn'),
+                        label: ov.clipContent != false ? 'Clip ✓' : 'Free Ovfl',
+                        active: ov.clipContent != false,
+                        onTap: () {
+                          final nextClip = ov.clipContent == false;
+                          ctrl.setSyncedClipContent([selectedId], nextClip);
+                        },
+                      ),
+                      const SizedBox(width: 4),
+                      _ActionChip(
+                        label: 'W-',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.updateElement(
+                          selectedId,
+                          ov.copyWith(
+                            widthScale: (ov.widthScale - 0.1).clamp(
+                              0.05,
+                              100.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      _ActionChip(
+                        label: 'W+',
+                        color: const Color(0xFF22C55E),
+                        onTap: () => ctrl.updateElement(
+                          selectedId,
+                          ov.copyWith(
+                            widthScale: (ov.widthScale + 0.1).clamp(
+                              0.05,
+                              100.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      _ActionChip(
+                        label: 'H-',
+                        color: const Color(0xFF38BDF8),
+                        onTap: () => ctrl.updateElement(
+                          selectedId,
+                          ov.copyWith(
+                            heightScale: (ov.heightScale - 0.1).clamp(
+                              0.05,
+                              100.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      _ActionChip(
+                        label: 'H+',
+                        color: const Color(0xFF22C55E),
+                        onTap: () => ctrl.updateElement(
+                          selectedId,
+                          ov.copyWith(
+                            heightScale: (ov.heightScale + 0.1).clamp(
+                              0.05,
+                              100.0,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      _ActionChip(
+                        label: 'Img+',
+                        color: const Color(0xFF10B981),
+                        onTap: () {
+                          final cur = ov.imgScale;
+                          final step = cur >= 10
+                              ? 1.0
+                              : cur >= 4
+                              ? 0.5
+                              : 0.2;
+                          ctrl.updateElement(
+                            selectedId,
+                            ov.copyWith(
+                              imgScale: (cur + step).clamp(0.05, 100.0),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                if (_showLayerTree) ...[
+                  const SizedBox(height: 4),
+                  _buildComponentLayerTree(ctrl, selectedId),
+                ],
                 if (_tabIndex != 4 && _tabIndex != 1) ...[
                   const SizedBox(height: 4),
                   _appliedSummary(ctrl, selectedId, ov),
@@ -11278,6 +11573,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     (DebugAnimType.pulse, 'Pulse'),
                     (DebugAnimType.floatY, 'Float'),
                     (DebugAnimType.popScale, 'Pop'),
+                    (DebugAnimType.springPop, 'Spring'),
+                    (DebugAnimType.elasticBounce, 'Bounce'),
+                    (DebugAnimType.flip3d, 'Flip 3D'),
+                    (DebugAnimType.glitchJitter, 'Glitch'),
+                    (DebugAnimType.neonFlicker, 'NeonFlicker'),
+                    (DebugAnimType.kenBurns, 'KenBurns'),
                     (DebugAnimType.shimmer, 'Shimmer'),
                     (DebugAnimType.glow, 'Glow'),
                     (DebugAnimType.swing, 'Swing'),

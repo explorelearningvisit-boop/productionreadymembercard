@@ -37,6 +37,12 @@ enum DebugAnimType {
   shimmer,
   rotateSlow,
   glow,
+  springPop,
+  elasticBounce,
+  flip3d,
+  glitchJitter,
+  neonFlicker,
+  kenBurns,
 }
 
 /// Independent image layer attached inside any component (behind or above text/content),
@@ -2895,6 +2901,7 @@ const kStudioFontChoices = <(String?, String)>[
   ('ChamberiDisplay', 'Display'),
   ('DancingScript', 'Script'),
   ('ComingSoon', 'Hand'),
+  ('NotoSansDevanagari', 'Hindi Safe'),
   ('DroidMono', 'Mono'),
 ];
 

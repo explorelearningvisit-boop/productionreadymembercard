@@ -2610,6 +2610,7 @@ class LayoutDebugController extends ChangeNotifier {
       'CheckIn',
       'CheckIn:Title',
       'CheckIn:Time',
+      'CheckIn:Sponsor',
       'Freeze',
       'Freeze:Title',
       'Freeze:Sub',
@@ -3033,10 +3034,24 @@ class LayoutDebugController extends ChangeNotifier {
       return const [
         'CheckIn:Title',
         'CheckIn:Time',
+        'CheckIn:Sponsor',
         'Freeze:Title',
         'Freeze:Sub',
         'Freeze:Date',
       ];
+    }
+    if (targetId == 'CheckIn') {
+      return const [
+        'CheckIn:Title',
+        'CheckIn:Time',
+        'CheckIn:Sponsor',
+        'CheckIn:Icon',
+        'CheckIn:Art',
+        'CheckIn:Chevron',
+      ];
+    }
+    if (targetId == 'Portrait') {
+      return const ['Portrait:Plate', 'Portrait:Art'];
     }
     if (targetId == 'Info') {
       return const ['Info:Name', 'Info:Badge', 'Info:Age', 'Info:Gender'];
@@ -8262,6 +8277,81 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   /// Exports both overrides and every element's measured W×H dp spec for code sync.
+  /// Returns the ordered Layer Stack for any tapped element (BG/Border, Plate/Wave,
+  /// Foreground Art, Extra Image Layers, & Derived Text/Badge sub-components) so
+  /// the Layer Inspector can show, select, solo, and toggle visibility per layer.
+  List<({String id, String role, String detail, String? extraLayerId})>
+  componentLayerStackFor(String id) {
+    final root = id.contains(':') ? id.split(':').first : id;
+    final out =
+        <({String id, String role, String detail, String? extraLayerId})>[];
+    final rootOv = overrideFor(root);
+    final bgSummary = rootOv.bgImageSource != null
+        ? 'Custom BG (${rootOv.bgScale.toStringAsFixed(1)}x)'
+        : rootOv.bgColorValue != null
+        ? 'Color/Gradient Fill'
+        : 'Theme Fill & Border';
+    out.add((id: root, role: 'BG', detail: bgSummary, extraLayerId: null));
+
+    final children = componentChildrenOf(root);
+    for (final c in children) {
+      final cov = overrideFor(c);
+      final role = c.endsWith(':Plate') || c.endsWith(':Wave')
+          ? 'Plate'
+          : c.endsWith(':Art')
+          ? 'Art'
+          : (c.endsWith(':Sponsor') ||
+                c.endsWith(':Badge') ||
+                c.endsWith(':Chevron'))
+          ? 'Badge'
+          : 'Text';
+      final detail = c.endsWith(':Plate')
+          ? (cov.imageSource != null ? 'Custom Plate' : 'Back Aura Plate')
+          : c.endsWith(':Art')
+          ? (cov.imageSource != null
+                ? 'Cutout ${cov.imgScale.toStringAsFixed(1)}x'
+                : 'Default Graphic')
+          : (cov.textOverride ?? 'Derived ${c.split(':').last}');
+      out.add((id: c, role: role, detail: detail, extraLayerId: null));
+    }
+    for (final extra in rootOv.extraImages) {
+      out.add((
+        id: root,
+        role: 'Extra',
+        detail:
+            '${extra.aboveContent ? 'Front' : 'Back'} ${extra.scale.toStringAsFixed(1)}x',
+        extraLayerId: extra.id,
+      ));
+    }
+    return out;
+  }
+
+  /// Isolates one child layer inside [rootId] by hiding sibling art/plate layers
+  /// (tap again to restore visibility).
+  void soloComponentChild(String rootId, String keepChildId) {
+    _recordUndo();
+    final root = rootId.contains(':') ? rootId.split(':').first : rootId;
+    final stack = componentLayerStackFor(root);
+    final siblings = stack
+        .where((e) => e.extraLayerId == null && e.id != root)
+        .map((e) => e.id)
+        .toList();
+    final othersAlreadyHidden = siblings
+        .where((s) => s != keepChildId)
+        .every((s) => overrideFor(s).hidden);
+    for (final s in siblings) {
+      if (s == keepChildId) {
+        _setOverrideDirect(s, overrideFor(s).copyWith(hidden: false));
+      } else {
+        _setOverrideDirect(
+          s,
+          overrideFor(s).copyWith(hidden: !othersAlreadyHidden),
+        );
+      }
+    }
+    selectElement(keepChildId);
+  }
+
   String exportFullCodeSpecJson() {
     final sizesMap = <String, dynamic>{};
     for (final entry in _measuredSizes.entries) {

@@ -6418,4 +6418,93 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b203: Interactive Component Layer Tree, CheckIn:Sponsor selection, Portrait resize, Clip toggle & 20 Pro Animations',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 300));
+      final ctrl = LayoutDebugController.instance;
+      ctrl.toggleEnabled();
+      await tester.pump();
+
+      // 1. CheckIn:Sponsor ("Powered by blinkit") is selectable & editable
+      expect(
+        find.byKey(const ValueKey('checkin-blinkit-badge')),
+        findsOneWidget,
+      );
+      ctrl.selectElement('CheckIn:Sponsor');
+      ctrl.updateElement(
+        'CheckIn:Sponsor',
+        ctrl
+            .overrideFor('CheckIn:Sponsor')
+            .copyWith(textOverride: 'Partner Studio', bgColorValue: 0xFF38BDF8),
+      );
+      await tester.pump();
+      expect(find.text('Partner Studio'), findsOneWidget);
+
+      // 2. Portrait grows smoothly with widthScale/heightScale & exposes Layer Tree
+      ctrl.selectElement('Portrait');
+      ctrl.updateElement(
+        'Portrait',
+        ctrl
+            .overrideFor('Portrait')
+            .copyWith(widthScale: 1.25, heightScale: 1.25, borderWidth: 4.0),
+      );
+      await tester.pump();
+      expect(find.byKey(const ValueKey('frequent-quick-bar')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('quick-layer-tree-toggle')));
+      await tester.pump();
+      expect(
+        find.byKey(const ValueKey('component-layer-tree')),
+        findsOneWidget,
+      );
+
+      // 3. Eye visibility toggle hides Portrait:Art while keeping Portrait:Plate visible
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('layer-eye-Portrait:Art')),
+      );
+      await tester.tap(find.byKey(const ValueKey('layer-eye-Portrait:Art')));
+      await tester.pump();
+      expect(ctrl.overrideFor('Portrait:Art').hidden, isTrue);
+      expect(ctrl.overrideFor('Portrait:Plate').hidden, isFalse);
+
+      // 4. Clip/Overflow toggle preserves scale cleanly
+      ctrl.selectElement('PayKPI:Art');
+      ctrl.updateElement(
+        'PayKPI:Art',
+        ctrl.overrideFor('PayKPI:Art').copyWith(imgScale: 2.2),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('quick-clip-toggle-btn')));
+      await tester.pump();
+      expect(ctrl.overrideFor('PayKPI:Art').imgScale, 2.2);
+
+      // 5. All new Figma/Framer/Adobe XD animations render without errors
+      for (final anim in const [
+        DebugAnimType.springPop,
+        DebugAnimType.elasticBounce,
+        DebugAnimType.flip3d,
+        DebugAnimType.glitchJitter,
+        DebugAnimType.neonFlicker,
+        DebugAnimType.kenBurns,
+      ]) {
+        ctrl.updateElement(
+          'Attend:Art',
+          ctrl.overrideFor('Attend:Art').copyWith(animType: anim, zLayer: -1),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull);
+      }
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

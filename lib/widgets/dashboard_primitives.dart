@@ -992,23 +992,23 @@ class DashboardMetricTile extends StatelessWidget {
                                   ? Clip.antiAlias
                                   : Clip.none,
                               children: [
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: ClipRRect(
-                                      borderRadius: radius,
-                                      child: BackdropFilter(
-                                        filter: ui.ImageFilter.blur(
-                                          sigmaX: 10,
-                                          sigmaY: 10,
+                                if (artOv.zLayer >= 0 && !hasCustomTileOrArtImg)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: ClipRRect(
+                                        borderRadius: radius,
+                                        child: BackdropFilter(
+                                          filter: ui.ImageFilter.blur(
+                                            sigmaX: 10,
+                                            sigmaY: 10,
+                                          ),
+                                          child: const SizedBox.expand(),
                                         ),
-                                        child: const SizedBox.expand(),
                                       ),
                                     ),
                                   ),
-                                ),
-                                // Owner b101: background asset layer.
-                                dbg.buildBgLayer(tagId, radius: radiusVal),
-                                if (artOv.zLayer < 0) artSlotWidget,
+                                // Paint arch wave BEHIND custom BG & behind-artwork
+                                // so images sent to Back (zLayer < 0) stay sharp!
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: CustomPaint(
@@ -1020,6 +1020,9 @@ class DashboardMetricTile extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                // Owner b101: background asset layer.
+                                dbg.buildBgLayer(tagId, radius: radiusVal),
+                                if (artOv.zLayer < 0) artSlotWidget,
                                 // Subtle text-zone backdrop strictly BEHIND
                                 // artwork so bottle/jar lids stay sharp & un-veiled.
                                 Positioned(
