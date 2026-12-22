@@ -10544,8 +10544,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   maxHeight:
                       ((_tabIndex == 4 || _tabIndex == 1 || _showLayerTree) &&
                           selectedId != null)
-                      ? 388
-                      : 316,
+                      ? 368
+                      : 300,
                 )
               : null,
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -10889,15 +10889,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ],
                   ),
                 ),
-                if (_showLayerTree) ...[
-                  const SizedBox(height: 4),
-                  _buildComponentLayerTree(ctrl, selectedId),
-                ],
-                if (_tabIndex != 4 && _tabIndex != 1) ...[
-                  const SizedBox(height: 4),
-                  _appliedSummary(ctrl, selectedId, ov),
-                ],
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -10934,7 +10926,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
               ],
               if (selectedId != null && _tabIndex == 1) ...[
                 _buildPinnedTextQuickDock(ctrl, selectedId, ov),
@@ -10951,6 +10943,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (selectedId != null && _showLayerTree) ...[
+                        _buildComponentLayerTree(ctrl, selectedId),
+                        const SizedBox(height: 5),
+                      ],
                       if (selectedId == null ||
                           _tabIndex == 1 ||
                           ctrl.multiMode) ...[
@@ -10960,10 +10956,8 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       if (selectedId == null)
                         _buildGlobalSliders(ctrl)
                       else ...[
-                        if (_tabIndex == 4 || _tabIndex == 1) ...[
-                          _appliedSummary(ctrl, selectedId, ov),
-                          const SizedBox(height: 6),
-                        ],
+                        _appliedSummary(ctrl, selectedId, ov),
+                        const SizedBox(height: 6),
                         _buildElementInspector(ctrl, selectedId, ov),
                         const SizedBox(height: 6),
                         _ComponentHierarchyCard(ctrl: ctrl, id: selectedId),
