@@ -465,6 +465,43 @@ class DashboardMetricTile extends StatelessWidget {
                     0.55)
           ? valueColor
           : Color(activeTheme.kpiInk);
+      final resolvedTxtShadows = switch (activeTheme.textEffectMode) {
+        StudioTextEffectMode.neumorphEmboss => [
+          Shadow(
+            color: Colors.white.withValues(
+              alpha: activeTheme.isDarkKpiCard ? 0.22 : 0.85,
+            ),
+            offset: const Offset(0, 1.2),
+            blurRadius: 1.5,
+          ),
+          const Shadow(
+            color: Color(0x550F172A),
+            offset: Offset(0, -0.8),
+            blurRadius: 2.0,
+          ),
+        ],
+        StudioTextEffectMode.metallic => [
+          const Shadow(
+            color: Colors.white70,
+            offset: Offset(0, -0.8),
+            blurRadius: 1.0,
+          ),
+          const Shadow(
+            color: Color(0x660F172A),
+            offset: Offset(0, 2.0),
+            blurRadius: 4.0,
+          ),
+        ],
+        StudioTextEffectMode.neonGlow => [
+          Shadow(
+            color: Color(activeTheme.accentPrimary).withValues(
+              alpha: (0.75 * activeTheme.rimGlowIntensity).clamp(0.15, 1.0),
+            ),
+            blurRadius: 10,
+          ),
+        ],
+        _ => null,
+      };
       final valueRow = Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -483,6 +520,7 @@ class DashboardMetricTile extends StatelessWidget {
                 -2.0,
                 8.0,
               ),
+              shadows: resolvedTxtShadows,
             ),
           ),
           if (valueSuffix != null && valueSuffix!.isNotEmpty) ...[
@@ -782,19 +820,82 @@ class DashboardMetricTile extends StatelessWidget {
                             end: Alignment.bottomCenter,
                           ),
                           borderRadius: radius,
-                          boxShadow: activeTheme.useNeumorph
-                              ? const [
+                          boxShadow:
+                              (activeTheme.borderStyle ==
+                                      StudioBorderStyle.dualUnderGlow ||
+                                  activeTheme.styleKind ==
+                                      PosterStyleKind.matteSlateGlow)
+                              ? [
                                   BoxShadow(
-                                    color: Color(0x9EA6B4C8),
-                                    offset: Offset(6, 6),
+                                    color: Color(activeTheme.accentPrimary)
+                                        .withValues(
+                                          alpha:
+                                              (0.48 *
+                                                      activeTheme
+                                                          .rimGlowIntensity)
+                                                  .clamp(0.1, 0.9),
+                                        ),
                                     blurRadius: 16,
+                                    offset: const Offset(-2, -3),
                                   ),
                                   BoxShadow(
-                                    color: Color(0xCCFFFFFF),
-                                    offset: Offset(-6, -6),
-                                    blurRadius: 14,
+                                    color: activeGlowColor.withValues(
+                                      alpha:
+                                          (0.52 * activeTheme.rimGlowIntensity)
+                                              .clamp(0.1, 0.95),
+                                    ),
+                                    blurRadius: 18,
+                                    offset: const Offset(2, 4),
                                   ),
                                 ]
+                              : (activeTheme.borderStyle ==
+                                    StudioBorderStyle.glassRim)
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.white.withValues(
+                                      alpha: activeTheme.isDarkKpiCard
+                                          ? 0.28
+                                          : 0.85,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, -1),
+                                  ),
+                                  BoxShadow(
+                                    color: activeGlowColor.withValues(
+                                      alpha: 0.28,
+                                    ),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ]
+                              : (activeTheme.borderStyle ==
+                                        StudioBorderStyle.neumorphBevel ||
+                                    activeTheme.useNeumorph)
+                              ? (activeTheme.isDarkKpiCard
+                                    ? const [
+                                        BoxShadow(
+                                          color: Color(0xCC06090F),
+                                          offset: Offset(5, 5),
+                                          blurRadius: 14,
+                                        ),
+                                        BoxShadow(
+                                          color: Color(0x443B475C),
+                                          offset: Offset(-4, -4),
+                                          blurRadius: 12,
+                                        ),
+                                      ]
+                                    : const [
+                                        BoxShadow(
+                                          color: Color(0x9EA6B4C8),
+                                          offset: Offset(6, 6),
+                                          blurRadius: 16,
+                                        ),
+                                        BoxShadow(
+                                          color: Color(0xCCFFFFFF),
+                                          offset: Offset(-6, -6),
+                                          blurRadius: 14,
+                                        ),
+                                      ])
                               : [
                                   ...MemberTheme.neuSoftShadows,
                                   BoxShadow(
@@ -806,7 +907,15 @@ class DashboardMetricTile extends StatelessWidget {
                                   ),
                                 ],
                           border: Border.all(
-                            color: resolvedBorderColor,
+                            color:
+                                activeTheme.borderStyle ==
+                                    StudioBorderStyle.glassRim
+                                ? Colors.white.withValues(
+                                    alpha: activeTheme.isDarkKpiCard
+                                        ? 0.55
+                                        : 0.92,
+                                  )
+                                : resolvedBorderColor,
                             width:
                                 ((selected ? 2.1 : 1.5) + dbg.borderWidthDelta)
                                     .clamp(0.4, 5.0),

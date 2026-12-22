@@ -118,6 +118,262 @@ class PosterBackdropPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.4,
         );
+      case PosterStyleKind.cyberRimCurve:
+        // Image 2: Midnight -> Royal Blue -> Vivid Magenta parametric S-curve
+        // with glowing metallic cyan-white rim edge + minimalist reticle dial.
+        final waveAmt = theme.waveHeightRatio.clamp(0.06, 0.72);
+        final swing = theme.curveSwing.clamp(-0.45, 0.45);
+        final rimAlpha = (0.85 * theme.rimGlowIntensity).clamp(0.0, 1.0);
+        final curveFill = Path()
+          ..moveTo(w * (0.48 + swing), 0)
+          ..cubicTo(
+            w * (0.04 + swing + waveAmt * 0.2),
+            h * (0.16 + waveAmt * 0.2),
+            w * (0.64 + swing),
+            h * (0.46 + waveAmt * 0.2),
+            w * (0.06 + swing * 0.5),
+            h * 0.94,
+          )
+          ..lineTo(0, h)
+          ..lineTo(w, h)
+          ..lineTo(w, 0)
+          ..close();
+        canvas.drawPath(
+          curveFill,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Color(theme.canvasTop),
+                Color(theme.accentBadge),
+                accent,
+                secondary,
+              ],
+              begin: Alignment.topRight,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w, h)),
+        );
+        final sCurveRim = Path()
+          ..moveTo(w * (0.48 + swing), 0)
+          ..cubicTo(
+            w * (0.04 + swing + waveAmt * 0.2),
+            h * (0.16 + waveAmt * 0.2),
+            w * (0.64 + swing),
+            h * (0.46 + waveAmt * 0.2),
+            w * (0.06 + swing * 0.5),
+            h * 0.94,
+          );
+        if (rimAlpha > 0.02) {
+          canvas.drawPath(
+            sCurveRim,
+            Paint()
+              ..color = accent.withValues(alpha: 0.45 * rimAlpha)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 6.5
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+          );
+          canvas.drawPath(
+            sCurveRim,
+            Paint()
+              ..color = Colors.white.withValues(alpha: rimAlpha)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 2.0,
+          );
+        }
+        // Minimalist suspended circular reticle dial accent
+        final dialC = Offset(w * 0.62, h * 0.26);
+        canvas.drawLine(
+          Offset(dialC.dx, h * 0.08),
+          Offset(dialC.dx, dialC.dy - 14),
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.42)
+            ..strokeWidth = 1.2,
+        );
+        canvas.drawCircle(
+          dialC,
+          14,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.62)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5,
+        );
+      case PosterStyleKind.twinGlossPlates:
+        // Image 3: Dual skewed overlapping gloss plates (lime/cyan & amber/red)
+        // with diagonal specular glass sheen + inner metallic bevel glints.
+        final lift = theme.waveHeightRatio.clamp(0.06, 0.72);
+        final swing = theme.curveSwing.clamp(-0.45, 0.45);
+        final topBack = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * (0.14 + lift * 0.35))
+          ..quadraticBezierTo(
+            w * (0.52 + swing),
+            h * (0.04 + lift * 0.15),
+            0,
+            h * (0.22 + lift * 0.2),
+          )
+          ..close();
+        canvas.drawPath(
+          topBack,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [secondary, accent],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ).createShader(Rect.fromLTWH(0, 0, w, h * 0.32)),
+        );
+        final botBack = Path()
+          ..moveTo(0, h * (0.80 - lift * 0.12))
+          ..quadraticBezierTo(
+            w * (0.48 + swing),
+            h * (0.90 + lift * 0.08),
+            w,
+            h * (0.76 - lift * 0.10),
+          )
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          botBack,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [Color(theme.accentBadge), secondary],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.70, w, h * 0.30)),
+        );
+        if (theme.glossSheenIntensity > 0.02) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(0, h * 0.14)
+              ..lineTo(w * 0.68, 0)
+              ..lineTo(w * 0.48, h * 0.32)
+              ..lineTo(0, h * 0.32)
+              ..close(),
+            Paint()
+              ..color = Colors.white.withValues(
+                alpha: (0.26 * theme.glossSheenIntensity).clamp(0.0, 0.5),
+              ),
+          );
+        }
+      case PosterStyleKind.ecoHelixGrid:
+        // Image 4: Crisp mint-white backdrop with 3D folded lime-emerald
+        // sweeping corner ribbons + razor-sharp white specular fold rims.
+        final sweep = theme.waveHeightRatio.clamp(0.08, 0.68);
+        final swing = theme.curveSwing.clamp(-0.45, 0.45);
+        final topRibbon = Path()
+          ..moveTo(0, 0)
+          ..lineTo(w * (0.58 + swing * 0.4), 0)
+          ..quadraticBezierTo(
+            w * (0.34 + swing * 0.3),
+            h * (0.12 + sweep * 0.22),
+            w * (0.64 + swing * 0.3),
+            h * (0.20 + sweep * 0.18),
+          )
+          ..quadraticBezierTo(
+            w * 0.22,
+            h * (0.10 + sweep * 0.15),
+            0,
+            h * (0.30 + sweep * 0.25),
+          )
+          ..close();
+        canvas.drawPath(
+          topRibbon,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [accent, secondary],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w * 0.72, h * 0.36)),
+        );
+        final botRibbon = Path()
+          ..moveTo(w, h)
+          ..lineTo(w * (0.38 - swing * 0.3), h)
+          ..quadraticBezierTo(
+            w * 0.72,
+            h * (0.86 - sweep * 0.15),
+            w * (0.64 - swing * 0.25),
+            h * (0.72 - sweep * 0.15),
+          )
+          ..quadraticBezierTo(
+            w * 0.86,
+            h * (0.82 - sweep * 0.10),
+            w,
+            h * (0.88 - sweep * 0.12),
+          )
+          ..close();
+        canvas.drawPath(
+          botRibbon,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [secondary, accent],
+              begin: Alignment.bottomRight,
+              end: Alignment.topLeft,
+            ).createShader(Rect.fromLTWH(w * 0.3, h * 0.65, w * 0.7, h * 0.35)),
+        );
+        canvas.drawPath(
+          topRibbon,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.82)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6,
+        );
+      case PosterStyleKind.matteSlateGlow:
+        // Image 6: Layered dark anodized matte slate panels with multi-hue
+        // directional back-edge neon underglow (Amber / Magenta / Cyan).
+        final glow = theme.rimGlowIntensity.clamp(0.0, 1.5);
+        final swing = theme.curveSwing.clamp(-0.45, 0.45);
+        final p1 = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * (0.08 + swing * 0.2), h * 0.05, w * 0.44, h * 0.34),
+          const Radius.circular(28),
+        );
+        final p2 = RRect.fromRectAndRadius(
+          Rect.fromLTWH(w * (0.50 + swing * 0.2), h * 0.56, w * 0.44, h * 0.36),
+          const Radius.circular(28),
+        );
+        if (glow > 0.02) {
+          canvas.drawRRect(
+            p1.inflate(5),
+            Paint()
+              ..shader = LinearGradient(
+                colors: [
+                  Color(theme.accentPrimary)
+                      .withValues(alpha: (0.7 * glow).clamp(0, 1)),
+                  Color(theme.accentBadge)
+                      .withValues(alpha: (0.65 * glow).clamp(0, 1)),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ).createShader(p1.outerRect)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+          );
+          canvas.drawRRect(
+            p2.inflate(5),
+            Paint()
+              ..shader = LinearGradient(
+                colors: [
+                  Color(theme.accentPrimary)
+                      .withValues(alpha: (0.65 * glow).clamp(0, 1)),
+                  Color(theme.accentSecondary)
+                      .withValues(alpha: (0.72 * glow).clamp(0, 1)),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ).createShader(p2.outerRect)
+              ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+          );
+        }
+        canvas.drawRRect(p1, Paint()..color = Color(theme.cardSurfaceTop));
+        canvas.drawRRect(p2, Paint()..color = Color(theme.cardSurfaceBottom));
+        canvas.drawPath(
+          Path()
+            ..moveTo(0, h * 0.52)
+            ..lineTo(w * 0.52, h * 0.68)
+            ..lineTo(0, h * 0.80)
+            ..close(),
+          Paint()
+            ..color = Color(theme.accentBadge)
+                .withValues(alpha: 0.26 * glow.clamp(0, 1)),
+        );
       case PosterStyleKind.cosmicNeonGlass:
         // Image 3: deep midnight cosmic navy with glowing neon blue/cyan/magenta ribbons.
         final cTop = Path()
@@ -485,6 +741,34 @@ class PosterBackdropPainter extends CustomPainter {
         }
     }
 
+    final effectiveGridAlpha = theme.styleKind == PosterStyleKind.ecoHelixGrid
+        ? theme.gridOpacity.clamp(0.16, 0.65)
+        : theme.gridOpacity.clamp(0.0, 0.65);
+    if (effectiveGridAlpha > 0.01) {
+      // Image 4 coordinate hairline dot-grid overlay (live toggleable on any theme!).
+      const step = 36.0;
+      final gridClr = (theme.isDarkPassCard ? Colors.white : accent).withValues(
+        alpha: effectiveGridAlpha * 0.45,
+      );
+      final dotClr = (theme.isDarkPassCard ? Colors.white : secondary)
+          .withValues(alpha: effectiveGridAlpha * 0.9);
+      final linePaint = Paint()
+        ..color = gridClr
+        ..strokeWidth = 0.7;
+      final dotPaint = Paint()..color = dotClr;
+      for (double x = step; x < w; x += step) {
+        canvas.drawLine(Offset(x, h * 0.14), Offset(x, h * 0.88), linePaint);
+      }
+      for (double y = h * 0.18; y < h * 0.88; y += step) {
+        canvas.drawLine(Offset(w * 0.06, y), Offset(w * 0.94, y), linePaint);
+      }
+      for (double x = step; x < w; x += step) {
+        for (double y = h * 0.18; y < h * 0.88; y += step) {
+          canvas.drawCircle(Offset(x, y), 1.4, dotPaint);
+        }
+      }
+    }
+
     if (showCloudScallop && theme.styleKind != PosterStyleKind.happiLoop) {
       final cloud = Path()..moveTo(0, h * 0.36);
       const bumps = 9;
@@ -512,6 +796,10 @@ class PosterBackdropPainter extends CustomPainter {
       oldDelegate.theme.accentSecondary != theme.accentSecondary ||
       oldDelegate.theme.bottomWaveColor != theme.bottomWaveColor ||
       oldDelegate.theme.waveHeightRatio != theme.waveHeightRatio ||
+      oldDelegate.theme.curveSwing != theme.curveSwing ||
+      oldDelegate.theme.rimGlowIntensity != theme.rimGlowIntensity ||
+      oldDelegate.theme.gridOpacity != theme.gridOpacity ||
+      oldDelegate.theme.glossSheenIntensity != theme.glossSheenIntensity ||
       oldDelegate.theme.stripeColors != theme.stripeColors ||
       oldDelegate.showCloudScallop != showCloudScallop;
 }
@@ -554,12 +842,34 @@ class PosterPassCardPainter extends CustomPainter {
             ).createShader(Rect.fromLTWH(0, h - 2.6, w, 2.6)),
         );
       case PosterStyleKind.cosmicNeonGlass:
+      case PosterStyleKind.cyberRimCurve:
         canvas.drawRect(
           Rect.fromLTWH(0, h - 2.6, w, 2.6),
           Paint()
             ..shader = const LinearGradient(
               colors: [Color(0xFF22D3EE), Color(0xFF6366F1), Color(0xFFEC4899)],
             ).createShader(Rect.fromLTWH(0, h - 2.6, w, 2.6)),
+        );
+      case PosterStyleKind.twinGlossPlates:
+      case PosterStyleKind.ecoHelixGrid:
+        canvas.drawRect(
+          Rect.fromLTWH(0, 0, w * 0.55, h),
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.55),
+                Colors.white.withValues(alpha: 0.0),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(0, 0, w * 0.55, h)),
+        );
+      case PosterStyleKind.matteSlateGlow:
+        canvas.drawRect(
+          Rect.fromLTWH(0, 0, w, 2.0),
+          Paint()
+            ..shader = LinearGradient(colors: [primary, secondary])
+                .createShader(Rect.fromLTWH(0, 0, w, 2.0)),
         );
       case PosterStyleKind.pearlAuroraWave:
         final pCardWave = Path()
@@ -818,15 +1128,55 @@ class PosterKpiArchPainter extends CustomPainter {
       return;
     }
 
-    if (theme.styleKind == PosterStyleKind.neumorphIce ||
+    if (theme.styleKind == PosterStyleKind.twinGlossPlates) {
+      // Image 3 overlapping skewed gloss plate inside KPI card + diagonal sheen
+      final plate = Path()
+        ..moveTo(4, 6)
+        ..lineTo(w - 6, 4)
+        ..lineTo(w - 4, h - 10)
+        ..quadraticBezierTo(w * 0.5, h, 4, h - 14)
+        ..close();
+      canvas.drawPath(
+        plate,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
+              (accentColor ?? Color(theme.accentPrimary)).withValues(
+                alpha: 0.16,
+              ),
+              Color(theme.accentSecondary).withValues(alpha: 0.28),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
+      );
+      canvas.drawPath(
+        plate,
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.72)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    } else if (theme.styleKind == PosterStyleKind.cyberRimCurve ||
+        theme.styleKind == PosterStyleKind.ecoHelixGrid ||
+        theme.styleKind == PosterStyleKind.matteSlateGlow ||
+        theme.styleKind == PosterStyleKind.neumorphIce ||
         theme.styleKind == PosterStyleKind.cosmicNeonGlass ||
         theme.styleKind == PosterStyleKind.pearlAuroraWave) {
-      // Signature flowing silk wave under 3D KPI cutouts (Images 2, 3, 4!).
+      // Signature flowing silk wave / neon rim under 3D KPI cutouts.
       final waveClr = accentColor ?? Color(theme.pedestalColor);
-      final isDark = theme.styleKind == PosterStyleKind.cosmicNeonGlass;
+      final isDark = theme.isDarkKpiCard;
+      final lift = theme.waveHeightRatio.clamp(0.06, 0.72);
       final backWave = Path()
-        ..moveTo(0, h * 0.72)
-        ..cubicTo(w * 0.30, h * 0.58, w * 0.68, h * 0.80, w, h * 0.64)
+        ..moveTo(0, h * (0.76 - lift * 0.25))
+        ..cubicTo(
+          w * 0.30,
+          h * (0.62 - lift * 0.22),
+          w * 0.68,
+          h * (0.84 - lift * 0.15),
+          w,
+          h * (0.68 - lift * 0.20),
+        )
         ..lineTo(w, h)
         ..lineTo(0, h)
         ..close();

@@ -2903,6 +2903,10 @@ enum PosterStyleKind {
   neumorphIce,
   cosmicNeonGlass,
   pearlAuroraWave,
+  cyberRimCurve,
+  twinGlossPlates,
+  ecoHelixGrid,
+  matteSlateGlow,
   smoothieArchTrio,
   icePopTriStripe,
   acaiSplit,
@@ -2917,6 +2921,24 @@ enum PosterStyleKind {
   happiLoop,
   purelyClean,
 }
+
+/// Global switchable card/surface treatment inside any theme.
+enum StudioSurfaceStyle { auto, glass, neumorph, skeuoMatte, glossPlate }
+
+/// Global switchable border treatment (e.g. switch any theme border to
+/// frosted glass rim, neumorphic bevel, or neon under-glow).
+enum StudioBorderStyle {
+  auto,
+  solid,
+  gradient,
+  glassRim,
+  neumorphBevel,
+  dualUnderGlow,
+}
+
+/// Global switchable typography finish (flat, embossed neumorphism,
+/// metallic sheen, or neon edge glow).
+enum StudioTextEffectMode { auto, flat, neumorphEmboss, metallic, neonGlow }
 
 /// Complete 1-tap visual language preset derived from the owner's reference
 /// posters, dashboards, and style guides (canvas, S-curve/arch backdrop,
@@ -2961,6 +2983,13 @@ class StudioDesignTheme {
     this.stripeColors,
     this.bottomWaveColor,
     this.waveHeightRatio = 0.20,
+    this.surfaceStyle = StudioSurfaceStyle.auto,
+    this.borderStyle = StudioBorderStyle.auto,
+    this.textEffectMode = StudioTextEffectMode.auto,
+    this.curveSwing = 0.0,
+    this.rimGlowIntensity = 0.85,
+    this.gridOpacity = 0.0,
+    this.glossSheenIntensity = 0.45,
   });
 
   final String name;
@@ -3001,6 +3030,13 @@ class StudioDesignTheme {
   final List<int>? stripeColors;
   final int? bottomWaveColor;
   final double waveHeightRatio;
+  final StudioSurfaceStyle surfaceStyle;
+  final StudioBorderStyle borderStyle;
+  final StudioTextEffectMode textEffectMode;
+  final double curveSwing;
+  final double rimGlowIntensity;
+  final double gridOpacity;
+  final double glossSheenIntensity;
 
   int get primaryInk => isDarkPassCard ? 0xFFFFFFFF : 0xFF2B123F;
   int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
@@ -3047,6 +3083,13 @@ class StudioDesignTheme {
     List<int>? stripeColors,
     int? bottomWaveColor,
     double? waveHeightRatio,
+    StudioSurfaceStyle? surfaceStyle,
+    StudioBorderStyle? borderStyle,
+    StudioTextEffectMode? textEffectMode,
+    double? curveSwing,
+    double? rimGlowIntensity,
+    double? gridOpacity,
+    double? glossSheenIntensity,
   }) => StudioDesignTheme(
     name: name ?? this.name,
     subtitle: subtitle ?? this.subtitle,
@@ -3086,6 +3129,13 @@ class StudioDesignTheme {
     stripeColors: stripeColors ?? this.stripeColors,
     bottomWaveColor: bottomWaveColor ?? this.bottomWaveColor,
     waveHeightRatio: waveHeightRatio ?? this.waveHeightRatio,
+    surfaceStyle: surfaceStyle ?? this.surfaceStyle,
+    borderStyle: borderStyle ?? this.borderStyle,
+    textEffectMode: textEffectMode ?? this.textEffectMode,
+    curveSwing: curveSwing ?? this.curveSwing,
+    rimGlowIntensity: rimGlowIntensity ?? this.rimGlowIntensity,
+    gridOpacity: gridOpacity ?? this.gridOpacity,
+    glossSheenIntensity: glossSheenIntensity ?? this.glossSheenIntensity,
   );
 
   Map<String, dynamic> toJson() => {
@@ -3126,6 +3176,15 @@ class StudioDesignTheme {
     if (stripeColors != null) 'stripeColors': stripeColors,
     if (bottomWaveColor != null) 'bottomWaveColor': bottomWaveColor,
     if (waveHeightRatio != 0.20) 'waveHeightRatio': waveHeightRatio,
+    if (surfaceStyle != StudioSurfaceStyle.auto)
+      'surfaceStyle': surfaceStyle.name,
+    if (borderStyle != StudioBorderStyle.auto) 'borderStyle': borderStyle.name,
+    if (textEffectMode != StudioTextEffectMode.auto)
+      'textEffectMode': textEffectMode.name,
+    if (curveSwing != 0.0) 'curveSwing': curveSwing,
+    if (rimGlowIntensity != 0.85) 'rimGlowIntensity': rimGlowIntensity,
+    if (gridOpacity != 0.0) 'gridOpacity': gridOpacity,
+    if (glossSheenIntensity != 0.45) 'glossSheenIntensity': glossSheenIntensity,
   };
 
   static StudioDesignTheme fromJson(Map<String, dynamic> j) {
@@ -3200,6 +3259,23 @@ class StudioDesignTheme {
           : null,
       bottomWaveColor: (j['bottomWaveColor'] as num?)?.toInt(),
       waveHeightRatio: (j['waveHeightRatio'] as num?)?.toDouble() ?? 0.20,
+      surfaceStyle: StudioSurfaceStyle.values.firstWhere(
+        (e) => e.name == j['surfaceStyle'],
+        orElse: () => StudioSurfaceStyle.auto,
+      ),
+      borderStyle: StudioBorderStyle.values.firstWhere(
+        (e) => e.name == j['borderStyle'],
+        orElse: () => StudioBorderStyle.auto,
+      ),
+      textEffectMode: StudioTextEffectMode.values.firstWhere(
+        (e) => e.name == j['textEffectMode'],
+        orElse: () => StudioTextEffectMode.auto,
+      ),
+      curveSwing: (j['curveSwing'] as num?)?.toDouble() ?? 0.0,
+      rimGlowIntensity: (j['rimGlowIntensity'] as num?)?.toDouble() ?? 0.85,
+      gridOpacity: (j['gridOpacity'] as num?)?.toDouble() ?? 0.0,
+      glossSheenIntensity:
+          (j['glossSheenIntensity'] as num?)?.toDouble() ?? 0.45,
     );
   }
 }
@@ -3296,6 +3372,152 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     workspaceBorder: 0xFFFFFFFF,
     useNeumorph: true,
     fontFamily: 'PlusJakartaSans',
+    radiusDelta: 4.0,
+  ),
+  StudioDesignTheme(
+    name: 'Cyber Rim S-Curve',
+    subtitle: 'Image 2 · Midnight-to-magenta S-curve · Metallic neon rim · Dial reticle',
+    styleKind: PosterStyleKind.cyberRimCurve,
+    tokenSetName: 'Cobalt Velvet',
+    canvasTop: 0xFF0A1434,
+    canvasBottom: 0xFFC026D3,
+    accentPrimary: 0xFF38BDF8,
+    accentSecondary: 0xFFEC4899,
+    accentBadge: 0xFF2563EB,
+    cardSurfaceTop: 0xEB0E1E4A,
+    cardSurfaceBottom: 0xEB1F1247,
+    cardBorder: 0xCC7DD3FC,
+    topLeftPillColors: [0xFF0F2960, 0xFF7E22CE],
+    topRightPillColors: [0xFF1E3A8A, 0xFFDB2777],
+    topRightPillDarkText: false,
+    kpiColors: [0xEB122252, 0xEB14285A, 0xEB1F1654, 0xEB102A4F],
+    pedestalColor: 0xFF38BDF8,
+    railTop: 0xFF081029,
+    railBottom: 0xFF2D0A3E,
+    railPillTop: 0xFF38BDF8,
+    railPillBottom: 0xFFEC4899,
+    railText: 0xFFE0F2FE,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xEE0B1739,
+    workspaceBorder: 0x997DD3FC,
+    isDarkPassCard: true,
+    isDarkKpiCard: true,
+    useNeumorph: true,
+    useSCurve: true,
+    surfaceStyle: StudioSurfaceStyle.glass,
+    borderStyle: StudioBorderStyle.glassRim,
+    textEffectMode: StudioTextEffectMode.neonGlow,
+    waveHeightRatio: 0.34,
+    rimGlowIntensity: 1.15,
+    glossSheenIntensity: 0.65,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 3.0,
+  ),
+  StudioDesignTheme(
+    name: 'Twin Gloss Skew Plates',
+    subtitle: 'Image 3 · Dual lime/cyan & amber/crimson gloss plates · Diagonal sheen',
+    styleKind: PosterStyleKind.twinGlossPlates,
+    tokenSetName: 'Smoothie Arch',
+    canvasTop: 0xFFF4FAEC,
+    canvasBottom: 0xFFE4F2FE,
+    accentPrimary: 0xFF84CC16,
+    accentSecondary: 0xFF0EA5E9,
+    accentBadge: 0xFFF59E0B,
+    cardSurfaceTop: 0xFFFFFFFF,
+    cardSurfaceBottom: 0xFFF2FCE4,
+    cardBorder: 0xFF65A30D,
+    topLeftPillColors: [0xFF84CC16, 0xFF0EA5E9],
+    topRightPillColors: [0xFFF59E0B, 0xFFDC2626],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFF7FEE7, 0xFFECFEFF, 0xFFFFFBEB, 0xFFFEF2F2],
+    pedestalColor: 0xFF65A30D,
+    railTop: 0xFF1E3A8A,
+    railBottom: 0xFF3F6212,
+    railPillTop: 0xFF84CC16,
+    railPillBottom: 0xFFF59E0B,
+    railText: 0xFFF7FEE7,
+    railActiveText: 0xFF111827,
+    workspaceSurface: 0xFAFFFFFF,
+    workspaceBorder: 0xFF84CC16,
+    useNeumorph: true,
+    surfaceStyle: StudioSurfaceStyle.glossPlate,
+    borderStyle: StudioBorderStyle.glassRim,
+    textEffectMode: StudioTextEffectMode.metallic,
+    waveHeightRatio: 0.24,
+    glossSheenIntensity: 0.85,
+    fontFamily: 'Poppins',
+    radiusDelta: 4.0,
+  ),
+  StudioDesignTheme(
+    name: 'Eco Lime Helix Grid',
+    subtitle: 'Image 4 · Pure mint dot-grid · 3D folded lime corner ribbons',
+    styleKind: PosterStyleKind.ecoHelixGrid,
+    tokenSetName: 'Frost Mint Glass',
+    canvasTop: 0xFFFFFFFF,
+    canvasBottom: 0xFFF0FDF4,
+    accentPrimary: 0xFF84CC16,
+    accentSecondary: 0xFF16A34A,
+    accentBadge: 0xFF4D7C0F,
+    cardSurfaceTop: 0xFCFFFFFF,
+    cardSurfaceBottom: 0xFFF7FEE7,
+    cardBorder: 0xFFA3E635,
+    topLeftPillColors: [0xFF84CC16, 0xFF16A34A],
+    topRightPillColors: [0xFFECFCCB, 0xFFD9F99D],
+    topRightPillDarkText: true,
+    kpiColors: [0xFFFCFFF7, 0xFFF7FEE7, 0xFFF0FDF4, 0xFFFFFFFF],
+    pedestalColor: 0xFF65A30D,
+    railTop: 0xFF14532D,
+    railBottom: 0xFF365314,
+    railPillTop: 0xFFA3E635,
+    railPillBottom: 0xFF16A34A,
+    railText: 0xFFECFCCB,
+    railActiveText: 0xFF052E16,
+    workspaceSurface: 0xFCFFFFFF,
+    workspaceBorder: 0xFFA3E635,
+    useNeumorph: true,
+    surfaceStyle: StudioSurfaceStyle.neumorph,
+    borderStyle: StudioBorderStyle.neumorphBevel,
+    gridOpacity: 0.34,
+    waveHeightRatio: 0.26,
+    glossSheenIntensity: 0.55,
+    fontFamily: 'PlusJakartaSans',
+    radiusDelta: 3.0,
+  ),
+  StudioDesignTheme(
+    name: 'Matte Slate UnderGlow',
+    subtitle: 'Image 6 · Tactile dark slate skeuo planes · Amber/Magenta/Cyan back-glow',
+    styleKind: PosterStyleKind.matteSlateGlow,
+    tokenSetName: 'Cobalt Velvet',
+    canvasTop: 0xFF161B22,
+    canvasBottom: 0xFF1E242E,
+    accentPrimary: 0xFFF59E0B,
+    accentSecondary: 0xFF22D3EE,
+    accentBadge: 0xFFD946EF,
+    cardSurfaceTop: 0xFF262D38,
+    cardSurfaceBottom: 0xFF1C212A,
+    cardBorder: 0xAAFF9E2C,
+    topLeftPillColors: [0xFF2B3240, 0xFF1F2530],
+    topRightPillColors: [0xFF232B38, 0xFF1A222D],
+    topRightPillDarkText: false,
+    kpiColors: [0xFF232934, 0xFF222936, 0xFF272B36, 0xFF1F2833],
+    pedestalColor: 0xFF22D3EE,
+    railTop: 0xFF151921,
+    railBottom: 0xFF0D1016,
+    railPillTop: 0xFFF59E0B,
+    railPillBottom: 0xFFEC4899,
+    railText: 0xFFE2E8F0,
+    railActiveText: 0xFFFFFFFF,
+    workspaceSurface: 0xFF1E242D,
+    workspaceBorder: 0x8822D3EE,
+    isDarkPassCard: true,
+    isDarkKpiCard: true,
+    useNeumorph: true,
+    surfaceStyle: StudioSurfaceStyle.skeuoMatte,
+    borderStyle: StudioBorderStyle.dualUnderGlow,
+    textEffectMode: StudioTextEffectMode.neumorphEmboss,
+    rimGlowIntensity: 1.25,
+    waveHeightRatio: 0.22,
+    fontFamily: 'Outfit',
     radiusDelta: 4.0,
   ),
   StudioDesignTheme(

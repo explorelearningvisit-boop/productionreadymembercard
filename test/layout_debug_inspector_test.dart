@@ -6215,4 +6215,129 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'b201: 4 new reference visual themes, live surface/border/textfx modes, curve/grid sliders & trimVisibleRegion',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const channel = MethodChannel('bad_gym/mlkit_segment');
+      String? invokedMethod;
+      Map<dynamic, dynamic>? invokedArgs;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        invokedMethod = call.method;
+        invokedArgs = call.arguments as Map<dynamic, dynamic>?;
+        if (call.method == 'trimVisibleRegion') {
+          return <String, dynamic>{
+            'path': '/tmp/trimmed_visible.webp',
+            'width': 360,
+            'height': 142,
+            'bytesLen': 8192,
+          };
+        }
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 300));
+      final ctrl = LayoutDebugController.instance;
+
+      // Verify all 4 new reference visual themes apply cleanly
+      for (final themeName in const [
+        'Cyber Rim S-Curve',
+        'Twin Gloss Skew Plates',
+        'Eco Lime Helix Grid',
+        'Matte Slate UnderGlow',
+      ]) {
+        final found = kBuiltinDesignThemes.firstWhere(
+          (t) => t.name == themeName,
+        );
+        ctrl.applyDesignTheme(found);
+        await tester.pump();
+        expect(ctrl.effectiveDesignTheme.name, themeName);
+        expect(tester.takeException(), isNull);
+      }
+
+      // Verify global switchable Surface / Border / TextFx / Curve / Grid controls
+      ctrl.toggleEnabled();
+      await tester.pump();
+      ctrl.toggleQuickThemeTray();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('quick-theme-edit-toggle')));
+      await tester.pump();
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('theme-surface-glass')),
+      );
+      await tester.tap(find.byKey(const ValueKey('theme-surface-glass')));
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.surfaceStyle, StudioSurfaceStyle.glass);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('theme-border-dualUnderGlow')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('theme-border-dualUnderGlow')),
+      );
+      await tester.pump();
+      expect(
+        ctrl.effectiveDesignTheme.borderStyle,
+        StudioBorderStyle.dualUnderGlow,
+      );
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('theme-textfx-neumorphEmboss')),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('theme-textfx-neumorphEmboss')),
+      );
+      await tester.pump();
+      expect(
+        ctrl.effectiveDesignTheme.textEffectMode,
+        StudioTextEffectMode.neumorphEmboss,
+      );
+
+      ctrl.editActiveTheme(
+        (cur) => cur.copyWith(
+          waveHeightRatio: 0.48,
+          curveSwing: 0.25,
+          rimGlowIntensity: 1.3,
+          gridOpacity: 0.40,
+          glossSheenIntensity: 0.80,
+        ),
+      );
+      await tester.pump();
+      expect(ctrl.effectiveDesignTheme.waveHeightRatio, 0.48);
+      expect(ctrl.effectiveDesignTheme.gridOpacity, 0.40);
+
+      // Verify visible-only cropper contract
+      final res = await StudioFormatExporter.trimVisibleRegion(
+        filePath: '/tmp/huge_banner.png',
+        cropLeft: 0.15,
+        cropTop: 0.20,
+        cropWidth: 0.40,
+        cropHeight: 0.35,
+        maxDim: 540,
+      );
+      expect(invokedMethod, 'trimVisibleRegion');
+      expect(invokedArgs?['maxDim'], 540);
+      expect(res?.width, 360);
+      expect(res?.height, 142);
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

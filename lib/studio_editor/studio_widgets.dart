@@ -17,6 +17,7 @@ import 'studio_bridge_lint.dart';
 import 'studio_codegen.dart';
 import 'studio_collab.dart';
 import 'studio_controller.dart';
+import 'studio_format_exporter.dart';
 import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
 import 'studio_models.dart';
@@ -9473,6 +9474,87 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
               ),
               const SizedBox(width: 4),
               _ActionChip(
+                key: const ValueKey('trim-visible-frame-btn'),
+                label: 'Trim Visible ✂',
+                color: const Color(0xFF14B8A6),
+                onTap: () async {
+                  final src = isBg
+                      ? ctrl.effectiveBgImage(id)
+                      : ctrl.effectiveImage(id, null);
+                  if (src == null || src.isEmpty) return;
+                  final ov = ctrl.overrideFor(id);
+                  final scale = (isBg ? ov.bgScale : ov.imgScale).clamp(
+                    0.2,
+                    100.0,
+                  );
+                  final dx = isBg ? ov.bgDx : ov.imgDx;
+                  final dy = isBg ? ov.bgDy : ov.imgDy;
+                  final box = ctrl.measuredSize(id) ?? const Size(180, 90);
+                  final fracW = (1.0 / scale).clamp(0.05, 1.0);
+                  final fracH = (1.0 / scale).clamp(0.05, 1.0);
+                  final shiftX =
+                      (0.5 - fracW * 0.5 - (dx / (box.width * scale))).clamp(
+                        0.0,
+                        1.0 - fracW,
+                      );
+                  final shiftY =
+                      (0.5 - fracH * 0.5 - (dy / (box.height * scale))).clamp(
+                        0.0,
+                        1.0 - fracH,
+                      );
+                  Uint8List? rawBytes;
+                  String? filePath;
+                  if (src.startsWith('/')) {
+                    filePath = src;
+                  } else if (src.startsWith('assets/')) {
+                    try {
+                      final bd = await rootBundle.load(src);
+                      rawBytes = bd.buffer.asUint8List();
+                    } catch (_) {}
+                  }
+                  final trimmed = await StudioFormatExporter.trimVisibleRegion(
+                    filePath: filePath,
+                    bytes: rawBytes,
+                    cropLeft: shiftX,
+                    cropTop: shiftY,
+                    cropWidth: fracW,
+                    cropHeight: fracH,
+                    maxDim: (box.longestSide * 3.0).round().clamp(240, 960),
+                  );
+                  if (!context.mounted) return;
+                  if (trimmed != null) {
+                    if (isBg) {
+                      ctrl.applyBgImageToElement(id, trimmed.path);
+                      ctrl.updateElement(
+                        id,
+                        ctrl
+                            .overrideFor(id)
+                            .copyWith(bgScale: 1.0, bgDx: 0.0, bgDy: 0.0),
+                      );
+                    } else {
+                      ctrl.applyImageToElement(id, trimmed.path);
+                      ctrl.updateElement(
+                        id,
+                        ctrl
+                            .overrideFor(id)
+                            .copyWith(imgScale: 1.0, imgDx: 0.0, imgDy: 0.0),
+                      );
+                    }
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Trimmed to ${trimmed.width}×${trimmed.height} WebP (${(trimmed.bytesLen / 1024).round()} KB)',
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                  }
+                },
+              ),
+              const SizedBox(width: 4),
+              _ActionChip(
                 label: 'Remove Img',
                 color: const Color(0xFFF87171),
                 onTap: () {
@@ -16276,7 +16358,12 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
               if (_trayTab == 1)
                 _UiUxFeaturesStrip(ctrl: ctrl)
               else if (_trayTab == 2)
-                _ThemeEditorPanel(ctrl: ctrl)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 255),
+                  child: SingleChildScrollView(
+                    child: _ThemeEditorPanel(ctrl: ctrl),
+                  ),
+                )
               else ...[
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -16947,16 +17034,125 @@ class _ThemeEditorPanel extends StatelessWidget {
           onChanged: (v) =>
               ctrl.editActiveTheme((cur) => cur.copyWith(borderWidthDelta: v)),
         ),
-        if (t.styleKind == PosterStyleKind.icePopTriStripe)
-          _SliderRow(
-            label: 'Wave H',
-            valueText: '${(t.waveHeightRatio * 100).round()}%',
-            value: t.waveHeightRatio.clamp(0.06, 0.45),
-            min: 0.06,
-            max: 0.45,
-            onChanged: (v) =>
-                ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v)),
+        // Row 6: Global Surface / Border / Text effect switchers
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Text(
+                'Box ',
+                style: TextStyle(color: Colors.white70, fontSize: 9.5),
+              ),
+              for (final s in StudioSurfaceStyle.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    key: ValueKey('theme-surface-${s.name}'),
+                    label: s.name,
+                    active: t.surfaceStyle == s,
+                    onTap: () => ctrl.editActiveTheme(
+                      (cur) => cur.copyWith(surfaceStyle: s),
+                    ),
+                  ),
+                ),
+            ],
           ),
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Text(
+                'Rim ',
+                style: TextStyle(color: Colors.white70, fontSize: 9.5),
+              ),
+              for (final b in StudioBorderStyle.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    key: ValueKey('theme-border-${b.name}'),
+                    label: b.name,
+                    active: t.borderStyle == b,
+                    onTap: () => ctrl.editActiveTheme(
+                      (cur) => cur.copyWith(borderStyle: b),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              const Text(
+                'TextFx ',
+                style: TextStyle(color: Colors.white70, fontSize: 9.5),
+              ),
+              for (final tf in StudioTextEffectMode.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: _TabChip(
+                    key: ValueKey('theme-textfx-${tf.name}'),
+                    label: tf.name,
+                    active: t.textEffectMode == tf,
+                    onTap: () => ctrl.editActiveTheme(
+                      (cur) => cur.copyWith(textEffectMode: tf),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // Row 7: Universal Live Vector Curve, Grid & Rim Glow sliders
+        _SliderRow(
+          label: 'Curve H',
+          valueText: '${(t.waveHeightRatio * 100).round()}%',
+          value: t.waveHeightRatio.clamp(0.05, 0.72),
+          min: 0.05,
+          max: 0.72,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v)),
+        ),
+        _SliderRow(
+          label: 'Swing',
+          valueText: '${(t.curveSwing * 100).round()}%',
+          value: t.curveSwing.clamp(-0.45, 0.45),
+          min: -0.45,
+          max: 0.45,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(curveSwing: v)),
+        ),
+        _SliderRow(
+          label: 'Rim Glow',
+          valueText: '${(t.rimGlowIntensity * 100).round()}%',
+          value: t.rimGlowIntensity.clamp(0.0, 1.5),
+          min: 0.0,
+          max: 1.5,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(rimGlowIntensity: v)),
+        ),
+        _SliderRow(
+          label: 'Dot Grid',
+          valueText: '${(t.gridOpacity * 100).round()}%',
+          value: t.gridOpacity.clamp(0.0, 0.65),
+          min: 0.0,
+          max: 0.65,
+          onChanged: (v) =>
+              ctrl.editActiveTheme((cur) => cur.copyWith(gridOpacity: v)),
+        ),
+        _SliderRow(
+          label: 'Gloss',
+          valueText: '${(t.glossSheenIntensity * 100).round()}%',
+          value: t.glossSheenIntensity.clamp(0.0, 1.0),
+          min: 0.0,
+          max: 1.0,
+          onChanged: (v) => ctrl.editActiveTheme(
+            (cur) => cur.copyWith(glossSheenIntensity: v),
+          ),
+        ),
       ],
     );
   }

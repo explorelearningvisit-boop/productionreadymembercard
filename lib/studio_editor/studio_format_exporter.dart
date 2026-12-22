@@ -54,4 +54,45 @@ class StudioFormatExporter {
     } catch (_) {}
     return (bytes: pngBytes, actualFormat: StudioExportFormat.png);
   }
+
+  /// Crops a large image strictly to its visible sub-rectangle inside a
+  /// dashboard card (eliminating hidden offscreen pixels & heavy file bloat).
+  static Future<({String path, int width, int height, int bytesLen})?>
+  trimVisibleRegion({
+    String? filePath,
+    Uint8List? bytes,
+    double cropLeft = 0.0,
+    double cropTop = 0.0,
+    double cropWidth = 1.0,
+    double cropHeight = 1.0,
+    int maxDim = 720,
+  }) async {
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'trimVisibleRegion',
+        {
+          if (filePath != null) 'filePath': filePath,
+          if (bytes != null) 'bytes': bytes,
+          'cropLeft': cropLeft.clamp(0.0, 0.98),
+          'cropTop': cropTop.clamp(0.0, 0.98),
+          'cropWidth': cropWidth.clamp(0.02, 1.0),
+          'cropHeight': cropHeight.clamp(0.02, 1.0),
+          'maxDim': maxDim.clamp(120, 2048),
+        },
+      );
+      if (res != null && res['path'] is String) {
+        return (
+          path: res['path'] as String,
+          width: (res['width'] as num?)?.toInt() ?? 0,
+          height: (res['height'] as num?)?.toInt() ?? 0,
+          bytesLen: (res['bytesLen'] as num?)?.toInt() ?? 0,
+        );
+      }
+    } on MissingPluginException {
+      // Headless / desktop test runner fallback.
+    } on PlatformException {
+      // Ignore gracefully and return null.
+    } catch (_) {}
+    return null;
+  }
 }

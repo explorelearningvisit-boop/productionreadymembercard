@@ -121,6 +121,16 @@ class MainActivity : FlutterActivity() {
           }
           runEncodeImage(bytes, format, quality, result)
         }
+        "trimVisibleRegion" -> {
+          val filePath = call.argument<String>("filePath")
+          val bytes = call.argument<ByteArray>("bytes")
+          val cropLeft = (call.argument<Double>("cropLeft") ?: 0.0).coerceIn(0.0, 0.98)
+          val cropTop = (call.argument<Double>("cropTop") ?: 0.0).coerceIn(0.0, 0.98)
+          val cropWidth = (call.argument<Double>("cropWidth") ?: 1.0).coerceIn(0.02, 1.0)
+          val cropHeight = (call.argument<Double>("cropHeight") ?: 1.0).coerceIn(0.02, 1.0)
+          val maxDim = (call.argument<Int>("maxDim") ?: 720).coerceIn(120, 2048)
+          runTrimVisibleRegion(filePath, bytes, cropLeft, cropTop, cropWidth, cropHeight, maxDim, result)
+        }
         else -> result.notImplemented()
       }
     }
@@ -1376,6 +1386,85 @@ class MainActivity : FlutterActivity() {
         runOnUiThread { result.success(encoded) }
       } catch (e: Exception) {
         runOnUiThread { result.error("ENCODE_ERR", e.localizedMessage ?: "Encode failed", null) }
+      }
+    }.start()
+  }
+
+  /** Crops an image strictly to the card's visible region so hidden overflowing
+   * pixels are discarded cleanly, reducing RAM & vault/app storage footprint. */
+  private fun runTrimVisibleRegion(
+    filePath: String?,
+    bytes: ByteArray?,
+    cropLeft: Double,
+    cropTop: Double,
+    cropWidth: Double,
+    cropHeight: Double,
+    maxDim: Int,
+    result: MethodChannel.Result,
+  ) {
+    Thread {
+      try {
+        val raw = when {
+          bytes != null && bytes.isNotEmpty() -> BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+          !filePath.isNullOrBlank() -> BitmapFactory.decodeFile(filePath)
+          else -> null
+        }
+        if (raw == null) {
+          runOnUiThread { result.error("TRIM_DECODE_FAIL", "Could not decode source image", null) }
+          return@Thread
+        }
+        val sx = (cropLeft * raw.width).toInt().coerceIn(0, (raw.width - 2).coerceAtLeast(0))
+        val sy = (cropTop * raw.height).toInt().coerceIn(0, (raw.height - 2).coerceAtLeast(0))
+        val sw = (cropWidth * raw.width).toInt().coerceIn(2, (raw.width - sx).coerceAtLeast(2))
+        val sh = (cropHeight * raw.height).toInt().coerceIn(2, (raw.height - sy).coerceAtLeast(2))
+
+        val cropped = Bitmap.createBitmap(raw, sx, sy, sw, sh)
+        if (cropped !== raw) raw.recycle()
+
+        val longest = maxOf(cropped.width, cropped.height)
+        val finalBmp = if (longest > maxDim) {
+          val ratio = maxDim.toFloat() / longest.toFloat()
+          val nw = (cropped.width * ratio).toInt().coerceAtLeast(2)
+          val nh = (cropped.height * ratio).toInt().coerceAtLeast(2)
+          val scaled = Bitmap.createScaledBitmap(cropped, nw, nh, true)
+          if (scaled !== cropped) cropped.recycle()
+          scaled
+        } else {
+          cropped
+        }
+
+        val out = ByteArrayOutputStream()
+        val fmt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+          Bitmap.CompressFormat.WEBP_LOSSY
+        } else {
+          @Suppress("DEPRECATION")
+          Bitmap.CompressFormat.WEBP
+        }
+        finalBmp.compress(fmt, 92, out)
+        val outW = finalBmp.width
+        val outH = finalBmp.height
+        finalBmp.recycle()
+
+        val outBytes = out.toByteArray()
+        val fileName = "trimmed_${System.currentTimeMillis()}.webp"
+        val dir = File(filesDir, "studio_vault")
+        if (!dir.exists()) dir.mkdirs()
+        val outFile = File(dir, fileName)
+        outFile.writeBytes(outBytes)
+        saveBytesToSharedVault(fileName, outBytes, "image/webp")
+
+        runOnUiThread {
+          result.success(
+            mapOf(
+              "path" to outFile.absolutePath,
+              "width" to outW,
+              "height" to outH,
+              "bytesLen" to outBytes.size,
+            ),
+          )
+        }
+      } catch (e: Exception) {
+        runOnUiThread { result.error("TRIM_ERR", e.localizedMessage ?: "Trim failed", null) }
       }
     }.start()
   }
