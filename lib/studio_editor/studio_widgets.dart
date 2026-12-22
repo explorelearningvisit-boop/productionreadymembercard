@@ -670,7 +670,11 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
     // Owner b65: heightScale is a layout clip (_HeightClip wraps the
     // body), never a paint squash — only the uniform Scale / Width × /
     // z-layer emphasis still scale paint here.
-    if (ov.widthScale != 1.0 || ov.scale != 1.0 || zScale != 1.0) {
+    final scaleHeightPaint = widget.label == 'Portrait';
+    if (ov.widthScale != 1.0 ||
+        (scaleHeightPaint && ov.heightScale != 1.0) ||
+        ov.scale != 1.0 ||
+        zScale != 1.0) {
       // Owner b81: scale around the pinned edge instead of the centre,
       // so shrinking keeps the side being edited in place.
       final ax = ov.widthAnchor < 0
@@ -681,7 +685,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       out = Transform.scale(
         alignment: Alignment(ax, ov.heightAnchorBottom ? 1.0 : 0.0),
         scaleX: ov.scale * ov.widthScale * zScale,
-        scaleY: ov.scale * zScale,
+        scaleY: ov.scale * (scaleHeightPaint ? ov.heightScale : 1.0) * zScale,
         child: out,
       );
     }
@@ -1020,7 +1024,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             child: content,
           );
         }
-        if (ov.heightScale != 1.0) {
+        if (ov.heightScale != 1.0 && widget.label != 'Portrait') {
           // Owner b85: cutting height from the bottom used to cut the
           // component's OWN border with it (yellow progress bar). The
           // clip now repaints the border around the shortened box, so
@@ -1340,7 +1344,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             // (ring, tag pill, handles) shrinks together with the
             // clipped body instead of snapping back to the tight-parent
             // height. At Height × = 1 this wrapper is never created.
-            if (ov.heightScale != 1.0) {
+            if (ov.heightScale != 1.0 && widget.label != 'Portrait') {
               chrome = _HeightClip(factor: 1.0, child: chrome);
             }
             return chrome;

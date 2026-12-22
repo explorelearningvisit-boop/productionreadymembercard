@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -2554,20 +2553,6 @@ class MemberIdentityCard extends StatelessWidget {
                 Builder(
                   builder: (context) {
                     final portraitOv = dbg.overrideFor('Portrait');
-                    final portraitW =
-                        (portraitSize *
-                                portraitOv.widthScale *
-                                portraitOv.scale)
-                            .clamp(32.0, 140.0);
-                    final portraitH =
-                        (portraitSize *
-                                portraitOv.heightScale *
-                                portraitOv.scale)
-                            .clamp(32.0, 140.0);
-                    final dynIdentityH = math.max(
-                      identityHeight,
-                      portraitH + 10.0,
-                    );
                     final ringPad =
                         (portraitOv.borderWidth ?? (2.8 + dbg.borderWidthDelta))
                             .clamp(0.5, 12.0);
@@ -2576,7 +2561,7 @@ class MemberIdentityCard extends StatelessWidget {
                         ? BoxShape.rectangle
                         : BoxShape.circle;
                     return SizedBox(
-                      height: dynIdentityH,
+                      height: identityHeight,
                       child: Builder(
                         builder: (context) {
                           final infoTheme = dbg.effectiveDesignTheme;
@@ -2611,8 +2596,8 @@ class MemberIdentityCard extends StatelessWidget {
                                               isGraphic: true,
                                               color: const Color(0xFFD97706),
                                               child: SizedBox(
-                                                width: portraitW,
-                                                height: portraitH,
+                                                width: portraitSize,
+                                                height: portraitSize,
                                                 child:
                                                     infoTheme.styleKind ==
                                                             PosterStyleKind
