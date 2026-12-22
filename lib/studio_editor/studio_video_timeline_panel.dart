@@ -35,7 +35,7 @@ class _StudioRivePanelState extends State<StudioRivePanel> {
 
   Future<void> _initRiveNative() async {
     try {
-      await rive.RiveNative.init();
+      await rive.RiveNative.init().timeout(const Duration(seconds: 2));
       if (mounted) setState(() => _riveReady = true);
     } catch (_) {
       if (mounted) {

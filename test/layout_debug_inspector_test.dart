@@ -6509,10 +6509,9 @@ void main() {
     },
   );
 
-  testWidgets(
-    'b204: GitHub OSS Suite (NativeCutout, EdgeTAM, LaMa, PathEditor, Glass/Neumorphic/Shaders, Rive, Timeline)',
-    (tester) async {
-      // 1. Unit-verify EdgeTAM interactive segmentation fallback + LaMa stroke raster & inpaint fallback
+  test(
+    'b204 unit: EdgeTAM interactive segmenter & LaMa inpaint kernels',
+    () async {
       const w = 24;
       const h = 24;
       final rgba = Uint8List(w * h * 4);
@@ -6549,8 +6548,26 @@ void main() {
       );
       expect(inpRes.rgba.length, rgba.length);
       await lama.dispose();
+    },
+  );
 
-      // 2. Widget-verify Offline Studio Hub new GitHub-backed tabs
+  testWidgets(
+    'b204: GitHub OSS Suite UI (NativeCutout, EdgeTAM, LaMa, PathEditor, Glass/Neumorphic/Shaders, Rive, Timeline)',
+    (tester) async {
+      const w = 24;
+      const h = 24;
+      final rgba = Uint8List(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          final i = (y * w + x) * 4;
+          rgba[i] = 40;
+          rgba[i + 1] = 190;
+          rgba[i + 2] = 90;
+          rgba[i + 3] = 255;
+        }
+      }
+
+      // 1. Widget-verify Offline Studio Hub new GitHub-backed tabs
       tester.view.physicalSize = const Size(393, 852);
       tester.view.devicePixelRatio = 1;
       addTearDown(() {
@@ -6577,7 +6594,7 @@ void main() {
         final f = find.byKey(tabKey);
         await tester.ensureVisible(f);
         await tester.tap(f);
-        await tester.pump(const Duration(milliseconds: 80));
+        await tester.pump(const Duration(milliseconds: 60));
         expect(tester.takeException(), isNull);
       }
 
@@ -6585,10 +6602,10 @@ void main() {
       final svgToggle = find.byKey(const ValueKey('svg-engine-toggle-btn'));
       expect(svgToggle, findsOneWidget);
       await tester.tap(svgToggle);
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
 
-      // 3. Widget-verify PhotoLab Priority 1 tools (NativeCutout, AI Point, AI Box, Inpaint Erase)
+      // 2. Widget-verify PhotoLab Priority 1 tools (NativeCutout, AI Point, AI Box, Inpaint Erase)
       await tester.pumpWidget(
         MaterialApp(
           home: StudioImageCutoutAndEditSheet(
@@ -6600,7 +6617,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 60));
       expect(
         find.byKey(const ValueKey('cutout-tool-ai-point')),
         findsOneWidget,
