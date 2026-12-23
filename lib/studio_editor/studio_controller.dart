@@ -8288,9 +8288,13 @@ class LayoutDebugController extends ChangeNotifier {
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _applySpecMap(decoded, restorePages: true);
+      final hasExplicitTheme =
+          decoded['activeDesignThemeName'] != null ||
+          decoded['dashboardBgColor'] != null;
       if (!_darkDashboardMigrationDone &&
-          decoded['activeDesignThemeName'] == 'Futuristic Ice Glass' &&
-          decoded['dashboardBgColor'] != null) {
+          (!hasExplicitTheme ||
+              (decoded['activeDesignThemeName'] == 'Futuristic Ice Glass' &&
+                  decoded['dashboardBgColor'] != null))) {
         final dark = kBuiltinDesignThemes.firstWhere(
           (theme) => theme.name == 'Cosmic Neon Glass',
         );
