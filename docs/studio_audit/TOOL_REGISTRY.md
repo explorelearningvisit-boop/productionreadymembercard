@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-23 · source build: `1.0.5+207` · phone design snapshot: 2026-12-22
+Updated: 2026-12-23 · source build: `1.0.5+209` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -42,9 +42,9 @@ Before b205, `_resolveChain` combined exact element bounds with the expanded ove
 
 ## Current release evidence
 
-- b207 (`5fccbe3`, `1.0.5+207`) passed GitHub Actions Flutter format/analyze, complete widget tests and coverage, optimized ARM64 build, and APK signature checks.
-- The APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `207`; SHA-256 is recorded in the release build info.
-- The APK was copied to the phone's `BADGYM_APP` download folder. No ADB device or Shizuku bridge was attached, so install-time `dumpsys package`, touch feel, system picker permissions, gallery, and motion rendering remain device-pending.
+- b209 (`3c518f6`, `1.0.5+209`) passed GitHub Actions run `51257130223`: Flutter format/analyze, complete widget tests and coverage (including all 20 motion presets), optimized ARM64 build, APK signature checks, artifact upload and GitHub release publish.
+- The release APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `209`; SHA-256 `92067f576e8085f24284e43aed5935e6d186fc7dcf42427f258686439ed82d34`.
+- The APK and matching `.sha256` are in `/sdcard/Download/BADGYM_APP/`; the folder has only b209 plus `BUILD_INFO.txt`. No ADB device or Shizuku bridge was attached, so install-time `dumpsys package`, physical touch feel, system picker permissions, gallery rendering and motion frame-rate remain device-pending.
 - The phone snapshot records 24 edited element overrides. Asset paths in it are app-private paths on that phone; they are not available from GitHub or a clean install unless the matching asset files are imported.
 
 Automated pass means the specific behavior has a focused automated assertion and passed CI. It does not imply physical-device interaction QA. Source wired means only that a handler exists; keep it unverified until tests or device evidence cover it.

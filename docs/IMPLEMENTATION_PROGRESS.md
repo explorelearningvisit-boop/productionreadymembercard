@@ -1,6 +1,12 @@
+## b210 — publish final b209 audit evidence (2026-12-23)
+
+- Updated the tool registry with b209's complete CI, manifest, GitHub digest and phone copy evidence. Recorded device-only checks that remain unverified because no device bridge is attached.
+- Advanced versionCode to 210 for the registry/release rebuild.
+
 ## b209 — analyzer cleanup and release rebuild (2026-12-23)
 
 - b208 CI found two redundant imports in the new animation smoke test; `layout_debug_inspector.dart` already exports both types. Removed the imports and advanced versionCode to 209.
+- b209 CI `51257130223` passed end to end. Manifest versionCode 209 and release SHA-256 were confirmed; APK plus checksum were copied to the phone, replacing b207.
 
 ## b208 — toolbar registry corrected and release rebuild (2026-12-23)
 
