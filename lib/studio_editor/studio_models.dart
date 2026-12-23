@@ -3298,7 +3298,7 @@ class StudioDesignTheme {
   }
 }
 
-const kBuiltinDesignThemes = <StudioDesignTheme>[
+final kBuiltinDesignThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Futuristic Ice Glass',
     subtitle: 'Image 2 · Electric blue/violet curves · Frosted glass · 4-identity KPIs',

@@ -1,5 +1,247 @@
 import 'studio_models.dart';
 
+/// One editable visual-language preset per uploaded owner reference. The
+/// dashboard layout stays stable; these tokens control its palette, surfaces,
+/// borders, radius, typography mood and motion-ready backdrop treatment.
+StudioDesignTheme _ownerReferenceTheme({
+  required String name,
+  required String asset,
+  required int family,
+}) {
+  var top = 0xFFF5F8FF;
+  var bottom = 0xFFDCE8FF;
+  var primary = 0xFF2563EB;
+  var secondary = 0xFF7C3AED;
+  var badge = 0xFFB8D7FF;
+  var cardTop = 0xFFFFFFFF;
+  var cardBottom = 0xFFEAF2FF;
+  var border = 0xFFB8D4F4;
+  var railTop = 0xFF2563EB;
+  var railBottom = 0xFF142A65;
+  var railPillTop = 0xFF8BC4FF;
+  var railPillBottom = 0xFF6D35D9;
+  var railText = 0xFFFFFFFF;
+  var activeText = 0xFF142A65;
+  var workspace = 0xFFFFFFFF;
+  var style = PosterStyleKind.neumorphIce;
+  var font = 'PlusJakartaSans';
+  var dark = false;
+  var neumorph = true;
+  var arch = false;
+  var curve = false;
+  var surface = StudioSurfaceStyle.glass;
+  var borderMode = StudioBorderStyle.glassRim;
+  var textEffect = StudioTextEffectMode.flat;
+
+  switch (family) {
+    case 1: // midnight navy, cyan, violet and magenta arcs
+      top = 0xFF050B2A;
+      bottom = 0xFF4A087A;
+      primary = 0xFF22D3EE;
+      secondary = 0xFFE900FF;
+      badge = 0xFF6D5DFB;
+      cardTop = 0xFF15224D;
+      cardBottom = 0xFF0A1230;
+      border = 0xFF24D7FF;
+      railTop = 0xFF111D50;
+      railBottom = 0xFF050817;
+      railPillTop = 0xFF27D8FF;
+      railPillBottom = 0xFF7136FF;
+      railText = 0xFFEAF7FF;
+      activeText = 0xFF071027;
+      workspace = 0xFF0B1534;
+      style = PosterStyleKind.cosmicNeonGlass;
+      font = 'SpaceGrotesk';
+      dark = true;
+      neumorph = false;
+      arch = true;
+      curve = true;
+      surface = StudioSurfaceStyle.glossPlate;
+      borderMode = StudioBorderStyle.dualUnderGlow;
+      textEffect = StudioTextEffectMode.neonGlow;
+    case 2: // lavender nutrition and soft product ads
+      top = 0xFFDCC5E8;
+      bottom = 0xFF858CEB;
+      primary = 0xFF54238F;
+      secondary = 0xFF9B7BEA;
+      badge = 0xFFB9E94D;
+      cardBottom = 0xFFEBDDF5;
+      border = 0xFFC7A7DE;
+      railTop = 0xFF5B2A91;
+      railBottom = 0xFF32144F;
+      railPillTop = 0xFFC5F27D;
+      railPillBottom = 0xFF81C934;
+      activeText = 0xFF32144F;
+      style = PosterStyleKind.pastelClay;
+      font = 'Poppins';
+      arch = true;
+      borderMode = StudioBorderStyle.gradient;
+    case 3: // citrus, fruit, seasonal and warm editorial bands
+      top = 0xFFFFE4A5;
+      bottom = 0xFFFF7A18;
+      primary = 0xFFE34878;
+      secondary = 0xFF5CAC45;
+      badge = 0xFFFFA219;
+      cardBottom = 0xFFFFE7D0;
+      border = 0xFFFFAA4A;
+      railTop = 0xFFE34878;
+      railBottom = 0xFF9C2D59;
+      railPillTop = 0xFFFFD23F;
+      railPillBottom = 0xFFFF8A21;
+      activeText = 0xFF70213C;
+      style = PosterStyleKind.twinGlossPlates;
+      font = 'Outfit';
+      curve = true;
+      surface = StudioSurfaceStyle.glossPlate;
+      borderMode = StudioBorderStyle.gradient;
+    case 4: // charcoal panels, lime edge-light and neon controls
+      top = 0xFF11151D;
+      bottom = 0xFF242B35;
+      primary = 0xFFB7FF00;
+      secondary = 0xFF00E5FF;
+      badge = 0xFFFF4B00;
+      cardTop = 0xFF303742;
+      cardBottom = 0xFF171C24;
+      border = 0xFF5D6B78;
+      railTop = 0xFF1D252E;
+      railBottom = 0xFF0B0E13;
+      railPillTop = 0xFFB7FF00;
+      railPillBottom = 0xFF00D8FF;
+      railText = 0xFFE7EEF5;
+      activeText = 0xFF11151D;
+      workspace = 0xFF1A2028;
+      style = PosterStyleKind.matteSlateGlow;
+      font = 'SpaceGrotesk';
+      dark = true;
+      neumorph = false;
+      borderMode = StudioBorderStyle.dualUnderGlow;
+      textEffect = StudioTextEffectMode.neonGlow;
+    case 5: // botanical greens, daisies and fresh organic surfaces
+      top = 0xFFE5F6B5;
+      bottom = 0xFF7CC52D;
+      primary = 0xFF2D8E2F;
+      secondary = 0xFFF2C900;
+      badge = 0xFF9BE33E;
+      cardBottom = 0xFFF0F9DA;
+      border = 0xFFA9D66C;
+      railTop = 0xFF4F9C2C;
+      railBottom = 0xFF1E5D2A;
+      railPillTop = 0xFFE8F95C;
+      railPillBottom = 0xFF8EDB35;
+      activeText = 0xFF214A24;
+      style = PosterStyleKind.emeraldPearl;
+      font = 'PlusJakartaSans';
+    case 6: // petal pink, rose and beauty campaign language
+      top = 0xFFFFD8EC;
+      bottom = 0xFFF00086;
+      primary = 0xFFD40073;
+      secondary = 0xFFFF8EC8;
+      badge = 0xFFFFC0E5;
+      cardBottom = 0xFFFFEEF8;
+      border = 0xFFFF9ED1;
+      railTop = 0xFFDA197A;
+      railBottom = 0xFF79104E;
+      railPillTop = 0xFFFFB8E3;
+      railPillBottom = 0xFFFF4AA8;
+      activeText = 0xFF5F0A3F;
+      style = PosterStyleKind.berryWave;
+      font = 'Poppins';
+    case 7: // white canvas, sapphire ribbon and gold keyline
+      top = 0xFFFFFFFF;
+      bottom = 0xFFE8F0FB;
+      primary = 0xFF0B4EA2;
+      secondary = 0xFF1B78D0;
+      badge = 0xFFD9A72C;
+      cardBottom = 0xFFF3F7FC;
+      border = 0xFFD9A72C;
+      railTop = 0xFF0B4EA2;
+      railBottom = 0xFF062B62;
+      railPillTop = 0xFFE8C456;
+      railPillBottom = 0xFFC79520;
+      activeText = 0xFF062B62;
+      style = PosterStyleKind.creamTeal;
+      font = 'Sora';
+      arch = true;
+      borderMode = StudioBorderStyle.gradient;
+      textEffect = StudioTextEffectMode.metallic;
+    case 8: // hot magenta, white inset and editorial gold rim
+      top = 0xFFFFF8FD;
+      bottom = 0xFFFF0099;
+      primary = 0xFFE60087;
+      secondary = 0xFF9B2B9E;
+      badge = 0xFFE5B83F;
+      cardBottom = 0xFFFFE8F6;
+      border = 0xFFE5B83F;
+      railTop = 0xFFE60087;
+      railBottom = 0xFF6A084F;
+      railPillTop = 0xFFFFD06D;
+      railPillBottom = 0xFFE09B21;
+      activeText = 0xFF650543;
+      style = PosterStyleKind.rubyArch;
+      font = 'SpaceGrotesk';
+      arch = true;
+      borderMode = StudioBorderStyle.gradient;
+      textEffect = StudioTextEffectMode.metallic;
+    case 9: // grape splash, lilac field and rich purple product focus
+      top = 0xFFF0E9FF;
+      bottom = 0xFFD8C4F1;
+      primary = 0xFF5B1A9B;
+      secondary = 0xFF9C4DCC;
+      badge = 0xFFD8B7FF;
+      cardBottom = 0xFFF3E8FF;
+      border = 0xFFB98ADE;
+      railTop = 0xFF60208D;
+      railBottom = 0xFF2E1149;
+      railPillTop = 0xFFD9A6FF;
+      railPillBottom = 0xFF9B4CCC;
+      activeText = 0xFF2E1149;
+      style = PosterStyleKind.berryWave;
+      font = 'Poppins';
+  }
+  return StudioDesignTheme(
+    name: name,
+    referenceAsset: asset,
+    subtitle: 'One-image owner visual language · editable dashboard preset',
+    styleKind: style,
+    tokenSetName: name,
+    canvasTop: top,
+    canvasBottom: bottom,
+    accentPrimary: primary,
+    accentSecondary: secondary,
+    accentBadge: badge,
+    cardSurfaceTop: cardTop,
+    cardSurfaceBottom: cardBottom,
+    cardBorder: border,
+    topLeftPillColors: [primary, secondary],
+    topRightPillColors: [badge, cardBottom],
+    topRightPillDarkText: !dark,
+    kpiColors: [cardBottom, badge, top, bottom],
+    pedestalColor: primary,
+    railTop: railTop,
+    railBottom: railBottom,
+    railPillTop: railPillTop,
+    railPillBottom: railPillBottom,
+    railText: railText,
+    railActiveText: activeText,
+    workspaceSurface: workspace,
+    workspaceBorder: border,
+    isDarkPassCard: dark,
+    isDarkKpiCard: dark,
+    useNeumorph: neumorph,
+    usePosterArch: arch,
+    useSCurve: curve,
+    frameColor: secondary,
+    fontFamily: font,
+    radiusDelta: family == 6 || family == 8 ? 5.0 : 3.0,
+    surfaceStyle: surface,
+    borderStyle: borderMode,
+    textEffectMode: textEffect,
+    curveSwing: curve ? 0.32 : 0.0,
+    rimGlowIntensity: dark ? 1.0 : 0.85,
+    glossSheenIntensity: family == 3 || family == 4 ? 0.8 : 0.45,
+  );
+}
+
 /// A single numbered color shade extracted from the owner's 10 reference
 /// shade charts (Green, Gold, Red, Strawberry, Halloween, Candy, Cool Water,
 /// Blue, Pastel, Neon).
@@ -776,7 +1018,286 @@ const kShadeTokenSets = <StudioTokenSet>[
 ];
 
 /// Full 1-tap Dashboard Themes built from the 10 owner-uploaded shade charts.
-const kShadeCollectionThemes = <StudioDesignTheme>[
+/// One theme per uploaded image (55 images currently available in this workspace).
+final kOwnerReferenceImageThemes = <StudioDesignTheme>[
+  _ownerReferenceTheme(
+    name: 'Member Dashboard',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338097_1798033625241.png',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Blush Ice Dashboard',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338103_1798033625338.png',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Lavender Skeleton Dashboard',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338158_1798033625395.jpg',
+    family: 2,
+  ),
+  _ownerReferenceTheme(
+    name: 'Neon Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338197_1798033625413.jpg',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Cool Water Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338199_1798033625447.jpg',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Blue Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338200_1798033625434.jpg',
+    family: 7,
+  ),
+  _ownerReferenceTheme(
+    name: 'Halloween Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338201_1798033625479.jpg',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Candy Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338202_1798033625465.jpg',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Strawberry Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338203_1798033625492.jpg',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Gold Shades Board',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338205_1798033625502.jpg',
+    family: 7,
+  ),
+  _ownerReferenceTheme(
+    name: 'Grape Splash',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338277_1798042152141.jpg',
+    family: 9,
+  ),
+  _ownerReferenceTheme(
+    name: 'Purple Wave Lines',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338278_1798042152250.jpg',
+    family: 9,
+  ),
+  _ownerReferenceTheme(
+    name: 'Purple Gold Wave',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338279_1798042152196.jpg',
+    family: 9,
+  ),
+  _ownerReferenceTheme(
+    name: 'Purple Scroll Label',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338280_1798042152356.jpg',
+    family: 9,
+  ),
+  _ownerReferenceTheme(
+    name: 'Magenta Quote Badge',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Cyan Magenta Halo',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338282_1798042152069.jpg',
+    family: 1,
+  ),
+  _ownerReferenceTheme(
+    name: 'Magenta Gold Center',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338283_1798042151897.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Pink Gold Frame',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338284_1798042152013.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Cyan Gold Frame',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg',
+    family: 7,
+  ),
+  _ownerReferenceTheme(
+    name: 'Magenta Gold Frame Detail',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338286_1798042151844.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Orange Gold Frame',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338287_1798042151792.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Yellow Navy Wave',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338288_1798042151739.jpg',
+    family: 7,
+  ),
+  _ownerReferenceTheme(
+    name: 'Pink Ribbon Wave',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338289_1798042151604.jpg',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Lime Black Panel',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338290_1798042151672.jpg',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Royal Blue Gold Frame',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338291_1798042151690.jpg',
+    family: 7,
+  ),
+  _ownerReferenceTheme(
+    name: 'Split Cyan Flower',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338302_1798042151549.jpg',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Split Purple Flower',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338303_1798042151493.jpg',
+    family: 9,
+  ),
+  _ownerReferenceTheme(
+    name: 'Orange Daisy',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338304_1798042151441.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Botanical Daisy',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338305_1798042151277.jpg',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Yellow Fruit Glow',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338308_1798042151391.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Petal Pink Daisy',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338309_1798042151337.jpg',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Orange Gradient Texture',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338310_1798042151067.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Green Gradient Texture',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338311_1798042151075.jpg',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Red Curved Bands',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338312_1798042151122.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Hot Magenta Geometry',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338313_1798042151174.jpg',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Blurred Glass Blobs',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338314_1798042151222.jpg',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Orange Editorial',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338718_1798042151016.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Seasonal Product Collage',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338719_1798042150858.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Pink Skincare Collage',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338720_1798042150910.jpg',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Product Color Bands',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338721_1798042150961.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Vogue Leaf Editorial',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338889_1798042150806.jpg',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Lavender Nutrition Ad',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338914_1798042150719.jpg',
+    family: 2,
+  ),
+  _ownerReferenceTheme(
+    name: 'Cow Character Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338918_1798042150756.png',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Midnight Focus Arc',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338998_1798042150662.jpg',
+    family: 1,
+  ),
+  _ownerReferenceTheme(
+    name: 'Soft Blue Login Glass',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338999_1798042150645.jpg',
+    family: 0,
+  ),
+  _ownerReferenceTheme(
+    name: 'Dark Neon Background',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339024_1798041799459.jpg',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Smoothie Label System',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339037_1798041799374.jpg',
+    family: 3,
+  ),
+  _ownerReferenceTheme(
+    name: 'Neon Panel Texture',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339038_1798041799430.jpg',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Fitness Duo Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339424_1798041799354.png',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Juice Basket Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339439_1798041799027.png',
+    family: 5,
+  ),
+  _ownerReferenceTheme(
+    name: 'Watermelon Editorial Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339440_1798041799146.png',
+    family: 6,
+  ),
+  _ownerReferenceTheme(
+    name: 'Harley Character Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339443_1798041799088.png',
+    family: 4,
+  ),
+  _ownerReferenceTheme(
+    name: 'Anime Stretch Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339444_1798041799178.png',
+    family: 1,
+  ),
+  _ownerReferenceTheme(
+    name: 'Red Lingerie Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339445_1798041799204.png',
+    family: 8,
+  ),
+  _ownerReferenceTheme(
+    name: 'Red Bikini Cutout',
+    asset: 'assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339446_1798041799228.png',
+    family: 8,
+  ),
+];
+
+final kShadeCollectionThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Green Botanical 30',
     referenceAsset: 'assets/studio_reference_themes/member_board.png',
@@ -1500,4 +2021,5 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
     borderStyle: StudioBorderStyle.glassRim,
     rimGlowIntensity: 0.95,
   ),
+  ...kOwnerReferenceImageThemes,
 ];

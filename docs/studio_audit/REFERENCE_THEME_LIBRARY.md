@@ -36,3 +36,7 @@ The current workspace contains 55 uploaded reference images (not 810). They are 
 | Halo Cyan Magenta | white halo canvas with cyan-to-violet aura and glass rim |
 
 These are reusable token languages rather than pasted posters: every theme exposes the same dashboard controls for font, palette, surface, border/rim, radius, curve, grid, gloss and text effect. The original PNG/JPG references remain available for drag-and-drop asset replacement.
+
+## One-image theme index
+
+In addition to the grouped language presets above, Studio now exposes one named theme for each of the 55 available uploaded images. The one-image themes are backed by the exact source thumbnail and use the nearest visual family tokens so selecting one changes the whole dashboard language—canvas, rail, KPI cards, workspace, text finish, radius and glow/curve treatment—while keeping every component editable. The image files are not flattened into the UI; they remain swappable tray assets.
