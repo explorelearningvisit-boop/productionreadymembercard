@@ -2,6 +2,13 @@
   "schemaVersion": 1,
   "updatedFromPhoneSnapshot": "2026-12-22",
   "presetSource": "lib/studio_editor/studio_models.dart · DebugAnimType",
+  "runtimeSource": "lib/studio_editor/studio_image_fx.dart · StudioAnimWrapper; applied from lib/studio_editor/studio_widgets.dart",
+  "auditStatus": {
+    "presetDefinitions": "source inspected",
+    "serialization": "covered by Studio override and JSON round-trip tests",
+    "renderedMotion": "all 20 DebugAnimType values are instantiated and pumped by the Studio motion preset widget test; representative device frame-rate and reduced-motion behavior pending physical-device QA",
+    "externalMotionAssets": "no external animation dependency required for the built-in presets"
+  },
   "presets": [
     "none",
     "pulse",

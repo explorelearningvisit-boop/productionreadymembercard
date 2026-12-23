@@ -1,8 +1,16 @@
+## b208 — toolbar registry corrected and release rebuild (2026-12-23)
+
+- Reconciled the toolbar matrix against the live handlers and focused widget coverage. Features, Pro, Code, Hub, AI, Team and mode/visibility rows now distinguish tested in-app behavior from physical permissions, external links and multi-device paths.
+- Added a widget smoke test that instantiates, advances and disposes every built-in `DebugAnimType` preset, including `breathe` used by the current phone design snapshot.
+- Corrected the stale b207 entry: selected image drag, pinch and handle scaling passed CI; only tactile feel and phone rendering remain device-pending.
+- Recorded b207 release verification in the audit registry: full Flutter checks, widget tests/coverage, ARM64 build, signature, manifest versionCode 207, plus the no-device installation limitation.
+- Advanced Android versionCode to 208 for this new release build.
+
 ## b207 — direct gesture editing for selected image slots (2026-12-23)
 
 - Closing the gap found during phone-state audit: when `Front`, `BG`, or an individual extra-image slot is active in the Image inspector, canvas drag now moves that image only, pinch scales it, and resize handles scale the selected image slot instead of the host component.
 - Added controller coverage for extra-layer drag, pinch and corner/edge scaling, including assertions that the host component stays still.
-- b206 CI run `51251300878` passed format, analysis, widget tests, APK/signature verification and release upload. b207 changes need a fresh CI run.
+- CI run `51254266218` passed format, analysis, full widget tests and coverage, optimized ARM64 build, APK signature verification and release upload.
 - Version advanced to `1.0.5+207`; actual touch feel still needs a physical Android install because no device bridge is connected here.
 
 ## b206 — Studio selection hit priority + live phone design registry (2026-12-23)

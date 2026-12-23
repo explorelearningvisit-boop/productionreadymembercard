@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:bad_gym_member_intelligence/main.dart';
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/pro_studio_engines.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_image_fx.dart';
+import 'package:bad_gym_member_intelligence/studio_editor/studio_models.dart';
 import 'package:bad_gym_member_intelligence/studio_editor/studio_onnx_ai_engine.dart';
 import 'package:bad_gym_member_intelligence/widgets/ambient_motion.dart';
 import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
@@ -15,6 +17,41 @@ void main() {
     final ctrl = LayoutDebugController.instance;
     if (ctrl.enabled) ctrl.toggleEnabled();
     ctrl.resetAll();
+  });
+
+  testWidgets('every Studio motion preset renders and disposes cleanly', (
+    tester,
+  ) async {
+    for (final preset in DebugAnimType.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(disableAnimations: false),
+            child: Center(
+              child: StudioAnimWrapper(
+                animType: preset,
+                speed: 1,
+                child: const SizedBox(
+                  key: ValueKey('studio-motion-probe'),
+                  width: 32,
+                  height: 32,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 650));
+      expect(
+        find.byKey(const ValueKey('studio-motion-probe')),
+        findsOneWidget,
+        reason: 'Preset ${preset.name} must keep its child mounted',
+      );
+      expect(tester.takeException(), isNull, reason: preset.name);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets(

@@ -9,17 +9,17 @@ Updated: 2026-12-23 · source build: `1.0.5+207` · phone design snapshot: 2026-
 | Studio toggle | `studio_widgets.dart` · `toggleEnabled` | `layout_debug_inspector_test.dart`: toggle, bounds, tuner, no overflow | Automated pass |
 | Edit / Tap | `toggleEditMode` | selection and prototype navigation tests | Automated pass |
 | Grid / bounds / tags | `toggleGrid`, `toggleBounds`, `toggleShowAllTags` | toolbar visibility and measured-tag assertions | Automated pass |
-| Zoom / viewport | `toggleCanvasZoom`, `cyclePreviewWidth` | source-wired; no dedicated gesture/viewport assertions located | Device pending |
+| Zoom / viewport | `toggleCanvasZoom`, `cyclePreviewWidth` | controller tests cover preview-width cycle; canvas zoom interaction has no dedicated end-to-end assertion | Partial automated pass; device pending |
 | Layers | `toggleLayersPanel` | hierarchy, pack/unpack, layer-stack tests | Automated pass |
 | Assets / Gallery / PhotoLab | `toggleAssetsTray`, `openGalleryInAssetsTray`, `_openQuickPhotoLab` | assign/remove, gallery vault, asset folder and editor tests | Automated pass; phone picker device pending |
 | Shapes | `toggleShapesPanel` | create, duplicate, reorder, delete, vector-path tests | Automated pass |
 | Multi-select | `setMultiMode` | multi-select, distribute/delete and lasso assertions | Automated pass |
 | Pages | `togglePagesPanel` | page snapshot/import/export coverage in inspector tests | Automated pass |
-| Features / Pro / Code | drawer toggles and `StudioCodeDrawerPanel` | source-wired; broad panels have no single end-to-end assertion | Source wired |
-| Hub | `ExternalEcosystemHubSheet` | opens external ecosystem dialog | Source wired; external links need device check |
-| AI / Voice | `toggleAiPanel`, voice command engine | source-wired, requires model/mic/device permissions | Device pending |
-| Team | `toggleTeamPanel` / `StudioCollabEngine` | collaboration state tests exist; no two-device session here | Device pending |
-| HUD / HideBar / Pro mode | state toggles in `LayoutDebugController` | visibility and mode tests | Source wired |
+| Features / Pro / Code | drawer toggles and `StudioCodeDrawerPanel` | Features drawer content test; Pro tools coverage; Code drawer tested through Flutter/Compose/XML switching | Automated pass for covered drawer paths; device pending |
+| Hub | `ExternalEcosystemHubSheet` | toolbar launch and Hub tabs/actions have widget tests; external destinations are not opened in device QA | Automated pass for in-app Hub; external links device pending |
+| AI / Voice | `toggleAiPanel`, `StudioAiCopilotEngine` | AI drawer/model/scoped command widget tests; voice needs microphone permission and real speech/device QA | Automated pass for in-app drawer; voice device pending |
+| Team | `toggleTeamPanel` / `StudioCollabEngine` | collaboration state and panel widget tests; no two-device session here | Automated pass for local UI; sync device pending |
+| HUD / HideBar / Pro mode | state toggles in `LayoutDebugController` | hide/show toolbar and dual-mode transitions have widget tests; HUD state visibility covered | Automated pass for tested state paths |
 | Undo / Redo | `undo`, `redo` | design state and image-editor history coverage | Automated pass; manual interaction pending |
 | Floating toolbar / panel drag and resize | `moveToolBarBy`, panel geometry handlers | panel grip drag/resize widget test | Automated pass; phone hit target pending |
 
@@ -32,7 +32,7 @@ Updated: 2026-12-23 · source build: `1.0.5+207` · phone design snapshot: 2026-
 | Select / replace / BG / add layer | asset tile tap, `applyImageToElement`, `applyBgImageToElement`, `addImageLayer` | automated replace/remove routing; device hit testing pending |
 | Remove image | tray `Remove`, image-slot removal and empty-source sentinel | automated regression coverage exists |
 | Crop / cutout / color / background-shadow | `StudioImageCutoutAndEditSheet` | source-wired, undo/redo and bitmap core have unit coverage; full phone gesture/pixel QA pending |
-| Selected image slot drag / pinch / resize | controller gesture target + image-slot transforms | b207 focused unit test added; awaiting CI; physical touch feel pending |
+| Selected image slot drag / pinch / resize | controller gesture target + image-slot transforms | b207 focused unit test passed in CI for independent layer drag, pinch scaling and resize handle; physical touch feel pending |
 | Pinch, crop frame, pan | image canvas `onScale*` / crop gesture logic | source-wired; high confidence requires physical touch check |
 | Local upload / gallery | Android `bad_gym/asset_picker` channel | device pending because no ADB/Shizuku session is connected |
 
@@ -40,6 +40,11 @@ Updated: 2026-12-23 · source build: `1.0.5+207` · phone design snapshot: 2026-
 
 Before b205, `_resolveChain` combined exact element bounds with the expanded overflow hit areas for scaled `:Art` images. If a neighboring art box overlapped the expansion, the later-painted neighbor could win even while the finger was inside the intended image's own bounds. b206 resolves exact measured hits first and only consults expanded overflow bounds when no exact bounds contain the point. A regression test covers this overlap case. See `test/layout_debug_inspector_test.dart` (`overlapping overflow hit areas do not steal an exact image tap`).
 
-## Release verification
+## Current release evidence
 
-Do not mark b205 verified until GitHub Actions has passed the full Flutter test/analyze/format/build workflow and the APK versionCode is confirmed. Physical Android install and `dumpsys package` were not possible in this environment because no device bridge was attached. APK size and install behavior must be recorded from the CI artifact/device, not inferred from source.
+- b207 (`5fccbe3`, `1.0.5+207`) passed GitHub Actions Flutter format/analyze, complete widget tests and coverage, optimized ARM64 build, and APK signature checks.
+- The APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `207`; SHA-256 is recorded in the release build info.
+- The APK was copied to the phone's `BADGYM_APP` download folder. No ADB device or Shizuku bridge was attached, so install-time `dumpsys package`, touch feel, system picker permissions, gallery, and motion rendering remain device-pending.
+- The phone snapshot records 24 edited element overrides. Asset paths in it are app-private paths on that phone; they are not available from GitHub or a clean install unless the matching asset files are imported.
+
+Automated pass means the specific behavior has a focused automated assertion and passed CI. It does not imply physical-device interaction QA. Source wired means only that a handler exists; keep it unverified until tests or device evidence cover it.

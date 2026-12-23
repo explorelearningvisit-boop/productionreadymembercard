@@ -26,4 +26,7 @@ A read-only snapshot from 2026-12-22 is kept in `phone_snapshots/2026-12-22/`. T
 - **Automated pass**: a targeted Flutter test asserts the behavior.
 - **Source wired**: a visible control reaches an implementation, but no focused behavior assertion was found.
 - **Device pending**: requires a real Android touch/picker/permission/render check. This environment currently has no connected ADB device or running Shizuku bridge.
-- **Fixed in b206**: regression and correction are present in this change; CI still needs to run before calling it verified.
+- **Fixed in b205 / verified in b206**: exact measured image bounds win over a neighbor's expanded artwork hit area; regression test and full CI passed.
+- **Fixed and verified in b207**: a selected front image, background image or extra image layer receives its own drag, pinch scale and resize-handle gestures instead of changing the host component geometry. Full CI passed.
+
+The latest release's full Flutter CI passed on 2026-12-23. Real Android touch feel, gallery/system picker permissions, app install confirmation and two-device collaboration remain pending because this session has no connected device bridge. Do not label those paths physically verified based on widget tests.
