@@ -2,6 +2,8 @@
 
 The latest uploaded cutouts and visual surfaces are bundled directly into the Studio's **Assets Pack & Gallery**. They remain optional layers: selecting a theme never forces a character or product onto the member card. Use the asset tray search or target-specific suggestions to drag them onto a selected card, banner, KPI art layer, or canvas background.
 
+All 55 image files currently available in the workspace attachment batch are also preserved under `assets/material_pack/inbox/PulseVault/owner_reference_batch/`. The tray loader explicitly includes that nested folder, so the batch remains searchable instead of being silently dropped.
+
 | Asset | Intended use |
 | --- | --- |
 | `owner_ref_juiceplug_basket.png` | green wellness/product hero, transparent cutout |

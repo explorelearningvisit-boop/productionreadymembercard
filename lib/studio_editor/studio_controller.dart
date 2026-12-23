@@ -3609,10 +3609,13 @@ class LayoutDebugController extends ChangeNotifier {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       final images = manifest.listAssets().where((path) {
         final lower = path.toLowerCase();
-        return lower.startsWith('assets/material_pack/inbox/pulsevault/') &&
-            !lower
-                .substring('assets/material_pack/inbox/pulsevault/'.length)
-                .contains('/') &&
+        const pulsePrefix = 'assets/material_pack/inbox/pulsevault/';
+        final relative = lower.startsWith(pulsePrefix)
+            ? lower.substring(pulsePrefix.length)
+            : '';
+        final isOwnerBatch = relative.startsWith('owner_reference_batch/');
+        return lower.startsWith(pulsePrefix) &&
+            (isOwnerBatch || !relative.contains('/')) &&
             (lower.endsWith('.png') ||
                 lower.endsWith('.webp') ||
                 lower.endsWith('.jpg') ||
