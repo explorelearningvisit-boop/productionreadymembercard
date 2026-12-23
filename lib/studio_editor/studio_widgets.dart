@@ -8131,12 +8131,19 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                         ),
                                       );
                                   } else {
-                                    // Selecting an asset must never create a
-                                    // misleading second image. Queue the exact
-                                    // source for the next canvas selection;
-                                    // the controller applies it atomically to
-                                    // that component or the canvas background.
-                                    ctrl.queueAssetApply(src, _applyAsBg);
+                                    // Owner b69 (+b61 contract): nothing
+                                    // selected — insert the asset as a new
+                                    // image shape at centre AND queue it so
+                                    // the next component tap receives it and
+                                    // removes the temporary placeholder.
+                                    final shapeId = _insertAsLayer(ctrl, src);
+                                    if (shapeId != null) {
+                                      ctrl.queueAssetApply(
+                                        src,
+                                        _applyAsBg,
+                                        placeholderId: shapeId,
+                                      );
+                                    }
                                   }
                                 },
                                 onLongPress: isFile
