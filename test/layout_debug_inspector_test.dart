@@ -3282,9 +3282,29 @@ void main() {
       expect(find.byKey(const ValueKey('header-redo-assets')), findsOneWidget);
       expect(find.byKey(const ValueKey('assets-grid-toggle')), findsOneWidget);
       expect(find.text('2-Row Grid'), findsOneWidget);
+      final grid = find.byKey(const PageStorageKey('asset-drawer-grid'));
+      expect(grid, findsOneWidget);
+      expect(
+        Scrollable.of(tester.element(grid)).position.axisDirection,
+        AxisDirection.down,
+      );
+      final gridScroll = Scrollable.of(tester.element(grid)).position;
+      expect(gridScroll.maxScrollExtent, greaterThan(0));
+      await tester.drag(grid, const Offset(0, -180));
+      await tester.pump();
+      expect(gridScroll.pixels, greaterThan(0));
+
       await tester.tap(find.byKey(const ValueKey('assets-grid-toggle')));
       await tester.pump();
       expect(find.text('1-Row'), findsOneWidget);
+      final row = find.byKey(const PageStorageKey('asset-drawer-row'));
+      expect(row, findsOneWidget);
+      final rowScroll = Scrollable.of(tester.element(row)).position;
+      expect(rowScroll.axisDirection, AxisDirection.right);
+      expect(rowScroll.maxScrollExtent, greaterThan(0));
+      await tester.drag(row, const Offset(-180, 0));
+      await tester.pump();
+      expect(rowScroll.pixels, greaterThan(0));
 
       // Tap inline Undo inside Assets drawer without closing it.
       await tester.tap(find.byKey(const ValueKey('header-undo-assets')));

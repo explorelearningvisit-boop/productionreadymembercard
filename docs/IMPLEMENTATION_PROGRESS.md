@@ -1,3 +1,8 @@
+## b212 — prove asset tray browse directions and scrolling (2026-12-23)
+
+- Extended the Assets drawer widget test to assert that the 2-row grid scrolls vertically and the 1-row mode scrolls horizontally, with non-zero scroll extent and actual drag offset changes in both layouts.
+- Advanced versionCode to 212 for the next release build.
+
 ## b211 — toolbar zoom and responsive viewport tap coverage (2026-12-23)
 
 - Extended the live Studio toolbar widget test to tap Zoom on/off and the viewport width pill through the UI, asserting canvas zoom state and the 320 → 360 width transition.
