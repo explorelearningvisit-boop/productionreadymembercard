@@ -45,6 +45,21 @@ enum DebugAnimType {
   kenBurns,
 }
 
+/// Semantic motion attached to a complete dashboard theme.
+///
+/// Keeping this list small lets the dashboard own one animation controller and
+/// provide a reliable reduced-motion fallback instead of creating a controller
+/// for every image layer.
+enum StudioThemeMotionPreset {
+  none,
+  floatY,
+  glowPulse,
+  parallaxSweep,
+  ribbonDrift,
+  productReveal,
+  arcGlow,
+}
+
 /// Independent image layer attached inside any component (behind or above text/content),
 /// allowing multi-graphic compositions per component with isolated zoom, crop, fade,
 /// blur, flip, rotation, border, tint, hover/press feedback, and animations.
@@ -2998,6 +3013,9 @@ class StudioDesignTheme {
     this.gridOpacity = 0.0,
     this.glossSheenIntensity = 0.45,
     this.referenceAsset,
+    this.foregroundAsset,
+    this.motionPreset = StudioThemeMotionPreset.none,
+    this.assetKind = 'background-texture',
   });
 
   final String name;
@@ -3048,6 +3066,15 @@ class StudioDesignTheme {
 
   /// Optional owner-uploaded visual reference shown on the theme card.
   final String? referenceAsset;
+
+  /// Optional transparent companion used as foreground art for the theme.
+  final String? foregroundAsset;
+
+  /// Theme-native backdrop motion preset.
+  final StudioThemeMotionPreset motionPreset;
+
+  /// Registry role for the owner asset (`background-texture` or cutout).
+  final String assetKind;
 
   int get primaryInk => isDarkPassCard ? 0xFFFFFFFF : 0xFF2B123F;
   int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
@@ -3103,6 +3130,10 @@ class StudioDesignTheme {
     double? glossSheenIntensity,
     String? referenceAsset,
     bool clearReferenceAsset = false,
+    String? foregroundAsset,
+    bool clearForegroundAsset = false,
+    StudioThemeMotionPreset? motionPreset,
+    String? assetKind,
   }) => StudioDesignTheme(
     name: name ?? this.name,
     subtitle: subtitle ?? this.subtitle,
@@ -3152,6 +3183,11 @@ class StudioDesignTheme {
     referenceAsset: clearReferenceAsset
         ? null
         : (referenceAsset ?? this.referenceAsset),
+    foregroundAsset: clearForegroundAsset
+        ? null
+        : (foregroundAsset ?? this.foregroundAsset),
+    motionPreset: motionPreset ?? this.motionPreset,
+    assetKind: assetKind ?? this.assetKind,
   );
 
   Map<String, dynamic> toJson() => {
@@ -3202,6 +3238,10 @@ class StudioDesignTheme {
     if (gridOpacity != 0.0) 'gridOpacity': gridOpacity,
     if (glossSheenIntensity != 0.45) 'glossSheenIntensity': glossSheenIntensity,
     if (referenceAsset != null) 'referenceAsset': referenceAsset,
+    if (foregroundAsset != null) 'foregroundAsset': foregroundAsset,
+    if (motionPreset != StudioThemeMotionPreset.none)
+      'motionPreset': motionPreset.name,
+    if (assetKind != 'background-texture') 'assetKind': assetKind,
   };
 
   static StudioDesignTheme fromJson(Map<String, dynamic> j) {
@@ -3294,6 +3334,12 @@ class StudioDesignTheme {
       glossSheenIntensity:
           (j['glossSheenIntensity'] as num?)?.toDouble() ?? 0.45,
       referenceAsset: j['referenceAsset'] as String?,
+      foregroundAsset: j['foregroundAsset'] as String?,
+      motionPreset: StudioThemeMotionPreset.values.firstWhere(
+        (e) => e.name == j['motionPreset'],
+        orElse: () => StudioThemeMotionPreset.none,
+      ),
+      assetKind: (j['assetKind'] as String?) ?? 'background-texture',
     );
   }
 }

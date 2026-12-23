@@ -1,5 +1,6 @@
 {
-  "schema": "bad-gym.owner-reference-assets.v1",
+  "schema": "bad-gym.owner-reference-assets.v2",
+  "aggressiveExperimental": true,
   "sourceCount": 55,
   "transparentCutouts": 9,
   "backgroundTextures": 46,
@@ -18,7 +19,14 @@
         841,
         1871
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338097_1798033625241_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        841,
+        1871
+      ],
+      "experimentalTransparentPixels": 133501,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338103_1798033625338.png",
@@ -50,7 +58,14 @@
         841,
         1870
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338158_1798033625395_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        841,
+        1870
+      ],
+      "experimentalTransparentPixels": 34616,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338197_1798033625413.jpg",
@@ -66,7 +81,14 @@
         736,
         1307
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338197_1798033625413_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1307
+      ],
+      "experimentalTransparentPixels": 81208,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338199_1798033625447.jpg",
@@ -82,7 +104,14 @@
         736,
         1104
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338199_1798033625447_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1104
+      ],
+      "experimentalTransparentPixels": 372206,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338200_1798033625434.jpg",
@@ -98,7 +127,14 @@
         736,
         1307
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338200_1798033625434_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1307
+      ],
+      "experimentalTransparentPixels": 275678,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338201_1798033625479.jpg",
@@ -114,7 +150,14 @@
         736,
         1104
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338201_1798033625479_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1104
+      ],
+      "experimentalTransparentPixels": 203891,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338202_1798033625465.jpg",
@@ -130,7 +173,14 @@
         736,
         1307
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338202_1798033625465_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1307
+      ],
+      "experimentalTransparentPixels": 2483,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338203_1798033625492.jpg",
@@ -146,7 +196,14 @@
         736,
         1103
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338203_1798033625492_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1103
+      ],
+      "experimentalTransparentPixels": 338492,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338205_1798033625502.jpg",
@@ -162,7 +219,14 @@
         736,
         1097
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338205_1798033625502_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1097
+      ],
+      "experimentalTransparentPixels": 401836,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338277_1798042152141.jpg",
@@ -178,7 +242,14 @@
         736,
         1307
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338277_1798042152141_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1307
+      ],
+      "experimentalTransparentPixels": 303159,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338278_1798042152250.jpg",
@@ -194,7 +265,14 @@
         736,
         515
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338278_1798042152250_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        515
+      ],
+      "experimentalTransparentPixels": 119122,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338279_1798042152196.jpg",
@@ -210,7 +288,14 @@
         626,
         358
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338279_1798042152196_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        626,
+        358
+      ],
+      "experimentalTransparentPixels": 23,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338280_1798042152356.jpg",
@@ -226,7 +311,14 @@
         626,
         451
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338280_1798042152356_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        626,
+        451
+      ],
+      "experimentalTransparentPixels": 157103,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg",
@@ -242,7 +334,14 @@
         640,
         640
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338281_1798042152303_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        640,
+        640
+      ],
+      "experimentalTransparentPixels": 221690,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338282_1798042152069.jpg",
@@ -258,7 +357,14 @@
         735,
         718
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338282_1798042152069_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        735,
+        718
+      ],
+      "experimentalTransparentPixels": 249383,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338283_1798042151897.jpg",
@@ -274,7 +380,14 @@
         640,
         640
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338283_1798042151897_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        640,
+        640
+      ],
+      "experimentalTransparentPixels": 63819,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338284_1798042152013.jpg",
@@ -290,7 +403,14 @@
         718,
         1216
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338284_1798042152013_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        718,
+        1216
+      ],
+      "experimentalTransparentPixels": 0,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg",
@@ -306,7 +426,14 @@
         450,
         800
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338285_1798042151952_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        450,
+        800
+      ],
+      "experimentalTransparentPixels": 163564,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338286_1798042151844.jpg",
@@ -322,7 +449,14 @@
         450,
         800
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338286_1798042151844_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        450,
+        800
+      ],
+      "experimentalTransparentPixels": 162790,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338287_1798042151792.jpg",
@@ -338,7 +472,14 @@
         450,
         800
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338287_1798042151792_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        450,
+        800
+      ],
+      "experimentalTransparentPixels": 165863,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338288_1798042151739.jpg",
@@ -354,7 +495,14 @@
         736,
         1186
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338288_1798042151739_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1186
+      ],
+      "experimentalTransparentPixels": 1,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338289_1798042151604.jpg",
@@ -370,7 +518,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338289_1798042151604_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 778422,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338290_1798042151672.jpg",
@@ -386,7 +541,14 @@
         330,
         592
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338290_1798042151672_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        330,
+        592
+      ],
+      "experimentalTransparentPixels": 161329,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338291_1798042151690.jpg",
@@ -402,7 +564,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338291_1798042151690_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 4959,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338302_1798042151549.jpg",
@@ -418,7 +587,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338302_1798042151549_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 2029,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338303_1798042151493.jpg",
@@ -434,7 +610,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338303_1798042151493_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 3658,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338304_1798042151441.jpg",
@@ -450,7 +633,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338304_1798042151441_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 757779,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338305_1798042151277.jpg",
@@ -466,7 +656,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338305_1798042151277_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 363605,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338308_1798042151391.jpg",
@@ -482,7 +679,14 @@
         720,
         1560
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338308_1798042151391_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        720,
+        1560
+      ],
+      "experimentalTransparentPixels": 1047070,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338309_1798042151337.jpg",
@@ -498,7 +702,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338309_1798042151337_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 739740,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338310_1798042151067.jpg",
@@ -514,7 +725,14 @@
         736,
         1472
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338310_1798042151067_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1472
+      ],
+      "experimentalTransparentPixels": 120198,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338311_1798042151075.jpg",
@@ -530,7 +748,14 @@
         736,
         1472
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338311_1798042151075_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1472
+      ],
+      "experimentalTransparentPixels": 915674,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338312_1798042151122.jpg",
@@ -546,7 +771,14 @@
         736,
         1472
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338312_1798042151122_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1472
+      ],
+      "experimentalTransparentPixels": 1028923,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338313_1798042151174.jpg",
@@ -562,7 +794,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338313_1798042151174_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 902761,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338314_1798042151222.jpg",
@@ -578,7 +817,14 @@
         736,
         1104
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338314_1798042151222_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1104
+      ],
+      "experimentalTransparentPixels": 430219,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338718_1798042151016.jpg",
@@ -594,7 +840,14 @@
         736,
         1318
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338718_1798042151016_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1318
+      ],
+      "experimentalTransparentPixels": 749042,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338719_1798042150858.jpg",
@@ -610,7 +863,14 @@
         736,
         414
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338719_1798042150858_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        414
+      ],
+      "experimentalTransparentPixels": 1547,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338720_1798042150910.jpg",
@@ -626,7 +886,14 @@
         735,
         413
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338720_1798042150910_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        735,
+        413
+      ],
+      "experimentalTransparentPixels": 183140,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338721_1798042150961.jpg",
@@ -642,7 +909,14 @@
         736,
         736
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338721_1798042150961_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        736
+      ],
+      "experimentalTransparentPixels": 159071,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338889_1798042150806.jpg",
@@ -658,7 +932,14 @@
         736,
         1097
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338889_1798042150806_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1097
+      ],
+      "experimentalTransparentPixels": 414930,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338914_1798042150719.jpg",
@@ -674,7 +955,14 @@
         600,
         1000
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338914_1798042150719_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        600,
+        1000
+      ],
+      "experimentalTransparentPixels": 443571,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338918_1798042150756.png",
@@ -706,7 +994,14 @@
         736,
         1308
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338998_1798042150662_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1308
+      ],
+      "experimentalTransparentPixels": 2279,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338999_1798042150645.jpg",
@@ -722,7 +1017,14 @@
         736,
         1307
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338999_1798042150645_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1307
+      ],
+      "experimentalTransparentPixels": 851903,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339024_1798041799459.jpg",
@@ -738,7 +1040,14 @@
         736,
         1104
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339024_1798041799459_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1104
+      ],
+      "experimentalTransparentPixels": 621869,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339037_1798041799374.jpg",
@@ -754,7 +1063,14 @@
         736,
         736
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339037_1798041799374_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        736
+      ],
+      "experimentalTransparentPixels": 153221,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339038_1798041799430.jpg",
@@ -770,7 +1086,14 @@
         736,
         1313
       ],
-      "alpha": "opaque-by-design"
+      "alpha": "opaque-by-design",
+      "experimentalCutout": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339038_1798041799430_experimental_cutout.png",
+      "experimentalCutoutSize": [
+        736,
+        1313
+      ],
+      "experimentalTransparentPixels": 655384,
+      "experimentalAlpha": "review-required"
     },
     {
       "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339424_1798041799354.png",

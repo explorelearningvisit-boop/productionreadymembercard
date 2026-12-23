@@ -3,6 +3,11 @@
 Transparent source PNGs are tight-cropped into reusable cutouts. Opaque JPG/PNG
 references stay untouched and are registered as backgrounds/textures because a
 blind flood-fill would remove typography, products, and editorial details.
+
+With ``--aggressive`` the script also emits a reversible experimental cutout
+for every opaque source. Originals are never overwritten and the manifest marks
+these variants as experimental so Studio can expose them without silently
+promoting a poor segmentation result.
 """
 
 from __future__ import annotations
@@ -12,6 +17,7 @@ import json
 from pathlib import Path
 
 from PIL import Image
+from collections import deque
 
 
 def motion_hint(stem: str, has_alpha: bool) -> str:
@@ -28,10 +34,56 @@ def motion_hint(stem: str, has_alpha: bool) -> str:
     return "softFloat"
 
 
+def aggressive_cutout(image: Image.Image, tolerance: float = 72.0) -> Image.Image:
+    """Remove only border-connected pixels close to the averaged corner color.
+
+    This is deliberately conservative compared with a subject-segmentation
+    model: enclosed light products/text survive, while flat poster corners are
+    made transparent. The original remains the canonical background asset.
+    """
+    rgba = image.convert("RGBA")
+    pixels = rgba.load()
+    w, h = rgba.size
+    if w < 2 or h < 2:
+        return rgba
+    corners = [pixels[0, 0], pixels[w - 1, 0], pixels[0, h - 1], pixels[w - 1, h - 1]]
+    cr = sum(p[0] for p in corners) / 4
+    cg = sum(p[1] for p in corners) / 4
+    cb = sum(p[2] for p in corners) / 4
+
+    def is_background(x: int, y: int) -> bool:
+        r, g, b, _ = pixels[x, y]
+        return ((r - cr) ** 2 + (g - cg) ** 2 + (b - cb) ** 2) ** 0.5 <= tolerance
+
+    queue = deque()
+    seen = set()
+    for x in range(w):
+        queue.extend(((x, 0), (x, h - 1)))
+    for y in range(h):
+        queue.extend(((0, y), (w - 1, y)))
+    while queue:
+        x, y = queue.popleft()
+        if (x, y) in seen or not is_background(x, y):
+            continue
+        seen.add((x, y))
+        r, g, b, _ = pixels[x, y]
+        pixels[x, y] = (r, g, b, 0)
+        if x:
+            queue.append((x - 1, y))
+        if x + 1 < w:
+            queue.append((x + 1, y))
+        if y:
+            queue.append((x, y - 1))
+        if y + 1 < h:
+            queue.append((x, y + 1))
+    return rgba
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path("assets/material_pack/inbox/PulseVault/owner_reference_batch"))
     parser.add_argument("--output", type=Path, default=Path("assets/material_pack/inbox/PulseVault/owner_reference_batch/processed"))
+    parser.add_argument("--aggressive", action="store_true", help="also emit reversible experimental cutouts for opaque sources")
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -62,10 +114,22 @@ def main() -> int:
                 record["processed"] = source.as_posix()
                 record["processedSize"] = [image.width, image.height]
                 record["alpha"] = "opaque-by-design"
+                if args.aggressive:
+                    experimental = aggressive_cutout(rgba)
+                    target = args.output / f"{source.stem}_experimental_cutout.png"
+                    experimental.save(target, format="PNG", optimize=True)
+                    alpha = experimental.getchannel("A")
+                    record["experimentalCutout"] = target.as_posix()
+                    record["experimentalCutoutSize"] = [experimental.width, experimental.height]
+                    record["experimentalTransparentPixels"] = sum(
+                        1 for value in alpha.getdata() if value == 0
+                    )
+                    record["experimentalAlpha"] = "review-required"
             records.append(record)
 
     manifest = {
-        "schema": "bad-gym.owner-reference-assets.v1",
+        "schema": "bad-gym.owner-reference-assets.v2",
+        "aggressiveExperimental": args.aggressive,
         "sourceCount": len(records),
         "transparentCutouts": sum(r["kind"] == "transparent-cutout" for r in records),
         "backgroundTextures": sum(r["kind"] == "background-texture" for r in records),

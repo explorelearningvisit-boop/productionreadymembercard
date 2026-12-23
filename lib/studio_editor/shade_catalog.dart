@@ -32,6 +32,33 @@ StudioDesignTheme _ownerReferenceTheme({
   var surface = StudioSurfaceStyle.glass;
   var borderMode = StudioBorderStyle.glassRim;
   var textEffect = StudioTextEffectMode.flat;
+  final motion = switch (family) {
+    1 => StudioThemeMotionPreset.parallaxSweep,
+    2 => StudioThemeMotionPreset.floatY,
+    3 => StudioThemeMotionPreset.ribbonDrift,
+    4 => StudioThemeMotionPreset.glowPulse,
+    5 => StudioThemeMotionPreset.floatY,
+    6 => StudioThemeMotionPreset.productReveal,
+    7 => StudioThemeMotionPreset.arcGlow,
+    8 => StudioThemeMotionPreset.ribbonDrift,
+    9 => StudioThemeMotionPreset.parallaxSweep,
+    _ => StudioThemeMotionPreset.floatY,
+  };
+  final fileName = asset.split('/').last;
+  const cutoutIds = <String>{
+    'owner_ref_batch_1000338103_1798033625338.png',
+    'owner_ref_batch_1000338918_1798042150756.png',
+    'owner_ref_batch_1000339424_1798041799354.png',
+    'owner_ref_batch_1000339439_1798041799027.png',
+    'owner_ref_batch_1000339440_1798041799146.png',
+    'owner_ref_batch_1000339443_1798041799088.png',
+    'owner_ref_batch_1000339444_1798041799178.png',
+    'owner_ref_batch_1000339445_1798041799204.png',
+    'owner_ref_batch_1000339446_1798041799228.png',
+  };
+  final cutout = cutoutIds.contains(fileName)
+      ? 'assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/${fileName.replaceFirst(RegExp(r'\.[^.]+$'), '')}_cutout.png'
+      : null;
 
   switch (family) {
     case 1: // midnight navy, cyan, violet and magenta arcs
@@ -239,6 +266,9 @@ StudioDesignTheme _ownerReferenceTheme({
     curveSwing: curve ? 0.32 : 0.0,
     rimGlowIntensity: dark ? 1.0 : 0.85,
     glossSheenIntensity: family == 3 || family == 4 ? 0.8 : 0.45,
+    foregroundAsset: cutout,
+    motionPreset: motion,
+    assetKind: cutout == null ? 'background-texture' : 'transparent-cutout',
   );
 }
 

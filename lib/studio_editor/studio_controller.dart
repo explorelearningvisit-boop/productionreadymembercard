@@ -2160,6 +2160,10 @@ class LayoutDebugController extends ChangeNotifier {
   int? get dashboardFrameColor => _dashboardFrameColor;
   String? get dashboardFontFamily => _dashboardFontFamily;
   String? get activeDesignThemeName => _activeDesignThemeName;
+  StudioThemeMotionPreset get activeThemeMotionPreset =>
+      effectiveDesignTheme.motionPreset;
+  String? get activeThemeForegroundAsset =>
+      effectiveDesignTheme.foregroundAsset;
   bool get quickThemeTrayOpen => _quickThemeTrayOpen;
   bool get featuresPanelOpen => _featuresPanelOpen;
 
@@ -2488,6 +2492,32 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+    // Owner reference themes are real visual compositions, not just colour
+    // swatches.  Their poster/background asset becomes the dashboard canvas;
+    // a verified transparent companion, when available, becomes the member
+    // portrait art.  Built-in non-owner themes deliberately clear a stale
+    // owner canvas so switching back is deterministic.
+    final ownerReference =
+        theme.referenceAsset?.contains('/owner_reference_batch/') ?? false;
+    _dashboardBgImage = ownerReference ? theme.referenceAsset : null;
+    if (theme.foregroundAsset != null) {
+      final portrait = overrideFor('Portrait:Art');
+      _setOverrideDirect(
+        'Portrait:Art',
+        portrait.copyWith(
+          imageSource: theme.foregroundAsset,
+          clearBgImageSource: true,
+          hidden: false,
+          locked: false,
+          opacity: 1.0,
+          imgOpacity: 1.0,
+          cropTop: 0.0,
+          cropBottom: 0.0,
+          cropLeft: 0.0,
+          cropRight: 0.0,
+        ),
+      );
+    }
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
@@ -2657,6 +2687,41 @@ class LayoutDebugController extends ChangeNotifier {
           clearShadowColor: true,
           clearTextColor: true,
           clearFontFamily: true,
+        ),
+      );
+    }
+    final themeAnim = switch (theme.motionPreset) {
+      StudioThemeMotionPreset.floatY => DebugAnimType.floatY,
+      StudioThemeMotionPreset.glowPulse => DebugAnimType.glow,
+      StudioThemeMotionPreset.parallaxSweep => DebugAnimType.slideX,
+      StudioThemeMotionPreset.ribbonDrift => DebugAnimType.floatY,
+      StudioThemeMotionPreset.productReveal => DebugAnimType.popScale,
+      StudioThemeMotionPreset.arcGlow => DebugAnimType.glow,
+      StudioThemeMotionPreset.none => DebugAnimType.none,
+    };
+    const artSlots = <String>[
+      'Portrait:Art',
+      'CheckIn:Art',
+      'Freeze:Art',
+      'Attend:Art',
+      'Workout:Art',
+      'PayKPI:Art',
+      'Body:Art',
+      'PromoGfx',
+      'Info:Leaves',
+      'FooterLeaves:L',
+      'FooterLeaves:R',
+    ];
+    for (final slotId in artSlots) {
+      final cur = _overrides[slotId];
+      if (cur == null) continue;
+      _setOverrideDirect(
+        slotId,
+        cur.copyWith(
+          animType: themeAnim,
+          bgAnimType: themeAnim,
+          animSpeed: themeAnim == DebugAnimType.none ? 1.0 : 0.72,
+          bgAnimSpeed: themeAnim == DebugAnimType.none ? 1.0 : 0.72,
         ),
       );
     }

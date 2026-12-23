@@ -222,11 +222,29 @@ OwnerAssetSpec? ownerAssetFor(String assetPath) {
   return null;
 }
 
+bool isOwnerReferenceAsset(String assetPath) =>
+    assetPath.contains('/owner_reference_batch/');
+
+bool isExperimentalOwnerCutout(String assetPath) =>
+    assetPath.contains('/owner_reference_batch/processed/') &&
+    assetPath.endsWith('_experimental_cutout.png');
+
+bool isVerifiedOwnerCutout(String assetPath) =>
+    assetPath.contains('/owner_reference_batch/processed/') &&
+    assetPath.endsWith('_cutout.png') &&
+    !assetPath.endsWith('_experimental_cutout.png');
+
 /// Owner-facing label used in the tray caption; unknown uploads fall back
 /// to a humanised filename.
 String ownerAssetLabel(String assetPath) {
   final spec = ownerAssetFor(assetPath);
   if (spec != null) return spec.name;
+  if (isExperimentalOwnerCutout(assetPath)) {
+    return '${assetPath.split('/').last.replaceFirst('_experimental_cutout.png', '')} · Experimental cutout';
+  }
+  if (isVerifiedOwnerCutout(assetPath)) {
+    return '${assetPath.split('/').last.replaceFirst('_cutout.png', '')} · Verified cutout';
+  }
   final name = assetPath.split('/').last;
   return name
       .replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '')

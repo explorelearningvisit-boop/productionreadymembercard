@@ -7279,6 +7279,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
   bool _urlBusy = false;
   bool _gridMode = true;
   bool _showUrlBar = false;
+  String? _selectedAssetPath;
 
   @override
   void dispose() {
@@ -7950,6 +7951,7 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                         final src = allAssets[idx];
                         final isFile = src.startsWith('/');
                         final spec = ownerAssetFor(src);
+                        final isChosen = _selectedAssetPath == src;
                         final isSuggested =
                             selected != null &&
                             (spec?.bestFor.contains(selected) ?? false);
@@ -7964,10 +7966,12 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                             border: Border.all(
                               color: isSuggested
                                   ? const Color(0xFFFFC93C)
+                                  : isChosen
+                                  ? const Color(0xFF38BDF8)
                                   : isFile
                                   ? const Color(0xFF22C55E)
                                   : Colors.white24,
-                              width: isSuggested ? 1.4 : 1.0,
+                              width: isSuggested || isChosen ? 1.8 : 1.0,
                             ),
                           ),
                           child: Column(
@@ -8003,6 +8007,23 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                     fontSize: 6.4,
                                   ),
                                 ),
+                              if (spec == null && isOwnerReferenceAsset(src))
+                                Text(
+                                  isExperimentalOwnerCutout(src)
+                                      ? 'Experimental cutout'
+                                      : isVerifiedOwnerCutout(src)
+                                      ? 'Verified cutout'
+                                      : 'Reference texture',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isExperimentalOwnerCutout(src)
+                                        ? const Color(0xFFF59E0B)
+                                        : const Color(0xFF38BDF8),
+                                    fontSize: 6.4,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                             ],
                           ),
                         );
@@ -8029,8 +8050,10 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 ),
                               ),
                               child: InkWell(
+                                key: ValueKey('asset-tile-$src'),
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: () {
+                                  setState(() => _selectedAssetPath = src);
                                   if (selected != null) {
                                     if (selected ==
                                         LayoutDebugController.canvasBgId) {
@@ -8108,21 +8131,12 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                         ),
                                       );
                                   } else {
-                                    // Owner b69 (+b61 contract): nothing
-                                    // selected — insert the asset as a new
-                                    // image shape at centre (visible feedback,
-                                    // tap is never a no-op) AND queue it: the
-                                    // NEXT component tap receives the image
-                                    // inside that component, and the temp
-                                    // placeholder shape is then removed.
-                                    final shapeId = _insertAsLayer(ctrl, src);
-                                    if (shapeId != null) {
-                                      ctrl.queueAssetApply(
-                                        src,
-                                        _applyAsBg,
-                                        placeholderId: shapeId,
-                                      );
-                                    }
+                                    // Selecting an asset must never create a
+                                    // misleading second image. Queue the exact
+                                    // source for the next canvas selection;
+                                    // the controller applies it atomically to
+                                    // that component or the canvas background.
+                                    ctrl.queueAssetApply(src, _applyAsBg);
                                   }
                                 },
                                 onLongPress: isFile

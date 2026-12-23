@@ -1,14 +1,14 @@
 # Owner Reference Asset Pack
 
-The latest uploaded cutouts and visual surfaces are bundled directly into the Studio's **Assets Pack & Gallery**. They remain optional layers: selecting a theme never forces a character or product onto the member card. Use the asset tray search or target-specific suggestions to drag them onto a selected card, banner, KPI art layer, or canvas background.
+The latest uploaded cutouts and visual surfaces are bundled directly into the Studio's **Assets Pack & Gallery**. Each owner reference also has a one-tap dashboard theme. Selecting that theme applies its canvas language, palette, typography mood, surface/border treatment, and motion preset. Transparent companions are applied to portrait art only when a verified cutout exists; experimental variants stay explicitly labelled in the gallery.
 
 All 55 image files currently available in the workspace attachment batch are also preserved under `assets/material_pack/inbox/PulseVault/owner_reference_batch/`. The tray loader explicitly includes that nested folder, so the batch remains searchable instead of being silently dropped.
 
 ## Processed asset registry
 
-`tools/prepare_owner_reference_assets.py` generated `owner_reference_batch/processed/manifest.json` for all 55 sources. The audit found 9 true-alpha PNG sources and 46 opaque JPG/editorial/background references. The 9 alpha sources are tight-cropped into `processed/*_cutout.png`; the 46 opaque sources remain intact as background/texture assets so text, products, and composition are not destroyed by an unsafe automatic background removal. Every record includes its theme ID, asset role, and motion hint (`floatY`, `pop`, `arcGlow`, `parallaxSweep`, `ribbonDrift`, `productReveal`, or `softFloat`).
+`tools/prepare_owner_reference_assets.py --aggressive` generated `owner_reference_batch/processed/manifest.json` for all 55 sources. The audit found 9 true-alpha PNG sources and 46 opaque JPG/editorial/background references. The 9 alpha sources are tight-cropped into `processed/*_cutout.png`; every opaque source also has a reversible `*_experimental_cutout.png` variant. Originals remain canonical backgrounds/textures. Experimental variants are marked review-required and are never silently promoted to the theme foreground. Every record includes its theme ID, asset role, motion hint, and both source/processed paths.
 
-This distinction is intentional: a background image cannot honestly be called a transparent cutout. Studio can still use all 55 images as full visual-language themes, while only the verified alpha subjects are offered as transparent drag-and-drop cutouts.
+This distinction is intentional: a background image cannot honestly be called a verified transparent cutout. Studio can still use all 55 images as full visual-language themes, while verified and experimental cutouts are separately labelled and selectable in the horizontal/vertical gallery.
 
 | Asset | Intended use |
 | --- | --- |

@@ -17,6 +17,52 @@ void main() {
     ctrl.resetAll();
   });
 
+  test(
+    'owner reference themes are one-to-one, serializable, and asset-backed',
+    () {
+      expect(kOwnerReferenceImageThemes, hasLength(55));
+      expect(
+        kOwnerReferenceImageThemes
+            .map((theme) => theme.referenceAsset)
+            .whereType<String>(),
+        hasLength(55),
+      );
+      expect(
+        kOwnerReferenceImageThemes.where(
+          (theme) => theme.foregroundAsset != null,
+        ),
+        hasLength(9),
+      );
+      for (final theme in kOwnerReferenceImageThemes) {
+        final restored = StudioDesignTheme.fromJson(theme.toJson());
+        expect(restored.name, theme.name);
+        expect(restored.referenceAsset, theme.referenceAsset);
+        expect(restored.motionPreset, theme.motionPreset);
+        expect(restored.assetKind, theme.assetKind);
+      }
+    },
+  );
+
+  test(
+    'owner theme apply swaps the canvas and verified portrait art atomically',
+    () {
+      final ctrl = LayoutDebugController.instance;
+      final theme = kOwnerReferenceImageThemes.firstWhere(
+        (item) => item.foregroundAsset != null,
+      );
+      ctrl.applyDesignTheme(theme);
+      expect(ctrl.activeDesignThemeName, theme.name);
+      expect(ctrl.dashboardBgImage, theme.referenceAsset);
+      expect(ctrl.activeThemeMotionPreset, isNot(StudioThemeMotionPreset.none));
+      expect(
+        ctrl.overrideFor('Portrait:Art').imageSource,
+        theme.foregroundAsset,
+      );
+      ctrl.undo();
+      expect(ctrl.dashboardBgImage, isNull);
+    },
+  );
+
   testWidgets('every Studio motion preset renders and disposes cleanly', (
     tester,
   ) async {
