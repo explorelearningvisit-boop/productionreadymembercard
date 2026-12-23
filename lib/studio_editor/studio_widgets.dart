@@ -16811,6 +16811,25 @@ class _QuickThemeTrayState extends State<_QuickThemeTray> {
                                         ),
                                       ),
                                     ),
+                                  if (t.referenceAsset != null) ...[
+                                    const SizedBox(width: 4),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(5),
+                                      child: Image.asset(
+                                        t.referenceAsset!,
+                                        width: 25,
+                                        height: 25,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            const Icon(
+                                              Icons
+                                                  .image_not_supported_outlined,
+                                              size: 13,
+                                              color: Colors.white54,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
                                   const Spacer(),
                                   if (selected)
                                     const Icon(

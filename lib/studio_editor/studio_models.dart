@@ -2997,6 +2997,7 @@ class StudioDesignTheme {
     this.rimGlowIntensity = 0.85,
     this.gridOpacity = 0.0,
     this.glossSheenIntensity = 0.45,
+    this.referenceAsset,
   });
 
   final String name;
@@ -3044,6 +3045,9 @@ class StudioDesignTheme {
   final double rimGlowIntensity;
   final double gridOpacity;
   final double glossSheenIntensity;
+
+  /// Optional owner-uploaded visual reference shown on the theme card.
+  final String? referenceAsset;
 
   int get primaryInk => isDarkPassCard ? 0xFFFFFFFF : 0xFF2B123F;
   int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
@@ -3097,6 +3101,8 @@ class StudioDesignTheme {
     double? rimGlowIntensity,
     double? gridOpacity,
     double? glossSheenIntensity,
+    String? referenceAsset,
+    bool clearReferenceAsset = false,
   }) => StudioDesignTheme(
     name: name ?? this.name,
     subtitle: subtitle ?? this.subtitle,
@@ -3143,6 +3149,9 @@ class StudioDesignTheme {
     rimGlowIntensity: rimGlowIntensity ?? this.rimGlowIntensity,
     gridOpacity: gridOpacity ?? this.gridOpacity,
     glossSheenIntensity: glossSheenIntensity ?? this.glossSheenIntensity,
+    referenceAsset: clearReferenceAsset
+        ? null
+        : (referenceAsset ?? this.referenceAsset),
   );
 
   Map<String, dynamic> toJson() => {
@@ -3192,6 +3201,7 @@ class StudioDesignTheme {
     if (rimGlowIntensity != 0.85) 'rimGlowIntensity': rimGlowIntensity,
     if (gridOpacity != 0.0) 'gridOpacity': gridOpacity,
     if (glossSheenIntensity != 0.45) 'glossSheenIntensity': glossSheenIntensity,
+    if (referenceAsset != null) 'referenceAsset': referenceAsset,
   };
 
   static StudioDesignTheme fromJson(Map<String, dynamic> j) {
@@ -3283,6 +3293,7 @@ class StudioDesignTheme {
       gridOpacity: (j['gridOpacity'] as num?)?.toDouble() ?? 0.0,
       glossSheenIntensity:
           (j['glossSheenIntensity'] as num?)?.toDouble() ?? 0.45,
+      referenceAsset: j['referenceAsset'] as String?,
     );
   }
 }

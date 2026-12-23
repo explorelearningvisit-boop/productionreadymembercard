@@ -779,6 +779,7 @@ const kShadeTokenSets = <StudioTokenSet>[
 const kShadeCollectionThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Green Botanical 30',
+    referenceAsset: 'assets/studio_reference_themes/member_board.png',
     subtitle: 'Pale Green #D6EFD8 · Emerald #046A38 · Jade #00A86B',
     styleKind: PosterStyleKind.emeraldPearl,
     tokenSetName: '30 Shades Green',
@@ -809,6 +810,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Gold Silk 10',
+    referenceAsset: 'assets/studio_reference_themes/gold_shades.jpg',
     subtitle: 'Ivory Shimmer #F4EBD9 · 24K Gold #C89B2B · Champagne Silk',
     styleKind: PosterStyleKind.acaiSplit,
     tokenSetName: '10 Shades Gold',
@@ -839,6 +841,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Crimson Velvet 30',
+    referenceAsset: 'assets/studio_reference_themes/strawberry_shades.jpg',
     subtitle: 'Blushing Mist · Cherry #990024 · Scarlet #D21404 · Ruby Rail',
     styleKind: PosterStyleKind.rubyArch,
     tokenSetName: '30 Shades Red',
@@ -869,6 +872,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Strawberry Silk 10',
+    referenceAsset: 'assets/studio_reference_themes/strawberry_shades.jpg',
     subtitle: 'Blushing Apple #F7C4CD · Strawberry Kiss #D91D32 · Rose',
     styleKind: PosterStyleKind.berryWave,
     tokenSetName: '10 Shades Strawberry',
@@ -899,6 +903,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Halloween Spooky 30',
+    referenceAsset: 'assets/studio_reference_themes/halloween_shades.jpg',
     subtitle: 'Witch Black #121417 · Pumpkin #F97316 · Spellbook #581C87',
     styleKind: PosterStyleKind.royalPurple,
     tokenSetName: '30 Shades Halloween',
@@ -931,6 +936,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Candy Pop 30',
+    referenceAsset: 'assets/studio_reference_themes/candy_shades.jpg',
     subtitle: 'Cotton Candy #F472B6 · Spearmint #2FA889 · Violet #7A4BA4',
     styleKind: PosterStyleKind.pastelClay,
     tokenSetName: '30 Shades Candy',
@@ -961,6 +967,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Cool Water 30',
+    referenceAsset: 'assets/studio_reference_themes/water_shades.jpg',
     subtitle: 'Pure Water #ECF4F9 · Crystal Lake #3ACAE7 · Turquoise #00B7D6',
     styleKind: PosterStyleKind.creamTeal,
     tokenSetName: '30 Shades Cool Water',
@@ -991,6 +998,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Sapphire Blue 30',
+    referenceAsset: 'assets/studio_reference_themes/blue_shades.jpg',
     subtitle: 'Baby Blue #DCEAF7 · Cobalt #085AE0 · Periwinkle #798CE6',
     styleKind: PosterStyleKind.berryWave,
     tokenSetName: '30 Shades Blue',
@@ -1021,6 +1029,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Pastel Dream 30',
+    referenceAsset: 'assets/studio_reference_themes/soft_glass_board.jpg',
     subtitle: 'Cream #F5ECD7 · Lavender #D8C7E8 · Baby Pink #F7D1DA · Mint',
     styleKind: PosterStyleKind.pastelClay,
     tokenSetName: '30 Shades Pastel',
@@ -1051,6 +1060,7 @@ const kShadeCollectionThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Neon Voltage 30',
+    referenceAsset: 'assets/studio_reference_themes/neon_shades.jpg',
     subtitle: 'Black Neon #16181E · Cyber Purple #A600FF · Electric Aqua',
     styleKind: PosterStyleKind.royalPurple,
     tokenSetName: '30 Shades Neon',
