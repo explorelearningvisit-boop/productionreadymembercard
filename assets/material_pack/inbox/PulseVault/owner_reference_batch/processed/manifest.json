@@ -1,0 +1,888 @@
+{
+  "schema": "bad-gym.owner-reference-assets.v1",
+  "sourceCount": 55,
+  "transparentCutouts": 9,
+  "backgroundTextures": 46,
+  "records": [
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338097_1798033625241.png",
+      "themeId": "owner-image-1000338097",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        841,
+        1871
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338097_1798033625241.png",
+      "processedSize": [
+        841,
+        1871
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338103_1798033625338.png",
+      "themeId": "owner-image-1000338103",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        1536,
+        1024
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338103_1798033625338_cutout.png",
+      "processedSize": [
+        1522,
+        1024
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338158_1798033625395.jpg",
+      "themeId": "owner-image-1000338158",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        841,
+        1870
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338158_1798033625395.jpg",
+      "processedSize": [
+        841,
+        1870
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338197_1798033625413.jpg",
+      "themeId": "owner-image-1000338197",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1307
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338197_1798033625413.jpg",
+      "processedSize": [
+        736,
+        1307
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338199_1798033625447.jpg",
+      "themeId": "owner-image-1000338199",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1104
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338199_1798033625447.jpg",
+      "processedSize": [
+        736,
+        1104
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338200_1798033625434.jpg",
+      "themeId": "owner-image-1000338200",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1307
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338200_1798033625434.jpg",
+      "processedSize": [
+        736,
+        1307
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338201_1798033625479.jpg",
+      "themeId": "owner-image-1000338201",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1104
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338201_1798033625479.jpg",
+      "processedSize": [
+        736,
+        1104
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338202_1798033625465.jpg",
+      "themeId": "owner-image-1000338202",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1307
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338202_1798033625465.jpg",
+      "processedSize": [
+        736,
+        1307
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338203_1798033625492.jpg",
+      "themeId": "owner-image-1000338203",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1103
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338203_1798033625492.jpg",
+      "processedSize": [
+        736,
+        1103
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338205_1798033625502.jpg",
+      "themeId": "owner-image-1000338205",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1097
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338205_1798033625502.jpg",
+      "processedSize": [
+        736,
+        1097
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338277_1798042152141.jpg",
+      "themeId": "owner-image-1000338277",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1307
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338277_1798042152141.jpg",
+      "processedSize": [
+        736,
+        1307
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338278_1798042152250.jpg",
+      "themeId": "owner-image-1000338278",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        515
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338278_1798042152250.jpg",
+      "processedSize": [
+        736,
+        515
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338279_1798042152196.jpg",
+      "themeId": "owner-image-1000338279",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        626,
+        358
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338279_1798042152196.jpg",
+      "processedSize": [
+        626,
+        358
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338280_1798042152356.jpg",
+      "themeId": "owner-image-1000338280",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        626,
+        451
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338280_1798042152356.jpg",
+      "processedSize": [
+        626,
+        451
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg",
+      "themeId": "owner-image-1000338281",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        640,
+        640
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338281_1798042152303.jpg",
+      "processedSize": [
+        640,
+        640
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338282_1798042152069.jpg",
+      "themeId": "owner-image-1000338282",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        735,
+        718
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338282_1798042152069.jpg",
+      "processedSize": [
+        735,
+        718
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338283_1798042151897.jpg",
+      "themeId": "owner-image-1000338283",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        640,
+        640
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338283_1798042151897.jpg",
+      "processedSize": [
+        640,
+        640
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338284_1798042152013.jpg",
+      "themeId": "owner-image-1000338284",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        718,
+        1216
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338284_1798042152013.jpg",
+      "processedSize": [
+        718,
+        1216
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg",
+      "themeId": "owner-image-1000338285",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        450,
+        800
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338285_1798042151952.jpg",
+      "processedSize": [
+        450,
+        800
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338286_1798042151844.jpg",
+      "themeId": "owner-image-1000338286",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        450,
+        800
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338286_1798042151844.jpg",
+      "processedSize": [
+        450,
+        800
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338287_1798042151792.jpg",
+      "themeId": "owner-image-1000338287",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        450,
+        800
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338287_1798042151792.jpg",
+      "processedSize": [
+        450,
+        800
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338288_1798042151739.jpg",
+      "themeId": "owner-image-1000338288",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1186
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338288_1798042151739.jpg",
+      "processedSize": [
+        736,
+        1186
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338289_1798042151604.jpg",
+      "themeId": "owner-image-1000338289",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338289_1798042151604.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338290_1798042151672.jpg",
+      "themeId": "owner-image-1000338290",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        330,
+        592
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338290_1798042151672.jpg",
+      "processedSize": [
+        330,
+        592
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338291_1798042151690.jpg",
+      "themeId": "owner-image-1000338291",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338291_1798042151690.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338302_1798042151549.jpg",
+      "themeId": "owner-image-1000338302",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338302_1798042151549.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338303_1798042151493.jpg",
+      "themeId": "owner-image-1000338303",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338303_1798042151493.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338304_1798042151441.jpg",
+      "themeId": "owner-image-1000338304",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338304_1798042151441.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338305_1798042151277.jpg",
+      "themeId": "owner-image-1000338305",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338305_1798042151277.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338308_1798042151391.jpg",
+      "themeId": "owner-image-1000338308",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        720,
+        1560
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338308_1798042151391.jpg",
+      "processedSize": [
+        720,
+        1560
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338309_1798042151337.jpg",
+      "themeId": "owner-image-1000338309",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338309_1798042151337.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338310_1798042151067.jpg",
+      "themeId": "owner-image-1000338310",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1472
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338310_1798042151067.jpg",
+      "processedSize": [
+        736,
+        1472
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338311_1798042151075.jpg",
+      "themeId": "owner-image-1000338311",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1472
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338311_1798042151075.jpg",
+      "processedSize": [
+        736,
+        1472
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338312_1798042151122.jpg",
+      "themeId": "owner-image-1000338312",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1472
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338312_1798042151122.jpg",
+      "processedSize": [
+        736,
+        1472
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338313_1798042151174.jpg",
+      "themeId": "owner-image-1000338313",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338313_1798042151174.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338314_1798042151222.jpg",
+      "themeId": "owner-image-1000338314",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1104
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338314_1798042151222.jpg",
+      "processedSize": [
+        736,
+        1104
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338718_1798042151016.jpg",
+      "themeId": "owner-image-1000338718",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1318
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338718_1798042151016.jpg",
+      "processedSize": [
+        736,
+        1318
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338719_1798042150858.jpg",
+      "themeId": "owner-image-1000338719",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        414
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338719_1798042150858.jpg",
+      "processedSize": [
+        736,
+        414
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338720_1798042150910.jpg",
+      "themeId": "owner-image-1000338720",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        735,
+        413
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338720_1798042150910.jpg",
+      "processedSize": [
+        735,
+        413
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338721_1798042150961.jpg",
+      "themeId": "owner-image-1000338721",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        736
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338721_1798042150961.jpg",
+      "processedSize": [
+        736,
+        736
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338889_1798042150806.jpg",
+      "themeId": "owner-image-1000338889",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1097
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338889_1798042150806.jpg",
+      "processedSize": [
+        736,
+        1097
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338914_1798042150719.jpg",
+      "themeId": "owner-image-1000338914",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        600,
+        1000
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338914_1798042150719.jpg",
+      "processedSize": [
+        600,
+        1000
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338918_1798042150756.png",
+      "themeId": "owner-image-1000338918",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        339,
+        768
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000338918_1798042150756_cutout.png",
+      "processedSize": [
+        327,
+        768
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338998_1798042150662.jpg",
+      "themeId": "owner-image-1000338998",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338998_1798042150662.jpg",
+      "processedSize": [
+        736,
+        1308
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338999_1798042150645.jpg",
+      "themeId": "owner-image-1000338999",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1307
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000338999_1798042150645.jpg",
+      "processedSize": [
+        736,
+        1307
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339024_1798041799459.jpg",
+      "themeId": "owner-image-1000339024",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1104
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339024_1798041799459.jpg",
+      "processedSize": [
+        736,
+        1104
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339037_1798041799374.jpg",
+      "themeId": "owner-image-1000339037",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        736
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339037_1798041799374.jpg",
+      "processedSize": [
+        736,
+        736
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339038_1798041799430.jpg",
+      "themeId": "owner-image-1000339038",
+      "kind": "background-texture",
+      "motionPreset": "softFloat",
+      "sourceSize": [
+        736,
+        1313
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339038_1798041799430.jpg",
+      "processedSize": [
+        736,
+        1313
+      ],
+      "alpha": "opaque-by-design"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339424_1798041799354.png",
+      "themeId": "owner-image-1000339424",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        736,
+        1202
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339424_1798041799354_cutout.png",
+      "processedSize": [
+        700,
+        1191
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339439_1798041799027.png",
+      "themeId": "owner-image-1000339439",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        736,
+        722
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339439_1798041799027_cutout.png",
+      "processedSize": [
+        522,
+        581
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339440_1798041799146.png",
+      "themeId": "owner-image-1000339440",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        736,
+        1308
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339440_1798041799146_cutout.png",
+      "processedSize": [
+        680,
+        1242
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339443_1798041799088.png",
+      "themeId": "owner-image-1000339443",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        736,
+        981
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339443_1798041799088_cutout.png",
+      "processedSize": [
+        522,
+        909
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339444_1798041799178.png",
+      "themeId": "owner-image-1000339444",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        716,
+        1271
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339444_1798041799178_cutout.png",
+      "processedSize": [
+        365,
+        1235
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339445_1798041799204.png",
+      "themeId": "owner-image-1000339445",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        736,
+        1104
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339445_1798041799204_cutout.png",
+      "processedSize": [
+        407,
+        749
+      ],
+      "alpha": "true-alpha"
+    },
+    {
+      "source": "assets/material_pack/inbox/PulseVault/owner_reference_batch/owner_ref_batch_1000339446_1798041799228.png",
+      "themeId": "owner-image-1000339446",
+      "kind": "transparent-cutout",
+      "motionPreset": "pop",
+      "sourceSize": [
+        735,
+        919
+      ],
+      "processed": "assets/material_pack/inbox/PulseVault/owner_reference_batch/processed/owner_ref_batch_1000339446_1798041799228_cutout.png",
+      "processedSize": [
+        254,
+        881
+      ],
+      "alpha": "true-alpha"
+    }
+  ]
+}

@@ -4,6 +4,12 @@ The latest uploaded cutouts and visual surfaces are bundled directly into the St
 
 All 55 image files currently available in the workspace attachment batch are also preserved under `assets/material_pack/inbox/PulseVault/owner_reference_batch/`. The tray loader explicitly includes that nested folder, so the batch remains searchable instead of being silently dropped.
 
+## Processed asset registry
+
+`tools/prepare_owner_reference_assets.py` generated `owner_reference_batch/processed/manifest.json` for all 55 sources. The audit found 9 true-alpha PNG sources and 46 opaque JPG/editorial/background references. The 9 alpha sources are tight-cropped into `processed/*_cutout.png`; the 46 opaque sources remain intact as background/texture assets so text, products, and composition are not destroyed by an unsafe automatic background removal. Every record includes its theme ID, asset role, and motion hint (`floatY`, `pop`, `arcGlow`, `parallaxSweep`, `ribbonDrift`, `productReveal`, or `softFloat`).
+
+This distinction is intentional: a background image cannot honestly be called a transparent cutout. Studio can still use all 55 images as full visual-language themes, while only the verified alpha subjects are offered as transparent drag-and-drop cutouts.
+
 | Asset | Intended use |
 | --- | --- |
 | `owner_ref_juiceplug_basket.png` | green wellness/product hero, transparent cutout |
