@@ -1,3 +1,7 @@
+## b209 — analyzer cleanup and release rebuild (2026-12-23)
+
+- b208 CI found two redundant imports in the new animation smoke test; `layout_debug_inspector.dart` already exports both types. Removed the imports and advanced versionCode to 209.
+
 ## b208 — toolbar registry corrected and release rebuild (2026-12-23)
 
 - Reconciled the toolbar matrix against the live handlers and focused widget coverage. Features, Pro, Code, Hub, AI, Team and mode/visibility rows now distinguish tested in-app behavior from physical permissions, external links and multi-device paths.
@@ -5,6 +9,7 @@
 - Corrected the stale b207 entry: selected image drag, pinch and handle scaling passed CI; only tactile feel and phone rendering remain device-pending.
 - Recorded b207 release verification in the audit registry: full Flutter checks, widget tests/coverage, ARM64 build, signature, manifest versionCode 207, plus the no-device installation limitation.
 - Advanced Android versionCode to 208 for this new release build.
+- Initial CI run `51256751486` stopped at static analysis because two newly added imports duplicated existing exports; no tests or APK build ran. b209 contains the cleanup.
 
 ## b207 — direct gesture editing for selected image slots (2026-12-23)
 
