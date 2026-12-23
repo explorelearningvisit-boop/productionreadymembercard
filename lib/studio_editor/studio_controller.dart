@@ -1030,9 +1030,9 @@ class LayoutDebugController extends ChangeNotifier {
   StitchPromptPlan applyStitchPrompt(String prompt) {
     _recordUndo(force: true);
     final plan = parseStitchPrompt(prompt);
-    final theme = kBuiltinDesignThemes.firstWhere(
+    final theme = kAllBuiltinDesignThemes.firstWhere(
       (t) => t.name == plan.themeName,
-      orElse: () => kBuiltinDesignThemes.first,
+      orElse: () => kAllBuiltinDesignThemes.first,
     );
     applyDesignTheme(theme);
     _wireframeMode = plan.enableWireframe;
@@ -2247,9 +2247,9 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void applyHappiLoopFullPreset() {
-    final theme = kBuiltinDesignThemes.firstWhere(
+    final theme = kAllBuiltinDesignThemes.firstWhere(
       (t) => t.name == 'HappiLoop Squad',
-      orElse: () => kBuiltinDesignThemes.first,
+      orElse: () => kAllBuiltinDesignThemes.first,
     );
     _recordUndo();
     _activeDesignThemeName = theme.name;
@@ -2276,9 +2276,9 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void applyAuraCleanPreset() {
-    final theme = kBuiltinDesignThemes.firstWhere(
+    final theme = kAllBuiltinDesignThemes.firstWhere(
       (t) => t.name == 'Aura Pearl Glass',
-      orElse: () => kBuiltinDesignThemes.first,
+      orElse: () => kAllBuiltinDesignThemes.first,
     );
     _recordUndo();
     _activeDesignThemeName = theme.name;
@@ -2309,9 +2309,9 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void applyPurelyStudioPreset() {
-    final theme = kBuiltinDesignThemes.firstWhere(
+    final theme = kAllBuiltinDesignThemes.firstWhere(
       (t) => t.name == 'Purely Yogurt',
-      orElse: () => kBuiltinDesignThemes.first,
+      orElse: () => kAllBuiltinDesignThemes.first,
     );
     _recordUndo();
     _activeDesignThemeName = theme.name;
@@ -2373,7 +2373,7 @@ class LayoutDebugController extends ChangeNotifier {
   /// KPI arches/pedestals, rail, and workspace — defaults to Açaí Berry Split
   /// on launch so the cloned poster design system renders immediately.
   List<StudioDesignTheme> get allDesignThemes =>
-      List.unmodifiable([..._customDesignThemes, ...kBuiltinDesignThemes]);
+      List.unmodifiable([..._customDesignThemes, ...kAllBuiltinDesignThemes]);
 
   List<StudioDesignTheme> get customDesignThemes =>
       List.unmodifiable(_customDesignThemes);
@@ -2381,10 +2381,10 @@ class LayoutDebugController extends ChangeNotifier {
   StudioDesignTheme get effectiveDesignTheme {
     if (_liveThemeDraft != null) return _liveThemeDraft!;
     final name = _activeDesignThemeName;
-    if (name == null) return kBuiltinDesignThemes.first;
+    if (name == null) return kAllBuiltinDesignThemes.first;
     return allDesignThemes.firstWhere(
       (t) => t.name == name,
-      orElse: () => kBuiltinDesignThemes.first,
+      orElse: () => kAllBuiltinDesignThemes.first,
     );
   }
 
@@ -8346,7 +8346,7 @@ class LayoutDebugController extends ChangeNotifier {
   }
 
   void _applyDarkDashboardDefaults() {
-    final dark = kBuiltinDesignThemes.firstWhere(
+    final dark = kAllBuiltinDesignThemes.firstWhere(
       (theme) => theme.name == 'Cosmic Neon Glass',
     );
     _activeDesignThemeName = dark.name;

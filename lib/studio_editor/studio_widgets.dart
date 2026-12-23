@@ -14792,7 +14792,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              for (final theme in kBuiltinDesignThemes)
+              for (final theme in kAllBuiltinDesignThemes)
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
                   child: _TabChip(
@@ -17099,7 +17099,8 @@ class _ThemeEditorPanel extends StatelessWidget {
               _ActionChip(
                 label: 'Reset',
                 color: const Color(0xFFF59E0B),
-                onTap: () => ctrl.applyDesignTheme(kBuiltinDesignThemes.first),
+                onTap: () =>
+                    ctrl.applyDesignTheme(kAllBuiltinDesignThemes.first),
               ),
               const SizedBox(width: 6),
               Text(

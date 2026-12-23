@@ -816,7 +816,7 @@ class StudioBridgeEngine {
         case 'setTheme':
           final themeName = (op['themeName'] as String? ?? '').toLowerCase();
           if (themeName.isNotEmpty) {
-            for (final t in kBuiltinDesignThemes) {
+            for (final t in kAllBuiltinDesignThemes) {
               if (t.name.toLowerCase().contains(themeName)) {
                 ctrl.applyDesignTheme(t);
                 applied++;

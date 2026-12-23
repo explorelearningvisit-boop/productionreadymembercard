@@ -1297,7 +1297,7 @@ final kOwnerReferenceImageThemes = <StudioDesignTheme>[
   ),
 ];
 
-final kShadeCollectionThemes = <StudioDesignTheme>[
+const kShadeCollectionThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Green Botanical 30',
     referenceAsset: 'assets/studio_reference_themes/member_board.png',
@@ -2021,5 +2021,4 @@ final kShadeCollectionThemes = <StudioDesignTheme>[
     borderStyle: StudioBorderStyle.glassRim,
     rimGlowIntensity: 0.95,
   ),
-  ...kOwnerReferenceImageThemes,
 ];

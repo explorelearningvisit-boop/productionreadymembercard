@@ -3298,7 +3298,7 @@ class StudioDesignTheme {
   }
 }
 
-final kBuiltinDesignThemes = <StudioDesignTheme>[
+const kBuiltinDesignThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Futuristic Ice Glass',
     subtitle: 'Image 2 · Electric blue/violet curves · Frosted glass · 4-identity KPIs',
@@ -4417,4 +4417,12 @@ final kBuiltinDesignThemes = <StudioDesignTheme>[
     radiusDelta: 0.0,
   ),
   ...kShadeCollectionThemes,
+];
+
+/// Complete theme catalog used by Studio's scrollable visual-language tray.
+/// The legacy [kBuiltinDesignThemes] list remains stable for shade/token APIs;
+/// this merged view adds one selectable theme for every uploaded reference.
+final kAllBuiltinDesignThemes = <StudioDesignTheme>[
+  ...kBuiltinDesignThemes,
+  ...kOwnerReferenceImageThemes,
 ];
