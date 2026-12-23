@@ -1,3 +1,9 @@
+## b214 — synchronize toolbar registry with b213 evidence
+
+- Marked Zoom/viewport and both asset tray scroll modes as automated-pass because b213 widget tests now tap and drag them.
+- Replaced stale release metadata with b213's green CI run, manifest code and matching phone/release digest.
+- Advanced versionCode to 214 for the registry-synchronized release.
+
 ## b213 — correct asset tray scroll test finder
 
 - b212 CI identified that `Scrollable.of()` was called from the GridView element, above its descendant Scrollable. Updated the test to read the descendant `ScrollableState` for both grid and row, preserving real direction/extent/drag assertions.

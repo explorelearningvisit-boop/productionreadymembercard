@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-23 · source build: `1.0.5+209` · phone design snapshot: 2026-12-22
+Updated: 2026-12-23 · source build: `1.0.5+213` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -9,7 +9,7 @@ Updated: 2026-12-23 · source build: `1.0.5+209` · phone design snapshot: 2026-
 | Studio toggle | `studio_widgets.dart` · `toggleEnabled` | `layout_debug_inspector_test.dart`: toggle, bounds, tuner, no overflow | Automated pass |
 | Edit / Tap | `toggleEditMode` | selection and prototype navigation tests | Automated pass |
 | Grid / bounds / tags | `toggleGrid`, `toggleBounds`, `toggleShowAllTags` | toolbar visibility and measured-tag assertions | Automated pass |
-| Zoom / viewport | `toggleCanvasZoom`, `cyclePreviewWidth` | controller tests cover preview-width cycle; canvas zoom interaction has no dedicated end-to-end assertion | Partial automated pass; device pending |
+| Zoom / viewport | `toggleCanvasZoom`, `cyclePreviewWidth` | live toolbar widget test taps Zoom on/off and viewport Auto → 320 → 360; controller cycle test also covers full cycle | Automated pass; physical gesture feel device pending |
 | Layers | `toggleLayersPanel` | hierarchy, pack/unpack, layer-stack tests | Automated pass |
 | Assets / Gallery / PhotoLab | `toggleAssetsTray`, `openGalleryInAssetsTray`, `_openQuickPhotoLab` | assign/remove, gallery vault, asset folder and editor tests | Automated pass; phone picker device pending |
 | Shapes | `toggleShapesPanel` | create, duplicate, reorder, delete, vector-path tests | Automated pass |
@@ -27,7 +27,7 @@ Updated: 2026-12-23 · source build: `1.0.5+209` · phone design snapshot: 2026-
 
 | Tool | Source | Audit state |
 |---|---|---|
-| Pack browse and count | `_AssetDrawerPanel`; bundled + uploaded assets | Four-column vertical grid and one-row horizontal mode are implemented; phone count is derived at runtime |
+| Pack browse and count | `_AssetDrawerPanel`; bundled + uploaded assets | b213 widget test verifies vertical grid and horizontal row axis, non-zero scroll extent, and finger-drag scroll offset; count is derived at runtime |
 | Search and folders | `_AssetDrawerPanel`, asset folder controller | automated folder/filter coverage; inspect device with user's full 56+ assets |
 | Select / replace / BG / add layer | asset tile tap, `applyImageToElement`, `applyBgImageToElement`, `addImageLayer` | automated replace/remove routing; device hit testing pending |
 | Remove image | tray `Remove`, image-slot removal and empty-source sentinel | automated regression coverage exists |
@@ -42,9 +42,9 @@ Before b205, `_resolveChain` combined exact element bounds with the expanded ove
 
 ## Current release evidence
 
-- b209 (`3c518f6`, `1.0.5+209`) passed GitHub Actions run `51257130223`: Flutter format/analyze, complete widget tests and coverage (including all 20 motion presets), optimized ARM64 build, APK signature checks, artifact upload and GitHub release publish.
-- The release APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `209`; SHA-256 `92067f576e8085f24284e43aed5935e6d186fc7dcf42427f258686439ed82d34`.
-- The APK and matching `.sha256` are in `/sdcard/Download/BADGYM_APP/`; the folder has only b209 plus `BUILD_INFO.txt`. No ADB device or Shizuku bridge was attached, so install-time `dumpsys package`, physical touch feel, system picker permissions, gallery rendering and motion frame-rate remain device-pending.
+- b213 (`0f67886`, `1.0.5+213`) passed GitHub Actions run `51337782116`: Flutter format/analyze, full widget tests and coverage (including zoom/viewport and both asset scroll modes), optimized ARM64 build, APK signature checks, artifact upload and GitHub release publish.
+- The release APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `213`; SHA-256 `30f776df7620811dcc2c79fd9e00b8af0dbf95ecf0a083ba5b62accac57cb73a`.
+- The APK and matching `.sha256` are in `/sdcard/Download/BADGYM_APP/`; the folder has only b213 plus `BUILD_INFO.txt`. No ADB device or Shizuku bridge was attached, so install-time `dumpsys package`, physical touch feel, system picker permissions, gallery rendering and motion frame-rate remain device-pending.
 - The phone snapshot records 24 edited element overrides. Asset paths in it are app-private paths on that phone; they are not available from GitHub or a clean install unless the matching asset files are imported.
 
 Automated pass means the specific behavior has a focused automated assertion and passed CI. It does not imply physical-device interaction QA. Source wired means only that a handler exists; keep it unverified until tests or device evidence cover it.
