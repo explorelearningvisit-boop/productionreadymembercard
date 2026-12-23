@@ -1422,6 +1422,15 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         },
         onUpdate: (delta) {
           final current = ctrl.overrideFor(widget.label);
+          if (ctrl.resizeSelectedImageSlotFromDrag(
+            widget.label,
+            delta,
+            size,
+            horizontalSign: horizontalSign,
+            verticalSign: verticalSign,
+          )) {
+            return;
+          }
           // size.height is the CLIPPED box, so scale the delta by the
           // current factor to keep a 1:1 drag feel with the visible edge
           // (at Height × = 1 this is the exact old formula).

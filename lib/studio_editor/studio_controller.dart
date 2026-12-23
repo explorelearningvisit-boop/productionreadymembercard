@@ -5071,6 +5071,7 @@ class LayoutDebugController extends ChangeNotifier {
   int _resizeCornerY = 0;
   Size _resizeBase = Size.zero;
   String? _gestureTargetId;
+  String? _gestureImageSlot;
   double _pinchStartScale = 1.0;
 
   bool get isCanvasDragging => _canvasDragActive;
@@ -5090,12 +5091,40 @@ class LayoutDebugController extends ChangeNotifier {
     }
     _canvasDragActive = false;
     _gestureTargetId = null;
+    _gestureImageSlot = null;
     _resizeCornerX = 0;
     _resizeCornerY = 0;
     final id = _selectedId;
     if (id == null) return;
     final rect = _measuredRects[id];
     if (rect == null) return;
+
+    // When an image slot is explicitly active in the Image inspector, keep
+    // the gesture target on that image instead of resizing/moving its host
+    // component. This gives phone users a direct drag/pinch path for each
+    // item in a multi-image stack.
+    final selectedSlot = _selectedLayerId;
+    final activeExtra = selectedSlot == null
+        ? null
+        : overrideFor(id).extraImages
+              .where((layer) => layer.id == selectedSlot)
+              .firstOrNull;
+    final validSlot =
+        activeExtra != null ||
+        selectedSlot == '__front__' ||
+        selectedSlot == '__bg__';
+    if (validSlot) {
+      _gestureImageSlot = selectedSlot;
+      _gestureTargetId = id;
+      _pinchStartScale =
+          activeExtra?.scale ??
+          (selectedSlot == '__bg__'
+              ? overrideFor(id).bgScale
+              : overrideFor(id).imgScale);
+      _canvasDragActive = true;
+      beginEditTransaction();
+      return;
+    }
 
     final isCompactTextBox =
         rect.height < 28.0 || rect.width < 44.0 || isTextLeafId(id);
@@ -5143,6 +5172,55 @@ class LayoutDebugController extends ChangeNotifier {
   void _applyGestureDelta(String id, Offset delta, {double? pinchScale}) {
     final cur = overrideFor(id);
     if (cur.locked) return;
+    final imageSlot = _gestureImageSlot;
+    if (imageSlot != null) {
+      final extra = cur.extraImages.where((l) => l.id == imageSlot).firstOrNull;
+      if (extra != null) {
+        updateImageLayer(
+          id,
+          imageSlot,
+          extra.copyWith(
+            dx: pinchScale == null
+                ? (extra.dx + delta.dx).clamp(-600.0, 600.0)
+                : extra.dx,
+            dy: pinchScale == null
+                ? (extra.dy + delta.dy).clamp(-900.0, 900.0)
+                : extra.dy,
+            scale: pinchScale?.clamp(0.15, 5.0) ?? extra.scale,
+          ),
+        );
+        return;
+      }
+      final moving = pinchScale == null;
+      if (imageSlot == '__bg__') {
+        updateElement(
+          id,
+          cur.copyWith(
+            bgDx: moving
+                ? (cur.bgDx + delta.dx).clamp(-600.0, 600.0)
+                : cur.bgDx,
+            bgDy: moving
+                ? (cur.bgDy + delta.dy).clamp(-900.0, 900.0)
+                : cur.bgDy,
+            bgScale: pinchScale?.clamp(0.3, 12.0) ?? cur.bgScale,
+          ),
+        );
+      } else {
+        updateElement(
+          id,
+          cur.copyWith(
+            imgDx: moving
+                ? (cur.imgDx + delta.dx).clamp(-600.0, 600.0)
+                : cur.imgDx,
+            imgDy: moving
+                ? (cur.imgDy + delta.dy).clamp(-900.0, 900.0)
+                : cur.imgDy,
+            imgScale: pinchScale?.clamp(0.3, 8.0) ?? cur.imgScale,
+          ),
+        );
+      }
+      return;
+    }
     if ((_resizeCornerX != 0 || _resizeCornerY != 0) && pinchScale == null) {
       // _resizeBase.height is the CLIPPED box when Height × != 1, so
       // scale the delta by the current factor for a 1:1 drag feel with
@@ -5304,9 +5382,53 @@ class LayoutDebugController extends ChangeNotifier {
     _resizeCornerX = 0;
     _resizeCornerY = 0;
     _gestureTargetId = null;
+    _gestureImageSlot = null;
     if (!_canvasDragActive) return;
     _canvasDragActive = false;
     endEditTransaction();
+  }
+
+  /// Scales the explicitly selected image slot from a corner/edge handle.
+  /// Returns false when the current selection is the host component itself.
+  bool resizeSelectedImageSlotFromDrag(
+    String id,
+    Offset delta,
+    Size size, {
+    required int horizontalSign,
+    required int verticalSign,
+  }) {
+    final slot = _selectedLayerId;
+    if (slot == null || size.width <= 0 || size.height <= 0) return false;
+    final ov = overrideFor(id);
+    final fx = horizontalSign == 0
+        ? 0.0
+        : delta.dx * horizontalSign / size.width;
+    final fy = verticalSign == 0 ? 0.0 : delta.dy * verticalSign / size.height;
+    final factor = (1.0 + (fx.abs() >= fy.abs() ? fx : fy)).clamp(0.1, 8.0);
+    final layer = ov.extraImages.where((l) => l.id == slot).firstOrNull;
+    if (layer != null) {
+      updateImageLayer(
+        id,
+        slot,
+        layer.copyWith(scale: (layer.scale * factor).clamp(0.15, 5.0)),
+      );
+      return true;
+    }
+    if (slot == '__bg__') {
+      updateElement(
+        id,
+        ov.copyWith(bgScale: (ov.bgScale * factor).clamp(0.3, 12.0)),
+      );
+      return true;
+    }
+    if (slot == '__front__') {
+      updateElement(
+        id,
+        ov.copyWith(imgScale: (ov.imgScale * factor).clamp(0.3, 8.0)),
+      );
+      return true;
+    }
+    return false;
   }
 
   void endCanvasDrag() => endCanvasGesture();

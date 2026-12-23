@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-23 · source build: `1.0.5+206` · phone design snapshot: 2026-12-22
+Updated: 2026-12-23 · source build: `1.0.5+207` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -32,6 +32,7 @@ Updated: 2026-12-23 · source build: `1.0.5+206` · phone design snapshot: 2026-
 | Select / replace / BG / add layer | asset tile tap, `applyImageToElement`, `applyBgImageToElement`, `addImageLayer` | automated replace/remove routing; device hit testing pending |
 | Remove image | tray `Remove`, image-slot removal and empty-source sentinel | automated regression coverage exists |
 | Crop / cutout / color / background-shadow | `StudioImageCutoutAndEditSheet` | source-wired, undo/redo and bitmap core have unit coverage; full phone gesture/pixel QA pending |
+| Selected image slot drag / pinch / resize | controller gesture target + image-slot transforms | b207 focused unit test added; awaiting CI; physical touch feel pending |
 | Pinch, crop frame, pan | image canvas `onScale*` / crop gesture logic | source-wired; high confidence requires physical touch check |
 | Local upload / gallery | Android `bad_gym/asset_picker` channel | device pending because no ADB/Shizuku session is connected |
 

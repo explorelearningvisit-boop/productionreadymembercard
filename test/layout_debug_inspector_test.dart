@@ -278,6 +278,46 @@ void main() {
     ctrl.resetAll();
   });
 
+  test('active image layer drag and pinch change the image, not its host', () {
+    final ctrl = LayoutDebugController.instance;
+    ctrl.selectElement('PayKPI', openPanel: false);
+    ctrl.reportRect('PayKPI', const Rect.fromLTRB(0, 0, 100, 100));
+    final layer = ctrl.addImageLayer('PayKPI', 'assets/test.png');
+
+    ctrl.beginCanvasGesture(const Offset(50, 50));
+    ctrl.canvasGestureUpdate(const Offset(12, 7), 1.0, 1);
+    ctrl.endCanvasGesture();
+    var active = ctrl.overrideFor('PayKPI').extraImages.single;
+    expect(active.dx, 12);
+    expect(active.dy, 7);
+    expect(ctrl.overrideFor('PayKPI').dx, 0);
+    expect(ctrl.overrideFor('PayKPI').dy, 0);
+
+    ctrl.beginCanvasGesture(const Offset(50, 50));
+    ctrl.canvasGestureUpdate(Offset.zero, 1.5, 2);
+    ctrl.endCanvasGesture();
+    active = ctrl.overrideFor('PayKPI').extraImages.single;
+    expect(active.scale, closeTo(1.5, 0.001));
+
+    ctrl.selectLayerId(layer.id);
+    expect(
+      ctrl.resizeSelectedImageSlotFromDrag(
+        'PayKPI',
+        const Offset(20, 0),
+        const Size(100, 100),
+        horizontalSign: 1,
+        verticalSign: 0,
+      ),
+      isTrue,
+    );
+    expect(
+      ctrl.overrideFor('PayKPI').extraImages.single.scale,
+      closeTo(1.8, 0.01),
+    );
+    ctrl.releaseElement('PayKPI');
+    ctrl.resetAll();
+  });
+
   test('b90 smart groups: KPI row and check-in/freeze move as one', () {
     final ctrl = LayoutDebugController.instance;
     expect(

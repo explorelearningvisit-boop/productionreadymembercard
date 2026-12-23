@@ -1,3 +1,10 @@
+## b207 — direct gesture editing for selected image slots (2026-12-23)
+
+- Closing the gap found during phone-state audit: when `Front`, `BG`, or an individual extra-image slot is active in the Image inspector, canvas drag now moves that image only, pinch scales it, and resize handles scale the selected image slot instead of the host component.
+- Added controller coverage for extra-layer drag, pinch and corner/edge scaling, including assertions that the host component stays still.
+- b206 CI run `51251300878` passed format, analysis, widget tests, APK/signature verification and release upload. b207 changes need a fresh CI run.
+- Version advanced to `1.0.5+207`; actual touch feel still needs a physical Android install because no device bridge is connected here.
+
 ## b206 — Studio selection hit priority + live phone design registry (2026-12-23)
 
 - Read the active phone design memory at `/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/`; the 2026-12-22 snapshot records 24 edited elements, the Futuristic Ice Glass theme, active asset references, hidden layers and `PromoGfx` breathe motion.
