@@ -8291,24 +8291,11 @@ class LayoutDebugController extends ChangeNotifier {
       final hasExplicitTheme =
           decoded['activeDesignThemeName'] != null ||
           decoded['dashboardBgColor'] != null;
-      if (!_darkDashboardMigrationDone &&
-          (!hasExplicitTheme ||
-              (decoded['activeDesignThemeName'] == 'Futuristic Ice Glass' &&
-                  decoded['dashboardBgColor'] != null))) {
-        final dark = kBuiltinDesignThemes.firstWhere(
-          (theme) => theme.name == 'Cosmic Neon Glass',
-        );
-        _activeDesignThemeName = dark.name;
-        _activeTokenSetName = dark.tokenSetName;
-        _dashboardBgColor = dark.canvasTop;
-        _dashboardBgGradient = dark.canvasBottom;
-        _dashboardFrameColor = dark.frameColor;
-        _dashboardFontFamily = dark.fontFamily;
-        _radiusDelta = dark.radiusDelta;
-        _borderWidthDelta = dark.borderWidthDelta;
-        _uiAuraPearlMode = false;
-        _darkDashboardMigrationDone = true;
-        savePersisted();
+      final legacyLight =
+          _activeDesignThemeName == 'Futuristic Ice Glass' &&
+          (_dashboardBgColor == null || _dashboardBgColor == 0xFFEAF2FF);
+      if (!_darkDashboardMigrationDone && (!hasExplicitTheme || legacyLight)) {
+        _applyDarkDashboardDefaults();
       }
       // b149 migration: repair legacy unversioned phone specs that carried
       // washed-out CheckIn/Freeze overlays or trapped locked Portrait layers.
@@ -8345,7 +8332,31 @@ class LayoutDebugController extends ChangeNotifier {
         savePersisted();
       }
       notifyListeners();
-    } catch (_) {}
+    } catch (_) {
+      // Asset/channel access must never leave a fresh phone on the pale
+      // prototype canvas. The dark preset is the safe visual fallback.
+      if (!_darkDashboardMigrationDone) {
+        _applyDarkDashboardDefaults();
+        notifyListeners();
+      }
+    }
+  }
+
+  void _applyDarkDashboardDefaults() {
+    final dark = kBuiltinDesignThemes.firstWhere(
+      (theme) => theme.name == 'Cosmic Neon Glass',
+    );
+    _activeDesignThemeName = dark.name;
+    _activeTokenSetName = dark.tokenSetName;
+    _dashboardBgColor = dark.canvasTop;
+    _dashboardBgGradient = dark.canvasBottom;
+    _dashboardFrameColor = dark.frameColor;
+    _dashboardFontFamily = dark.fontFamily;
+    _radiusDelta = dark.radiusDelta;
+    _borderWidthDelta = dark.borderWidthDelta;
+    _uiAuraPearlMode = false;
+    _darkDashboardMigrationDone = true;
+    savePersisted();
   }
 
   String exportJson() {
