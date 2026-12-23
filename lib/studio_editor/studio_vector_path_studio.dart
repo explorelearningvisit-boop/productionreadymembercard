@@ -6,6 +6,7 @@ import 'package:flutter_shaders_ui/flutter_shaders_ui.dart';
 import 'package:path_editor/path_editor.dart';
 
 import 'studio_controller.dart';
+import 'studio_live_fx_renderer.dart';
 import 'studio_models.dart';
 
 /// Interactive **Bezier & Pen Tool Vector Path Studio** powered by
@@ -153,6 +154,26 @@ class _StudioVectorPathPanelState extends State<StudioVectorPathPanel> {
                       }
                     },
                   ),
+                  if (widget.ctrl != null) ...[
+                    const SizedBox(width: 5),
+                    _chip(
+                      '+ Add to Canvas',
+                      key: const ValueKey('vec-add-canvas-btn'),
+                      active: true,
+                      color: const Color(0xFF22C55E),
+                      onTap: () {
+                        final d = _pathCtrl.svg;
+                        final wrapped =
+                            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 180"><path d="$d" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/></svg>';
+                        widget.ctrl!.addVectorSvgShape(wrapped);
+                        if (mounted) {
+                          setState(
+                            () => _status = '✓ Vector SVG placed on dashboard',
+                          );
+                        }
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -252,6 +273,7 @@ class _StudioEffectsGlassNeumorphicPanelState
     'Pulse',
     'Shimmer',
     'Glow Orb',
+    'Ripple',
     'Neumorphic 3D',
   ];
 
@@ -400,6 +422,8 @@ class _StudioEffectsGlassNeumorphicPanelState
         return ShimmerEffect(child: Center(child: titleCard));
       case 10:
         return GlowOrb(child: Center(child: titleCard));
+      case 11:
+        return RippleEffect(child: Center(child: titleCard));
       default:
         final baseColor = _darkCanvas
             ? const Color(0xFF1E293B)
@@ -457,17 +481,19 @@ class _StudioEffectsGlassNeumorphicPanelState
       c.updateElement(
         id,
         ov.copyWith(
+          fxPreset: 1,
           frostBlur: _glassBlur,
           bgOpacity: (1.0 - _glassFrost).clamp(0.18, 0.92),
           borderWidth: 1.3,
           borderColorValue: 0xAAFFFFFF,
         ),
       );
-      setState(() => _status = '✓ Applied Glass FX to $id');
+      setState(() => _status = '✓ Applied Liquid Glass to $id');
     } else if (_modeIdx == 4) {
       c.updateElement(
         id,
         ov.copyWith(
+          fxPreset: 2,
           borderWidth: 2.0,
           borderColorValue: 0xFF38BDF8,
           shadowBlur: 18,
@@ -476,9 +502,13 @@ class _StudioEffectsGlassNeumorphicPanelState
       );
       setState(() => _status = '✓ Applied Neon Glow Border to $id');
     } else if (_modeIdx == 11) {
+      c.updateElement(id, ov.copyWith(fxPreset: 6));
+      setState(() => _status = '✓ Applied Ripple Shader FX to $id');
+    } else if (_modeIdx == 12) {
       c.updateElement(
         id,
         ov.copyWith(
+          fxPreset: 3,
           neumorph: true,
           shadowBlur: _neuDepth.abs() * 2.2,
           depthZ: _neuDepth.abs(),
@@ -488,17 +518,42 @@ class _StudioEffectsGlassNeumorphicPanelState
         ),
       );
       setState(() => _status = '✓ Applied 3D Neumorphic depth to $id');
+    } else if (_modeIdx == 8) {
+      c.updateElement(id, ov.copyWith(fxPreset: 5));
+      setState(() => _status = '✓ Applied Pulse Shader FX to $id');
     } else {
       c.updateElement(
         id,
         ov.copyWith(
+          fxPreset: 4,
           animType: DebugAnimType.shimmer,
           shadowBlur: 16,
           shadowColorValue: 0x7738BDF8,
         ),
       );
-      setState(() => _status = '✓ Applied Shader shimmer FX to $id');
+      setState(() => _status = '✓ Applied Shader FX to $id');
     }
+  }
+
+  void _applyShaderToCanvasBg() {
+    final c = widget.ctrl;
+    if (c == null) return;
+    final presetIdx = switch (_modeIdx) {
+      0 => StudioCanvasShaderMode.aurora.index,
+      1 => StudioCanvasShaderMode.meshGradient.index,
+      2 || 3 => StudioCanvasShaderMode.frosted.index,
+      5 => StudioCanvasShaderMode.fire.index,
+      6 => StudioCanvasShaderMode.water.index,
+      7 => StudioCanvasShaderMode.wave.index,
+      8 => StudioCanvasShaderMode.pulse.index,
+      10 => StudioCanvasShaderMode.glowOrb.index,
+      _ => StudioCanvasShaderMode.aurora.index,
+    };
+    c.setCanvasShaderPreset(presetIdx);
+    setState(
+      () => _status =
+          '✓ Canvas BG shader: ${StudioCanvasShaderMode.fromIndex(presetIdx).label}',
+    );
   }
 
   @override
@@ -517,7 +572,7 @@ class _StudioEffectsGlassNeumorphicPanelState
                     _shaderModes[i],
                     key: ValueKey('fx-mode-$i'),
                     active: _modeIdx == i,
-                    color: i == 11
+                    color: i == 12
                         ? const Color(0xFF10B981)
                         : const Color(0xFF7C3AED),
                     onTap: () => setState(() => _modeIdx = i),
@@ -552,7 +607,7 @@ class _StudioEffectsGlassNeumorphicPanelState
                     enabledThumbRadius: 5,
                   ),
                 ),
-                child: _modeIdx == 11
+                child: _modeIdx == 12
                     ? Slider(
                         value: _neuDepth,
                         min: -12,
@@ -567,7 +622,7 @@ class _StudioEffectsGlassNeumorphicPanelState
                       ),
               ),
             ),
-            if (_modeIdx == 11) ...[
+            if (_modeIdx == 12) ...[
               _chip(
                 _neuShape.name,
                 active: true,
@@ -589,14 +644,23 @@ class _StudioEffectsGlassNeumorphicPanelState
             ] else
               _chip('Blur ${_glassBlur.round()}dp', active: true, onTap: () {}),
             const SizedBox(width: 5),
-            if (widget.ctrl != null)
+            if (widget.ctrl != null) ...[
               _chip(
-                'Apply Style',
+                'Canvas BG',
+                key: const ValueKey('fx-apply-canvas-bg-btn'),
+                active: true,
+                color: const Color(0xFF0EA5E9),
+                onTap: _applyShaderToCanvasBg,
+              ),
+              const SizedBox(width: 5),
+              _chip(
+                'Apply Card',
                 key: const ValueKey('fx-apply-to-selected-btn'),
                 active: true,
                 color: const Color(0xFF22C55E),
                 onTap: _applyEffectToSelection,
               ),
+            ],
           ],
         ),
         if (_status != null)

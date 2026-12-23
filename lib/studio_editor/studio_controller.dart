@@ -153,6 +153,8 @@ class LayoutDebugController extends ChangeNotifier {
   /// owner background layer paints over the Neon Iron ramp.
   int _dashboardBgFit = 0;
   double _dashboardBgOpacity = 1.0;
+  int _canvasShaderPresetIndex = 0;
+  double _canvasShaderOpacity = 0.36;
 
   // --- Movable Canvas Radial Spotlight Engine (stage lighting) ---
   bool _spotlightEnabled = false;
@@ -2266,6 +2268,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+    _canvasShaderPresetIndex = 0;
     _uiCloudScallop = true;
     _uiBoundaryOverflow = true;
     _uiSquadBentoKpi = true;
@@ -2295,6 +2298,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+    _canvasShaderPresetIndex = 0;
     _uiCloudScallop = false;
     _uiBoundaryOverflow = true;
     _uiSquadBentoKpi = false;
@@ -2328,6 +2332,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+    _canvasShaderPresetIndex = 0;
     _uiCloudScallop = true;
     _uiBoundaryOverflow = true;
     _uiSquadBentoKpi = false;
@@ -2492,6 +2497,7 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = theme.fontFamily;
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
+    _canvasShaderPresetIndex = 0;
     // Owner reference themes are real visual compositions, not just colour
     // swatches.  Their poster/background asset becomes the dashboard canvas;
     // a verified transparent companion, when available, becomes the member
@@ -3644,6 +3650,8 @@ class LayoutDebugController extends ChangeNotifier {
   String? get dashboardBgImage => _dashboardBgImage;
   int get dashboardBgFit => _dashboardBgFit;
   double get dashboardBgOpacity => _dashboardBgOpacity;
+  int get canvasShaderPresetIndex => _canvasShaderPresetIndex;
+  double get canvasShaderOpacity => _canvasShaderOpacity;
   bool get spotlightEnabled => _spotlightEnabled;
   double get spotlightX => _spotlightX;
   double get spotlightY => _spotlightY;
@@ -3814,6 +3822,13 @@ class LayoutDebugController extends ChangeNotifier {
         ((decoded['dashboardBgOpacity'] as num?)?.toDouble() ?? 1.0).clamp(
           0.2,
           1.0,
+        );
+    _canvasShaderPresetIndex =
+        ((decoded['canvasShaderPreset'] as num?)?.toInt() ?? 0).clamp(0, 10);
+    _canvasShaderOpacity =
+        ((decoded['canvasShaderOpacity'] as num?)?.toDouble() ?? 0.36).clamp(
+          0.08,
+          0.92,
         );
     _spotlightEnabled = decoded['spotOn'] as bool? ?? false;
     _spotlightX = ((decoded['spotX'] as num?)?.toDouble() ?? 0.5).clamp(
@@ -5934,6 +5949,78 @@ class LayoutDebugController extends ChangeNotifier {
     savePersisted();
     notifyListeners();
     return shape;
+  }
+
+  /// Inserts a live editable SVG vector shape (from `path_editor` or SVG Hub)
+  /// directly onto the dashboard canvas.
+  StudioShape addVectorSvgShape(
+    String svgMarkup, {
+    double width = 160,
+    double height = 120,
+  }) {
+    _recordUndo();
+    final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final shape = StudioShape(
+      id: id,
+      kind: StudioShapeKind.rect,
+      x: ((_viewport.width - width) / 2).clamp(8.0, 720.0),
+      y: (_viewport.height * 0.32).clamp(60.0, 1400.0),
+      width: width,
+      height: height,
+      fillValue: 0x00000000,
+      svgMarkup: svgMarkup,
+    );
+    _shapes.add(shape);
+    registerElement(id);
+    _shapesPanelOpen = false;
+    _selectedId = id;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  /// Inserts a live Lottie JSON animation directly onto the dashboard canvas.
+  StudioShape addLottieShape(
+    String lottieJson, {
+    double width = 130,
+    double height = 130,
+  }) {
+    _recordUndo();
+    final id = 'Shape:rect${_nextShapeSeq(StudioShapeKind.rect)}';
+    final shape = StudioShape(
+      id: id,
+      kind: StudioShapeKind.rect,
+      x: ((_viewport.width - width) / 2).clamp(8.0, 720.0),
+      y: (_viewport.height * 0.32).clamp(60.0, 1400.0),
+      width: width,
+      height: height,
+      fillValue: 0x00000000,
+      lottieJson: lottieJson,
+    );
+    _shapes.add(shape);
+    registerElement(id);
+    _shapesPanelOpen = false;
+    _selectedId = id;
+    savePersisted();
+    notifyListeners();
+    return shape;
+  }
+
+  void setCanvasShaderPreset(int index) {
+    final next = index.clamp(0, 10);
+    if (_canvasShaderPresetIndex == next) return;
+    _recordUndo();
+    _canvasShaderPresetIndex = next;
+    savePersisted();
+    notifyListeners();
+  }
+
+  void setCanvasShaderOpacity(double value) {
+    final v = value.clamp(0.08, 0.92);
+    if ((_canvasShaderOpacity - v).abs() < 0.001) return;
+    _canvasShaderOpacity = v;
+    savePersisted();
+    notifyListeners();
   }
 
   void updateShape(StudioShape next) {
@@ -8116,6 +8203,8 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardBgImage = null;
     _dashboardBgFit = 0;
     _dashboardBgOpacity = 1.0;
+    _canvasShaderPresetIndex = 0;
+    _canvasShaderOpacity = 0.36;
     _spotlightEnabled = false;
     _spotlightX = 0.5;
     _spotlightY = 0.36;
@@ -8485,6 +8574,12 @@ class LayoutDebugController extends ChangeNotifier {
       if (_dashboardBgOpacity < 0.999)
         'dashboardBgOpacity': double.parse(
           _dashboardBgOpacity.toStringAsFixed(2),
+        ),
+      if (_canvasShaderPresetIndex != 0)
+        'canvasShaderPreset': _canvasShaderPresetIndex,
+      if ((_canvasShaderOpacity - 0.36).abs() >= 0.01)
+        'canvasShaderOpacity': double.parse(
+          _canvasShaderOpacity.toStringAsFixed(2),
         ),
       if (_spotlightEnabled) 'spotOn': true,
       if (_spotlightEnabled) ...{

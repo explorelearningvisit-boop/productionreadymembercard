@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -5,6 +6,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:full_svg_flutter/full_svg_flutter.dart'
+    as full_svg
+    show AnimatedSvgPicture;
+import 'package:lottie/lottie.dart';
 
 import '../services/ai_alert_service.dart';
 import 'external_workspace_sheet.dart';
@@ -20,6 +25,7 @@ import 'studio_controller.dart';
 import 'studio_format_exporter.dart';
 import 'studio_glass_chrome.dart';
 import 'studio_image_fx.dart';
+import 'studio_live_fx_renderer.dart';
 import 'studio_models.dart';
 
 /// Optional pinch-to-zoom & pan canvas wrapper + Wireframe Audit + Laptop/TV keyboard & D-Pad shortcuts.
@@ -636,6 +642,16 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ),
           ],
         ),
+        child: out,
+      );
+    }
+    if (ov.fxPreset > 0) {
+      out = StudioElementFxWrapper(
+        fxPreset: ov.fxPreset,
+        radius: ov.borderRadius ?? widget.radius ?? 14.0,
+        frostBlur: ov.frostBlur,
+        depthZ: ov.depthZ,
+        theme: ctrl.effectiveDesignTheme,
         child: out,
       );
     }
@@ -4481,7 +4497,29 @@ class _ShapeLayerItem extends StatelessWidget {
       );
     }
 
-    Widget body = shape.boolOpIndex > 0
+    final hasLottie = shape.lottieJson != null && shape.lottieJson!.isNotEmpty;
+    final hasSvg = shape.svgMarkup != null && shape.svgMarkup!.isNotEmpty;
+    Widget body = hasLottie
+        ? SizedBox(
+            width: shape.width,
+            height: shape.height,
+            child: Lottie.memory(
+              Uint8List.fromList(utf8.encode(shape.lottieJson!)),
+              fit: BoxFit.contain,
+            ),
+          )
+        : hasSvg
+        ? SizedBox(
+            width: shape.width,
+            height: shape.height,
+            child: full_svg.AnimatedSvgPicture.string(
+              shape.svgMarkup!,
+              width: shape.width,
+              height: shape.height,
+              fit: BoxFit.contain,
+            ),
+          )
+        : shape.boolOpIndex > 0
         ? SizedBox(
             width: shape.width,
             height: shape.height,
@@ -11199,6 +11237,28 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             max: 1.0,
             onChanged: ctrl.setDashboardBgOpacity,
           ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const Text(
+                  'Shader ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final m in StudioCanvasShaderMode.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      key: ValueKey('global-shader-${m.name}'),
+                      label: m.label,
+                      active: ctrl.canvasShaderPresetIndex == m.index,
+                      onTap: () => ctrl.setCanvasShaderPreset(m.index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
           Row(
             children: [
               _HeaderBtn(
@@ -12088,29 +12148,57 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
-            Row(
-              children: [
-                const Text(
-                  'Style ',
-                  style: TextStyle(color: Colors.white70, fontSize: 10),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: _TabChip(
-                    label: 'Neumorph',
-                    active: ov.neumorph,
-                    onTap: () {
-                      for (final t in targets) {
-                        final tov = ctrl.overrideFor(t);
-                        ctrl.updateElement(
-                          t,
-                          tov.copyWith(neumorph: !tov.neumorph),
-                        );
-                      }
-                    },
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Style ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _TabChip(
+                      label: 'Neumorph',
+                      active: ov.neumorph,
+                      onTap: () {
+                        for (final t in targets) {
+                          final tov = ctrl.overrideFor(t);
+                          ctrl.updateElement(
+                            t,
+                            tov.copyWith(neumorph: !tov.neumorph),
+                          );
+                        }
+                      },
+                    ),
+                  ),
+                  for (final fx in const [
+                    (1, 'GlassFX'),
+                    (2, 'GlowRim'),
+                    (3, 'Neu3D'),
+                    (4, 'Shimmer'),
+                    (5, 'Pulse'),
+                    (6, 'Ripple'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('boxbg-fx-${fx.$1}'),
+                        label: fx.$2,
+                        active: ov.fxPreset == fx.$1,
+                        onTap: () {
+                          final next = ov.fxPreset == fx.$1 ? 0 : fx.$1;
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl.overrideFor(t).copyWith(fxPreset: next),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ),
             _SliderRow(
               label: 'Blur',

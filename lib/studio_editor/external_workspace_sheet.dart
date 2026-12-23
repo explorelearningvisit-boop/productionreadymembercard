@@ -752,8 +752,8 @@ class _ExternalEcosystemHubSheetState extends State<ExternalEcosystemHubSheet> {
                       Expanded(
                         child: switch (_tab) {
                           0 => _buildTokensTab(),
-                          1 => const StudioSvgPreviewPanel(),
-                          2 => const StudioLottiePreviewPanel(),
+                          1 => StudioSvgPreviewPanel(ctrl: widget.ctrl),
+                          2 => StudioLottiePreviewPanel(ctrl: widget.ctrl),
                           3 => const StudioFramerMotionPlayground(),
                           4 => StudioMeshShaderPlayground(ctrl: widget.ctrl),
                           5 => const StudioLucideIconBrowser(),

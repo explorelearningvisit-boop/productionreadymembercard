@@ -495,6 +495,7 @@ class ElementOverride {
     this.scrollEndOpacity = 1.0,
     this.lightAzimuthDeg = 315.0,
     this.extrudeDepth = 0.0,
+    this.fxPreset = 0,
   });
 
   final double dx;
@@ -699,6 +700,7 @@ class ElementOverride {
   final bool followCursor3D;
   final double lightAzimuthDeg;
   final double extrudeDepth;
+  final int fxPreset;
 
   /// Stage 4 Framer/Spline Scroll-3D Storytelling & Sticky Pause Range:
   /// drives swim (`scrollEndDx/Dy`), 3D yaw (`scrollEndRotateY`), spin (`scrollEndRotateZ`),
@@ -843,7 +845,8 @@ class ElementOverride {
       scrollEndRotateZ == 0.0 &&
       scrollEndOpacity == 1.0 &&
       (lightAzimuthDeg - 315.0).abs() < 0.01 &&
-      extrudeDepth == 0.0;
+      extrudeDepth == 0.0 &&
+      fxPreset == 0;
 
   FontWeight? get resolvedFontWeight {
     switch (fontWeightLevel) {
@@ -1110,6 +1113,7 @@ class ElementOverride {
     double? scrollEndOpacity,
     double? lightAzimuthDeg,
     double? extrudeDepth,
+    int? fxPreset,
   }) {
     return ElementOverride(
       dx: dx ?? this.dx,
@@ -1269,6 +1273,7 @@ class ElementOverride {
       scrollEndOpacity: scrollEndOpacity ?? this.scrollEndOpacity,
       lightAzimuthDeg: lightAzimuthDeg ?? this.lightAzimuthDeg,
       extrudeDepth: extrudeDepth ?? this.extrudeDepth,
+      fxPreset: fxPreset ?? this.fxPreset,
     );
   }
 
@@ -1451,6 +1456,7 @@ class ElementOverride {
       'lightAzimuthDeg': double.parse(lightAzimuthDeg.toStringAsFixed(0)),
     if (extrudeDepth != 0.0)
       'extrudeDepth': double.parse(extrudeDepth.toStringAsFixed(1)),
+    if (fxPreset != 0) 'fxPreset': fxPreset,
   };
 
   factory ElementOverride.fromJson(Map<String, dynamic> json) {
@@ -1718,6 +1724,7 @@ class ElementOverride {
         0.0,
         24.0,
       ),
+      fxPreset: ((json['fxPreset'] as num?)?.toInt() ?? 0).clamp(0, 6),
     );
   }
 }
@@ -1942,6 +1949,8 @@ class StudioShape {
     this.boolSecondaryKind,
     this.boolOffsetX = 18.0,
     this.boolOffsetY = 12.0,
+    this.svgMarkup,
+    this.lottieJson,
   });
 
   final String id;
@@ -2055,6 +2064,8 @@ class StudioShape {
   final StudioShapeKind? boolSecondaryKind;
   final double boolOffsetX;
   final double boolOffsetY;
+  final String? svgMarkup;
+  final String? lottieJson;
 
   StudioShape copyWith({
     String? id,
@@ -2136,6 +2147,8 @@ class StudioShape {
     StudioShapeKind? boolSecondaryKind,
     double? boolOffsetX,
     double? boolOffsetY,
+    String? svgMarkup,
+    String? lottieJson,
   }) => StudioShape(
     id: id ?? this.id,
     kind: kind ?? this.kind,
@@ -2221,6 +2234,8 @@ class StudioShape {
     boolSecondaryKind: boolSecondaryKind ?? this.boolSecondaryKind,
     boolOffsetX: boolOffsetX ?? this.boolOffsetX,
     boolOffsetY: boolOffsetY ?? this.boolOffsetY,
+    svgMarkup: svgMarkup ?? this.svgMarkup,
+    lottieJson: lottieJson ?? this.lottieJson,
   );
 
   Map<String, dynamic> toJson() => {
@@ -2326,6 +2341,8 @@ class StudioShape {
       'boolDx': double.parse(boolOffsetX.toStringAsFixed(1)),
     if (boolOpIndex != 0)
       'boolDy': double.parse(boolOffsetY.toStringAsFixed(1)),
+    if (svgMarkup != null && svgMarkup!.isNotEmpty) 'svgMarkup': svgMarkup,
+    if (lottieJson != null && lottieJson!.isNotEmpty) 'lottieJson': lottieJson,
   };
 
   factory StudioShape.fromJson(Map<String, dynamic> json) {
@@ -2504,6 +2521,8 @@ class StudioShape {
             ),
       boolOffsetX: (json['boolDx'] as num?)?.toDouble() ?? 18.0,
       boolOffsetY: (json['boolDy'] as num?)?.toDouble() ?? 12.0,
+      svgMarkup: json['svgMarkup'] as String?,
+      lottieJson: json['lottieJson'] as String?,
     );
   }
 

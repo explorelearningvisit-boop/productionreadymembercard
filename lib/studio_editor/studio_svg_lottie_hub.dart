@@ -8,6 +8,8 @@ import 'package:full_svg_flutter/full_svg_flutter.dart'
     show AnimatedSvgPicture;
 import 'package:lottie/lottie.dart';
 
+import 'studio_controller.dart';
+
 /// Built-in crisp starter vector SVGs (pure geometric vector paths) for instant
 /// editing & tinting inside **SVG Vector Studio (`flutter_svg 2.6.0`)**.
 const kStudioSvgPresets = <({String name, String svg})>[
@@ -161,7 +163,9 @@ String get kBuiltinPulseLottieJson => kStudioLottiePresets.first.json;
 /// Code editor is cleanly tucked behind a **Code** toggle so non-technical
 /// users see a big live visual canvas first.
 class StudioSvgPreviewPanel extends StatefulWidget {
-  const StudioSvgPreviewPanel({super.key});
+  const StudioSvgPreviewPanel({super.key, this.ctrl});
+
+  final LayoutDebugController? ctrl;
 
   @override
   State<StudioSvgPreviewPanel> createState() => _StudioSvgPreviewPanelState();
@@ -293,6 +297,21 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
               color: const Color(0xFF0F766E),
               onTap: () => setState(() => _showCode = !_showCode),
             ),
+            if (widget.ctrl != null)
+              _pillChip(
+                key: const ValueKey('svg-add-canvas-btn'),
+                label: '+ Add to Canvas',
+                active: true,
+                color: const Color(0xFF22C55E),
+                onTap: () {
+                  widget.ctrl!.addVectorSvgShape(_svgCtrl.text);
+                  if (mounted) {
+                    setState(
+                      () => _status = '✓ SVG added onto dashboard canvas',
+                    );
+                  }
+                },
+              ),
           ],
         ),
         if (_showCode) ...[
@@ -348,7 +367,9 @@ class _StudioSvgPreviewPanelState extends State<StudioSvgPreviewPanel> {
 /// Offers 3 built-in offline presets first; URL input is tucked behind a
 /// clean **URL** toggle for non-technical simplicity.
 class StudioLottiePreviewPanel extends StatefulWidget {
-  const StudioLottiePreviewPanel({super.key});
+  const StudioLottiePreviewPanel({super.key, this.ctrl});
+
+  final LayoutDebugController? ctrl;
 
   @override
   State<StudioLottiePreviewPanel> createState() =>
@@ -409,6 +430,20 @@ class _StudioLottiePreviewPanelState extends State<StudioLottiePreviewPanel> {
                 color: const Color(0xFF0EA5E9),
                 onTap: () => setState(() => _showUrl = !_showUrl),
               ),
+              if (widget.ctrl != null) ...[
+                const SizedBox(width: 5),
+                _pillChip(
+                  key: const ValueKey('lottie-add-canvas-btn'),
+                  label: '+ Add to Canvas',
+                  active: true,
+                  color: const Color(0xFF22C55E),
+                  onTap: () {
+                    widget.ctrl!.addLottieShape(
+                      kStudioLottiePresets[_presetIdx].json,
+                    );
+                  },
+                ),
+              ],
             ],
           ),
         ),

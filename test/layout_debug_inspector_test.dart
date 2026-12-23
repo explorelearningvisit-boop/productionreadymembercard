@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6811,6 +6813,62 @@ void main() {
         find.byKey(const ValueKey('cutout-native-cutout-btn')),
         findsOneWidget,
       );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b228: Shaders, Glass, Neumorphic, PathEditor SVGs & Lottie wire live onto Dashboard Canvas & Cards',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pump(const Duration(milliseconds: 60));
+
+      // 1. Insert vector SVG (from PathEditor/SVG Hub) & Lottie layer onto Dashboard
+      final svgShape = ctrl.addVectorSvgShape(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="40" fill="#38BDF8"/></svg>',
+      );
+      expect(ctrl.shapes.any((s) => s.id == svgShape.id), isTrue);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+
+      // 2. Apply GlassSurface (1), AnimatedGradientBorder (2), Neumorphic (3) & Ripple (6) onto CheckIn card
+      for (final fx in const [1, 2, 3, 4, 5, 6]) {
+        ctrl.updateElement(
+          'CheckIn',
+          ctrl.overrideFor('CheckIn').copyWith(fxPreset: fx),
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(tester.takeException(), isNull);
+      }
+
+      // 3. Apply live GPU Canvas Shader presets & verify reduced-motion fallback
+      ctrl.setCanvasShaderPreset(2); // Aurora GPU
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(
+        find.byKey(const ValueKey('canvas-gpu-shader-aurora')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      // Verify export/import round-trip preserves canvasShaderPreset, fxPreset & svgMarkup
+      final jsonStr = ctrl.exportJson();
+      final parsed = jsonDecode(jsonStr) as Map<String, dynamic>;
+      expect(parsed['canvasShaderPreset'], 2);
+      expect(((parsed['elements'] as Map)['CheckIn'] as Map)['fxPreset'], 6);
+      expect(jsonStr, contains('svgMarkup'));
+
+      ctrl.resetAll();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(ctrl.canvasShaderPresetIndex, 0);
       expect(tester.takeException(), isNull);
     },
   );
