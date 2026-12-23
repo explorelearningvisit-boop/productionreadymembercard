@@ -26,4 +26,4 @@ A read-only snapshot from 2026-12-22 is kept in `phone_snapshots/2026-12-22/`. T
 - **Automated pass**: a targeted Flutter test asserts the behavior.
 - **Source wired**: a visible control reaches an implementation, but no focused behavior assertion was found.
 - **Device pending**: requires a real Android touch/picker/permission/render check. This environment currently has no connected ADB device or running Shizuku bridge.
-- **Fixed in b205**: regression and correction are present in this change; CI still needs to run before calling it verified.
+- **Fixed in b206**: regression and correction are present in this change; CI still needs to run before calling it verified.

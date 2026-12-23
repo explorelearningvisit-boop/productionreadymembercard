@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-23 · source build: `1.0.5+205` · phone design snapshot: 2026-12-22
+Updated: 2026-12-23 · source build: `1.0.5+206` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -37,7 +37,7 @@ Updated: 2026-12-23 · source build: `1.0.5+205` · phone design snapshot: 2026-
 
 ## Confirmed selection bug and repair
 
-Before b205, `_resolveChain` combined exact element bounds with the expanded overflow hit areas for scaled `:Art` images. If a neighboring art box overlapped the expansion, the later-painted neighbor could win even while the finger was inside the intended image's own bounds. b205 resolves exact measured hits first and only consults expanded overflow bounds when no exact bounds contain the point. A regression test covers this overlap case. See `test/layout_debug_inspector_test.dart` (`overlapping overflow hit areas do not steal an exact image tap`).
+Before b205, `_resolveChain` combined exact element bounds with the expanded overflow hit areas for scaled `:Art` images. If a neighboring art box overlapped the expansion, the later-painted neighbor could win even while the finger was inside the intended image's own bounds. b206 resolves exact measured hits first and only consults expanded overflow bounds when no exact bounds contain the point. A regression test covers this overlap case. See `test/layout_debug_inspector_test.dart` (`overlapping overflow hit areas do not steal an exact image tap`).
 
 ## Release verification
 

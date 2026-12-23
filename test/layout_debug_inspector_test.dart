@@ -271,6 +271,10 @@ void main() {
     ctrl.selectAtPosition(const Offset(95, 50));
     expect(ctrl.selectedId, 'PhotoA:Art');
 
+    // These are synthetic bounds without mounted DebugBoundsTags, so release
+    // them explicitly instead of leaving stale global hit-test entries.
+    ctrl.releaseElement('PhotoA:Art');
+    ctrl.releaseElement('PhotoB:Art');
     ctrl.resetAll();
   });
 

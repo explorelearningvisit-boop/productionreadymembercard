@@ -1,9 +1,9 @@
-## b205 — Studio selection hit priority + live phone design registry (2026-12-23)
+## b206 — Studio selection hit priority + live phone design registry (2026-12-23)
 
 - Read the active phone design memory at `/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY/`; the 2026-12-22 snapshot records 24 edited elements, the Futuristic Ice Glass theme, active asset references, hidden layers and `PromoGfx` breathe motion.
 - Fixed exact-bound hit priority in `_resolveChain`: when a tap is inside a measured element, a neighboring image's expanded overflow target can no longer steal it. Expanded art bounds remain a fallback when the finger is outside all measured element bounds. Added an overlap regression test.
 - Added `docs/studio_audit/` with the tool registry, phone spec/changelog snapshot and live motion/asset assignment registry.
-- Version advanced to `1.0.5+205`. Local Flutter executable is not available in this Termux workspace; GitHub Actions is the verification gate. Physical device QA is pending because no ADB or Shizuku target is connected.
+- First CI attempt for b205 (`51250571390`) found that the new regression test left synthetic bounds registered and polluted later tests. The synthetic entries now release during cleanup. Version advanced to `1.0.5+206`; local Flutter executable is not available in this Termux workspace, so GitHub Actions is the verification gate. Physical device QA is pending because no ADB or Shizuku target is connected.
 
 ## b98–b99 — Studio asset/select fixes + Dessert Pop theme
 
