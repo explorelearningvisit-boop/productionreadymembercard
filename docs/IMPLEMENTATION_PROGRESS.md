@@ -1,3 +1,8 @@
+## b213 — correct asset tray scroll test finder
+
+- b212 CI identified that `Scrollable.of()` was called from the GridView element, above its descendant Scrollable. Updated the test to read the descendant `ScrollableState` for both grid and row, preserving real direction/extent/drag assertions.
+- Advanced versionCode to 213 for the next build.
+
 ## b212 — prove asset tray browse directions and scrolling (2026-12-23)
 
 - Extended the Assets drawer widget test to assert that the 2-row grid scrolls vertically and the 1-row mode scrolls horizontally, with non-zero scroll extent and actual drag offset changes in both layouts.
