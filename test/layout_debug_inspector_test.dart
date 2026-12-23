@@ -258,6 +258,22 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('overlapping overflow hit areas do not steal an exact image tap', () {
+    final ctrl = LayoutDebugController.instance;
+    if (!ctrl.enabled) ctrl.toggleEnabled();
+    ctrl.registerElement('PhotoA:Art');
+    ctrl.registerElement('PhotoB:Art');
+    ctrl.reportRect('PhotoA:Art', const Rect.fromLTRB(0, 0, 100, 100));
+    ctrl.reportRect('PhotoB:Art', const Rect.fromLTRB(110, 0, 210, 100));
+
+    // This point is inside PhotoA and within PhotoB's overflow allowance.
+    // The exact image must win over a later-registered neighbour.
+    ctrl.selectAtPosition(const Offset(95, 50));
+    expect(ctrl.selectedId, 'PhotoA:Art');
+
+    ctrl.resetAll();
+  });
+
   test('b90 smart groups: KPI row and check-in/freeze move as one', () {
     final ctrl = LayoutDebugController.instance;
     expect(

@@ -1,0 +1,426 @@
+{
+  "specVersion": 2,
+  "fontScale": 1.0,
+  "borderWidthDelta": 0.0,
+  "radiusDelta": 0.0,
+  "graphicScale": 1.0,
+  "graphicOffsetX": 0.0,
+  "graphicOffsetY": 0.0,
+  "animSpeed": 1.0,
+  "topStripHeightDelta": 0.0,
+  "paymentHeightDelta": 0.0,
+  "kpiHeightDelta": 0.0,
+  "railWidthDelta": 0.0,
+  "uiCloudScallop": false,
+  "uiBoundaryOverflow": true,
+  "uiTwoToneHeaders": false,
+  "uiRadialCallouts": true,
+  "elements": {
+    "CheckIn": {
+      "bgImageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797932677490_1797923318249_cutout_1797923318246.png",
+      "bgImageFit": 1,
+      "bgScale": 4.85,
+      "bgDx": -16.2,
+      "bgDy": 57.6
+    },
+    "CheckIn:Icon": {
+      "hidden": true
+    },
+    "CheckIn:Chevron": {
+      "hidden": true
+    },
+    "CheckIn:Art": {
+      "hidden": true,
+      "imgScale": 1.88,
+      "imgDx": -11.9
+    },
+    "Freeze:Icon": {
+      "hidden": true
+    },
+    "Freeze": {
+      "bgImageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/1797932945080_179482194ca7f1698f706fb53d1b1014.jpg",
+      "bgScale": 7.13,
+      "bgDx": 62.8,
+      "bgDy": 46.0,
+      "bgRotationDeg": -88.5
+    },
+    "Freeze:Title": {
+      "dx": 33.0,
+      "fontSizeDelta": 2.0,
+      "textColorValue": 4294967295
+    },
+    "Freeze:Sub": {
+      "dx": 21.0,
+      "textColorValue": 4294967295
+    },
+    "Freeze:Date": {
+      "dx": 18.0,
+      "textColorValue": 4294967295
+    },
+    "Freeze:Days": {
+      "dx": 15.0
+    },
+    "CheckIn:Title": {
+      "dx": 21.0
+    },
+    "Freeze:Chevron": {
+      "hidden": true
+    },
+    "PlanPill": {
+      "dx": 21.5,
+      "dy": -0.2,
+      "bgStrength": 0.52,
+      "bgColorValue": 4294957133,
+      "bgGradientAngleDeg": 0.0,
+      "tiltXDeg": 0.3
+    },
+    "PromoGfx": {
+      "dx": -30.4,
+      "dy": 0.4,
+      "clipContent": false,
+      "imageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797847770821_litchi_drink_camel_cutout.png",
+      "animType": "breathe",
+      "imgScale": 2.15,
+      "imgDx": -37.0,
+      "imgDy": -10.3
+    },
+    "Workout:Art": {
+      "widthScale": 1.24,
+      "widthAnchor": 1,
+      "clipContent": false,
+      "imageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_3d_enjoy_peach_tree_2026-12-07.png",
+      "imgScale": 1.84,
+      "imgDy": 18.1
+    },
+    "Body:Art": {
+      "dx": 7.5,
+      "dy": 2.2,
+      "scale": 1.33,
+      "clipContent": false,
+      "imageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_3d_blueberry_hydration_glass_2026-12-07.png",
+      "imgScale": 2.65,
+      "imgDx": -4.0,
+      "imgDy": -8.0
+    },
+    "Workout": {
+      "clipContent": false
+    },
+    "KPIStats": {
+      "clipContent": false
+    },
+    "Attend:Art": {
+      "clipContent": false,
+      "imageSource": "assets/material_pack/inbox/PulseVault/13_blinkit_grocery_bag_cutout.png",
+      "imgScale": 1.58,
+      "imgDy": 10.3
+    },
+    "PayKPI:Art": {
+      "dx": 3.7,
+      "dy": 50.4,
+      "scale": 1.9,
+      "widthScale": 1.03,
+      "widthAnchor": 1,
+      "clipContent": false,
+      "imageSource": "/data/user/0/com.badgym.bad_gym_member_intelligence/files/uploaded_assets/vault/vault_1797877987945_cutout_1797877987939.png",
+      "imgScale": 1.45,
+      "imgDx": 5.8,
+      "imgDy": 1.3
+    },
+    "Attend": {
+      "clipContent": false
+    },
+    "PayKPI": {
+      "clipContent": false
+    },
+    "Body": {
+      "clipContent": false
+    },
+    "Workout:Offer": {
+      "fontSizeDelta": 6.0
+    }
+  },
+  "measuredSizes": {
+    "PassFrame": {
+      "w": 378.7,
+      "h": 266.3
+    },
+    "KPIStats": {
+      "w": 378.7,
+      "h": 178.0
+    },
+    "Progress": {
+      "w": 365.1,
+      "h": 55.7
+    },
+    "TopActionRow": {
+      "w": 365.1,
+      "h": 70.6
+    },
+    "Portrait": {
+      "w": 61.8,
+      "h": 58.0
+    },
+    "Info": {
+      "w": 280.9,
+      "h": 57.3
+    },
+    "BellBadge": {
+      "w": 27.9,
+      "h": 27.9
+    },
+    "CheckIn": {
+      "w": 179.6,
+      "h": 70.6
+    },
+    "Freeze": {
+      "w": 179.6,
+      "h": 70.6
+    },
+    "CheckIn:Title": {
+      "w": 108.1,
+      "h": 20.0
+    },
+    "CheckIn:Time": {
+      "w": 112.9,
+      "h": 15.0
+    },
+    "Freeze:Art": {
+      "w": 42.4,
+      "h": 42.2
+    },
+    "Freeze:Title": {
+      "w": 69.1,
+      "h": 19.0
+    },
+    "Freeze:Sub": {
+      "w": 116.2,
+      "h": 12.0
+    },
+    "Freeze:Date": {
+      "w": 74.6,
+      "h": 10.0
+    },
+    "Freeze:Days": {
+      "w": 94.8,
+      "h": 14.4
+    },
+    "Portrait:Plate": {
+      "w": 52.6,
+      "h": 48.8
+    },
+    "Portrait:Art": {
+      "w": 52.6,
+      "h": 48.8
+    },
+    "PlanPill": {
+      "w": 168.0,
+      "h": 21.0
+    },
+    "Info:Name": {
+      "w": 177.1,
+      "h": 18.8
+    },
+    "StatusPill": {
+      "w": 63.8,
+      "h": 18.0
+    },
+    "Info:Badge": {
+      "w": 38.9,
+      "h": 12.0
+    },
+    "Info:Age": {
+      "w": 36.3,
+      "h": 12.0
+    },
+    "Info:Gender": {
+      "w": 29.6,
+      "h": 12.0
+    },
+    "BellBadge:Count": {
+      "w": 5.9,
+      "h": 9.0
+    },
+    "Pay+Promo": {
+      "w": 365.1,
+      "h": 54.0
+    },
+    "PromoGfx": {
+      "w": 90.0,
+      "h": 60.0
+    },
+    "Pay+Promo:Wallet": {
+      "w": 36.0,
+      "h": 36.0
+    },
+    "Pay+Promo:Sub": {
+      "w": 72.2,
+      "h": 10.0
+    },
+    "Pay+Promo:OfferLead": {
+      "w": 67.2,
+      "h": 23.5
+    },
+    "Pay+Promo:OfferVal": {
+      "w": 99.1,
+      "h": 12.0
+    },
+    "Pay+Promo:CTA": {
+      "w": 55.2,
+      "h": 11.0
+    },
+    "Progress:Crown": {
+      "w": 25.0,
+      "h": 25.0
+    },
+    "Progress:Days": {
+      "w": 177.1,
+      "h": 14.0
+    },
+    "Progress:Left": {
+      "w": 56.7,
+      "h": 10.0
+    },
+    "Progress:Pct": {
+      "w": 35.8,
+      "h": 16.0
+    },
+    "Progress:Bar": {
+      "w": 344.9,
+      "h": 16.0
+    },
+    "Attend": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Workout": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "PayKPI": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Body": {
+      "w": 89.7,
+      "h": 170.0
+    },
+    "Attend:Wave": {
+      "w": 79.5,
+      "h": 159.8
+    },
+    "Attend:Art": {
+      "w": 85.5,
+      "h": 60.0
+    },
+    "Attend:Label": {
+      "w": 70.5,
+      "h": 15.3
+    },
+    "Attend:Trend": {
+      "w": 52.7,
+      "h": 17.2
+    },
+    "Attend:Val": {
+      "w": 49.0,
+      "h": 24.0
+    },
+    "Attend:Offer:Pill": {
+      "w": 74.5,
+      "h": 23.0
+    },
+    "Attend:Offer": {
+      "w": 69.7,
+      "h": 12.0
+    },
+    "Workout:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "Workout:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "Workout:Label": {
+      "w": 74.7,
+      "h": 18.6
+    },
+    "Workout:Trend": {
+      "w": 57.3,
+      "h": 17.2
+    },
+    "Workout:Val": {
+      "w": 73.9,
+      "h": 24.0
+    },
+    "Workout:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "Workout:Offer": {
+      "w": 134.6,
+      "h": 18.0
+    },
+    "PayKPI:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "PayKPI:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "PayKPI:Label": {
+      "w": 74.7,
+      "h": 18.5
+    },
+    "PayKPI:Trend": {
+      "w": 74.7,
+      "h": 15.1
+    },
+    "PayKPI:Val": {
+      "w": 92.9,
+      "h": 24.0
+    },
+    "PayKPI:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "PayKPI:Due": {
+      "w": 28.0,
+      "h": 15.0
+    },
+    "PayKPI:Offer": {
+      "w": 49.8,
+      "h": 12.0
+    },
+    "Body:Wave": {
+      "w": 80.7,
+      "h": 161.0
+    },
+    "Body:Art": {
+      "w": 86.7,
+      "h": 60.6
+    },
+    "Body:Label": {
+      "w": 74.7,
+      "h": 20.0
+    },
+    "Body:Trend": {
+      "w": 68.9,
+      "h": 17.2
+    },
+    "Body:Val": {
+      "w": 82.3,
+      "h": 24.0
+    },
+    "Body:Offer:Pill": {
+      "w": 75.7,
+      "h": 23.0
+    },
+    "Body:Offer": {
+      "w": 83.4,
+      "h": 12.0
+    }
+  },
+  "exportedAt": "2026-12-22T16:12:34.404246",
+  "aiMemoryDir": "/sdcard/Download/BADGYM_ASSETS_INBOX/AI_DESIGN_MEMORY"
+}

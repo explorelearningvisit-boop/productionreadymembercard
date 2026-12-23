@@ -4702,33 +4702,40 @@ class LayoutDebugController extends ChangeNotifier {
     bool noHits,
   })
   _resolveChain(Offset position) {
+    // Prefer exact measured bounds whenever anything is actually beneath
+    // the finger. The expanded overflow bounds are only a fallback for a
+    // photo that visibly paints outside its tagged slot. Mixing both sets
+    // let a neighbouring enlarged `:Art` touch target steal a tap from the
+    // image that was visibly touched (especially on narrow phone layouts).
+    final exactHits = <String>[
+      for (final entry in _measuredRects.entries)
+        if (entry.key != 'KPIStats' && entry.value.contains(position))
+          entry.key,
+    ];
     final hits =
-        <String>[
-          for (final entry in _measuredRects.entries)
-            // Owner b84: the KPI parent is a GROUP, not a tap target —
-            // taps must keep drilling into PayKPI/Attendance exactly as
-            // before. Select it from the Layers drawer to drag all four.
-            if (entry.key != 'KPIStats')
-              // Owner b67/b68: 3dp touch tolerance (was 1dp) — edge taps on
-              // small tiles/texts were landing just outside the measured
-              // rect. Art layers also paint overflow (scaled/cropped
-              // photos spill past the slot), so their hit area grows with
-              // the slot — tapping the spilled photo still selects it.
-              if (entry.value
-                  .inflate(
-                    entry.key.endsWith(':Art')
-                        ? (3.0 + entry.value.shortestSide * 0.25).clamp(
-                            3.0,
-                            30.0,
+        (exactHits.isNotEmpty
+              ? exactHits
+              : <String>[
+                  for (final entry in _measuredRects.entries)
+                    // KPIStats is a group, not a canvas tap target.
+                    if (entry.key != 'KPIStats')
+                      // Keep a modest overflow fallback for scaled/cropped art.
+                      if (entry.value
+                          .inflate(
+                            entry.key.endsWith(':Art')
+                                ? (3.0 + entry.value.shortestSide * 0.25).clamp(
+                                    3.0,
+                                    30.0,
+                                  )
+                                : 3.0,
                           )
-                        : 3.0,
-                  )
-                  .contains(position))
-                entry.key,
-        ]..sort((a, b) {
-          final za = overrideFor(a).zLayer.compareTo(overrideFor(b).zLayer);
-          return za != 0 ? za : _orderOf(a).compareTo(_orderOf(b));
-        });
+                          .contains(position))
+                        entry.key,
+                ])
+          ..sort((a, b) {
+            final za = overrideFor(a).zLayer.compareTo(overrideFor(b).zLayer);
+            return za != 0 ? za : _orderOf(a).compareTo(_orderOf(b));
+          });
     if (hits.isEmpty) {
       return (
         editable: const [],
