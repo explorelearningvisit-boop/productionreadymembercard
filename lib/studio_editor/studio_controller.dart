@@ -8291,9 +8291,9 @@ class LayoutDebugController extends ChangeNotifier {
       final hasExplicitTheme =
           decoded['activeDesignThemeName'] != null ||
           decoded['dashboardBgColor'] != null;
-      final legacyLight =
-          _activeDesignThemeName == 'Futuristic Ice Glass' &&
-          (_dashboardBgColor == null || _dashboardBgColor == 0xFFEAF2FF);
+      // Older persisted specs may have custom-tinted the canvas, so identify
+      // the pre-dark preset by its theme name rather than one exact color.
+      final legacyLight = _activeDesignThemeName == 'Futuristic Ice Glass';
       if (!_darkDashboardMigrationDone && (!hasExplicitTheme || legacyLight)) {
         _applyDarkDashboardDefaults();
       }
