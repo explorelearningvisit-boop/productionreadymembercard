@@ -1,3 +1,8 @@
+## b211 — toolbar zoom and responsive viewport tap coverage (2026-12-23)
+
+- Extended the live Studio toolbar widget test to tap Zoom on/off and the viewport width pill through the UI, asserting canvas zoom state and the 320 → 360 width transition.
+- Advanced versionCode to 211 for this new verified build.
+
 ## b210 — publish final b209 audit evidence (2026-12-23)
 
 - Updated the tool registry with b209's complete CI, manifest, GitHub digest and phone copy evidence. Recorded device-only checks that remain unverified because no device bridge is attached.

@@ -99,6 +99,24 @@ void main() {
       await tester.pump();
       expect(find.text('Tags:All'), findsOneWidget);
 
+      // Toolbar tap path must really enable/disable canvas zoom and cycle the
+      // responsive viewport, not just render the corresponding pills.
+      await tester.tap(find.text('Zoom'));
+      await tester.pump();
+      expect(LayoutDebugController.instance.canvasZoomEnabled, isTrue);
+      expect(find.text('Zoom:ON'), findsOneWidget);
+      await tester.tap(find.text('Zoom:ON'));
+      await tester.pump();
+      expect(LayoutDebugController.instance.canvasZoomEnabled, isFalse);
+
+      await tester.tap(find.text('W:Auto'));
+      await tester.pump();
+      expect(LayoutDebugController.instance.previewWidth, 320);
+      expect(find.text('W:320'), findsOneWidget);
+      await tester.tap(find.text('W:320'));
+      await tester.pump();
+      expect(LayoutDebugController.instance.previewWidth, 360);
+
       // Component size tags should be visible.
       expect(find.textContaining('CheckIn '), findsOneWidget);
       expect(find.textContaining('Freeze '), findsOneWidget);
