@@ -145,6 +145,8 @@ class LayoutDebugController extends ChangeNotifier {
   String? _dashboardFontFamily;
   String? _activeDesignThemeName;
   String? _dashboardBgImage;
+  // One-time migration marker for existing light dashboard specs.
+  bool _darkDashboardMigrationDone = false;
 
   /// Owner b78: how the background image fills the screen
   /// (0 = cover, 1 = contain, 2 = stretch) and how strong the whole
@@ -3733,6 +3735,8 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFrameColor = (decoded['dashboardFrameColor'] as num?)?.toInt();
     _dashboardFontFamily = decoded['dashboardFontFamily'] as String?;
     _activeDesignThemeName = decoded['activeDesignThemeName'] as String?;
+    _darkDashboardMigrationDone =
+        decoded['darkDashboardMigrationDone'] as bool? ?? false;
     _dashboardBgImage = decoded['dashboardBgImage'] as String?;
     _dashboardBgFit = ((decoded['dashboardBgFit'] as num?)?.toInt() ?? 0).clamp(
       0,
@@ -8284,6 +8288,24 @@ class LayoutDebugController extends ChangeNotifier {
       if (raw == null || raw.isEmpty) return;
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       _applySpecMap(decoded, restorePages: true);
+      if (!_darkDashboardMigrationDone &&
+          decoded['activeDesignThemeName'] == 'Futuristic Ice Glass' &&
+          decoded['dashboardBgColor'] != null) {
+        final dark = kBuiltinDesignThemes.firstWhere(
+          (theme) => theme.name == 'Cosmic Neon Glass',
+        );
+        _activeDesignThemeName = dark.name;
+        _activeTokenSetName = dark.tokenSetName;
+        _dashboardBgColor = dark.canvasTop;
+        _dashboardBgGradient = dark.canvasBottom;
+        _dashboardFrameColor = dark.frameColor;
+        _dashboardFontFamily = dark.fontFamily;
+        _radiusDelta = dark.radiusDelta;
+        _borderWidthDelta = dark.borderWidthDelta;
+        _uiAuraPearlMode = false;
+        _darkDashboardMigrationDone = true;
+        savePersisted();
+      }
       // b149 migration: repair legacy unversioned phone specs that carried
       // washed-out CheckIn/Freeze overlays or trapped locked Portrait layers.
       if (decoded['specVersion'] == null) {
@@ -8374,6 +8396,7 @@ class LayoutDebugController extends ChangeNotifier {
         'dashboardFontFamily': _dashboardFontFamily,
       if (_activeDesignThemeName != null)
         'activeDesignThemeName': _activeDesignThemeName,
+      'darkDashboardMigrationDone': _darkDashboardMigrationDone,
       if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
       if (_dashboardBgFit != 0) 'dashboardBgFit': _dashboardBgFit,
       if (_dashboardBgOpacity < 0.999)
