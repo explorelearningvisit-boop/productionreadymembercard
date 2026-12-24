@@ -3478,10 +3478,7 @@ void main() {
       await tester.scrollUntilVisible(
         canvasAssetTile,
         100,
-        scrollable: find.descendant(
-          of: find.byKey(const PageStorageKey('asset-drawer-grid')),
-          matching: find.byType(Scrollable),
-        ),
+        scrollable: find.byKey(const PageStorageKey('asset-drawer-grid')),
       );
       await tester.tap(canvasAssetTile);
       await tester.pump();
@@ -3494,10 +3491,7 @@ void main() {
       await tester.scrollUntilVisible(
         canvasAssetTile,
         100,
-        scrollable: find.descendant(
-          of: find.byKey(const PageStorageKey('asset-drawer-row')),
-          matching: find.byType(Scrollable),
-        ),
+        scrollable: find.byKey(const PageStorageKey('asset-drawer-row')),
       );
       await tester.tap(canvasAssetTile);
       await tester.pump();
