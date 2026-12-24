@@ -119,38 +119,55 @@ if [ "$STAGE_ONLY" -eq 1 ]; then
   exit 0
 fi
 
-# 4. Install with automatic retry loop (first install attempt on this device often
-#    reports "App not installed" and succeeds on retry).
+# 4. Install from Android's shell-readable staging path. PackageManager's
+#    system_server cannot reliably open an APK directly through shared-storage
+#    FUSE, and rish does not provide a dependable stdin stream for `-S`.
 EXPECTED_CODE="$(grep -E '^version:' pubspec.yaml 2>/dev/null | head -n 1 | sed -n 's/.*+\([0-9]*\).*/\1/p')"
 if run_priv_pm "id" >/dev/null 2>&1; then
-  INSTALLED_OK=0
-  APK_SIZE="$(wc -c < "$LATEST_APK" | tr -d '[:space:]')"
-  for attempt in 1 2 3 4 5; do
-    echo "[install] Attempt $attempt/5 via Shizuku/root (stream -S $APK_SIZE)..."
-    if run_priv_pm "pm path $PKG_ID" >/dev/null 2>&1; then
-      echo "[uninstall] Removing prior $PKG_ID before attempt $attempt..."
-      run_priv_pm "pm uninstall $PKG_ID" >/dev/null 2>&1 || true
-      sleep 1
+  DEVICE_APK="/data/local/tmp/bad-gym-install.apk"
+  echo "[install] Copying staged APK to $DEVICE_APK..."
+  if ! run_priv_pm "cp '$LATEST_APK' '$DEVICE_APK'"; then
+    echo "[install] Could not stage APK for PackageManager." >&2
+    exit 1
+  fi
+
+  install_from_device_tmp() {
+    run_priv_pm "pm install -r -d '$DEVICE_APK'" 2>&1 || true
+  }
+
+  INSTALL_OUT="$(install_from_device_tmp)"
+  if ! echo "$INSTALL_OUT" | grep -q '^Success'; then
+    # Only remove the old package when Android explicitly reports a signing
+    # mismatch. Permission/policy failures must leave the installed app alone.
+    if echo "$INSTALL_OUT" | grep -Eq 'UPDATE_INCOMPATIBLE|signatures do not match'; then
+      echo "[install] Signature changed; removing the prior package once..."
+      run_priv_pm "pm uninstall '$PKG_ID'" || true
+      INSTALL_OUT="$(install_from_device_tmp)"
     fi
-    if run_priv_pm "pm install -r -d -S $APK_SIZE" < "$LATEST_APK" >/dev/null 2>&1 || run_priv_pm "pm install -r -S $APK_SIZE" < "$LATEST_APK" >/dev/null 2>&1; then
-      VER_OUT="$(run_priv_pm "dumpsys package $PKG_ID" 2>/dev/null | grep -E 'versionCode|versionName' | head -n 4 || true)"
-      if [ -z "$EXPECTED_CODE" ] || echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
-        echo "[install] Verified installed on attempt $attempt:"
-        echo "$VER_OUT"
-        if [ -f "tool/ai_notify.sh" ]; then
-          bash tool/ai_notify.sh --type apk_ready \
-            --title "BAD GYM Installed (b${EXPECTED_CODE:-latest})" \
-            --body "नया APK सफलतापूर्वक इंस्टॉल हो गया है।" || true
-        fi
-        INSTALLED_OK=1
-        break
-      fi
+  fi
+
+  echo "$INSTALL_OUT"
+  if echo "$INSTALL_OUT" | grep -q '^Success'; then
+    VER_OUT="$(run_priv_pm "dumpsys package $PKG_ID" 2>/dev/null | grep -E 'versionCode|versionName' | head -n 4 || true)"
+    if [ -n "$EXPECTED_CODE" ] && ! echo "$VER_OUT" | grep -q "versionCode=$EXPECTED_CODE"; then
+      echo "[install] Install returned Success but versionCode did not match $EXPECTED_CODE." >&2
+      run_priv_pm "rm -f '$DEVICE_APK'" || true
+      exit 1
     fi
-    sleep 2
-  done
-  if [ "$INSTALLED_OK" -ne 1 ]; then
-    echo "[install] Privileged retries exhausted; opening Android package installer as fallback..."
+    echo "[install] Verified installed package:"
+    echo "$VER_OUT"
+    if [ -f "tool/ai_notify.sh" ]; then
+      bash tool/ai_notify.sh --type apk_ready \
+        --title "BAD GYM Installed (b${EXPECTED_CODE:-latest})" \
+        --body "नया APK सफलतापूर्वक इंस्टॉल हो गया है।" || true
+    fi
+    run_priv_pm "rm -f '$DEVICE_APK'" || true
+  else
+    run_priv_pm "rm -f '$DEVICE_APK'" || true
+    echo "[install] Android rejected installation; the previous app was preserved unless the signing key changed." >&2
+    echo "$INSTALL_OUT" | grep -q 'INSTALL_FAILED_USER_RESTRICTED' && exit 2
     termux-open "$LATEST_APK"
+    exit 1
   fi
 else
   echo "[install] Shizuku (rish)/su inactive; opening Android package installer via termux-open..."
