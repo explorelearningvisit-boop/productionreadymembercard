@@ -62,6 +62,18 @@ accent, 3D cut-outs confined to their own art zones. This supersedes the
 Keep the member pass, payment, KPI and promo hierarchy and the existing widget
 test contracts; only chrome, composition and art placement change.
 
+## Owner override — 2026-12-24 (full product redesign delegation)
+
+The owner explicitly delegated the BAD GYM product and Studio ecosystem
+redesign to engineering judgment. `DESIGN.md` and
+`docs/ECOSYSTEM_REDESIGN_PLAN.md` define the active design direction and phased
+work. This supersedes older default-theme/color directions above. Preserve
+existing selectable themes, owner-uploaded assets, feature order and data
+contracts; never delete or silently rewrite custom saved designs. The active
+default direction is Training Floor Graphite: restrained graphite surfaces,
+chalk text, one electric-lime active signal, and campaign artwork contained
+inside its offer surface.
+
 ## Mandatory pre-install cleanup & storage hygiene (Owner directive — 2026-12-17)
 Before downloading, staging, or installing any new APK/build (regardless of which
 AI model/tool is running):
@@ -77,22 +89,20 @@ AI model/tool is running):
    deleted), ALWAYS auto-create it by default (`mkdir -p /sdcard/Download/BADGYM_APP`),
    delete any prior APK there before copying the new one, and NEVER place the
    latest APK in any other folder.
-3. If Shizuku (`rish`) or root (`su`) is running, uninstall the prior installed
-   `com.badgym.bad_gym_member_intelligence` first (`pm uninstall`) before
-   installing the new APK; otherwise open `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk`
-   via `termux-open` without running destructive `adb uninstall`.
+3. If Shizuku (`rish`) or root (`su`) is running, first copy the staged APK to
+   `/data/local/tmp` and try `pm install -r -d` as an in-place update. Never
+   uninstall an installed package before this attempt. Uninstall only when
+   PackageManager explicitly returns a signing mismatch, then install once
+   from `/data/local/tmp`. If Android returns `INSTALL_FAILED_USER_RESTRICTED`,
+   preserve the installed app, open the staged APK through `termux-open`, and
+   report that device confirmation/policy is required.
 4. Always run the shared script `bash tool/clean_install_apk.sh --clean-only`
    (or `bash tool/clean_install_apk.sh <new.apk>`) so every AI stays consistent.
-5. Mandatory install-retry rule (Owner directive — 2026-12-17):
-   On this phone, the FIRST install attempt after downloading an APK often shows
-   "App not installed", and succeeds on retry. NEVER stop after a single failed
-   attempt:
-   - If `rish` (Shizuku) or `su` is running, automatically retry `pm uninstall`
-     + `pm install -r` and verify matching `versionCode` via `dumpsys package`
-     until the new build is confirmed installed.
-   - If `rish`/`su` is inactive (`termux-open` flow), keep retrying via
-     `bash tool/clean_install_apk.sh --retry-install` whenever the user reports
-     "App not installed" until installation succeeds.
+5. Installation confirmation is not a retryable transport error. Do not loop
+   repeated installs or uninstall/reinstall after `INSTALL_FAILED_USER_RESTRICTED`.
+   After a successful install, verify the expected `versionCode` via
+   `dumpsys package`. If Shizuku/ADB is unavailable, record device verification
+   as pending and keep the single staged APK for the user to install.
 
 ## Permanent Shared Phone Asset Vault & Gallery Sync (Owner directive — 2026-12-19)
 1. Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`) or `/sdcard/Pictures/BADGYM_Studio/`. These persist across app uninstalls so every AI session and any future app build sees the user's past, present, and future assets.

@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-24 · source build: `1.0.5+235` · phone design snapshot: 2026-12-22
+Updated: 2026-12-24 · source build: `1.0.5+242` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -42,6 +42,23 @@ Updated: 2026-12-24 · source build: `1.0.5+235` · phone design snapshot: 2026-
 Before b205, `_resolveChain` combined exact element bounds with the expanded overflow hit areas for scaled `:Art` images. If a neighboring art box overlapped the expansion, the later-painted neighbor could win even while the finger was inside the intended image's own bounds. b206 resolves exact measured hits first and only consults expanded overflow bounds when no exact bounds contain the point. A regression test covers this overlap case. See `test/layout_debug_inspector_test.dart` (`overlapping overflow hit areas do not steal an exact image tap`).
 
 ## Current release evidence
+
+### 2026-12-24 source session
+
+- b240 (`520e3fb`) passed GitHub Actions run `51631251374`.
+- b241 installer repair (`3d2e401`) passed GitHub Actions run `51635283592`.
+  It stages through `/data/local/tmp`, attempts in-place update first, and does
+  not remove an app after a user/policy rejection.
+- b242 (`a2f14d2`) adds the Training Floor Graphite default design and a
+  focused palette/serialization assertion. Local `flutter analyze` and the
+  focused test passed. GitHub run `51637072970` passed analysis and widget
+  tests and was building the ARM64 APK at the last check.
+- b239 install attempt returned `INSTALL_FAILED_USER_RESTRICTED`. This session's
+  ADB list is empty and `rish` reports Shizuku is not running. Do not claim the
+  user's current app state, touch behavior or new theme rendering is device
+  verified until the bridge is available.
+- Latest APK staging/install metadata must be refreshed after the next approved
+  install attempt; old b213 notes below are historical evidence only.
 
 - b213 (`0f67886`, `1.0.5+213`) passed GitHub Actions run `51337782116`: Flutter format/analyze, full widget tests and coverage (including zoom/viewport and both asset scroll modes), optimized ARM64 build, APK signature checks, artifact upload and GitHub release publish.
 - The release APK manifest reports package `com.badgym.bad_gym_member_intelligence`, versionName `1.0.5`, versionCode `213`; SHA-256 `30f776df7620811dcc2c79fd9e00b8af0dbf95ecf0a083ba5b62accac57cb73a`.

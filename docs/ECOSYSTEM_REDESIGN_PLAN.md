@@ -151,7 +151,13 @@ Active branch: `grok/purple-neon-member-dashboard`
 - b242 adds the Training Floor Graphite preset (graphite surfaces, chalk text,
   a single electric-lime active color, flat text and low glow) and one-time
   migration for existing default themes. Explicitly selected custom themes are
-  preserved. Focused palette/serialization regression coverage is added.
+  preserved. Focused palette/serialization regression coverage is added. Local
+  analyzer and focused regression test pass; GitHub run `51637072970` has
+  passed formatting, analysis and widget tests and is building the ARM64 APK.
+- The current terminal reports `rish: Shizuku is not running`; ADB has no
+  attached device. Physical screenshots and install verification are therefore
+  blocked on the phone bridge being available. Do not treat this as proof that
+  the user's own app install is absent.
 - Next: audit dashboard rendering on a permitted device and correct component
   hierarchy/spacing against the new direction.
 - The source snapshot from 2026-12-22 contains 24 owner edits, including large
