@@ -62,6 +62,24 @@ void main() {
     },
   );
 
+  test('Training Floor Graphite uses a restrained, consistent palette', () {
+    final ctrl = LayoutDebugController.instance;
+    final theme = kAllBuiltinDesignThemes.firstWhere(
+      (item) => item.name == 'Training Floor Graphite',
+    );
+    ctrl.applyDesignTheme(theme);
+    expect(ctrl.activeDesignThemeName, theme.name);
+    expect(theme.canvasTop, 0xFF151A1E);
+    expect(theme.accentPrimary, 0xFFB7E445);
+    expect(
+      theme.kpiColors.every((value) => Color(value).computeLuminance() < 0.06),
+      isTrue,
+    );
+    expect(theme.rimGlowIntensity, lessThan(0.2));
+    expect(theme.textEffectMode, StudioTextEffectMode.flat);
+    expect(StudioDesignTheme.fromJson(theme.toJson()).name, theme.name);
+  });
+
   testWidgets('every Studio motion preset renders and disposes cleanly', (
     tester,
   ) async {

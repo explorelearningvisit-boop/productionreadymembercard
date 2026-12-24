@@ -145,9 +145,15 @@ Active branch: `grok/purple-neon-member-dashboard`
   `51631251374`.
 - b241 source repairs installer staging: copy the staged APK through Shizuku to
   `/data/local/tmp`, attempt an in-place update first, uninstall only on an
-  explicit signing mismatch, and stop on user/policy rejection. CI/device
-  verification is pending.
-- Next: audit the dashboard rendering and implement the visual system pass.
+  explicit signing mismatch, and stop on user/policy rejection. GitHub Actions
+  run `51635283592` passed analysis, full widget tests, ARM64 build and APK
+  signature check. Firebase Test Lab was skipped for missing cloud credentials.
+- b242 adds the Training Floor Graphite preset (graphite surfaces, chalk text,
+  a single electric-lime active color, flat text and low glow) and one-time
+  migration for existing default themes. Explicitly selected custom themes are
+  preserved. Focused palette/serialization regression coverage is added.
+- Next: audit dashboard rendering on a permitted device and correct component
+  hierarchy/spacing against the new direction.
 - The source snapshot from 2026-12-22 contains 24 owner edits, including large
   image scale/offset values. Those values need an in-app out-of-bounds and
   overlap diagnostic; do not silently discard user-authored phone state.

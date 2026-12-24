@@ -147,6 +147,7 @@ class LayoutDebugController extends ChangeNotifier {
   String? _dashboardBgImage;
   // One-time migration marker for existing light dashboard specs.
   bool _darkDashboardMigrationDone = false;
+  int _designMigrationVersion = 0;
 
   /// Owner b78: how the background image fills the screen
   /// (0 = cover, 1 = contain, 2 = stretch) and how strong the whole
@@ -2525,6 +2526,7 @@ class LayoutDebugController extends ChangeNotifier {
     // so changing themes transforms the full experience with zero visual clutter.
     if (theme.name == 'Futuristic Ice Glass' ||
         theme.name == 'Cosmic Neon Glass' ||
+        theme.name == 'Training Floor Graphite' ||
         theme.name == 'Pearl Aurora Wave' ||
         theme.name == 'Neumorph Ice Blue') {
       _uiCloudScallop = false;
@@ -3809,6 +3811,8 @@ class LayoutDebugController extends ChangeNotifier {
     _activeDesignThemeName = decoded['activeDesignThemeName'] as String?;
     _darkDashboardMigrationDone =
         decoded['darkDashboardMigrationDone'] as bool? ?? false;
+    _designMigrationVersion =
+        (decoded['designMigrationVersion'] as num?)?.toInt() ?? 0;
     _dashboardBgImage = decoded['dashboardBgImage'] as String?;
     _dashboardBgFit = ((decoded['dashboardBgFit'] as num?)?.toInt() ?? 0).clamp(
       0,
@@ -5189,9 +5193,9 @@ class LayoutDebugController extends ChangeNotifier {
     final selectedSlot = _selectedLayerId;
     final activeExtra = selectedSlot == null
         ? null
-        : overrideFor(id).extraImages
-              .where((layer) => layer.id == selectedSlot)
-              .firstOrNull;
+        : overrideFor(
+            id,
+          ).extraImages.where((layer) => layer.id == selectedSlot).firstOrNull;
     final validSlot =
         activeExtra != null ||
         selectedSlot == '__front__' ||
@@ -8447,8 +8451,19 @@ class LayoutDebugController extends ChangeNotifier {
       // Older persisted specs may have custom-tinted the canvas, so identify
       // the pre-dark preset by its theme name rather than one exact color.
       final legacyLight = _activeDesignThemeName == 'Futuristic Ice Glass';
-      if (!_darkDashboardMigrationDone && (!hasExplicitTheme || legacyLight)) {
+      final legacyDefault = _activeDesignThemeName == 'Cosmic Neon Glass';
+      final shouldApplyTrainingFloor =
+          _designMigrationVersion < 1 &&
+          (!hasExplicitTheme || legacyLight || legacyDefault);
+      if (shouldApplyTrainingFloor ||
+          (!_darkDashboardMigrationDone &&
+              (!hasExplicitTheme || legacyLight))) {
         _applyDarkDashboardDefaults();
+      } else if (_designMigrationVersion < 1) {
+        // Preserve an explicitly chosen owner theme while recording that this
+        // one-time default migration has been considered.
+        _designMigrationVersion = 1;
+        savePersisted();
       }
       // b149 migration: repair legacy unversioned phone specs that carried
       // washed-out CheckIn/Freeze overlays or trapped locked Portrait layers.
@@ -8497,7 +8512,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   void _applyDarkDashboardDefaults() {
     final dark = kAllBuiltinDesignThemes.firstWhere(
-      (theme) => theme.name == 'Cosmic Neon Glass',
+      (theme) => theme.name == 'Training Floor Graphite',
     );
     _activeDesignThemeName = dark.name;
     _activeTokenSetName = dark.tokenSetName;
@@ -8509,6 +8524,7 @@ class LayoutDebugController extends ChangeNotifier {
     _borderWidthDelta = dark.borderWidthDelta;
     _uiAuraPearlMode = false;
     _darkDashboardMigrationDone = true;
+    _designMigrationVersion = 1;
     savePersisted();
   }
 
@@ -8565,6 +8581,7 @@ class LayoutDebugController extends ChangeNotifier {
       if (_activeDesignThemeName != null)
         'activeDesignThemeName': _activeDesignThemeName,
       'darkDashboardMigrationDone': _darkDashboardMigrationDone,
+      'designMigrationVersion': _designMigrationVersion,
       if (_dashboardBgImage != null) 'dashboardBgImage': _dashboardBgImage,
       if (_dashboardBgFit != 0) 'dashboardBgFit': _dashboardBgFit,
       if (_dashboardBgOpacity < 0.999)
