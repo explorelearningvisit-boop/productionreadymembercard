@@ -45,19 +45,22 @@ void main() {
     },
   );
 
-  test('owner theme applies visual tokens and verified art without poster wallpaper', () {
-    final ctrl = LayoutDebugController.instance;
-    final theme = kOwnerReferenceImageThemes.firstWhere(
-      (item) => item.foregroundAsset != null,
-    );
-    ctrl.applyDesignTheme(theme);
-    expect(ctrl.activeDesignThemeName, theme.name);
-    expect(ctrl.dashboardBgImage, isNull);
-    expect(ctrl.activeThemeMotionPreset, isNot(StudioThemeMotionPreset.none));
-    expect(ctrl.overrideFor('PromoGfx').imageSource, theme.foregroundAsset);
-    ctrl.undo();
-    expect(ctrl.dashboardBgImage, isNull);
-  });
+  test(
+    'owner theme applies visual tokens and verified art without poster wallpaper',
+    () {
+      final ctrl = LayoutDebugController.instance;
+      final theme = kOwnerReferenceImageThemes.firstWhere(
+        (item) => item.foregroundAsset != null,
+      );
+      ctrl.applyDesignTheme(theme);
+      expect(ctrl.activeDesignThemeName, theme.name);
+      expect(ctrl.dashboardBgImage, isNull);
+      expect(ctrl.activeThemeMotionPreset, isNot(StudioThemeMotionPreset.none));
+      expect(ctrl.overrideFor('PromoGfx').imageSource, theme.foregroundAsset);
+      ctrl.undo();
+      expect(ctrl.dashboardBgImage, isNull);
+    },
+  );
 
   testWidgets('every Studio motion preset renders and disposes cleanly', (
     tester,
@@ -94,216 +97,206 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'Figma debug mode toggles bounds, grid, and live tuner without overflow',
-    (tester) async {
-      tester.view.physicalSize = const Size(360, 780);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+  testWidgets('Figma debug mode toggles bounds, grid, and live tuner without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
 
-      await tester.pumpWidget(const BadGymApp());
-      await tester.pump();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
 
-      // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
-      expect(
-        find.byKey(
-          const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
-          ),
+    // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
+    expect(
+      find.byKey(
+        const ValueKey(
+          'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
         ),
-        findsOneWidget,
-      );
+      ),
+      findsOneWidget,
+    );
 
-      expect(
-        find.byKey(const ValueKey('studio-toggle-button')),
-        findsOneWidget,
-      );
-      expect(find.text('Grid:ON'), findsNothing);
+    expect(find.byKey(const ValueKey('studio-toggle-button')), findsOneWidget);
+    expect(find.text('Grid:ON'), findsNothing);
 
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('studio-toggle-button')),
-      );
-      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
-      await tester.pump();
-      await tester.pump();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('studio-toggle-button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+    await tester.pump();
+    await tester.pump();
 
-      expect(
-        find.byKey(const ValueKey('studio-toggle-button')),
-        findsOneWidget,
-      );
-      expect(find.text('Grid'), findsOneWidget);
-      expect(find.text('Box'), findsOneWidget);
-      expect(find.text('Layers'), findsOneWidget);
-      expect(find.text('Tune'), findsOneWidget);
+    expect(find.byKey(const ValueKey('studio-toggle-button')), findsOneWidget);
+    expect(find.text('Grid'), findsOneWidget);
+    expect(find.text('Box'), findsOneWidget);
+    expect(find.text('Layers'), findsOneWidget);
+    expect(find.text('Tune'), findsOneWidget);
 
-      // Enable all tags temporarily so every element tag renders & measures.
-      await tester.ensureVisible(find.text('Tags:Sel'));
-      await tester.tap(find.text('Tags:Sel'));
-      await tester.pump();
-      expect(find.text('Tags:All'), findsOneWidget);
+    // Enable all tags temporarily so every element tag renders & measures.
+    await tester.ensureVisible(find.text('Tags:Sel'));
+    await tester.tap(find.text('Tags:Sel'));
+    await tester.pump();
+    expect(find.text('Tags:All'), findsOneWidget);
 
-      // Toolbar tap path must really enable/disable canvas zoom and cycle the
-      // responsive viewport, not just render the corresponding pills.
-      await tester.ensureVisible(find.text('Zoom'));
-      await tester.tap(find.text('Zoom'));
-      await tester.pump();
-      expect(LayoutDebugController.instance.canvasZoomEnabled, isTrue);
-      expect(find.text('Zoom:ON'), findsOneWidget);
-      await tester.ensureVisible(find.text('Zoom:ON'));
-      await tester.tap(find.text('Zoom:ON'));
-      await tester.pump();
-      expect(LayoutDebugController.instance.canvasZoomEnabled, isFalse);
+    // Toolbar tap path must really enable/disable canvas zoom and cycle the
+    // responsive viewport, not just render the corresponding pills.
+    await tester.ensureVisible(find.text('Zoom'));
+    await tester.tap(find.text('Zoom'));
+    await tester.pump();
+    expect(LayoutDebugController.instance.canvasZoomEnabled, isTrue);
+    expect(find.text('Zoom:ON'), findsOneWidget);
+    await tester.ensureVisible(find.text('Zoom:ON'));
+    await tester.tap(find.text('Zoom:ON'));
+    await tester.pump();
+    expect(LayoutDebugController.instance.canvasZoomEnabled, isFalse);
 
-      await tester.ensureVisible(find.text('W:Auto'));
-      await tester.tap(find.text('W:Auto'));
-      await tester.pump();
-      expect(LayoutDebugController.instance.previewWidth, 320);
-      expect(find.text('W:320'), findsOneWidget);
-      await tester.ensureVisible(find.text('W:320'));
-      await tester.tap(find.text('W:320'));
-      await tester.pump();
-      expect(LayoutDebugController.instance.previewWidth, 360);
+    await tester.ensureVisible(find.text('W:Auto'));
+    await tester.tap(find.text('W:Auto'));
+    await tester.pump();
+    expect(LayoutDebugController.instance.previewWidth, 320);
+    expect(find.text('W:320'), findsOneWidget);
+    await tester.ensureVisible(find.text('W:320'));
+    await tester.tap(find.text('W:320'));
+    await tester.pump();
+    expect(LayoutDebugController.instance.previewWidth, 360);
 
-      // Component size tags should be visible.
-      expect(find.textContaining('CheckIn '), findsOneWidget);
-      expect(find.textContaining('Freeze '), findsOneWidget);
-      expect(find.textContaining('Pay+Promo '), findsOneWidget);
-      expect(find.textContaining('Progress '), findsOneWidget);
-      expect(find.textContaining('Attend '), findsOneWidget);
-      expect(find.textContaining('Workout:Val '), findsOneWidget);
-      expect(find.textContaining('PayKPI:Val '), findsOneWidget);
-      expect(find.textContaining('PlanPill '), findsOneWidget);
-      expect(find.textContaining('StatusPill '), findsOneWidget);
-      // Performance banner is OFF by default (shown only when toggled ON);
-      // rail mini-ad stays gone.
-      expect(find.textContaining('PerfAd '), findsNothing);
-      LayoutDebugController.instance.setShowBottomPromoBanner(true);
-      await tester.pump();
-      expect(find.textContaining('PerfAd '), findsOneWidget);
-      LayoutDebugController.instance.setShowBottomPromoBanner(false);
-      await tester.pump();
-      expect(find.textContaining('Rail '), findsOneWidget);
-      expect(find.textContaining('RailAd '), findsNothing);
-      expect(find.textContaining('Workspace '), findsOneWidget);
+    // Component size tags should be visible.
+    expect(find.textContaining('CheckIn '), findsOneWidget);
+    expect(find.textContaining('Freeze '), findsOneWidget);
+    expect(find.textContaining('Pay+Promo '), findsOneWidget);
+    expect(find.textContaining('Progress '), findsOneWidget);
+    expect(find.textContaining('Attend '), findsOneWidget);
+    expect(find.textContaining('Workout:Val '), findsOneWidget);
+    expect(find.textContaining('PayKPI:Val '), findsOneWidget);
+    expect(find.textContaining('PlanPill '), findsOneWidget);
+    expect(find.textContaining('StatusPill '), findsOneWidget);
+    // Performance banner is OFF by default (shown only when toggled ON);
+    // rail mini-ad stays gone.
+    expect(find.textContaining('PerfAd '), findsNothing);
+    LayoutDebugController.instance.setShowBottomPromoBanner(true);
+    await tester.pump();
+    expect(find.textContaining('PerfAd '), findsOneWidget);
+    LayoutDebugController.instance.setShowBottomPromoBanner(false);
+    await tester.pump();
+    expect(find.textContaining('Rail '), findsOneWidget);
+    expect(find.textContaining('RailAd '), findsNothing);
+    expect(find.textContaining('Workspace '), findsOneWidget);
 
-      // Open live tuner panel and adjust values via controller.
-      await tester.ensureVisible(find.text('Tune'));
-      await tester.tap(find.text('Tune'));
-      await tester.pump();
-      expect(find.text('Live Layout Tuner'), findsOneWidget);
+    // Open live tuner panel and adjust values via controller.
+    await tester.ensureVisible(find.text('Tune'));
+    await tester.tap(find.text('Tune'));
+    await tester.pump();
+    expect(find.text('Live Layout Tuner'), findsOneWidget);
 
-      // Select StatusPill and rename Active -> Inactive + Copy/Paste Style between Workout:Val and PayKPI:Val.
-      LayoutDebugController.instance.selectElement('StatusPill');
-      await tester.pump();
-      expect(find.text('Box/BG'), findsOneWidget);
-      expect(find.text('Icon'), findsOneWidget);
-      LayoutDebugController.instance.updateElement(
-        'StatusPill',
-        const ElementOverride(
-          textOverride: 'Inactive',
-          iconName: 'close',
-          bgColorValue: 0xFFEF4444,
+    // Select StatusPill and rename Active -> Inactive + Copy/Paste Style between Workout:Val and PayKPI:Val.
+    LayoutDebugController.instance.selectElement('StatusPill');
+    await tester.pump();
+    expect(find.text('Box/BG'), findsOneWidget);
+    expect(find.text('Icon'), findsOneWidget);
+    LayoutDebugController.instance.updateElement(
+      'StatusPill',
+      const ElementOverride(
+        textOverride: 'Inactive',
+        iconName: 'close',
+        bgColorValue: 0xFFEF4444,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Inactive'), findsOneWidget);
+
+    LayoutDebugController.instance.updateElement(
+      'Workout:Val',
+      const ElementOverride(fontSizeDelta: 3.0, textColorValue: 0xFF8B5CF6),
+    );
+    LayoutDebugController.instance.copyStyle('Workout:Val');
+    LayoutDebugController.instance.pasteStyle('PayKPI:Val');
+    await tester.pump();
+    expect(
+      LayoutDebugController.instance.overrideFor('PayKPI:Val').textColorValue,
+      0xFF8B5CF6,
+    );
+
+    // Layers panel opens and lists registered layers.
+    await tester.ensureVisible(find.text('Layers'));
+    await tester.tap(find.text('Layers'));
+    await tester.pump();
+    expect(find.textContaining('All Layers ('), findsOneWidget);
+
+    // Select an element in studio mode and edit text, image, animation, and position.
+    LayoutDebugController.instance.selectElement('Info');
+    await tester.pump();
+    expect(find.text('Move/Size'), findsOneWidget);
+    expect(find.text('Text'), findsOneWidget);
+    expect(find.text('Box/BG'), findsOneWidget);
+    expect(find.text('Img/Anim'), findsOneWidget);
+
+    LayoutDebugController.instance.updateElement(
+      'Info',
+      const ElementOverride(
+        dx: 8.0,
+        dy: -4.0,
+        scale: 1.08,
+        textOverride: 'Ashwani Pro',
+        animType: DebugAnimType.pulse,
+        animSpeed: 1.5,
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Ashwani Pro'), findsOneWidget);
+
+    // Test asset swap & removal on PromoGfx.
+    LayoutDebugController.instance.applyImageToElement(
+      'PromoGfx',
+      'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
+    );
+    await tester.pump();
+    // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
+    expect(
+      find.byKey(
+        const ValueKey(
+          'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
         ),
-      );
-      await tester.pump();
-      expect(find.text('Inactive'), findsOneWidget);
+      ),
+      findsOneWidget,
+    );
+    LayoutDebugController.instance.removeImageFromElement('PromoGfx');
+    await tester.pump();
 
-      LayoutDebugController.instance.updateElement(
-        'Workout:Val',
-        const ElementOverride(fontSizeDelta: 3.0, textColorValue: 0xFF8B5CF6),
-      );
-      LayoutDebugController.instance.copyStyle('Workout:Val');
-      LayoutDebugController.instance.pasteStyle('PayKPI:Val');
-      await tester.pump();
-      expect(
-        LayoutDebugController.instance.overrideFor('PayKPI:Val').textColorValue,
-        0xFF8B5CF6,
-      );
+    // Open Assets tray.
+    await tester.ensureVisible(find.text('Assets'));
+    await tester.tap(find.text('Assets'));
+    await tester.pump();
+    expect(find.text('Upload PNG/ZIP'), findsOneWidget);
 
-      // Layers panel opens and lists registered layers.
-      await tester.ensureVisible(find.text('Layers'));
-      await tester.tap(find.text('Layers'));
-      await tester.pump();
-      expect(find.textContaining('All Layers ('), findsOneWidget);
+    LayoutDebugController.instance.update(
+      fontScale: 1.15,
+      borderWidthDelta: 1.0,
+      radiusDelta: 4.0,
+      graphicScale: 1.25,
+      graphicOffsetX: 6.0,
+      graphicOffsetY: -6.0,
+      animSpeed: 2.0,
+      topStripHeightDelta: 12.0,
+      railWidthDelta: 8.0,
+    );
+    await tester.pump();
+    await tester.pump();
 
-      // Select an element in studio mode and edit text, image, animation, and position.
-      LayoutDebugController.instance.selectElement('Info');
-      await tester.pump();
-      expect(find.text('Move/Size'), findsOneWidget);
-      expect(find.text('Text'), findsOneWidget);
-      expect(find.text('Box/BG'), findsOneWidget);
-      expect(find.text('Img/Anim'), findsOneWidget);
-
-      LayoutDebugController.instance.updateElement(
-        'Info',
-        const ElementOverride(
-          dx: 8.0,
-          dy: -4.0,
-          scale: 1.08,
-          textOverride: 'Ashwani Pro',
-          animType: DebugAnimType.pulse,
-          animSpeed: 1.5,
-        ),
-      );
-      await tester.pump();
-      expect(find.text('Ashwani Pro'), findsOneWidget);
-
-      // Test asset swap & removal on PromoGfx.
-      LayoutDebugController.instance.applyImageToElement(
-        'PromoGfx',
-        'assets/material_pack/inbox/PulseVault/04_purple_shaker.webp',
-      );
-      await tester.pump();
-      // Owner b162: PromoGfx slide 0 starts with 3D shopping cart & parcels cutout.
-      expect(
-        find.byKey(
-          const ValueKey(
-            'pop-assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
-          ),
-        ),
-        findsOneWidget,
-      );
-      LayoutDebugController.instance.removeImageFromElement('PromoGfx');
-      await tester.pump();
-
-      // Open Assets tray.
-      await tester.ensureVisible(find.text('Assets'));
-      await tester.tap(find.text('Assets'));
-      await tester.pump();
-      expect(find.text('Upload PNG/ZIP'), findsOneWidget);
-
-      LayoutDebugController.instance.update(
-        fontScale: 1.15,
-        borderWidthDelta: 1.0,
-        radiusDelta: 4.0,
-        graphicScale: 1.25,
-        graphicOffsetX: 6.0,
-        graphicOffsetY: -6.0,
-        animSpeed: 2.0,
-        topStripHeightDelta: 12.0,
-        railWidthDelta: 8.0,
-      );
-      await tester.pump();
-      await tester.pump();
-
-      // Toggle off restores normal clean UI (with no debug chrome).
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('studio-toggle-button')),
-      );
-      await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
-      await tester.pump();
-      expect(
-        find.byKey(const ValueKey('studio-toggle-button')),
-        findsOneWidget,
-      );
-      expect(find.text('Live Layout Tuner'), findsNothing);
-      expect(find.text('Upload PNG/ZIP'), findsNothing);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    // Toggle off restores normal clean UI (with no debug chrome).
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('studio-toggle-button')),
+    );
+    await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('studio-toggle-button')), findsOneWidget);
+    expect(find.text('Live Layout Tuner'), findsNothing);
+    expect(find.text('Upload PNG/ZIP'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('repeat tap cycles out of the innermost layer and drag moves the '
       'measured rect exactly once (b38)', (tester) async {
@@ -2611,7 +2604,12 @@ void main() {
         'CheckIn',
         ctrl
             .overrideFor('CheckIn')
-            .copyWith(depthZ: 45.0, specularSheen: 0.75, frostBlur: 10.0),
+            .copyWith(
+              depthZ: 45.0,
+              specularSheen: 0.75,
+              frostBlur: 10.0,
+              glassOpacity: 0.37,
+            ),
       );
       await tester.pump();
 
@@ -2621,12 +2619,17 @@ void main() {
       expect(ov.depthZ, closeTo(45.0, 0.01));
       expect(ov.specularSheen, closeTo(0.75, 0.01));
       expect(ov.frostBlur, closeTo(10.0, 0.01));
+      expect(ov.glassOpacity, closeTo(0.37, 0.01));
       expect(find.byType(BackdropFilter), findsWidgets);
 
       final exported = ctrl.exportJson();
       expect(exported, contains('"depthZ": 45.0'));
       expect(exported, contains('"specularSheen": 0.75'));
       expect(exported, contains('"frostBlur": 10.0'));
+      final decoded = ElementOverride.fromJson(
+        jsonDecode(exported)['elements']['CheckIn'] as Map<String, dynamic>,
+      );
+      expect(decoded.glassOpacity, closeTo(0.37, 0.01));
 
       ctrl.resetAll();
       await tester.pump(const Duration(milliseconds: 150));
@@ -3853,7 +3856,16 @@ void main() {
       final startOp = ctrl.panelOpacity;
       await tester.tap(find.byKey(const ValueKey('panel-glass-btn')));
       await tester.pump();
-      expect(ctrl.panelOpacity, isNot(startOp));
+      expect(
+        find.byKey(const ValueKey('panel-glass-opacity-slider')),
+        findsOneWidget,
+      );
+      expect(ctrl.panelOpacity, startOp);
+      await tester.tap(find.text('14%').last);
+      await tester.pump();
+      expect(ctrl.panelOpacity, closeTo(0.14, 0.01));
+      await tester.tap(find.byKey(const ValueKey('panel-glass-done')));
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('panel-minimize-btn')));
       await tester.pump();

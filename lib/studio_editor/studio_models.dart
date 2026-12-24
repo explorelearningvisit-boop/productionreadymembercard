@@ -448,6 +448,7 @@ class ElementOverride {
     this.depthZ = 0.0,
     this.specularSheen = 0.0,
     this.frostBlur = 0.0,
+    this.glassOpacity = 0.14,
     this.shadowBlur = 0.0,
     this.shadowColorValue,
     this.pressScale = 1.0,
@@ -626,6 +627,9 @@ class ElementOverride {
   final double depthZ;
   final double specularSheen;
   final double frostBlur;
+
+  /// Translucent material fill behind a frosted element (0..0.92).
+  final double glassOpacity;
   final double shadowBlur;
   final int? shadowColorValue;
 
@@ -799,6 +803,7 @@ class ElementOverride {
       depthZ == 0.0 &&
       specularSheen == 0.0 &&
       frostBlur == 0.0 &&
+      (glassOpacity - 0.14).abs() < 0.0001 &&
       shadowBlur == 0.0 &&
       shadowColorValue == null &&
       pressScale == 1.0 &&
@@ -924,6 +929,7 @@ class ElementOverride {
     depthZ: source.depthZ,
     specularSheen: source.specularSheen,
     frostBlur: source.frostBlur,
+    glassOpacity: source.glassOpacity,
     shadowBlur: source.shadowBlur,
     shadowColorValue: source.shadowColorValue,
     clearShadowColor: source.shadowColorValue == null,
@@ -1061,6 +1067,7 @@ class ElementOverride {
     double? depthZ,
     double? specularSheen,
     double? frostBlur,
+    double? glassOpacity,
     double? shadowBlur,
     int? shadowColorValue,
     bool clearShadowColor = false,
@@ -1220,6 +1227,7 @@ class ElementOverride {
       depthZ: depthZ ?? this.depthZ,
       specularSheen: specularSheen ?? this.specularSheen,
       frostBlur: frostBlur ?? this.frostBlur,
+      glassOpacity: glassOpacity ?? this.glassOpacity,
       shadowBlur: shadowBlur ?? this.shadowBlur,
       shadowColorValue: clearShadowColor
           ? null
@@ -1385,6 +1393,8 @@ class ElementOverride {
       'specularSheen': double.parse(specularSheen.toStringAsFixed(2)),
     if (frostBlur != 0.0)
       'frostBlur': double.parse(frostBlur.toStringAsFixed(1)),
+    if ((glassOpacity - 0.14).abs() >= 0.005)
+      'glassOpacity': double.parse(glassOpacity.toStringAsFixed(2)),
     if (shadowBlur != 0)
       'shadowBlur': double.parse(shadowBlur.toStringAsFixed(1)),
     if (shadowColorValue != null) 'shadowColorValue': shadowColorValue,
@@ -1619,6 +1629,10 @@ class ElementOverride {
       frostBlur: ((json['frostBlur'] as num?)?.toDouble() ?? 0.0).clamp(
         0.0,
         24.0,
+      ),
+      glassOpacity: ((json['glassOpacity'] as num?)?.toDouble() ?? 0.14).clamp(
+        0.0,
+        0.92,
       ),
       shadowBlur: ((json['shadowBlur'] as num?)?.toDouble() ?? 0.0).clamp(
         0.0,
@@ -3366,7 +3380,8 @@ class StudioDesignTheme {
 const kBuiltinDesignThemes = <StudioDesignTheme>[
   StudioDesignTheme(
     name: 'Futuristic Ice Glass',
-    subtitle: 'Image 2 · Electric blue/violet curves · Frosted glass · 4-identity KPIs',
+    subtitle:
+        'Image 2 · Electric blue/violet curves · Frosted glass · 4-identity KPIs',
     styleKind: PosterStyleKind.neumorphIce,
     tokenSetName: 'Neumorph Ice',
     canvasTop: 0xFFEAF2FF,
@@ -3396,7 +3411,8 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Cosmic Neon Glass',
-    subtitle: 'Image 3 · Deep midnight navy · Neon cyan/purple/magenta silk · Dark glass',
+    subtitle:
+        'Image 3 · Deep midnight navy · Neon cyan/purple/magenta silk · Dark glass',
     styleKind: PosterStyleKind.cosmicNeonGlass,
     tokenSetName: 'Cobalt Velvet',
     canvasTop: 0xFF0A142D,
@@ -3459,7 +3475,8 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Cyber Rim S-Curve',
-    subtitle: 'Image 2 · Midnight-to-magenta S-curve · Metallic neon rim · Dial reticle',
+    subtitle:
+        'Image 2 · Midnight-to-magenta S-curve · Metallic neon rim · Dial reticle',
     styleKind: PosterStyleKind.cyberRimCurve,
     tokenSetName: 'Cobalt Velvet',
     canvasTop: 0xFF0A1434,
@@ -3498,7 +3515,8 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Twin Gloss Skew Plates',
-    subtitle: 'Image 3 · Dual lime/cyan & amber/crimson gloss plates · Diagonal sheen',
+    subtitle:
+        'Image 3 · Dual lime/cyan & amber/crimson gloss plates · Diagonal sheen',
     styleKind: PosterStyleKind.twinGlossPlates,
     tokenSetName: 'Smoothie Arch',
     canvasTop: 0xFFF4FAEC,
@@ -3568,7 +3586,8 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Matte Slate UnderGlow',
-    subtitle: 'Image 6 · Tactile dark slate skeuo planes · Amber/Magenta/Cyan back-glow',
+    subtitle:
+        'Image 6 · Tactile dark slate skeuo planes · Amber/Magenta/Cyan back-glow',
     styleKind: PosterStyleKind.matteSlateGlow,
     tokenSetName: 'Cobalt Velvet',
     canvasTop: 0xFF161B22,
@@ -3666,7 +3685,8 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
   ),
   StudioDesignTheme(
     name: 'Aura Pearl Glass',
-    subtitle: 'Periwinkle Aura × Snow Glass · Emerald Bar, Clean Cards & Unified Dock',
+    subtitle:
+        'Periwinkle Aura × Snow Glass · Emerald Bar, Clean Cards & Unified Dock',
     styleKind: PosterStyleKind.purelyClean,
     tokenSetName: 'Açaí Berry Split',
     canvasTop: 0xFFC7CEFF,

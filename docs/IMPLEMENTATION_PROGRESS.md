@@ -2221,3 +2221,26 @@ white scrim, aur muddy neumorphism. Structure/data/geometry untouched.
   respected; Studio presets `swing`, `breathe`, `shimmer`.
 - **Contracts**: widget-test texts/keys/geometry unchanged; theme token
   test expectations dark (`surface #121A24`, `raised #16202E`).
+
+## Stage — Studio glass opacity controls (2026-12-24, source versionCode 239)
+
+- The Studio `Glass xx%` chip now opens an exact 10–92% slider plus 14%,
+  34%, and 68% presets. This opacity also drives the dashboard's global
+  Purely Glass KPI material, so the effect follows the dashboard instead of
+  remaining only on the floating editor panel.
+- Selected elements now have a serialized `glassOpacity` fill value. The
+  Stage 3 `Glass Fill` control enables an 8dp frost when needed and edits the
+  material fill independently from `Glass Frost`; copy-style and JSON restore
+  preserve the value.
+- Added widget regression assertions for the opacity dialog and selected
+  element serialization.
+- `flutter analyze` passes; the complete Flutter suite passes **112 tests**.
+  Glass Stage 3 serialization and the panel glass-slider regression test pass.
+- Shizuku/ADB attached to the phone. Five up and five down swipes on installed
+  b238 did not move the KPI/pass content vertically; the floating dock changed
+  position/visibility and the long member name shifted horizontally. A new
+  b239 source APK still needs CI build/install before judging this glass change.
+- The phone's local release build was stopped after first-run setup consumed
+  several GB for Gradle, NDK r28c, Platform 35, and generated outputs. Those
+  newly installed build-only caches and outputs were removed; **8.8 GB** is now
+  free. Keep using the GitHub Actions runner for the ARM64 release build.

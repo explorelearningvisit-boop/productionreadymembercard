@@ -264,8 +264,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 borderRadius: BorderRadius.circular(ov.borderRadius ?? 14),
                 boxShadow: [
                   BoxShadow(
-                    color: Color(ov.pressBgColorValue ?? 0xFF38BDF8)
-                        .withValues(alpha: 0.28),
+                    color: Color(
+                      ov.pressBgColorValue ?? 0xFF38BDF8,
+                    ).withValues(alpha: 0.28),
                     blurRadius: math.max(ov.hoverLift, 4.0) * 1.8,
                     offset: Offset(0, math.max(ov.hoverLift, 4.0) * 0.6),
                   ),
@@ -493,18 +494,21 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
         final hasGrad =
             ov.bgGradientValue != null || ov.bgGradientMidValue != null;
         final cTop = ov.bgColorValue != null
-            ? Color(ov.bgColorValue!)
-                  .withValues(alpha: Color(ov.bgColorValue!).a * alpha)
+            ? Color(
+                ov.bgColorValue!,
+              ).withValues(alpha: Color(ov.bgColorValue!).a * alpha)
             : const Color(0x00000000);
         final cBot = ov.bgGradientValue != null
-            ? Color(ov.bgGradientValue!)
-                  .withValues(alpha: Color(ov.bgGradientValue!).a * alpha)
+            ? Color(
+                ov.bgGradientValue!,
+              ).withValues(alpha: Color(ov.bgGradientValue!).a * alpha)
             : cTop;
         final gradColors = <Color>[
           cTop,
           if (ov.bgGradientMidValue != null)
-            Color(ov.bgGradientMidValue!)
-                .withValues(alpha: Color(ov.bgGradientMidValue!).a * alpha),
+            Color(
+              ov.bgGradientMidValue!,
+            ).withValues(alpha: Color(ov.bgGradientMidValue!).a * alpha),
           cBot,
         ];
         final rad = ov.bgGradientAngleDeg * math.pi / 180.0;
@@ -729,7 +733,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                 color: Colors.white.withValues(alpha: 0.24),
                 width: 0.8,
               ),
-              color: Colors.white.withValues(alpha: 0.06),
+              color: Colors.white.withValues(alpha: ov.glassOpacity),
             ),
             child: out,
           ),
@@ -903,8 +907,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
           borderRadius: BorderRadius.circular(ov.borderRadius ?? 14.0),
           boxShadow: [
             BoxShadow(
-              color: Color(ov.borderColorValue ?? 0xFF0F172A)
-                  .withValues(alpha: 0.72),
+              color: Color(
+                ov.borderColorValue ?? 0xFF0F172A,
+              ).withValues(alpha: 0.72),
               blurRadius: 0.5,
               spreadRadius: 0.0,
               offset: Offset(
@@ -1162,8 +1167,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: isHoveringDrop
-                                ? const Color(0xFF22C55E)
-                                      .withValues(alpha: 0.18)
+                                ? const Color(
+                                    0xFF22C55E,
+                                  ).withValues(alpha: 0.18)
                                 : null,
                             border: Border.all(
                               color: isSelected
@@ -1196,8 +1202,9 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
                           margin: const EdgeInsets.all(1.0),
                           decoration: BoxDecoration(
                             border: Border.all(
-                              color: const Color(0xFF38BDF8)
-                                  .withValues(alpha: 0.42),
+                              color: const Color(
+                                0xFF38BDF8,
+                              ).withValues(alpha: 0.42),
                               width: 0.9,
                             ),
                           ),
@@ -2524,6 +2531,76 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
   Offset _downPosition = Offset.zero;
   DateTime? _lastTapAt;
 
+  Future<void> _showGlassControls() async {
+    final ctrl = widget.ctrl;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xF21A2233),
+          surfaceTintColor: Colors.transparent,
+          title: const Text(
+            'Studio glass opacity',
+            style: TextStyle(color: Colors.white, fontSize: 16),
+          ),
+          content: SizedBox(
+            width: 300,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '${(ctrl.panelOpacity * 100).round()}% · ${StudioGlassSpec.resolve(ctrl.glassSkin, ctrl.panelOpacity).label}',
+                  key: const ValueKey('panel-glass-value'),
+                  style: const TextStyle(
+                    color: Color(0xFF7DD3FC),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Slider(
+                  key: const ValueKey('panel-glass-opacity-slider'),
+                  value: ctrl.panelOpacity,
+                  min: 0.10,
+                  max: 0.92,
+                  divisions: 82,
+                  label: '${(ctrl.panelOpacity * 100).round()}%',
+                  onChanged: (value) {
+                    ctrl.setPanelOpacity(value);
+                    setDialogState(() {});
+                  },
+                ),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final value in const [0.14, 0.34, 0.68])
+                      TextButton(
+                        onPressed: () {
+                          ctrl.setPanelOpacity(value);
+                          setDialogState(() {});
+                        },
+                        child: Text('${(value * 100).round()}%'),
+                      ),
+                  ],
+                ),
+                const Text(
+                  'Lower values show more of the dashboard behind the panel.',
+                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              key: const ValueKey('panel-glass-done'),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _onDown(PointerDownEvent e) {
     _pointerId = e.pointer;
     _lastPosition = e.position;
@@ -2642,7 +2719,7 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                   const SizedBox(width: 2.5),
                   InkWell(
                     key: const ValueKey('panel-glass-btn'),
-                    onTap: ctrl.cyclePanelOpacity,
+                    onTap: _showGlassControls,
                     borderRadius: BorderRadius.circular(5),
                     child: Container(
                       padding: const EdgeInsets.symmetric(
@@ -2857,8 +2934,9 @@ class _PanelChromeTopBarState extends State<_PanelChromeTopBar> {
                           color: const Color(0xFF0EA5E9).withValues(alpha: 0.3),
                           borderRadius: BorderRadius.circular(5),
                           border: Border.all(
-                            color: const Color(0xFF38BDF8)
-                                .withValues(alpha: 0.7),
+                            color: const Color(
+                              0xFF38BDF8,
+                            ).withValues(alpha: 0.7),
                           ),
                         ),
                         child: const Text(
@@ -3410,8 +3488,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A)
-                              .withValues(alpha: 0.88),
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.88),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(
                             color: ctrl.aiPanelOpen
@@ -3451,8 +3530,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A)
-                              .withValues(alpha: 0.88),
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.88),
                           shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFF38BDF8)),
                         ),
@@ -3474,8 +3554,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A)
-                              .withValues(alpha: 0.88),
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.88),
                           borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: const Color(0xFF22C55E)),
                         ),
@@ -3740,8 +3821,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                                 ),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: const Color(0xFFE9D7FF)
-                                      .withValues(alpha: 0.72),
+                                  color: const Color(
+                                    0xFFE9D7FF,
+                                  ).withValues(alpha: 0.72),
                                   width: 1.0,
                                 ),
                                 boxShadow: const [
@@ -3814,8 +3896,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                                 ),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: const Color(0xFFBAE6FD)
-                                      .withValues(alpha: 0.75),
+                                  color: const Color(
+                                    0xFFBAE6FD,
+                                  ).withValues(alpha: 0.75),
                                   width: 0.9,
                                 ),
                               ),
@@ -3858,8 +3941,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                               width: 20,
                               height: 20,
                               decoration: BoxDecoration(
-                                color: const Color(0xFF065F46)
-                                    .withValues(alpha: 0.85),
+                                color: const Color(
+                                  0xFF065F46,
+                                ).withValues(alpha: 0.85),
                                 shape: BoxShape.circle,
                                 border: Border.all(
                                   color: const Color(0xFF6EE7B7),
@@ -3888,10 +3972,12 @@ class DebugInspectorOverlay extends StatelessWidget {
                             height: 20,
                             decoration: BoxDecoration(
                               color: ctrl.enabled
-                                  ? const Color(0xFF0F172A)
-                                        .withValues(alpha: 0.92)
-                                  : const Color(0xFF0F172A)
-                                        .withValues(alpha: 0.55),
+                                  ? const Color(
+                                      0xFF0F172A,
+                                    ).withValues(alpha: 0.92)
+                                  : const Color(
+                                      0xFF0F172A,
+                                    ).withValues(alpha: 0.55),
                               shape: BoxShape.circle,
                               border: Border.all(
                                 color: ctrl.enabled
@@ -4002,8 +4088,9 @@ class DebugInspectorOverlay extends StatelessWidget {
                             child: Container(
                               padding: const EdgeInsets.fromLTRB(6, 2, 6, 4),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0F172A)
-                                    .withValues(alpha: 0.45),
+                                color: const Color(
+                                  0xFF0F172A,
+                                ).withValues(alpha: 0.45),
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: glass.borderColor),
                               ),
@@ -8168,8 +8255,9 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                             left: 16,
                                             right: 16,
                                             bottom:
-                                                (MediaQuery.sizeOf(context)
-                                                            .height -
+                                                (MediaQuery.sizeOf(
+                                                          context,
+                                                        ).height -
                                                         150)
                                                     .clamp(160.0, 520.0),
                                           ),
@@ -8243,8 +8331,9 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                             left: 16,
                                             right: 16,
                                             bottom:
-                                                (MediaQuery.sizeOf(context)
-                                                            .height -
+                                                (MediaQuery.sizeOf(
+                                                          context,
+                                                        ).height -
                                                         150)
                                                     .clamp(160.0, 520.0),
                                           ),
@@ -10831,7 +10920,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                                   ..showSnackBar(
                                     SnackBar(
                                       content: Text(
-                                        ok ? 'Design file import ho gayi' : 'Clipboard me design file JSON nahi mila',
+                                        ok
+                                            ? 'Design file import ho gayi'
+                                            : 'Clipboard me design file JSON nahi mila',
                                       ),
                                       duration: const Duration(seconds: 2),
                                     ),
@@ -14218,8 +14309,9 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: shape.iconId == ic.id
-                                  ? const Color(0xFF0EA5E9)
-                                        .withValues(alpha: 0.45)
+                                  ? const Color(
+                                      0xFF0EA5E9,
+                                    ).withValues(alpha: 0.45)
                                   : Colors.white10,
                               borderRadius: BorderRadius.circular(6),
                               border: Border.all(
@@ -15972,8 +16064,9 @@ class _StudioColorPickerDialogState extends State<_StudioColorPickerDialog> {
       }
       return;
     }
-    Navigator.of(context)
-        .pop(_PickedStudioColor(color, gradientTo: gradientTo));
+    Navigator.of(
+      context,
+    ).pop(_PickedStudioColor(color, gradientTo: gradientTo));
   }
 
   void _syncHsv(HSVColor next) {
@@ -18914,6 +19007,29 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                               },
                             ),
                             _SliderRow(
+                              label: 'Glass Fill',
+                              valueText: '${(ov.glassOpacity * 100).round()}%',
+                              value: ov.glassOpacity,
+                              min: 0.0,
+                              max: 0.92,
+                              onChanged: (v) {
+                                for (final t in targets) {
+                                  ctrl.updateElement(
+                                    t,
+                                    ctrl
+                                        .overrideFor(t)
+                                        .copyWith(
+                                          glassOpacity: v,
+                                          frostBlur:
+                                              ctrl.overrideFor(t).frostBlur > 0
+                                              ? ctrl.overrideFor(t).frostBlur
+                                              : 8.0,
+                                        ),
+                                  );
+                                }
+                              },
+                            ),
+                            _SliderRow(
                               label: 'Light Sheen',
                               valueText: '${(ov.specularSheen * 100).round()}%',
                               value: ov.specularSheen,
@@ -19324,10 +19440,12 @@ class _ProToolsDrawerPanelState extends State<_ProToolsDrawerPanel> {
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: lint.contrastWarnings == 0
-                                        ? const Color(0xFF10B981)
-                                              .withValues(alpha: 0.45)
-                                        : const Color(0xFFF59E0B)
-                                              .withValues(alpha: 0.6),
+                                        ? const Color(
+                                            0xFF10B981,
+                                          ).withValues(alpha: 0.45)
+                                        : const Color(
+                                            0xFFF59E0B,
+                                          ).withValues(alpha: 0.6),
                                   ),
                                 ),
                                 child: Wrap(
@@ -20115,12 +20233,14 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A)
-                              .withValues(alpha: 0.72),
+                          color: const Color(
+                            0xFF0F172A,
+                          ).withValues(alpha: 0.72),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: const Color(0xFF38BDF8)
-                                .withValues(alpha: 0.45),
+                            color: const Color(
+                              0xFF38BDF8,
+                            ).withValues(alpha: 0.45),
                           ),
                         ),
                         child: Text(
@@ -20226,7 +20346,8 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                                     horizontal: 8,
                                     vertical: 7,
                                   ),
-                                  hintText: 'लंबा कमांड लिखें या बोलें... (e.g. "kya khula hai?" / "background glass lagao")',
+                                  hintText:
+                                      'लंबा कमांड लिखें या बोलें... (e.g. "kya khula hai?" / "background glass lagao")',
                                   hintStyle: TextStyle(
                                     color: Color(0xFF94A3B8),
                                     fontSize: 10.2,
@@ -20398,10 +20519,12 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: engine.bridgeOnline
-                                  ? const Color(0xFF22C55E)
-                                        .withValues(alpha: 0.75)
-                                  : const Color(0xFFF59E0B)
-                                        .withValues(alpha: 0.75),
+                                  ? const Color(
+                                      0xFF22C55E,
+                                    ).withValues(alpha: 0.75)
+                                  : const Color(
+                                      0xFFF59E0B,
+                                    ).withValues(alpha: 0.75),
                             ),
                           ),
                           child: Column(
@@ -20678,8 +20801,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                             key: const ValueKey('ai-copilot-setup-card'),
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF0F172A)
-                                  .withValues(alpha: 0.90),
+                              color: const Color(
+                                0xFF0F172A,
+                              ).withValues(alpha: 0.90),
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(color: Colors.white24),
                             ),
@@ -20905,8 +21029,9 @@ class _AiCopilotDrawerPanelState extends State<_AiCopilotDrawerPanel> {
                               color: const Color(0x990F172A),
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: const Color(0xFF38BDF8)
-                                    .withValues(alpha: 0.45),
+                                color: const Color(
+                                  0xFF38BDF8,
+                                ).withValues(alpha: 0.45),
                               ),
                             ),
                             child: Text(
@@ -21329,8 +21454,9 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
                       for (final peer in collab.peers)
                         Chip(
                           visualDensity: VisualDensity.compact,
-                          backgroundColor: Color(peer.colorValue)
-                              .withValues(alpha: 0.25),
+                          backgroundColor: Color(
+                            peer.colorValue,
+                          ).withValues(alpha: 0.25),
                           label: Text(
                             peer.isSpeaking ? '🎙️ ${peer.name}' : peer.name,
                             style: const TextStyle(
@@ -21372,8 +21498,9 @@ class _TeamCollabDrawerPanelState extends State<_TeamCollabDrawerPanel> {
                           margin: const EdgeInsets.only(bottom: 6),
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0F172A)
-                                .withValues(alpha: 0.80),
+                            color: const Color(
+                              0xFF0F172A,
+                            ).withValues(alpha: 0.80),
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
                               color: badgeColor.withValues(alpha: 0.65),

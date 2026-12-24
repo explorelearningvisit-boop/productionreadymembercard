@@ -814,7 +814,11 @@ class DashboardMetricTile extends StatelessWidget {
                           gradient: LinearGradient(
                             colors: [
                               for (final c in colors)
-                                c.withValues(alpha: squadMode ? 0.94 : 0.84),
+                                c.withValues(
+                                  alpha: dbg.uiPurelyGlass
+                                      ? dbg.panelOpacity
+                                      : (squadMode ? 0.94 : 0.84),
+                                ),
                             ],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
@@ -992,6 +996,25 @@ class DashboardMetricTile extends StatelessWidget {
                                   ? Clip.antiAlias
                                   : Clip.none,
                               children: [
+                                if (dbg.uiPurelyGlass)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: ClipRRect(
+                                        borderRadius: radius,
+                                        child: BackdropFilter(
+                                          filter: ui.ImageFilter.blur(
+                                            sigmaX: 12,
+                                            sigmaY: 12,
+                                          ),
+                                          child: ColoredBox(
+                                            color: Colors.white.withValues(
+                                              alpha: dbg.panelOpacity * 0.30,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 if (artOv.zLayer >= 0 && !hasCustomTileOrArtImg)
                                   Positioned.fill(
                                     child: IgnorePointer(
