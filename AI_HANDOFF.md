@@ -10,12 +10,13 @@ Updated: 2026-12-24 IST
 - Read first: `DESIGN.md` (dated 2026-12-24 owner override at top),
   `docs/ECOSYSTEM_REDESIGN_PLAN.md` (stages + acceptance evidence), and
   `docs/studio_audit/TOOL_REGISTRY.md` (control evidence and release history).
-- Current branch: `grok/purple-neon-member-dashboard`. Latest committed build
-  is b243 / `7d0f9a1`, version `1.0.5+243`. Current uncommitted work is b244 /
-  `1.0.5+244`: restore the full historical DESIGN.md below the dated override,
-  skip the broad workspace backdrop blur for matte themes, preserve blur for
-  glass themes, and add a widget regression for both branches. Do not reset or
-  overwrite these user-facing changes.
+- Current branch: `grok/purple-neon-member-dashboard`. Latest pushed commit is
+  b244 / `f13bf78`, version `1.0.5+244`. It restores the full historical
+  DESIGN.md below the dated override, skips broad workspace backdrop blur for
+  matte themes, preserves blur for glass themes, and tests both branches.
+  Current release workflow is GitHub Actions run `51641606824` (in progress at
+  this snapshot); poll it before claiming APK success. Run URL:
+  `https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/51641606824`.
 - Last focused run of `test/layout_debug_inspector_test.dart` reached at least
   78 passing cases, including owner theme catalog, Training Floor palette,
   matte/glass backdrop branches, image selection, layer order, undo/redo,
@@ -35,7 +36,11 @@ Updated: 2026-12-24 IST
   `/data/user/0/ai.antigem/files/home/projects/bad-gym`; Ubuntu proot sees it as
   `/data/data/ai.antigem/files/home/projects/bad-gym`. Flutter is available in
   Ubuntu proot; do not install bulky SDKs on phone storage unnecessarily.
-- Next actions: finish formatting/analyze + complete CI for b244, record exact
+- Local `flutter analyze` passed on 2026-12-24. The focused Studio test run
+  reached 78 passing cases but its terminal session ended before final summary;
+  CI is the authoritative full-suite check. Whole-repo formatter check reports
+  18 pre-existing files needing formatting; CI runs formatter before its check.
+- Next actions: complete CI for b244, record exact
   run/artifact/version evidence, then continue the plan's remaining dashboard,
   toolbar and persistence phases. Maintain the audit register as features are
   checked. Do not claim device QA until a bridge is actually available.
