@@ -3475,7 +3475,14 @@ void main() {
       await tester.pump();
       final canvasAsset = ctrl.bundledAssets.first;
       final canvasAssetTile = find.byKey(ValueKey('asset-tile-$canvasAsset'));
-      await tester.ensureVisible(canvasAssetTile);
+      await tester.scrollUntilVisible(
+        canvasAssetTile,
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('asset-drawer-grid')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.tap(canvasAssetTile);
       await tester.pump();
       expect(ctrl.dashboardBgImage, canvasAsset);
@@ -3484,7 +3491,14 @@ void main() {
       // ordered behind or above the dashboard's other layers.
       await tester.tap(find.byKey(const ValueKey('assets-target-free-layer')));
       await tester.pump();
-      await tester.ensureVisible(canvasAssetTile);
+      await tester.scrollUntilVisible(
+        canvasAssetTile,
+        100,
+        scrollable: find.descendant(
+          of: find.byKey(const PageStorageKey('asset-drawer-row')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.tap(canvasAssetTile);
       await tester.pump();
       final freeLayerId = ctrl.selectedId!;
