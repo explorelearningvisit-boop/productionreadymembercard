@@ -3806,6 +3806,16 @@ void main() {
         find.byKey(const ValueKey('studio-toolbar-glass')),
         findsOneWidget,
       );
+      final toolbarRail = tester.widget<SingleChildScrollView>(
+        find.byKey(const ValueKey('studio-toolbar-control-rail')),
+      );
+      expect(toolbarRail.scrollDirection, Axis.horizontal);
+      await tester.drag(
+        find.byKey(const ValueKey('studio-toolbar-control-rail')),
+        const Offset(-620, 0),
+      );
+      await tester.pump();
+      expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('toolbar-skin-btn')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('toolbar-minimize-btn')),
@@ -3836,6 +3846,12 @@ void main() {
 
       // 2. Live Telemetry HUD shows dp coordinates, WxH dp, Δ move, sp font & Clip:IN toggle.
       ctrl.selectElement('Workout:Art', openPanel: true);
+      await tester.pump();
+      final inspectorRect = tester.getRect(
+        find.byKey(const ValueKey('studio-inspector-panel')),
+      );
+      expect(inspectorRect.right, closeTo(384, 1));
+      expect(inspectorRect.left, greaterThan(0));
       ctrl.applyImageToElement(
         'Workout:Art',
         'assets/material_pack/inbox/PulseVault/13_blinkit_green_orb_3d.png',

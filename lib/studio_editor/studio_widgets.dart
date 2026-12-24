@@ -2908,12 +2908,24 @@ class DebugInspectorOverlay extends StatelessWidget {
           final size = ctrl.panelSize;
           final minimized = ctrl.panelMinimized;
           final maximized = ctrl.panelMaximized && !minimized;
+          // On phones, keep the selected-element inspector docked to the
+          // right edge so the user can keep the canvas context visible while
+          // editing. Other drawers remain freely movable as before.
+          final dockInspectorRight =
+              screen.width <= 480 &&
+              ctrl.enabled &&
+              title.startsWith('Properties ·') &&
+              size == null &&
+              !maximized &&
+              !minimized;
           final spec = StudioGlassSpec.resolve(
             ctrl.glassSkin,
             ctrl.panelOpacity,
           );
           final baseBottom = ctrl.enabled
-              ? (ctrl.toolBarHidden
+              ? (screen.width <= 480
+                    ? (ctrl.toolBarHidden ? 46.0 : 48.0)
+                    : ctrl.toolBarHidden
                     ? 46.0
                     : ctrl.toolBarMinimized
                     ? 48.0
@@ -2922,7 +2934,9 @@ class DebugInspectorOverlay extends StatelessWidget {
           final maxPanelW = (screen.width - 4) < 220.0
               ? 220.0
               : (screen.width - 4);
-          final w = maximized
+          final w = dockInspectorRight
+              ? (screen.width * 0.86).clamp(280.0, maxPanelW)
+              : maximized
               ? maxPanelW
               : (size?.width ??
                         (screen.width > 480 ? 440.0 : screen.width - 16))
@@ -2976,6 +2990,15 @@ class DebugInspectorOverlay extends StatelessWidget {
               right: 2,
               top: 38,
               bottom: baseBottom,
+              child: decorated,
+            );
+          }
+          if (dockInspectorRight) {
+            return Positioned(
+              right: 6,
+              top: 38,
+              bottom: baseBottom,
+              width: w,
               child: decorated,
             );
           }
@@ -3492,10 +3515,8 @@ class DebugInspectorOverlay extends StatelessWidget {
                           64.0,
                           screen.height - 60,
                         );
-                  final wrapPills = Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: 3,
-                    runSpacing: 4,
+                  final wrapPills = Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       if (ctrl.enabled) ...[
                         _MiniPill(
@@ -3941,6 +3962,10 @@ class DebugInspectorOverlay extends StatelessWidget {
                                                 ? FlexFit.tight
                                                 : FlexFit.loose,
                                             child: SingleChildScrollView(
+                                              key: const ValueKey(
+                                                'studio-toolbar-control-rail',
+                                              ),
+                                              scrollDirection: Axis.horizontal,
                                               padding:
                                                   const EdgeInsets.fromLTRB(
                                                     6,
@@ -3976,7 +4001,13 @@ class DebugInspectorOverlay extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(14),
                                 border: Border.all(color: glass.borderColor),
                               ),
-                              child: wrapPills,
+                              child: SingleChildScrollView(
+                                key: const ValueKey(
+                                  'studio-toolbar-control-rail',
+                                ),
+                                scrollDirection: Axis.horizontal,
+                                child: wrapPills,
+                              ),
                             ),
                           ),
                   );
