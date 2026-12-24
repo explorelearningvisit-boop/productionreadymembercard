@@ -2236,11 +2236,20 @@ white scrim, aur muddy neumorphism. Structure/data/geometry untouched.
   element serialization.
 - `flutter analyze` passes; the complete Flutter suite passes **112 tests**.
   Glass Stage 3 serialization and the panel glass-slider regression test pass.
-- Shizuku/ADB attached to the phone. Five up and five down swipes on installed
-  b238 did not move the KPI/pass content vertically; the floating dock changed
-  position/visibility and the long member name shifted horizontally. A new
-  b239 source APK still needs CI build/install before judging this glass change.
+- Shizuku install attempts for b239 returned `INSTALL_FAILED_USER_RESTRICTED`;
+  CI build and widget tests passed, but b239 device verification is pending.
 - The phone's local release build was stopped after first-run setup consumed
   several GB for Gradle, NDK r28c, Platform 35, and generated outputs. Those
   newly installed build-only caches and outputs were removed; **8.8 GB** is now
   free. Keep using the GitHub Actions runner for the ARM64 release build.
+
+## Stage — Shared visual consistency pass (2026-12-24, source versionCode 240)
+
+- Added shared radius, border, spacing, divider, and neutral panel-shadow tokens.
+- DashboardPanel defaults now use a quiet neutral shadow and 1px outline;
+  explicit accent glow is retained at reduced opacity for intentional emphasis.
+- Primary/outlined buttons use the shared radius and 600 weight to reduce
+  heavy visual noise. Existing custom campaign art and module accents remain
+  available for content moments that need color.
+- This pass is a source-level design-system cleanup; phone render/profile
+  verification is pending the b240 CI APK and an installable device session.

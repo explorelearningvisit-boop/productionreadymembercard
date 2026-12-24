@@ -10,6 +10,14 @@ import 'package:flutter/material.dart';
 /// data, geometry and copy untouched.
 
 abstract final class MemberTheme {
+  // Shared dashboard geometry keeps cards and controls visually aligned.
+  static const radiusSm = 10.0;
+  static const radiusMd = 16.0;
+  static const radiusLg = 22.0;
+  static const borderHairline = 1.0;
+  static const pageGutter = 16.0;
+  static const sectionGap = 12.0;
+
   /// Sage page background — the ZERO reference outer field, lightened
   /// for a phone canvas so white cards pop like the reference card.
   static const canvas = Color(0xFFF3F6F9);
@@ -70,6 +78,10 @@ abstract final class MemberTheme {
   static const glass = Color(0xFFFFFFFF);
   static const raised = Color(0xFFFFFFFF);
   static const glassEdge = Color(0xFFD7E1EC);
+  static const divider = Color(0xFFE6EBEF);
+  static const panelShadow = <BoxShadow>[
+    BoxShadow(color: Color(0x120F2233), offset: Offset(0, 3), blurRadius: 12),
+  ];
 
   /// Primary interaction accent: deep lime-green (ZERO deep case family).
   static const neon = Color(0xFF00C853);
@@ -109,23 +121,23 @@ abstract final class MemberTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(radiusMd),
           ),
           textStyle: const TextStyle(
             fontFamily: 'PlusJakartaSans',
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(radiusMd),
           ),
           side: const BorderSide(color: Color(0xFFD7E1EC), width: 1.2),
           textStyle: const TextStyle(
             fontFamily: 'PlusJakartaSans',
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -138,7 +150,9 @@ abstract final class MemberTheme {
           fontSize: 12.5,
           fontWeight: FontWeight.w700,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(radiusMd),
+        ),
       ),
       sliderTheme: SliderThemeData(
         activeTrackColor: emerald,

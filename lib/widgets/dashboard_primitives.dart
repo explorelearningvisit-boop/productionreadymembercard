@@ -16,9 +16,9 @@ class DashboardPanel extends StatelessWidget {
     this.color = MemberTheme.glass,
     this.gradient,
     this.borderColor = MemberTheme.glassEdge,
-    this.borderWidth = 1.4,
+    this.borderWidth = MemberTheme.borderHairline,
     this.glowColor,
-    this.radius = 14,
+    this.radius = MemberTheme.radiusMd,
     this.padding = EdgeInsets.zero,
     this.onTap,
     this.perspective = false,
@@ -38,7 +38,7 @@ class DashboardPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shadowTint = glowColor ?? const Color(0xFF4C7BE8);
+    final shadowTint = glowColor;
     final panel = Container(
       padding: padding,
       decoration: BoxDecoration(
@@ -50,17 +50,14 @@ class DashboardPanel extends StatelessWidget {
           width: borderWidth,
         ),
         boxShadow: [
-          BoxShadow(
-            color: shadowTint.withOpacity(glowColor == null ? 0.16 : 0.34),
-            blurRadius: glowColor == null ? 8 : 10,
-            spreadRadius: glowColor == null ? 0 : 0.4,
-            offset: const Offset(0, 2.5),
-          ),
-          const BoxShadow(
-            color: Color(0x26FFFFFF),
-            blurRadius: 1.5,
-            offset: Offset(0, -0.5),
-          ),
+          if (glowColor == null)
+            ...MemberTheme.panelShadow
+          else
+            BoxShadow(
+              color: shadowTint!.withOpacity(0.18),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
         ],
       ),
       child: child,
