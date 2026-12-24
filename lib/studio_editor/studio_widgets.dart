@@ -2923,9 +2923,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             ctrl.panelOpacity,
           );
           final baseBottom = ctrl.enabled
-              ? (screen.width <= 480
-                    ? (ctrl.toolBarHidden ? 46.0 : 48.0)
-                    : ctrl.toolBarHidden
+              ? (ctrl.toolBarHidden
                     ? 46.0
                     : ctrl.toolBarMinimized
                     ? 48.0
@@ -2997,7 +2995,7 @@ class DebugInspectorOverlay extends StatelessWidget {
             return Positioned(
               right: 6,
               top: 38,
-              bottom: baseBottom,
+              bottom: 48,
               width: w,
               child: decorated,
             );
