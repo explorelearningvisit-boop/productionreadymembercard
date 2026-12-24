@@ -1,0 +1,8 @@
+# GEMINI.md — BAD GYM Repository Entry Point
+
+Before making edits or starting design work, read `AGENTS.md` and execute the layered boot sequence:
+1. Run `python3 tool/ai_context_sync.py` for an instant verified snapshot (HEAD, `pubspec.yaml`, staged APK, recent ledger, `P0`–`P6` stages).
+2. Read **Tier 1**: `docs/AI_LIVING_CONTEXT.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (2026-12-24 Training Floor Graphite override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, `docs/studio_audit/TOOL_REGISTRY.md`.
+3. Read **Tier 2**: `docs/AI_DISTILLED_KNOWLEDGE.md` for extracted past bug fixes, device storage limits, and OSS package inventory.
+4. Read **Tier 3** deep archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`, pre-2026-12-24 specs) only when Tier 1 + Tier 2 are insufficient.
+5. Zero-token CI watching: run `bash tool/ci_watch_and_stage.sh <run_id>` instead of interactive polling. Append worklog events via `python3 tool/ai_worklog.py` and keep `docs/AI_DISTILLED_KNOWLEDGE.md` current.

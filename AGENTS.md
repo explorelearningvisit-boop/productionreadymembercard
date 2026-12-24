@@ -40,8 +40,17 @@ Diagnose from logs, make smallest fix + test. Never weaken tests. Never change a
 ## Skills
 Unslop for every UI audit. Motion references: animmaster-lib, skiper-ui, vengeance-ui. Native Flutter port only, no web runtime. Check upstream license/free/premium and preserve attribution when source is copied. No paid Animmaster source without license.
 
-## Cross-chat continuity
-GitHub docs are durable project memory. New chat reads DESIGN.md, Emerald + Pearl final visual spec, IMPLEMENTATION_PROGRESS, verifies current HEAD and latest CI, then starts first incomplete stage. Update progress/handoff after each stage. Never claim conversational memory is permanent.
+## Cross-chat continuity & Layered AI Context Boot (ALL AI tools)
+GitHub docs are durable project memory. Every AI tool (Codex, Claude, Gemini, AntiGem, OpenCode, Cursor, Copilot) MUST sync cleanly in order without reading stale archive bloat first:
+0. **Sync state first**: Run `python3 tool/ai_context_sync.py` (1-second snapshot of HEAD, `pubspec.yaml` version/deps, `/sdcard/Download/BADGYM_APP/BUILD_INFO.txt`, last worklog events, and active redesign stages).
+1. **Tier 1 (Latest compact truth — read first)**: `docs/AI_LIVING_CONTEXT.md`, tail of `docs/AI_WORK_LOG.md`, `DESIGN.md` (top 2026-12-24 owner override), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`.
+2. **Tier 2 (Distilled knowledge — read if Tier 1 lacks invariants/history)**: `docs/AI_DISTILLED_KNOWLEDGE.md` (consolidated past bug fixes, phone/storage limits, OSS Studio libraries, and archive map).
+3. **Tier 3 (Deep archive — fallback ONLY if Tier 1 + Tier 2 miss a specific historical detail)**: `docs/IMPLEMENTATION_PROGRESS.md` (132 KB), `docs/CHAT_HANDOFF.md`, `AI_HANDOFF.md`, and pre-2026-12-24 visual specs.
+4. **Update & extract as you go**: Append meaningful requests, edits, test/CI results, and honest device states with `python3 tool/ai_worklog.py ...`, and distill any newly discovered permanent rule/root-cause into `docs/AI_DISTILLED_KNOWLEDGE.md`. Never claim conversational memory is permanent.
+
+## Zero-token Termux CI watch & storage hygiene
+- Never waste AI turns/tokens running interactive `gh run watch` loops. Always use `bash tool/ci_watch_and_stage.sh <run_id>` so pure Termux/Bash polls quietly every 25s, extracts test/analyze summaries, verifies `latest-qa` SHA-256, runs `tool/clean_install_apk.sh`, updates `docs/AI_WORK_LOG.md`, and exits once to wake the agent.
+- Never run heavy Android ARM64 Gradle release builds locally on phone storage; use GitHub Actions (`android-build.yml`) and keep local runs to targeted `flutter analyze` / `flutter test`.
 
 ## Native motion and performance skills
 - Read .agents/skills/flutter-motion-engineering/SKILL.md for Flutter gesture protocols, perspective depth, motion lifecycle, reduced-motion handling and widget-test contracts.

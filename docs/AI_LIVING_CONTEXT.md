@@ -1,5 +1,5 @@
 # BAD GYM · Living AI Context & Implementation Memory
-> Read this file first (<600 tokens) to understand architecture, visual rules, active bridges, and recent engineering milestones.
+> Read this **Tier 1** file first (<600 tokens). Run `python3 tool/ai_context_sync.py` for live state, then read `docs/AI_WORK_LOG.md` (tail), `DESIGN.md` (2026-12-24), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`. Need deeper invariants? Read **Tier 2** `docs/AI_DISTILLED_KNOWLEDGE.md` before falling back to Tier 3 archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`). Wait on CI only via zero-token `bash tool/ci_watch_and_stage.sh <run_id>`.
 
 ## 1. Product & Visual Rules
 - **App**: BAD GYM Member Intelligence (`com.badgym.bad_gym_member_intelligence`), Flutter Android, branch `grok/purple-neon-member-dashboard`.
@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-24 23:58:15 IST
+- Last work-log update: 2026-12-25 00:13:21 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: release-prep — Prepared next GitHub snapshot b245 / 1.0.5+245 to publish the shared AI work logger, handoff protocol, living-context pointer, b244 release evidence, and cross-tool defect/request summary. This commit/build has not yet been created or pushed.
+- Latest event: handoff — Published multi-tool AI entry points (AGENTS/CLAUDE/GEMINI/Copilot), Tier 1-3 distilled knowledge base, 1s context sync script, and zero-token Termux CI watcher
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

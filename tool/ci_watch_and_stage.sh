@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Zero-token Termux CI watcher + automatic SHA-256 verified APK stager.
+# Polls GitHub Actions quietly with zero AI agent turns until completion, then
+# prints a compact summary and exits once so the waiting AI agent wakes up.
+#
+# Usage:
+#   bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only]
+set -euo pipefail
+
+if [ $# -lt 1 ]; then
+  echo "Usage: bash tool/ci_watch_and_stage.sh <run_id> [--poll-seconds 25] [--max-wait-seconds 1800] [--stage-only]" >&2
+  exit 2
+fi
+
+RUN_ID="$1"
+shift
+
+POLL_SECONDS=25
+MAX_WAIT_SECONDS=1800
+STAGE_FLAG=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --poll-seconds)
+      POLL_SECONDS="${2:?missing value for --poll-seconds}"
+      shift 2
+      ;;
+    --max-wait-seconds)
+      MAX_WAIT_SECONDS="${2:?missing value for --max-wait-seconds}"
+      shift 2
+      ;;
+    --stage-only)
+      STAGE_FLAG="--stage-only"
+      shift
+      ;;
+    *)
+      echo "Unknown flag: $1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+START_TS="$(date +%s)"
+STATUS=""
+CONCLUSION=""
+HEAD_SHA=""
+
+while true; do
+  META_JSON="$(gh run view "$RUN_ID" --json status,conclusion,headSha 2>/dev/null || true)"
+  if [ -n "$META_JSON" ]; then
+    PARSED="$(python3 -c '
+import json, sys
+d = json.loads(sys.argv[1])
+print(d.get("status", ""), d.get("conclusion", "") or "", d.get("headSha", "")[:7])
+' "$META_JSON" 2>/dev/null || true)"
+    STATUS="$(echo "$PARSED" | awk '{print $1}')"
+    CONCLUSION="$(echo "$PARSED" | awk '{print $2}')"
+    HEAD_SHA="$(echo "$PARSED" | awk '{print $3}')"
+  fi
+
+  if [ "$STATUS" = "completed" ]; then
+    break
+  fi
+
+  NOW_TS="$(date +%s)"
+  ELAPSED=$((NOW_TS - START_TS))
+  if [ "$ELAPSED" -ge "$MAX_WAIT_SECONDS" ]; then
+    echo "[ci-watch] Timed out after ${ELAPSED}s waiting for run $RUN_ID (last status=$STATUS)" >&2
+    exit 124
+  fi
+  sleep "$POLL_SECONDS"
+done
+
+echo "[ci-watch] Run $RUN_ID completed: status=$STATUS conclusion=$CONCLUSION commit=$HEAD_SHA"
+
+if [ "$CONCLUSION" != "success" ]; then
+  echo "[ci-watch] Failure tail:"
+  gh run view "$RUN_ID" --log-failed | tail -n 80 || true
+  if [ -f "tool/ai_notify.sh" ]; then
+    bash tool/ai_notify.sh --type warning --fallback-termux \
+      --title "BAD GYM CI Failed ($HEAD_SHA)" \
+      --body "Run $RUN_ID failed ($CONCLUSION)" || true
+  fi
+  if [ -f "tool/ai_worklog.py" ]; then
+    python3 tool/ai_worklog.py --actor "TermuxWatcher" --model "none (pure script)" \
+      --kind "CI" --summary "CI run $RUN_ID ($HEAD_SHA) failed: $CONCLUSION" \
+      --command "bash tool/ci_watch_and_stage.sh $RUN_ID" \
+      --result "conclusion=$CONCLUSION" --device "not installed" || true
+  fi
+  exit 1
+fi
+
+LOG_SUMMARY="$(gh run view "$RUN_ID" --log | grep -E "tests? passed|All tests passed|No issues found|Built build/app/outputs" | tail -n 10 || true)"
+echo "[ci-watch] CI summary lines:"
+echo "$LOG_SUMMARY"
+
+bash tool/clean_install_apk.sh --clean-only
+
+TMP_ROOT="${TMPDIR:-/tmp}"
+DL_DIR="$(mktemp -d "$TMP_ROOT/badgym-ci-${RUN_ID}.XXXXXX")"
+trap 'rm -rf "$DL_DIR"' EXIT
+
+gh release download latest-qa -p '*.apk' -p '*.sha256' -D "$DL_DIR"
+APK="$(find "$DL_DIR" -maxdepth 1 -name '*.apk' | head -n 1)"
+SHA_FILE="$(find "$DL_DIR" -maxdepth 1 -name '*.sha256' | head -n 1)"
+
+if [ -z "$APK" ] || [ -z "$SHA_FILE" ]; then
+  echo "[ci-watch] Missing APK or SHA256 asset in latest-qa release" >&2
+  exit 1
+fi
+
+ACTUAL_SHA="$(sha256sum "$APK" | awk '{print $1}')"
+EXPECTED_SHA="$(awk '{print $1}' "$SHA_FILE")"
+echo "[ci-watch] ACTUAL_SHA=$ACTUAL_SHA"
+echo "[ci-watch] EXPECTED_SHA=$EXPECTED_SHA"
+if [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+  echo "[ci-watch] SHA-256 mismatch!" >&2
+  exit 1
+fi
+
+INSTALL_EXIT=0
+if [ -n "$STAGE_FLAG" ]; then
+  bash tool/clean_install_apk.sh --stage-only "$APK" || INSTALL_EXIT=$?
+else
+  bash tool/clean_install_apk.sh "$APK" || INSTALL_EXIT=$?
+fi
+
+echo "[ci-watch] clean_install_apk.sh exit=$INSTALL_EXIT"
+ls -lh /sdcard/Download/BADGYM_APP/
+cat /sdcard/Download/BADGYM_APP/BUILD_INFO.txt
+
+if [ -f "tool/ai_worklog.py" ]; then
+  TEST_LINE="$(echo "$LOG_SUMMARY" | grep -E "tests? passed|All tests passed" | tail -n 1 | xargs || echo "CI success")"
+  python3 tool/ai_worklog.py --actor "TermuxWatcher" --model "none (pure script)" \
+    --kind "CI" \
+    --summary "CI run $RUN_ID ($HEAD_SHA) succeeded; APK staged with SHA-256 verified" \
+    --command "bash tool/ci_watch_and_stage.sh $RUN_ID" \
+    --result "$TEST_LINE; sha256=$ACTUAL_SHA; stage_exit=$INSTALL_EXIT" \
+    --device "staged at /sdcard/Download/BADGYM_APP/bad-gym-latest.apk (exit=$INSTALL_EXIT)" || true
+fi
+
+exit "$INSTALL_EXIT"

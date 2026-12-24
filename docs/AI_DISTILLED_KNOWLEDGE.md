@@ -1,0 +1,51 @@
+# BAD GYM — Distilled AI Knowledge & Archive Index (Tier 2)
+
+> **Purpose**: Extracted, high-signal project memory consolidated from legacy specs, chat handoffs, and `docs/IMPLEMENTATION_PROGRESS.md` (132 KB). Read **Tier 1** files first; read this **Tier 2** file next; open **Tier 3 archive** files only if a specific historical commit (`b1`–`b240`) is needed.
+
+---
+
+## 1. Tiered Context Reading Order (All AI Tools)
+Run `python3 tool/ai_context_sync.py` first for a live 1-second snapshot before opening docs.
+
+1. **Tier 0 (Rules & Entry Points)**: `AGENTS.md` (mirrored by thin pointers in `CLAUDE.md`, `GEMINI.md`, `.github/copilot-instructions.md`).
+2. **Tier 1 (Latest Compact State — Always Read First)**:
+   - `docs/AI_LIVING_CONTEXT.md` — active architecture map, live endpoints, latest ledger pointer.
+   - `docs/AI_WORK_LOG.md` (last ~30 lines) — append-only cross-agent log of recent edits, tests, CI, and phone status.
+   - `DESIGN.md` (top 2026-12-24 section) + `docs/ECOSYSTEM_REDESIGN_PLAN.md` — active design direction & remaining `P0`–`P6` stages.
+   - `docs/studio_audit/TOOL_REGISTRY.md` — verified vs partial/unverified Studio controls.
+3. **Tier 2 (Distilled Invariants & History — Read This File)**:
+   - `docs/AI_DISTILLED_KNOWLEDGE.md` — durable bug fixes, toolchain constraints, OSS packages, and archive map.
+4. **Tier 3 (Deep Archive — Fallback ONLY if Tier 1 + Tier 2 lack what you need)**:
+   - `docs/IMPLEMENTATION_PROGRESS.md` (exhaustive `b1`–`b240` chronological engineering log)
+   - `docs/CHAT_HANDOFF.md` & `AI_HANDOFF.md` (earlier December 2026 session logs)
+   - `docs/PRO_STUDIO_MASTER_ROADMAP_2026-12-17.md`, `docs/CANVA_STUDIO_ARCHITECTURE_AND_GAP_AUDIT.md`, `docs/STUDIO_FEATURE_ROADMAP.md`, `docs/STUDIO_FIGMA_XD_ROADMAP.md`
+   - Superseded visual specs (`BADGYM_EMERALD_PEARL_*`, `BADGYM_PINK_PEARL_*`, `BADGYM_WINE_PEARL_*`, `PIXEL_PERFECT_*`)
+
+When an AI finishes a major phase or uncovers a new permanent root cause/lesson, distill it here (short bullet) and log the event via `python3 tool/ai_worklog.py` so future AI tools never have to scan raw archives.
+
+---
+
+## 2. Zero-Token CI, Build & Phone Environment Rules
+- **No LLM CI Polling**: NEVER waste AI turns or tokens polling `gh run watch` interactively. Always launch `bash tool/ci_watch_and_stage.sh <run_id>` in Termux. It polls silently in pure Bash, verifies `latest-qa` SHA-256, runs `tool/clean_install_apk.sh`, updates `docs/AI_WORK_LOG.md`, and exits once so the AI wakes up a single time.
+- **No Heavy Local Release Builds on Phone**: Android Gradle/NDK r28c/Platform 35 caches exhaust phone `/data` storage (learned during `b239`, ~8.8 GB tight budget). Run `flutter analyze` / focused `flutter test` via Ubuntu proot (`/data/data/ai.antigem/files/home/projects/bad-gym`) when needed, and rely on GitHub Actions (`android-build.yml`) for full ARM64 release QA APKs.
+- **Single APK Folder**: `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk` (+ `.sha256` + `BUILD_INFO.txt`). Always run `bash tool/clean_install_apk.sh --clean-only` before downloading. Never loop `pm install` after `INSTALL_FAILED_USER_RESTRICTED`; open once via `termux-open` and report honestly.
+- **Permanent Phone Asset Vault**: Never delete `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`, `AI_DESIGN_MEMORY/`) or `/sdcard/Pictures/BADGYM_Studio/`. Sync new user assets via `bash tool/sync_shared_vault.sh`.
+
+---
+
+## 3. Distilled Engineering Invariants (Never Regress These)
+- **Visual Authority Precedence**: `2026-12-24` owner override (`Training Floor Graphite` in `DESIGN.md` & `docs/ECOSYSTEM_REDESIGN_PLAN.md`) supersedes earlier default themes (`Emerald + Pearl`, `Neon Iron`, `Organic x ZERO`), while **preserving** all selectable theme presets, owner-uploaded assets, `BADGYM_STUDIO_SPEC.json`, and data contracts.
+- **No Overflow / Safe Scrolling**: Primary mobile target is `360dp` (support `320`, `360`, `390`, `393`, `412`, `430dp`, tablet split, desktop). Never shrink primary KPI/pass data to hide overflow.
+- **Studio Hit-Testing & Clip Parity**:
+  - `Crop X / Y / Zoom` must transform the inner `:Art` image slot (`applyStudioImageFx`), NOT the outer frame.
+  - Switching Editing Mode ON/OFF and `Clip` vs `Overflow` must preserve identical layout geometry (`clipInside` parity fix from `b61`/`b101`).
+  - Use `BoxFit.cover` (avoid `BoxFit.fill` distortion) on `Payment` and `CheckIn`/`Freeze` banners.
+  - Floating Studio `Glass xx%` opacity slider (`10–92%`, `14%/34%/68%` presets from `b239`) syncs with the dashboard's Purely Glass KPI material and per-element `glassOpacity`.
+- **Bridge Server & AI Copilot (`tool/studio_bridge_server.py` + `studio_ai_copilot.dart`)**:
+  - Dart HTTP POSTs must set explicit `contentLength` so Python `BaseHTTPRequestHandler` avoids `HTTP 400` on chunked encoding (`b183`).
+  - Keep a single persistent OpenCode session (`BAD GYM · AntiGem Live Copilot`) with rolling compressed context rather than spawning orphaned chats (`b183`).
+  - Guard duplicate voice/prompt triggers (`2.5s` dedupe window) and run concurrent non-blocking jobs cleanly (`b184`).
+- **Active Flutter & Native Studio Packages (`pubspec.yaml`)**:
+  - Visual/Graphics/Motion: `pro_image_editor`, `native_cutout`, `flutter_onnxruntime`, `flutter_litert`, `flutter_shaders_ui` (`shaders/studio_photo_grade.frag`), `flutter_glass`, `flutter_neumorphic_plus`, `path_editor`, `full_svg_flutter`, `flutter_svg`, `rive`, `lottie`, `flutter_animate`, `mesh_gradient`, `fl_chart`, `lucide_icons_flutter`, `video_ultra_player`.
+  - Pure Flutter / native Android only — **never** add React, Next.js, Tailwind, Vite, GSAP, or npm runtime dependencies.
+- **CI/Test Truthfulness**: Never claim device visual QA without an actual screenshot or verified `dumpsys package` output after install. Record every failure, skip, or pending device check honestly in `docs/AI_WORK_LOG.md`.
