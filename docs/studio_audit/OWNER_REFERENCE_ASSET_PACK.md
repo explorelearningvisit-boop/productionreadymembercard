@@ -1,6 +1,6 @@
 # Owner Reference Asset Pack
 
-The latest uploaded cutouts and visual surfaces are bundled directly into the Studio's **Assets Pack & Gallery**. Each owner reference also has a one-tap dashboard theme. Selecting that theme applies its canvas language, palette, typography mood, surface/border treatment, and motion preset. Transparent companions are applied to portrait art only when a verified cutout exists; experimental variants stay explicitly labelled in the gallery.
+The latest uploaded cutouts and visual surfaces are bundled directly into the Studio's **Assets Pack & Gallery**. Each owner reference also has a one-tap dashboard theme. Selecting that theme applies its extracted palette, typography mood, surface/border treatment, poster geometry, effects, and motion preset across live dashboard components. The full poster remains a reference/gallery asset; it is not stretched over the dashboard as wallpaper. Verified transparent companions can be used as editable promo art, and experimental variants stay explicitly labelled in the gallery.
 
 All 55 image files currently available in the workspace attachment batch are also preserved under `assets/material_pack/inbox/PulseVault/owner_reference_batch/`. The tray loader explicitly includes that nested folder, so the batch remains searchable instead of being silently dropped.
 
@@ -23,4 +23,4 @@ This distinction is intentional: a background image cannot honestly be called a 
 | `owner_ref_red_lingerie_cutout.png` | red satin/lace material reference; optional campaign art |
 | `owner_ref_red_bikini_cutout.png` | red fitness/swim campaign cutout |
 
-The asset tray keeps these independent from the theme system: theme controls remain responsible for font, text color, canvas/background, card color, radius, border, glass/rim, glow, curve, grid and gloss. This separation prevents an asset drop from unexpectedly changing the whole dashboard language.
+Theme selection changes the full dashboard language while preserving each source poster in the browsable asset library. The Studio asset tray still supports selecting, dropping, replacing, cropping, editing, and removing individual graphics on their own layers.

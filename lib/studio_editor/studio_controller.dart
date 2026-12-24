@@ -2498,19 +2498,15 @@ class LayoutDebugController extends ChangeNotifier {
     _radiusDelta = theme.radiusDelta;
     _borderWidthDelta = theme.borderWidthDelta;
     _canvasShaderPresetIndex = 0;
-    // Owner reference themes are real visual compositions, not just colour
-    // swatches.  Their poster/background asset becomes the dashboard canvas;
-    // a verified transparent companion, when available, becomes the member
-    // portrait art.  Built-in non-owner themes deliberately clear a stale
-    // owner canvas so switching back is deterministic.
-    final ownerReference =
-        theme.referenceAsset?.contains('/owner_reference_batch/') ?? false;
-    _dashboardBgImage = ownerReference ? theme.referenceAsset : null;
+    // The source reference is a library/preview asset. Applying a theme uses
+    // its extracted visual language across the dashboard instead of stretching
+    // the complete poster over the live UI. A verified transparent companion
+    // is applied to the editable promotion art layer.
     if (theme.foregroundAsset != null) {
-      final portrait = overrideFor('Portrait:Art');
+      final promo = overrideFor('PromoGfx');
       _setOverrideDirect(
-        'Portrait:Art',
-        portrait.copyWith(
+        'PromoGfx',
+        promo.copyWith(
           imageSource: theme.foregroundAsset,
           clearBgImageSource: true,
           hidden: false,

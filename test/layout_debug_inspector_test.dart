@@ -45,25 +45,19 @@ void main() {
     },
   );
 
-  test(
-    'owner theme apply swaps the canvas and verified portrait art atomically',
-    () {
-      final ctrl = LayoutDebugController.instance;
-      final theme = kOwnerReferenceImageThemes.firstWhere(
-        (item) => item.foregroundAsset != null,
-      );
-      ctrl.applyDesignTheme(theme);
-      expect(ctrl.activeDesignThemeName, theme.name);
-      expect(ctrl.dashboardBgImage, theme.referenceAsset);
-      expect(ctrl.activeThemeMotionPreset, isNot(StudioThemeMotionPreset.none));
-      expect(
-        ctrl.overrideFor('Portrait:Art').imageSource,
-        theme.foregroundAsset,
-      );
-      ctrl.undo();
-      expect(ctrl.dashboardBgImage, isNull);
-    },
-  );
+  test('owner theme applies visual tokens and verified art without poster wallpaper', () {
+    final ctrl = LayoutDebugController.instance;
+    final theme = kOwnerReferenceImageThemes.firstWhere(
+      (item) => item.foregroundAsset != null,
+    );
+    ctrl.applyDesignTheme(theme);
+    expect(ctrl.activeDesignThemeName, theme.name);
+    expect(ctrl.dashboardBgImage, isNull);
+    expect(ctrl.activeThemeMotionPreset, isNot(StudioThemeMotionPreset.none));
+    expect(ctrl.overrideFor('PromoGfx').imageSource, theme.foregroundAsset);
+    ctrl.undo();
+    expect(ctrl.dashboardBgImage, isNull);
+  });
 
   testWidgets('every Studio motion preset renders and disposes cleanly', (
     tester,
