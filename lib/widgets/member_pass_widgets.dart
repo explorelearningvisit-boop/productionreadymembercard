@@ -104,6 +104,12 @@ class GoldMemberPassFrame extends StatelessWidget {
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     )
+                  : activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon
+                  ? const LinearGradient(
+                      colors: [Color(0xD80D1420), Color(0xCC0A101A)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
                   : dbg.uiAuraPearlMode
                   ? LinearGradient(
                       colors: [
@@ -127,22 +133,37 @@ class GoldMemberPassFrame extends StatelessWidget {
                     )
                   : LinearGradient(
                       colors: [
-                        Color(activeTheme.cardSurfaceTop)
-                            .withValues(alpha: 0.86),
-                        Color(activeTheme.cardSurfaceBottom)
-                            .withValues(alpha: 0.78),
+                        Color(
+                          activeTheme.cardSurfaceTop,
+                        ).withValues(alpha: 0.86),
+                        Color(
+                          activeTheme.cardSurfaceBottom,
+                        ).withValues(alpha: 0.78),
                       ],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
               borderRadius: BorderRadius.circular(frameRadius),
               border: Border.all(
-                color: dbg.uiAuraPearlMode && frameOv.borderColorValue == null
+                color: frameOv.borderColorValue != null
+                    ? Color(frameOv.borderColorValue!)
+                    : activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon
+                    ? Colors.white.withValues(alpha: 0.48)
+                    : dbg.uiAuraPearlMode && frameOv.borderColorValue == null
                     ? Colors.white.withValues(alpha: 0.72)
                     : cardRim,
                 width: frameBorderW,
               ),
-              boxShadow: dbg.uiAuraPearlMode
+              boxShadow:
+                  activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x88000000),
+                        blurRadius: 18,
+                        offset: Offset(0, 6),
+                      ),
+                    ]
+                  : dbg.uiAuraPearlMode
                   ? const [
                       BoxShadow(
                         color: Color(0x264338CA),
@@ -374,6 +395,10 @@ class UpdatesBellBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dbg = LayoutDebugController.instance;
+    final activeTheme = dbg.effectiveDesignTheme;
+    final isDarkBell =
+        activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
+        activeTheme.isDarkPassCard;
     return Semantics(
       button: true,
       label: '$label: $count unread notifications',
@@ -401,10 +426,15 @@ class UpdatesBellBadge extends StatelessWidget {
                           : 7.0,
                     ),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: isDarkBell ? const Color(0xD81A222E) : Colors.white,
                 shape: showLabel ? BoxShape.rectangle : BoxShape.circle,
                 borderRadius: showLabel ? BorderRadius.circular(20) : null,
-                border: Border.all(color: MemberTheme.glassEdge, width: 1.2),
+                border: Border.all(
+                  color: isDarkBell
+                      ? Colors.white.withValues(alpha: 0.42)
+                      : MemberTheme.glassEdge,
+                  width: 1.2,
+                ),
                 boxShadow: MemberTheme.neuSoftShadows,
               ),
               child: Row(
@@ -414,8 +444,10 @@ class UpdatesBellBadge extends StatelessWidget {
                     clipBehavior: Clip.none,
                     children: [
                       Icon(
-                        Icons.notifications_none_rounded,
-                        color: MemberTheme.ink,
+                        isDarkBell
+                            ? Icons.notifications_rounded
+                            : Icons.notifications_none_rounded,
+                        color: isDarkBell ? Colors.white : MemberTheme.ink,
                         size: passEyelet
                             ? 15.5
                             : compact
@@ -579,7 +611,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
         final topFg = dbg.effectiveImage('TopActionRow', null);
         final stripHasStudioBg = topBg != null || topFg != null;
         final activeTheme = dbg.effectiveDesignTheme;
+        final isNeonRibbon =
+            activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon;
         final isGlassFamily =
+            isNeonRibbon ||
             activeTheme.styleKind == PosterStyleKind.neumorphIce ||
             activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
             activeTheme.styleKind == PosterStyleKind.pearlAuroraWave;
@@ -607,6 +642,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
           required AlignmentGeometry end,
         }) {
           if (showSharedShell && ov.bgColorValue == null) return null;
+          if (isNeonRibbon && ov.bgColorValue == null && customImg == null) {
+            return null;
+          }
           final strength = (ov.bgStrength ?? 1.0).clamp(0.0, 1.0);
           if (strength <= 0.01) return null;
           if (ov.bgColorValue != null) {
@@ -672,10 +710,10 @@ class SplitTopActionRowStrip extends StatelessWidget {
 
         final checkInArtOv = dbg.overrideFor('CheckIn:Art');
         final freezeArtOv = dbg.overrideFor('Freeze:Art');
-        final checkInDefaultArt = !isUrgentAlert
+        final checkInDefaultArt = (!isUrgentAlert && !isNeonRibbon)
             ? 'assets/material_pack/inbox/PulseVault/08_purple_shaker_bottle_cutout.png'
             : '';
-        final freezeDefaultArt = !isUrgentAlert
+        final freezeDefaultArt = (!isUrgentAlert && !isNeonRibbon)
             ? 'assets/material_pack/inbox/PulseVault/freeze_ice_cubes_3d_cutout.png'
             : '';
         final hasCheckInCustomArt =
@@ -749,7 +787,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                           child: dbg.buildResolvedImage(
                             'TopActionRow',
-                            topBg ?? topFg ?? 'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
+                            topBg ??
+                                topFg ??
+                                'assets/material_pack/inbox/PulseVault/ownerpack/purple_pill_dumbbell.png',
                             fit: topBg != null
                                 ? dbg.resolvedBgFit('TopActionRow')
                                 : BoxFit.cover,
@@ -840,8 +880,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         : (!showSharedShell &&
                                               (checkInGradient != null ||
                                                   checkInCustomImg != null))
-                                        ? Color(activeTheme.cardBorder)
-                                              .withValues(alpha: 0.7)
+                                        ? Color(
+                                            activeTheme.cardBorder,
+                                          ).withValues(alpha: 0.7)
                                         : Colors.transparent,
                                     width: checkInOv.borderWidth ?? 1.2,
                                   ),
@@ -911,14 +952,16 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                           .neumorphIce
                                                   ? LinearGradient(
                                                       colors: [
-                                                        const Color(0xFF4F46E5)
-                                                            .withValues(
-                                                              alpha: 0.56,
-                                                            ),
-                                                        const Color(0xFF7C3AED)
-                                                            .withValues(
-                                                              alpha: 0.48,
-                                                            ),
+                                                        const Color(
+                                                          0xFF4F46E5,
+                                                        ).withValues(
+                                                          alpha: 0.56,
+                                                        ),
+                                                        const Color(
+                                                          0xFF7C3AED,
+                                                        ).withValues(
+                                                          alpha: 0.48,
+                                                        ),
                                                       ],
                                                       begin: Alignment.topLeft,
                                                       end:
@@ -939,7 +982,8 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                         ),
                                       ),
                                     ],
-                                    if (isUrgentAlert || !showSharedShell)
+                                    if (isUrgentAlert ||
+                                        (!showSharedShell && hasCheckInArt))
                                       Positioned(
                                         right: dbg.uiAuraPearlMode
                                             ? 2
@@ -980,6 +1024,7 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                       ),
                                     if (!isUrgentAlert &&
                                         !showSharedShell &&
+                                        !isNeonRibbon &&
                                         !dbg
                                             .overrideFor('CheckIn:Chevron')
                                             .hidden)
@@ -1044,10 +1089,11 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                 decoration: BoxDecoration(
                                                   shape: BoxShape.circle,
                                                   color: isUrgentAlert
-                                                      ? const Color(0xFFEF4444)
-                                                            .withValues(
-                                                              alpha: 0.22,
-                                                            )
+                                                      ? const Color(
+                                                          0xFFEF4444,
+                                                        ).withValues(
+                                                          alpha: 0.22,
+                                                        )
                                                       : null,
                                                   gradient: isUrgentAlert
                                                       ? null
@@ -1098,6 +1144,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                       (isUrgentAlert
                                                           ? Icons
                                                                 .health_and_safety_rounded
+                                                          : isNeonRibbon
+                                                          ? Icons
+                                                                .fingerprint_rounded
                                                           : isCheckOut
                                                           ? Icons.logout_rounded
                                                           : Icons
@@ -1296,16 +1345,16 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                               width: 3,
                                                             ),
                                                             DebugBoundsTag(
-                                                              label: 'CheckIn:Time',
+                                                              label:
+                                                                  'CheckIn:Time',
                                                               child: Text(
                                                                 dbg.effectiveText(
                                                                   'CheckIn:Time',
                                                                   activityTime,
                                                                 ),
-                                                                key:
-                                                                    const ValueKey(
-                                                                      'checkin-activity-time',
-                                                                    ),
+                                                                key: const ValueKey(
+                                                                  'checkin-activity-time',
+                                                                ),
                                                                 maxLines: 1,
                                                                 style: TextStyle(
                                                                   color:
@@ -1407,19 +1456,20 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                         24.0,
                                                                       );
                                                               return DebugBoundsTag(
-                                                                label: 'CheckIn:Sponsor',
+                                                                label:
+                                                                    'CheckIn:Sponsor',
                                                                 radius: 999,
                                                                 color:
                                                                     const Color(
                                                                       0xFFFACC15,
                                                                     ),
                                                                 child: Semantics(
-                                                                  label: 'Powered by blinkit Demo',
+                                                                  label:
+                                                                      'Powered by blinkit Demo',
                                                                   child: Container(
-                                                                    key:
-                                                                        const ValueKey(
-                                                                          'checkin-blinkit-badge',
-                                                                        ),
+                                                                    key: const ValueKey(
+                                                                      'checkin-blinkit-badge',
+                                                                    ),
                                                                     padding: EdgeInsets.symmetric(
                                                                       horizontal:
                                                                           compact
@@ -1436,12 +1486,21 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                             sponsorOv.bgColorValue !=
                                                                                 null
                                                                             ? [
-                                                                                Color(sponsorOv.bgColorValue!),
-                                                                                Color(sponsorOv.bgGradientValue ?? sponsorOv.bgColorValue!),
+                                                                                Color(
+                                                                                  sponsorOv.bgColorValue!,
+                                                                                ),
+                                                                                Color(
+                                                                                  sponsorOv.bgGradientValue ??
+                                                                                      sponsorOv.bgColorValue!,
+                                                                                ),
                                                                               ]
                                                                             : const [
-                                                                                Color(0xFFFFEA47),
-                                                                                Color(0xFFFACC15),
+                                                                                Color(
+                                                                                  0xFFFFEA47,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFFACC15,
+                                                                                ),
                                                                               ],
                                                                       ),
                                                                       borderRadius: BorderRadius.circular(
@@ -1472,11 +1531,15 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                             maxLines:
                                                                                 1,
                                                                             style: TextStyle(
-                                                                              fontFamily: sponsorOv.fontFamily ?? 'PlusJakartaSans',
+                                                                              fontFamily:
+                                                                                  sponsorOv.fontFamily ??
+                                                                                  'PlusJakartaSans',
                                                                               fontSize: spFontSize,
                                                                               height: 1.0,
                                                                               color: spColor,
-                                                                              fontWeight: sponsorOv.resolvedFontWeight ?? FontWeight.w800,
+                                                                              fontWeight:
+                                                                                  sponsorOv.resolvedFontWeight ??
+                                                                                  FontWeight.w800,
                                                                             ),
                                                                           )
                                                                         : Text.rich(
@@ -1484,7 +1547,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                                 1,
                                                                             TextSpan(
                                                                               style: TextStyle(
-                                                                                fontFamily: sponsorOv.fontFamily ?? 'PlusJakartaSans',
+                                                                                fontFamily:
+                                                                                    sponsorOv.fontFamily ??
+                                                                                    'PlusJakartaSans',
                                                                                 fontSize: spFontSize,
                                                                                 height: 1.0,
                                                                               ),
@@ -1492,18 +1557,33 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                                                 TextSpan(
                                                                                   text: 'Powered by ',
                                                                                   style: TextStyle(
-                                                                                    color: sponsorOv.textColorValue != null ? spColor : const Color(0xFF1E293B),
+                                                                                    color:
+                                                                                        sponsorOv.textColorValue !=
+                                                                                            null
+                                                                                        ? spColor
+                                                                                        : const Color(
+                                                                                            0xFF1E293B,
+                                                                                          ),
                                                                                     fontWeight: FontWeight.w700,
                                                                                   ),
                                                                                 ),
                                                                                 TextSpan(
                                                                                   text: 'blink',
-                                                                                  style: TextStyle(color: spColor, fontWeight: FontWeight.w900),
+                                                                                  style: TextStyle(
+                                                                                    color: spColor,
+                                                                                    fontWeight: FontWeight.w900,
+                                                                                  ),
                                                                                 ),
                                                                                 TextSpan(
                                                                                   text: 'it',
                                                                                   style: TextStyle(
-                                                                                    color: sponsorOv.textColorValue != null ? spColor : const Color(0xFF15803D),
+                                                                                    color:
+                                                                                        sponsorOv.textColorValue !=
+                                                                                            null
+                                                                                        ? spColor
+                                                                                        : const Color(
+                                                                                            0xFF15803D,
+                                                                                          ),
                                                                                     fontWeight: FontWeight.w900,
                                                                                   ),
                                                                                 ),
@@ -1536,7 +1616,17 @@ class SplitTopActionRowStrip extends StatelessWidget {
                     ),
                   ),
                 ),
-                SizedBox(width: compact ? 4 : 6),
+                if (isNeonRibbon)
+                  Container(
+                    width: 1.0,
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 8,
+                    ),
+                    color: Colors.white.withValues(alpha: 0.22),
+                  )
+                else
+                  SizedBox(width: compact ? 4 : 6),
                 // Right Freeze Ice-Pearl Card
                 Expanded(
                   flex: 1,
@@ -1582,8 +1672,9 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                                   freezeCustomImg != null))
                                         ? (isClassicPearl
                                               ? const Color(0xFF7DD3FC)
-                                              : Color(activeTheme.cardBorder)
-                                                    .withValues(alpha: 0.72))
+                                              : Color(
+                                                  activeTheme.cardBorder,
+                                                ).withValues(alpha: 0.72))
                                         : Colors.transparent,
                                     width: freezeOv.borderWidth ?? 1.2,
                                   ),
@@ -1675,19 +1766,24 @@ class SplitTopActionRowStrip extends StatelessWidget {
                                             isGraphic: true,
                                             color: const Color(0xFF7C3AED),
                                             child: SizedBox.expand(
-                                              child: dbg.buildResolvedImage(
-                                                'Freeze:Art',
-                                                freezeDefaultArt,
-                                                fit: BoxFit.contain,
-                                                alignment:
-                                                    Alignment.bottomRight,
-                                              ),
+                                              child:
+                                                  freezeDefaultArt.isEmpty &&
+                                                      !hasFreezeCustomArt
+                                                  ? const SizedBox.shrink()
+                                                  : dbg.buildResolvedImage(
+                                                      'Freeze:Art',
+                                                      freezeDefaultArt,
+                                                      fit: BoxFit.contain,
+                                                      alignment:
+                                                          Alignment.bottomRight,
+                                                    ),
                                             ),
                                           ),
                                         ),
                                       ),
                                     if (!isUrgentAlert &&
                                         !showSharedShell &&
+                                        !isNeonRibbon &&
                                         !dbg
                                             .overrideFor('Freeze:Chevron')
                                             .hidden)
@@ -2566,8 +2662,14 @@ class MemberIdentityCard extends StatelessWidget {
                         builder: (context) {
                           final infoTheme = dbg.effectiveDesignTheme;
                           final infoOv = dbg.overrideFor('Info');
+                          final isNeonRibbonInfo =
+                              infoTheme.styleKind ==
+                              PosterStyleKind.neonLeatherRibbon;
                           final useInfoCardDeco =
-                              dbg.uiAuraPearlMode || infoTheme.isDarkPassCard;
+                              infoOv.bgColorValue != null ||
+                              (!isNeonRibbonInfo &&
+                                  (dbg.uiAuraPearlMode ||
+                                      infoTheme.isDarkPassCard));
                           final clipInfo = infoOv.clipContent ?? false;
                           final darkInfo = infoTheme.isDarkPassCard;
                           final stackBody = Stack(
@@ -2601,6 +2703,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                 child:
                                                     infoTheme.styleKind ==
                                                             PosterStyleKind
+                                                                .neonLeatherRibbon ||
+                                                        infoTheme.styleKind ==
+                                                            PosterStyleKind
                                                                 .neumorphIce ||
                                                         infoTheme.styleKind ==
                                                             PosterStyleKind
@@ -2633,10 +2738,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                           ),
                                                           Positioned.fill(
                                                             child: Container(
-                                                              key:
-                                                                  const ValueKey(
-                                                                    'member-portrait-glow-ring',
-                                                                  ),
+                                                              key: const ValueKey(
+                                                                'member-portrait-glow-ring',
+                                                              ),
                                                               padding:
                                                                   EdgeInsets.all(
                                                                     ringPad,
@@ -2668,23 +2772,57 @@ class MemberIdentityCard extends StatelessWidget {
                                                                     : LinearGradient(
                                                                         colors:
                                                                             infoTheme.styleKind ==
-                                                                                PosterStyleKind.pearlAuroraWave
+                                                                                PosterStyleKind.neonLeatherRibbon
                                                                             ? const [
-                                                                                Color(0xFFFDE047),
-                                                                                Color(0xFFF59E0B),
-                                                                                Color(0xFFFBBF24),
+                                                                                Color(
+                                                                                  0xFFF1F5F9,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFF94A3B8,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFE2E8F0,
+                                                                                ),
                                                                               ]
-                                                                            : infoTheme.styleKind == PosterStyleKind.cosmicNeonGlass
+                                                                            : infoTheme.styleKind ==
+                                                                                  PosterStyleKind.pearlAuroraWave
                                                                             ? const [
-                                                                                Color(0xFF22D3EE),
-                                                                                Color(0xFF6366F1),
-                                                                                Color(0xFFEC4899),
+                                                                                Color(
+                                                                                  0xFFFDE047,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFF59E0B,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFFBBF24,
+                                                                                ),
+                                                                              ]
+                                                                            : infoTheme.styleKind ==
+                                                                                  PosterStyleKind.cosmicNeonGlass
+                                                                            ? const [
+                                                                                Color(
+                                                                                  0xFF22D3EE,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFF6366F1,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFEC4899,
+                                                                                ),
                                                                               ]
                                                                             : const [
-                                                                                Color(0xFF38BDF8),
-                                                                                Color(0xFF6366F1),
-                                                                                Color(0xFFC084FC),
-                                                                                Color(0xFFEC4899),
+                                                                                Color(
+                                                                                  0xFF38BDF8,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFF6366F1,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFC084FC,
+                                                                                ),
+                                                                                Color(
+                                                                                  0xFFEC4899,
+                                                                                ),
                                                                               ],
                                                                         begin: Alignment
                                                                             .topLeft,
@@ -2701,6 +2839,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           ).withValues(
                                                                             alpha:
                                                                                 0.45,
+                                                                          )
+                                                                        : infoTheme.styleKind ==
+                                                                              PosterStyleKind.neonLeatherRibbon
+                                                                        ? const Color(
+                                                                            0x9922E54C,
                                                                           )
                                                                         : infoTheme.styleKind ==
                                                                               PosterStyleKind.pearlAuroraWave
@@ -2725,10 +2868,12 @@ class MemberIdentityCard extends StatelessWidget {
                                                                       portraitRadius !=
                                                                           null
                                                                       ? BorderRadius.circular(
-                                                                          (portraitRadius - 1.5).clamp(
-                                                                            2.0,
-                                                                            64.0,
-                                                                          ),
+                                                                          (portraitRadius -
+                                                                                  1.5)
+                                                                              .clamp(
+                                                                                2.0,
+                                                                                64.0,
+                                                                              ),
                                                                         )
                                                                       : null,
                                                                   color: Colors
@@ -2749,7 +2894,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                                         .expand,
                                                                     children: [
                                                                       DebugBoundsTag(
-                                                                        label: 'Portrait:Plate',
+                                                                        label:
+                                                                            'Portrait:Plate',
                                                                         radius:
                                                                             30,
                                                                         isGraphic:
@@ -2757,19 +2903,46 @@ class MemberIdentityCard extends StatelessWidget {
                                                                         color: const Color(
                                                                           0xFFEAB308,
                                                                         ),
-                                                                        child: dbg.buildResolvedImage(
-                                                                          'Portrait:Plate',
-                                                                          'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                                                          key:
-                                                                              const ValueKey(
-                                                                                'member-gold-photo-backplate',
+                                                                        child:
+                                                                            infoTheme.styleKind ==
+                                                                                PosterStyleKind.neonLeatherRibbon
+                                                                            ? DecoratedBox(
+                                                                                key: const ValueKey(
+                                                                                  'member-gold-photo-backplate',
+                                                                                ),
+                                                                                decoration: const BoxDecoration(
+                                                                                  gradient: RadialGradient(
+                                                                                    colors: [
+                                                                                      Color(
+                                                                                        0xFF65FF2E,
+                                                                                      ),
+                                                                                      Color(
+                                                                                        0xFF16A34A,
+                                                                                      ),
+                                                                                      Color(
+                                                                                        0xFF052E16,
+                                                                                      ),
+                                                                                    ],
+                                                                                    stops: [
+                                                                                      0.0,
+                                                                                      0.58,
+                                                                                      1.0,
+                                                                                    ],
+                                                                                  ),
+                                                                                ),
+                                                                              )
+                                                                            : dbg.buildResolvedImage(
+                                                                                'Portrait:Plate',
+                                                                                'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
+                                                                                key: const ValueKey(
+                                                                                  'member-gold-photo-backplate',
+                                                                                ),
+                                                                                fit: BoxFit.cover,
                                                                               ),
-                                                                          fit: BoxFit
-                                                                              .cover,
-                                                                        ),
                                                                       ),
                                                                       DebugBoundsTag(
-                                                                        label: 'Portrait:Art',
+                                                                        label:
+                                                                            'Portrait:Art',
                                                                         radius:
                                                                             30,
                                                                         isGraphic:
@@ -2779,7 +2952,12 @@ class MemberIdentityCard extends StatelessWidget {
                                                                         ),
                                                                         child: dbg.buildResolvedImage(
                                                                           'Portrait:Art',
-                                                                          dbg.overrideFor('Portrait').imageSource ?? 'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
+                                                                          dbg
+                                                                                  .overrideFor(
+                                                                                    'Portrait',
+                                                                                  )
+                                                                                  .imageSource ??
+                                                                              'assets/material_pack/inbox/PulseVault/ashwani_hero_cutout.png',
                                                                           fit: BoxFit
                                                                               .cover,
                                                                           alignment:
@@ -2825,7 +3003,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                           ),
                                                           Positioned.fill(
                                                             child: DebugBoundsTag(
-                                                              label: 'Portrait:Plate',
+                                                              label:
+                                                                  'Portrait:Plate',
                                                               radius: 16,
                                                               isGraphic: true,
                                                               color:
@@ -2856,10 +3035,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 child: dbg.buildResolvedImage(
                                                                   'Portrait:Plate',
                                                                   'assets/material_pack/inbox/PulseVault/portrait_gold_plate_v2.png',
-                                                                  key:
-                                                                      const ValueKey(
-                                                                        'member-gold-photo-backplate',
-                                                                      ),
+                                                                  key: const ValueKey(
+                                                                    'member-gold-photo-backplate',
+                                                                  ),
                                                                   fit: BoxFit
                                                                       .contain,
                                                                 ),
@@ -2872,7 +3050,8 @@ class MemberIdentityCard extends StatelessWidget {
                                                             bottom: 3.0,
                                                             top: -4,
                                                             child: DebugBoundsTag(
-                                                              label: 'Portrait:Art',
+                                                              label:
+                                                                  'Portrait:Art',
                                                               radius: 14,
                                                               isGraphic: true,
                                                               color:
@@ -3093,7 +3272,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                           children: [
                                                                             if (LayoutDebugController.instance.uiPurelyFlavorCaps) ...[
                                                                               PurelyLeafSprout(
-                                                                                size: compact ? 13 : 15,
+                                                                                size: compact
+                                                                                    ? 13
+                                                                                    : 15,
                                                                               ),
                                                                               const SizedBox(
                                                                                 width: 4,
@@ -3103,42 +3284,80 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               child: DebugBoundsTag(
                                                                                 label: 'Info:Name',
                                                                                 fontSize: nameFontSize,
-                                                                                color: const Color(0xFF4F46E5),
+                                                                                color: const Color(
+                                                                                  0xFF4F46E5,
+                                                                                ),
                                                                                 child: Builder(
-                                                                                  builder: (context) {
-                                                                                    final nameLayerOv = dbg.overrideFor('Info:Name');
-                                                                                    final nameText = dbg.effectiveText('Info:Name', dbg.effectiveText('Info', member.name));
-                                                                                    final nameColor = nameLayerOv.textColorValue != null
-                                                                                        ? Color(nameLayerOv.textColorValue!)
-                                                                                        : nameOv.textColorValue != null
-                                                                                        ? Color(nameOv.textColorValue!)
-                                                                                        : cardInk;
-                                                                                    final effSize = (nameFontSize + nameLayerOv.fontSizeDelta).clamp(10.0, 48.0);
-                                                                                    final effFont = nameLayerOv.fontFamily ?? nameOv.fontFamily ?? 'PlusJakartaSans';
-                                                                                    final effWeight = nameLayerOv.resolvedFontWeight ?? nameOv.resolvedFontWeight ?? FontWeight.w900;
-                                                                                    final baseNameStyle = TextStyle(
-                                                                                      color: nameColor,
-                                                                                      fontSize: effSize,
-                                                                                      height: 1.04,
-                                                                                      letterSpacing: -0.5,
-                                                                                      fontFamily: effFont,
-                                                                                      fontWeight: effWeight,
-                                                                                    );
-                                                                                    return FittedBox(
-                                                                                      fit: BoxFit.scaleDown,
-                                                                                      alignment: Alignment.centerLeft,
-                                                                                      child: dbg.uiTwoToneHeaders
-                                                                                          ? Text.rich(
-                                                                                              buildTwoToneTextSpan(
-                                                                                                text: nameText,
-                                                                                                baseStyle: baseNameStyle,
-                                                                                                highlightColor: Color(cardTheme.accentPrimary),
-                                                                                              ),
-                                                                                              maxLines: 1,
-                                                                                            )
-                                                                                          : Text(nameText, maxLines: 1, style: baseNameStyle),
-                                                                                    );
-                                                                                  },
+                                                                                  builder:
+                                                                                      (
+                                                                                        context,
+                                                                                      ) {
+                                                                                        final nameLayerOv = dbg.overrideFor(
+                                                                                          'Info:Name',
+                                                                                        );
+                                                                                        final nameText = dbg.effectiveText(
+                                                                                          'Info:Name',
+                                                                                          dbg.effectiveText(
+                                                                                            'Info',
+                                                                                            member.name,
+                                                                                          ),
+                                                                                        );
+                                                                                        final nameColor =
+                                                                                            nameLayerOv.textColorValue !=
+                                                                                                null
+                                                                                            ? Color(
+                                                                                                nameLayerOv.textColorValue!,
+                                                                                              )
+                                                                                            : nameOv.textColorValue !=
+                                                                                                  null
+                                                                                            ? Color(
+                                                                                                nameOv.textColorValue!,
+                                                                                              )
+                                                                                            : cardInk;
+                                                                                        final effSize =
+                                                                                            (nameFontSize +
+                                                                                                    nameLayerOv.fontSizeDelta)
+                                                                                                .clamp(
+                                                                                                  10.0,
+                                                                                                  48.0,
+                                                                                                );
+                                                                                        final effFont =
+                                                                                            nameLayerOv.fontFamily ??
+                                                                                            nameOv.fontFamily ??
+                                                                                            'PlusJakartaSans';
+                                                                                        final effWeight =
+                                                                                            nameLayerOv.resolvedFontWeight ??
+                                                                                            nameOv.resolvedFontWeight ??
+                                                                                            FontWeight.w900;
+                                                                                        final baseNameStyle = TextStyle(
+                                                                                          color: nameColor,
+                                                                                          fontSize: effSize,
+                                                                                          height: 1.04,
+                                                                                          letterSpacing: -0.5,
+                                                                                          fontFamily: effFont,
+                                                                                          fontWeight: effWeight,
+                                                                                        );
+                                                                                        return FittedBox(
+                                                                                          fit: BoxFit.scaleDown,
+                                                                                          alignment: Alignment.centerLeft,
+                                                                                          child: dbg.uiTwoToneHeaders
+                                                                                              ? Text.rich(
+                                                                                                  buildTwoToneTextSpan(
+                                                                                                    text: nameText,
+                                                                                                    baseStyle: baseNameStyle,
+                                                                                                    highlightColor: Color(
+                                                                                                      cardTheme.accentPrimary,
+                                                                                                    ),
+                                                                                                  ),
+                                                                                                  maxLines: 1,
+                                                                                                )
+                                                                                              : Text(
+                                                                                                  nameText,
+                                                                                                  maxLines: 1,
+                                                                                                  style: baseNameStyle,
+                                                                                                ),
+                                                                                        );
+                                                                                      },
                                                                                 ),
                                                                               ),
                                                                             ),
@@ -3149,8 +3368,12 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               DebugBoundsTag(
                                                                                 label: 'StatusPill',
                                                                                 radius: 10,
-                                                                                fontSize: compact ? 8.5 : 9.2,
-                                                                                color: const Color(0xFF16A34A),
+                                                                                fontSize: compact
+                                                                                    ? 8.5
+                                                                                    : 9.2,
+                                                                                color: const Color(
+                                                                                  0xFF16A34A,
+                                                                                ),
                                                                                 child: _DynamicPill(
                                                                                   key: const ValueKey(
                                                                                     'member-status-pill',
@@ -3164,9 +3387,14 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                 ),
                                                                               ),
                                                                             ],
-                                                                            if (onTapUpdates != null &&
+                                                                            if (onTapUpdates !=
+                                                                                    null &&
                                                                                 !useCompositeActivityShell)
-                                                                              SizedBox(width: compact ? 28 : 34),
+                                                                              SizedBox(
+                                                                                width: compact
+                                                                                    ? 28
+                                                                                    : 34,
+                                                                              ),
                                                                           ],
                                                                         ),
                                                                         SizedBox(
@@ -3186,7 +3414,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                             children: [
                                                                               Icon(
                                                                                 Icons.badge_outlined,
-                                                                                size: compact ? 9.5 : 11,
+                                                                                size: compact
+                                                                                    ? 9.5
+                                                                                    : 11,
                                                                                 color: cardMuted,
                                                                               ),
                                                                               const SizedBox(
@@ -3201,13 +3431,53 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   ),
                                                                                   maxLines: 1,
                                                                                   style: TextStyle(
-                                                                                    color: dbg.overrideFor('Info:Badge').textColorValue != null
-                                                                                        ? Color(dbg.overrideFor('Info:Badge').textColorValue!)
+                                                                                    color:
+                                                                                        dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Badge',
+                                                                                                )
+                                                                                                .textColorValue !=
+                                                                                            null
+                                                                                        ? Color(
+                                                                                            dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Badge',
+                                                                                                )
+                                                                                                .textColorValue!,
+                                                                                          )
                                                                                         : cardInk,
-                                                                                    fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Badge').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                    fontSize:
+                                                                                        ((compact
+                                                                                                    ? 9.8
+                                                                                                    : 11.0) +
+                                                                                                dbg
+                                                                                                    .overrideFor(
+                                                                                                      'Info:Badge',
+                                                                                                    )
+                                                                                                    .fontSizeDelta)
+                                                                                            .clamp(
+                                                                                              6.0,
+                                                                                              26.0,
+                                                                                            ),
                                                                                     height: 1,
-                                                                                    fontFamily: dbg.overrideFor('Info:Badge').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                    fontWeight: dbg.overrideFor('Info:Badge').resolvedFontWeight ?? FontWeight.w700,
+                                                                                    fontFamily:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Badge',
+                                                                                            )
+                                                                                            .fontFamily ??
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info',
+                                                                                            )
+                                                                                            .fontFamily,
+                                                                                    fontWeight:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Badge',
+                                                                                            )
+                                                                                            .resolvedFontWeight ??
+                                                                                        FontWeight.w700,
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -3217,14 +3487,18 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               Container(
                                                                                 width: 1,
                                                                                 height: 9,
-                                                                                color: cardMuted.withValues(alpha: 0.5),
+                                                                                color: cardMuted.withValues(
+                                                                                  alpha: 0.5,
+                                                                                ),
                                                                               ),
                                                                               const SizedBox(
                                                                                 width: 5,
                                                                               ),
                                                                               Icon(
                                                                                 Icons.person_rounded,
-                                                                                size: compact ? 9.5 : 11,
+                                                                                size: compact
+                                                                                    ? 9.5
+                                                                                    : 11,
                                                                                 color: cardMuted,
                                                                               ),
                                                                               const SizedBox(
@@ -3233,16 +3507,59 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               DebugBoundsTag(
                                                                                 label: 'Info:Age',
                                                                                 child: Text(
-                                                                                  dbg.effectiveText('Info:Age', member.age),
+                                                                                  dbg.effectiveText(
+                                                                                    'Info:Age',
+                                                                                    member.age,
+                                                                                  ),
                                                                                   maxLines: 1,
                                                                                   style: TextStyle(
-                                                                                    color: dbg.overrideFor('Info:Age').textColorValue != null
-                                                                                        ? Color(dbg.overrideFor('Info:Age').textColorValue!)
+                                                                                    color:
+                                                                                        dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Age',
+                                                                                                )
+                                                                                                .textColorValue !=
+                                                                                            null
+                                                                                        ? Color(
+                                                                                            dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Age',
+                                                                                                )
+                                                                                                .textColorValue!,
+                                                                                          )
                                                                                         : cardInk,
-                                                                                    fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Age').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                    fontSize:
+                                                                                        ((compact
+                                                                                                    ? 9.8
+                                                                                                    : 11.0) +
+                                                                                                dbg
+                                                                                                    .overrideFor(
+                                                                                                      'Info:Age',
+                                                                                                    )
+                                                                                                    .fontSizeDelta)
+                                                                                            .clamp(
+                                                                                              6.0,
+                                                                                              26.0,
+                                                                                            ),
                                                                                     height: 1,
-                                                                                    fontFamily: dbg.overrideFor('Info:Age').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                    fontWeight: dbg.overrideFor('Info:Age').resolvedFontWeight ?? FontWeight.w700,
+                                                                                    fontFamily:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Age',
+                                                                                            )
+                                                                                            .fontFamily ??
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info',
+                                                                                            )
+                                                                                            .fontFamily,
+                                                                                    fontWeight:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Age',
+                                                                                            )
+                                                                                            .resolvedFontWeight ??
+                                                                                        FontWeight.w700,
                                                                                   ),
                                                                                 ),
                                                                               ),
@@ -3251,7 +3568,9 @@ class MemberIdentityCard extends StatelessWidget {
                                                                               ),
                                                                               Icon(
                                                                                 Icons.male_rounded,
-                                                                                size: compact ? 9.5 : 11,
+                                                                                size: compact
+                                                                                    ? 9.5
+                                                                                    : 11,
                                                                                 color: cardMuted,
                                                                               ),
                                                                               const SizedBox(
@@ -3266,25 +3585,73 @@ class MemberIdentityCard extends StatelessWidget {
                                                                                   ),
                                                                                   maxLines: 1,
                                                                                   style: TextStyle(
-                                                                                    color: dbg.overrideFor('Info:Gender').textColorValue != null
-                                                                                        ? Color(dbg.overrideFor('Info:Gender').textColorValue!)
+                                                                                    color:
+                                                                                        dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Gender',
+                                                                                                )
+                                                                                                .textColorValue !=
+                                                                                            null
+                                                                                        ? Color(
+                                                                                            dbg
+                                                                                                .overrideFor(
+                                                                                                  'Info:Gender',
+                                                                                                )
+                                                                                                .textColorValue!,
+                                                                                          )
                                                                                         : cardInk,
-                                                                                    fontSize: ((compact ? 9.8 : 11.0) + dbg.overrideFor('Info:Gender').fontSizeDelta).clamp(6.0, 26.0),
+                                                                                    fontSize:
+                                                                                        ((compact
+                                                                                                    ? 9.8
+                                                                                                    : 11.0) +
+                                                                                                dbg
+                                                                                                    .overrideFor(
+                                                                                                      'Info:Gender',
+                                                                                                    )
+                                                                                                    .fontSizeDelta)
+                                                                                            .clamp(
+                                                                                              6.0,
+                                                                                              26.0,
+                                                                                            ),
                                                                                     height: 1,
-                                                                                    fontFamily: dbg.overrideFor('Info:Gender').fontFamily ?? dbg.overrideFor('Info').fontFamily,
-                                                                                    fontWeight: dbg.overrideFor('Info:Gender').resolvedFontWeight ?? FontWeight.w800,
+                                                                                    fontFamily:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Gender',
+                                                                                            )
+                                                                                            .fontFamily ??
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info',
+                                                                                            )
+                                                                                            .fontFamily,
+                                                                                    fontWeight:
+                                                                                        dbg
+                                                                                            .overrideFor(
+                                                                                              'Info:Gender',
+                                                                                            )
+                                                                                            .resolvedFontWeight ??
+                                                                                        FontWeight.w800,
                                                                                   ),
                                                                                 ),
                                                                               ),
                                                                               if (!dbg.uiAuraPearlMode) ...[
-                                                                                const SizedBox(width: 6),
+                                                                                const SizedBox(
+                                                                                  width: 6,
+                                                                                ),
                                                                                 DebugBoundsTag(
                                                                                   label: 'StatusPill',
                                                                                   radius: 10,
-                                                                                  fontSize: compact ? 8.5 : 9.2,
-                                                                                  color: const Color(0xFF16A34A),
+                                                                                  fontSize: compact
+                                                                                      ? 8.5
+                                                                                      : 9.2,
+                                                                                  color: const Color(
+                                                                                    0xFF16A34A,
+                                                                                  ),
                                                                                   child: SizedBox(
-                                                                                    width: compact ? 64 : 72,
+                                                                                    width: compact
+                                                                                        ? 64
+                                                                                        : 72,
                                                                                     child: _DynamicPill(
                                                                                       key: const ValueKey(
                                                                                         'member-status-pill',
@@ -3343,11 +3710,11 @@ class MemberIdentityCard extends StatelessWidget {
                                                                 onTap:
                                                                     onTapPassTag,
                                                                 child: _DynamicPill(
-                                                                  key:
-                                                                      const ValueKey(
-                                                                        'member-plan-pill',
-                                                                      ),
-                                                                  studioId: 'PlanPill',
+                                                                  key: const ValueKey(
+                                                                    'member-plan-pill',
+                                                                  ),
+                                                                  studioId:
+                                                                      'PlanPill',
                                                                   label: member
                                                                       .plan,
                                                                   gradient: palette
@@ -3441,17 +3808,20 @@ class MemberIdentityCard extends StatelessWidget {
                                     gradient: LinearGradient(
                                       colors: darkInfo
                                           ? [
-                                              Color(infoTheme.cardSurfaceTop)
-                                                  .withValues(alpha: 0.94),
-                                              Color(infoTheme.cardSurfaceBottom)
-                                                  .withValues(alpha: 0.88),
+                                              Color(
+                                                infoTheme.cardSurfaceTop,
+                                              ).withValues(alpha: 0.94),
+                                              Color(
+                                                infoTheme.cardSurfaceBottom,
+                                              ).withValues(alpha: 0.88),
                                             ]
                                           : [
                                               Colors.white.withValues(
                                                 alpha: 0.94,
                                               ),
-                                              const Color(0xFFF3F4FF)
-                                                  .withValues(alpha: 0.88),
+                                              const Color(
+                                                0xFFF3F4FF,
+                                              ).withValues(alpha: 0.88),
                                             ],
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
@@ -3459,8 +3829,9 @@ class MemberIdentityCard extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
                                       color: darkInfo
-                                          ? Color(infoTheme.cardBorder)
-                                                .withValues(alpha: 0.75)
+                                          ? Color(
+                                              infoTheme.cardBorder,
+                                            ).withValues(alpha: 0.75)
                                           : Colors.white.withValues(
                                               alpha: 0.95,
                                             ),
@@ -4062,7 +4433,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
     highlight: 'BIG BILLION DAYS',
     sub: 'Demo',
     cta: 'Shop Now',
-    asset: 'assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
+    asset:
+        'assets/material_pack/inbox/PulseVault/shopping_cart_parcels_3d_cutout.png',
   );
 
   @override
@@ -4127,8 +4499,9 @@ class PaymentShakerPromoBanner extends StatelessWidget {
         final useWhitePayText =
             (!hasPayThemeColor && !useThemePayGradient) ||
             hasStudioPayImg ||
-            Color(payOv.bgColorValue ?? activeTheme.accentPrimary)
-                    .computeLuminance() <=
+            Color(
+                  payOv.bgColorValue ?? activeTheme.accentPrimary,
+                ).computeLuminance() <=
                 0.55;
         final promoOv = dbg.overrideFor('PromoGfx');
         final promoWantsOverflow =
@@ -4210,6 +4583,18 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         )
+                      : (activeTheme.styleKind ==
+                            PosterStyleKind.neonLeatherRibbon)
+                      ? const LinearGradient(
+                          colors: [
+                            Color(0xFF1442A6),
+                            Color(0xFF0A78EC),
+                            Color(0xFF10378A),
+                          ],
+                          stops: [0.0, 0.52, 1.0],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        )
                       : dbg.uiAuraPearlMode
                       ? const LinearGradient(
                           colors: [
@@ -4235,14 +4620,21 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                   border: Border.all(
                     color: payOv.borderColorValue != null
                         ? Color(payOv.borderColorValue!)
+                        : activeTheme.styleKind ==
+                              PosterStyleKind.neonLeatherRibbon
+                        ? const Color(0xFF7DD3FC).withValues(alpha: 0.65)
                         : const Color(0xFFFFB4C0).withValues(alpha: 0.72),
                     width: borderW,
                   ),
-                  boxShadow: const [
+                  boxShadow: [
                     BoxShadow(
-                      color: Color(0x389B112B),
+                      color:
+                          activeTheme.styleKind ==
+                              PosterStyleKind.neonLeatherRibbon
+                          ? const Color(0x440EA5E9)
+                          : const Color(0x389B112B),
                       blurRadius: 10,
-                      offset: Offset(0, 3),
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
@@ -4704,7 +5096,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                             .center,
                                                     children: [
                                                       DebugBoundsTag(
-                                                        label: 'Pay+Promo:OfferLead',
+                                                        label:
+                                                            'Pay+Promo:OfferLead',
                                                         child: Column(
                                                           mainAxisSize:
                                                               MainAxisSize.min,
@@ -4838,7 +5231,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                             ],
                                                           ),
                                                           child: DebugBoundsTag(
-                                                            label: 'Pay+Promo:OfferVal',
+                                                            label:
+                                                                'Pay+Promo:OfferVal',
                                                             child: Text(
                                                               dbg.effectiveText(
                                                                 'Pay+Promo:OfferVal',
@@ -4907,7 +5301,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                           height: 1.0,
                                                         ),
                                                         DebugBoundsTag(
-                                                          label: 'Pay+Promo:OfferSub',
+                                                          label:
+                                                              'Pay+Promo:OfferSub',
                                                           child: Text(
                                                             dbg.effectiveText(
                                                               'Pay+Promo:OfferSub',
@@ -4989,7 +5384,8 @@ class PaymentShakerPromoBanner extends StatelessWidget {
                                                               MainAxisSize.min,
                                                           children: [
                                                             DebugBoundsTag(
-                                                              label: 'Pay+Promo:CTA',
+                                                              label:
+                                                                  'Pay+Promo:CTA',
                                                               child: Text(
                                                                 dbg.effectiveText(
                                                                   'Pay+Promo:CTA',
@@ -5436,18 +5832,27 @@ class MembershipProgressCard extends StatelessWidget {
                             );
                         final barOv = dbg.overrideFor('Progress:Bar');
                         final hasCustomBarColor = barOv.bgColorValue != null;
+                        final isNeonRibbonBar =
+                            activeTheme.styleKind ==
+                            PosterStyleKind.neonLeatherRibbon;
                         final primaryAccent = hasCustomBarColor
                             ? Color(barOv.bgColorValue!)
+                            : isNeonRibbonBar
+                            ? const Color(0xFF18E24B)
                             : (isClassicPearl || dbg.uiEmeraldProgressBar)
                             ? const Color(0xFF00B956)
                             : Color(activeTheme.accentPrimary);
                         final accentStart = hasCustomBarColor
                             ? Color(barOv.bgColorValue!)
+                            : isNeonRibbonBar
+                            ? const Color(0xFF0CC636)
                             : (isClassicPearl || dbg.uiEmeraldProgressBar)
                             ? const Color(0xFF4ADE80)
                             : Color.lerp(primaryAccent, Colors.white, 0.26)!;
                         final accentEnd = barOv.bgGradientValue != null
                             ? Color(barOv.bgGradientValue!)
+                            : isNeonRibbonBar
+                            ? const Color(0xFF0EA5E9)
                             : primaryAccent;
                         return Stack(
                           clipBehavior: Clip.none,
@@ -5466,8 +5871,9 @@ class MembershipProgressCard extends StatelessWidget {
                                   ),
                                   borderRadius: BorderRadius.circular(99),
                                   border: Border.all(
-                                    color: Color(activeTheme.cardBorder)
-                                        .withValues(alpha: 0.45),
+                                    color: Color(
+                                      activeTheme.cardBorder,
+                                    ).withValues(alpha: 0.45),
                                     width: 0.9,
                                   ),
                                 ),
@@ -5525,6 +5931,12 @@ class MembershipProgressCard extends StatelessWidget {
                                                 Color(0xFF00E676),
                                                 Color(0xFF00C853),
                                                 Color(0xFF009624),
+                                              ]
+                                            : isNeonRibbonBar
+                                            ? const [
+                                                Color(0xFF0CC636),
+                                                Color(0xFF28EC4C),
+                                                Color(0xFF8CFF4A),
                                               ]
                                             : activeTheme.styleKind ==
                                                   PosterStyleKind.neumorphIce

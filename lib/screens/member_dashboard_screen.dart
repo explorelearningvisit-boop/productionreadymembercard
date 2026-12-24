@@ -1239,27 +1239,37 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
   }
 
   Widget _buildUnifiedFooterDock(LayoutDebugController dbg, bool compact) {
+    final activeTheme = dbg.effectiveDesignTheme;
+    final isDarkDock =
+        activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon ||
+        activeTheme.isDarkPassCard;
     return Container(
       key: const ValueKey('unified-footer-dock'),
       height: compact ? 27.0 : 30.0,
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.90),
-            const Color(0xFFF3F4FF).withValues(alpha: 0.86),
-          ],
+          colors: isDarkDock
+              ? const [Color(0xEB131820), Color(0xEB0B0F15)]
+              : [
+                  Colors.white.withValues(alpha: 0.90),
+                  const Color(0xFFF3F4FF).withValues(alpha: 0.86),
+                ],
         ),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.95),
+          color: isDarkDock
+              ? Colors.white.withValues(alpha: 0.38)
+              : Colors.white.withValues(alpha: 0.95),
           width: 1.1,
         ),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x1E4338CA),
+            color: isDarkDock
+                ? const Color(0x66000000)
+                : const Color(0x1E4338CA),
             blurRadius: 8,
-            offset: Offset(0, 2),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -1333,7 +1343,7 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: const Color(0xFF1E1B4B),
+                color: isDarkDock ? Colors.white : const Color(0xFF1E1B4B),
                 fontSize: compact ? 9.4 : 10.2,
                 fontWeight: FontWeight.w700,
               ),
@@ -1416,10 +1426,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 width: compact ? 21 : 23,
                 height: compact ? 21 : 23,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDarkDock ? const Color(0xFF1E2632) : Colors.white,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFFE2E8F0),
+                    color: isDarkDock
+                        ? Colors.white.withValues(alpha: 0.42)
+                        : const Color(0xFFE2E8F0),
                     width: 0.9,
                   ),
                   boxShadow: const [
@@ -1430,10 +1442,10 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.keyboard_arrow_up_rounded,
                   size: 16,
-                  color: Color(0xFF1E1B4B),
+                  color: isDarkDock ? Colors.white : const Color(0xFF1E1B4B),
                 ),
               ),
             ),

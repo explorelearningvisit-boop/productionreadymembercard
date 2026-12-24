@@ -2524,7 +2524,8 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.name == 'Futuristic Ice Glass' ||
+    if (theme.name == 'Neon Leather Cyber' ||
+        theme.name == 'Futuristic Ice Glass' ||
         theme.name == 'Cosmic Neon Glass' ||
         theme.name == 'Training Floor Graphite' ||
         theme.name == 'Pearl Aurora Wave' ||
@@ -8451,18 +8452,20 @@ class LayoutDebugController extends ChangeNotifier {
       // Older persisted specs may have custom-tinted the canvas, so identify
       // the pre-dark preset by its theme name rather than one exact color.
       final legacyLight = _activeDesignThemeName == 'Futuristic Ice Glass';
-      final legacyDefault = _activeDesignThemeName == 'Cosmic Neon Glass';
-      final shouldApplyTrainingFloor =
-          _designMigrationVersion < 1 &&
+      final legacyDefault =
+          _activeDesignThemeName == 'Cosmic Neon Glass' ||
+          _activeDesignThemeName == 'Training Floor Graphite';
+      final shouldApplyNewDefault =
+          _designMigrationVersion < 2 &&
           (!hasExplicitTheme || legacyLight || legacyDefault);
-      if (shouldApplyTrainingFloor ||
+      if (shouldApplyNewDefault ||
           (!_darkDashboardMigrationDone &&
               (!hasExplicitTheme || legacyLight))) {
         _applyDarkDashboardDefaults();
-      } else if (_designMigrationVersion < 1) {
+      } else if (_designMigrationVersion < 2) {
         // Preserve an explicitly chosen owner theme while recording that this
         // one-time default migration has been considered.
-        _designMigrationVersion = 1;
+        _designMigrationVersion = 2;
         savePersisted();
       }
       // b149 migration: repair legacy unversioned phone specs that carried
@@ -8512,7 +8515,7 @@ class LayoutDebugController extends ChangeNotifier {
 
   void _applyDarkDashboardDefaults() {
     final dark = kAllBuiltinDesignThemes.firstWhere(
-      (theme) => theme.name == 'Training Floor Graphite',
+      (theme) => theme.name == 'Neon Leather Cyber',
     );
     _activeDesignThemeName = dark.name;
     _activeTokenSetName = dark.tokenSetName;
@@ -8522,9 +8525,11 @@ class LayoutDebugController extends ChangeNotifier {
     _dashboardFontFamily = dark.fontFamily;
     _radiusDelta = dark.radiusDelta;
     _borderWidthDelta = dark.borderWidthDelta;
-    _uiAuraPearlMode = false;
+    _uiAuraPearlMode = true;
+    _uiPurelyGlass = true;
+    _uiAdvertiserStage = true;
     _darkDashboardMigrationDone = true;
-    _designMigrationVersion = 1;
+    _designMigrationVersion = 2;
     savePersisted();
   }
 

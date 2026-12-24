@@ -1,5 +1,15 @@
 # BAD GYM — Design Authority
 
+## OWNER OVERRIDE — 2026-12-25: Neon Leather Cyber Default Dashboard
+
+On 2026-12-25, the owner supplied the new `1:05` reference screenshot (`reference_2026-12-25_neon_leather_dashboard.jpg`) and explicitly chose to make it the **default member dashboard design** (`Neon Leather Cyber`, `PosterStyleKind.neonLeatherRibbon`), superseding `Training Floor Graphite` as the default appearance while preserving `Training Floor Graphite`, all 55+ selectable theme presets, custom saved designs, uploaded assets, feature order, and data contracts.
+
+- Backdrop: matte dark charcoal-obsidian leather-weave base (`#0B0E14` → `#141A23`) with top-left cyan-blue diagonal neon ribbon, top-right emerald-lime neon curve, and bottom multi-hue neon sweep (`#00D4FF` → `#39E75F` → `#FF1E8E` → `#FF8C1A`).
+- Top unified `PassFrame`: single dark frosted glass board (`#0D1420`) with crisp translucent silver-white rim and right-side emerald-lime internal wave glow; `CHECK-IN` (purple circular fingerprint) & `FREEZE` (icy-blue circular snowflake + yellow `UP TO 20% OFF` pill) share the upper tier seamlessly with a hairline divider above the circular lime-halo portrait, `Ashwani Kumar Singh`, `✓ Active`, bell `3`, and `Gold Plan >`.
+- Middle tier: electric royal-blue split `Payment Due` + `amazon BIG BILLION DAYS` banner with 3D shopping cart, followed by dark-glass `Membership 22 / 30 Days` card with glowing neon-green progress bar and blue lightning orb.
+- KPI tier: 4 glossy dark-glass cards with colored neon rims (`Attendance` rose/magenta silk wave, `Workout` neon-green + dumbbell, `Payment` royal-blue + glowing SBI card, `Body` emerald-green + torso cutout), crisp emerald/blue trend pills, and bright yellow `↗` footer CTA pills.
+- Footer dock: dark slate frosted bar (`Theme` purple pill, green live dot, `AI` blue pill, green Mic circle, dark chevron) above the floating green `(v)` collapse toggle.
+
 ## OWNER OVERRIDE — 2026-12-24: Full product redesign delegation
 
 The owner delegated the entire BAD GYM software and Studio ecosystem redesign

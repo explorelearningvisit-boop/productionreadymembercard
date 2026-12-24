@@ -7094,4 +7094,53 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Neon Leather Cyber default renders cleanly across 320/360/390dp and round-trips',
+    (tester) async {
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      final neonTheme = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Neon Leather Cyber',
+      );
+      ctrl.applyDesignTheme(neonTheme);
+      expect(ctrl.effectiveDesignTheme.name, 'Neon Leather Cyber');
+      expect(
+        StudioDesignTheme.fromJson(ctrl.effectiveDesignTheme.toJson()).name,
+        'Neon Leather Cyber',
+      );
+      for (final size in const [
+        Size(320, 640),
+        Size(360, 780),
+        Size(390, 844),
+      ]) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        await tester.pumpWidget(const BadGymApp());
+        await tester.pump(const Duration(milliseconds: 40));
+        expect(
+          find.byKey(const ValueKey('gold-member-pass-frame')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('payment-creatine-row')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('membership-progress')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('unified-footer-dock')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+      ctrl.resetAll();
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+    },
+  );
 }

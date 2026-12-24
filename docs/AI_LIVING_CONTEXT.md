@@ -2,7 +2,7 @@
 > Read this **Tier 1** file first (<600 tokens). Run `python3 tool/ai_context_sync.py` for live state, then read `docs/AI_WORK_LOG.md` (tail), `DESIGN.md` (2026-12-24), `docs/ECOSYSTEM_REDESIGN_PLAN.md`, and `docs/studio_audit/TOOL_REGISTRY.md`. Need deeper invariants? Read **Tier 2** `docs/AI_DISTILLED_KNOWLEDGE.md` before falling back to Tier 3 archives (`docs/IMPLEMENTATION_PROGRESS.md`, `docs/CHAT_HANDOFF.md`). Wait on CI only via zero-token `bash tool/ci_watch_and_stage.sh <run_id>`.
 
 ## 1. Product & Visual Rules
-- **App**: BAD GYM Member Intelligence (`com.badgym.bad_gym_member_intelligence`), Flutter Android, branch `grok/purple-neon-member-dashboard`.
+- **App**: BAD GYM Member Intelligence (`com.badgym.bad_gym_member_intelligence`), Flutter Android, branch `grok/purple-neon-member-dashboard`. Active default theme (`2026-12-25` owner override): `Neon Leather Cyber` (`PosterStyleKind.neonLeatherRibbon`), preserving `Training Floor Graphite` and all selectable presets.
 - **Single APK Output Folder**: `/sdcard/Download/BADGYM_APP/bad-gym-latest.apk` + `bad-gym-latest.apk.sha256` + `BUILD_INFO.txt`.
 - **Persistent Asset Vault**: `/sdcard/Download/BADGYM_ASSETS_INBOX/` (`shared_vault/`, `gallery_selected/`, `drop_here/`, `from_chat/`, `from_github_assets/`). Never delete during cleanup.
 
@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 00:13:21 IST
+- Last work-log update: 2026-12-25 01:38:32 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: handoff — Published multi-tool AI entry points (AGENTS/CLAUDE/GEMINI/Copilot), Tier 1-3 distilled knowledge base, 1s context sync script, and zero-token Termux CI watcher
+- Latest event: edit — Applied Neon Leather Cyber default dashboard (b246 / 1.0.5+246) and integrated GitHub Codespaces + cloud CI setup from PR #17 (with formatter fix, Codespaces PATH remoteEnv, and manual iOS CI trigger)
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

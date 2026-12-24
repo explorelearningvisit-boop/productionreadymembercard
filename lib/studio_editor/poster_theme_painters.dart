@@ -21,6 +21,112 @@ class PosterBackdropPainter extends CustomPainter {
     final secondary = Color(theme.accentSecondary);
 
     switch (theme.styleKind) {
+      case PosterStyleKind.neonLeatherRibbon:
+        // Dark matte pebbled leather charcoal base with bold sweeping diagonal
+        // cyan/lime/magenta/orange neon glass ribbons matching the 2026-12-25 spec.
+        final baseRect = Rect.fromLTWH(0, 0, w, h);
+        canvas.drawRect(
+          baseRect,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF0A0D12), Color(0xFF141A23), Color(0xFF0D1117)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(baseRect),
+        );
+        // Subtle lightweight diagonal leather-grain weave lines (zero raster jank).
+        final grainPaint = Paint()
+          ..color = Colors.white.withValues(alpha: 0.022)
+          ..strokeWidth = 1.0;
+        for (double offset = -h; offset < w + h; offset += 12) {
+          canvas.drawLine(
+            Offset(offset, 0),
+            Offset(offset + h * 0.45, h),
+            grainPaint,
+          );
+        }
+        // Top-left cyan-to-royal-blue diagonal neon ribbon behind PassFrame.
+        final topLeftRibbon = Path()
+          ..moveTo(0, h * 0.07)
+          ..lineTo(w * 0.16, 0)
+          ..lineTo(w * 0.34, 0)
+          ..cubicTo(w * 0.22, h * 0.09, w * 0.10, h * 0.16, 0, h * 0.20)
+          ..close();
+        canvas.drawPath(
+          topLeftRibbon,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF00D2FF), Color(0xFF1D4ED8)],
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+            ).createShader(Rect.fromLTWH(0, 0, w * 0.36, h * 0.22)),
+        );
+        // Top-right electric lime-green diagonal ribbon behind Freeze & Bell.
+        final topRightRibbon = Path()
+          ..moveTo(w * 0.68, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h * 0.28)
+          ..cubicTo(w * 0.90, h * 0.16, w * 0.80, h * 0.07, w * 0.68, 0)
+          ..close();
+        canvas.drawPath(
+          topRightRibbon,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF7BFF2E), Color(0xFF16A34A), Color(0xFF052E16)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(w * 0.66, 0, w * 0.34, h * 0.30)),
+        );
+        // Warm deep-amber glow at lower-right corner behind the sweeping wave.
+        final warmCenter = Offset(w * 0.94, h * 0.93);
+        canvas.drawCircle(
+          warmCenter,
+          w * 0.44,
+          Paint()
+            ..shader =
+                const RadialGradient(
+                  colors: [
+                    Color(0xB8D96418),
+                    Color(0x559A3412),
+                    Color(0x00000000),
+                  ],
+                ).createShader(
+                  Rect.fromCircle(center: warmCenter, radius: w * 0.44),
+                ),
+        );
+        // Dramatic sweeping multi-hue diagonal ribbon across bottom canvas.
+        final sweepRibbon = Path()
+          ..moveTo(0, h * 0.92)
+          ..cubicTo(w * 0.38, h * 0.82, w * 0.72, h * 0.68, w, h * 0.56)
+          ..lineTo(w, h * 0.73)
+          ..cubicTo(w * 0.72, h * 0.82, w * 0.44, h * 0.92, w * 0.26, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          sweepRibbon,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [
+                Color(0xFF00D4FF),
+                Color(0xFF39E75F),
+                Color(0xFFFF1E8E),
+                Color(0xFFFF8C1A),
+              ],
+              stops: [0.0, 0.30, 0.68, 1.0],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.56, w, h * 0.44)),
+        );
+        final sweepRim = Path()
+          ..moveTo(0, h * 0.92)
+          ..cubicTo(w * 0.38, h * 0.82, w * 0.72, h * 0.68, w, h * 0.56);
+        canvas.drawPath(
+          sweepRim,
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.42)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4,
+        );
       case PosterStyleKind.neumorphIce:
         // Futuristic curved glassmorphism backdrop (electric blue, royal blue,
         // violet & subtle neon-purple translucent silk ribbons over icy blue).
@@ -336,10 +442,12 @@ class PosterBackdropPainter extends CustomPainter {
             Paint()
               ..shader = LinearGradient(
                 colors: [
-                  Color(theme.accentPrimary)
-                      .withValues(alpha: (0.7 * glow).clamp(0, 1)),
-                  Color(theme.accentBadge)
-                      .withValues(alpha: (0.65 * glow).clamp(0, 1)),
+                  Color(
+                    theme.accentPrimary,
+                  ).withValues(alpha: (0.7 * glow).clamp(0, 1)),
+                  Color(
+                    theme.accentBadge,
+                  ).withValues(alpha: (0.65 * glow).clamp(0, 1)),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -351,10 +459,12 @@ class PosterBackdropPainter extends CustomPainter {
             Paint()
               ..shader = LinearGradient(
                 colors: [
-                  Color(theme.accentPrimary)
-                      .withValues(alpha: (0.65 * glow).clamp(0, 1)),
-                  Color(theme.accentSecondary)
-                      .withValues(alpha: (0.72 * glow).clamp(0, 1)),
+                  Color(
+                    theme.accentPrimary,
+                  ).withValues(alpha: (0.65 * glow).clamp(0, 1)),
+                  Color(
+                    theme.accentSecondary,
+                  ).withValues(alpha: (0.72 * glow).clamp(0, 1)),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -371,8 +481,9 @@ class PosterBackdropPainter extends CustomPainter {
             ..lineTo(0, h * 0.80)
             ..close(),
           Paint()
-            ..color = Color(theme.accentBadge)
-                .withValues(alpha: 0.26 * glow.clamp(0, 1)),
+            ..color = Color(
+              theme.accentBadge,
+            ).withValues(alpha: 0.26 * glow.clamp(0, 1)),
         );
       case PosterStyleKind.cosmicNeonGlass:
         // Image 3: deep midnight cosmic navy with glowing neon blue/cyan/magenta ribbons.
@@ -819,6 +930,44 @@ class PosterPassCardPainter extends CustomPainter {
     final secondary = Color(theme.accentSecondary);
 
     switch (theme.styleKind) {
+      case PosterStyleKind.neonLeatherRibbon:
+        // Dark translucent slate glass with luminous right-side emerald-lime
+        // neon energy wave + subtle top specular glass edge.
+        final glowWave = Path()
+          ..moveTo(w * 0.52, 0)
+          ..lineTo(w, 0)
+          ..lineTo(w, h)
+          ..lineTo(w * 0.34, h)
+          ..cubicTo(w * 0.68, h * 0.78, w * 0.78, h * 0.26, w * 0.52, 0)
+          ..close();
+        canvas.drawPath(
+          glowWave,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [
+                Color(0x0016E14A),
+                Color(0x5522E54C),
+                Color(0x8839FF4A),
+                Color(0x2810B981),
+              ],
+              stops: [0.0, 0.45, 0.78, 1.0],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ).createShader(Rect.fromLTWH(w * 0.30, 0, w * 0.70, h)),
+        );
+        final topSheen = Rect.fromLTWH(0, 0, w, h * 0.34);
+        canvas.drawRect(
+          topSheen,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Colors.white.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.0),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ).createShader(topSheen),
+        );
       case PosterStyleKind.neumorphIce:
         // Subtle porcelain specular top sheen + luminous blue→violet bottom rim.
         final topGloss = Rect.fromLTWH(0, 0, w, h * 0.42);
@@ -868,8 +1017,9 @@ class PosterPassCardPainter extends CustomPainter {
         canvas.drawRect(
           Rect.fromLTWH(0, 0, w, 2.0),
           Paint()
-            ..shader = LinearGradient(colors: [primary, secondary])
-                .createShader(Rect.fromLTWH(0, 0, w, 2.0)),
+            ..shader = LinearGradient(
+              colors: [primary, secondary],
+            ).createShader(Rect.fromLTWH(0, 0, w, 2.0)),
         );
       case PosterStyleKind.pearlAuroraWave:
         final pCardWave = Path()
@@ -1083,6 +1233,65 @@ class PosterKpiArchPainter extends CustomPainter {
 
     // Clean minimal KPI backing: subtle top specular glaze + 3D floor pedestal
     // shadow under product cutouts (all busy hourglass/splash vectors removed).
+    if (theme.styleKind == PosterStyleKind.neonLeatherRibbon) {
+      // Glossy tinted dark-glass tile backdrop: Attendance paints a vivid
+      // rose-magenta silk ribbon wave; Workout/Payment/Body paint deep
+      // emerald / royal-blue translucent depth matching the 2026-12-25 spec.
+      final glowClr = accentColor ?? Color(theme.pedestalColor);
+      final isRoseTile = glowClr.r > 0.7 && glowClr.b > 0.35;
+      final backWave = Path()
+        ..moveTo(0, h * 0.66)
+        ..cubicTo(w * 0.30, h * 0.52, w * 0.72, h * 0.74, w, h * 0.54)
+        ..lineTo(w, h)
+        ..lineTo(0, h)
+        ..close();
+      canvas.drawPath(
+        backWave,
+        Paint()
+          ..shader = LinearGradient(
+            colors: isRoseTile
+                ? const [Color(0x66BE185D), Color(0x99EC4899)]
+                : [
+                    glowClr.withValues(alpha: 0.12),
+                    glowClr.withValues(alpha: 0.28),
+                  ],
+            begin: Alignment.bottomLeft,
+            end: Alignment.topRight,
+          ).createShader(Rect.fromLTWH(0, h * 0.50, w, h * 0.50)),
+      );
+      if (isRoseTile) {
+        final silkWave = Path()
+          ..moveTo(0, h * 0.78)
+          ..cubicTo(w * 0.34, h * 0.64, w * 0.68, h * 0.86, w, h * 0.68)
+          ..lineTo(w, h)
+          ..lineTo(0, h)
+          ..close();
+        canvas.drawPath(
+          silkWave,
+          Paint()
+            ..shader = const LinearGradient(
+              colors: [Color(0xFF9D174D), Color(0xFFF43F7E)],
+              begin: Alignment.bottomLeft,
+              end: Alignment.topRight,
+            ).createShader(Rect.fromLTWH(0, h * 0.64, w, h * 0.36)),
+        );
+      }
+      final topSheen = Rect.fromLTWH(0, 0, w, h * 0.38);
+      canvas.drawRect(
+        topSheen,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 0.10),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+          ).createShader(topSheen),
+      );
+      return;
+    }
+
     if (theme.styleKind == PosterStyleKind.smoothieArchTrio) {
       final archRect = RRect.fromRectAndCorners(
         Rect.fromLTWH(2, 2, w - 4, h - 4),

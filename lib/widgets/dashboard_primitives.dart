@@ -260,13 +260,24 @@ class DashboardMetricTile extends StatelessWidget {
       Color(0xFF16A34A), // Payment: Emerald / Mint wave
       Color(0xFFF59E0B), // Body: Warm Amber / Gold wave
     ];
+    const neonRibbonKpiBorders = <Color>[
+      Color(0xFFF41F6C), // Attendance: Hot Rose / Magenta
+      Color(0xFF22E34A), // Workout: Electric Neon Green
+      Color(0xFF2196F3), // Payment: Electric Royal Blue
+      Color(0xFF20E24A), // Body: Emerald Neon Green
+    ];
+    final isNeonRibbon =
+        activeTheme.styleKind == PosterStyleKind.neonLeatherRibbon;
     final isPearlWave =
         activeTheme.styleKind == PosterStyleKind.pearlAuroraWave;
     final isFuturisticIce =
+        isNeonRibbon ||
         activeTheme.styleKind == PosterStyleKind.neumorphIce ||
         activeTheme.styleKind == PosterStyleKind.cosmicNeonGlass ||
         isPearlWave;
-    final glassAccentList = isPearlWave
+    final glassAccentList = isNeonRibbon
+        ? neonRibbonKpiBorders
+        : isPearlWave
         ? pearlWaveKpiColors
         : futuristicKpiBorders;
     final activeGlowColor = tileOv.borderColorValue != null
@@ -286,7 +297,9 @@ class DashboardMetricTile extends StatelessWidget {
         ? activeGlowColor.withValues(alpha: isFuturisticIce ? 0.78 : 1.0)
         : isFuturisticIce
         ? glassAccentList[kpiIdx % glassAccentList.length].withValues(
-            alpha: activeTheme.isDarkKpiCard ? 0.62 : 0.42,
+            alpha: isNeonRibbon
+                ? 0.92
+                : (activeTheme.isDarkKpiCard ? 0.62 : 0.42),
           )
         : isThemeKpi
         ? Color(activeTheme.cardBorder).withValues(alpha: 0.85)
@@ -316,6 +329,8 @@ class DashboardMetricTile extends StatelessWidget {
       final isAuraClean = dbg.uiAuraPearlMode && !isClassicPearl;
       final resolvedIconClr = lblOv.textColorValue != null
           ? Color(lblOv.textColorValue!)
+          : isNeonRibbon
+          ? neonRibbonKpiBorders[kpiIdx % neonRibbonKpiBorders.length]
           : activeTheme.isDarkKpiCard
           ? Color(activeTheme.accentSecondary)
           : isFuturisticIce
@@ -400,6 +415,13 @@ class DashboardMetricTile extends StatelessWidget {
     Widget buildTrendBadge({required bool isInline}) {
       final trendId = '$tagId:Trend';
       final trendOv = dbg.overrideFor(trendId);
+      final isPaymentTrend = tagId == 'PayKPI';
+      final neonPillBg = isPaymentTrend
+          ? const Color(0xCC0284C7)
+          : const Color(0xD816A34A);
+      final neonPillEdge = isPaymentTrend
+          ? const Color(0xFF7DD3FC)
+          : const Color(0xFF86EFAC);
       return DebugBoundsTag(
         label: trendId,
         fontSize: compact ? 7.6 : 8.6,
@@ -410,12 +432,15 @@ class DashboardMetricTile extends StatelessWidget {
             vertical: compact ? 1.9 : 2.4,
           ),
           decoration: BoxDecoration(
-            color:
-                trendPillColor ??
-                (trendColor ?? MemberTheme.green).withOpacity(0.14),
+            color: isNeonRibbon
+                ? neonPillBg
+                : (trendPillColor ??
+                      (trendColor ?? MemberTheme.green).withOpacity(0.14)),
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
-              color: (trendColor ?? MemberTheme.green).withOpacity(0.28),
+              color: isNeonRibbon
+                  ? neonPillEdge.withValues(alpha: 0.65)
+                  : (trendColor ?? MemberTheme.green).withOpacity(0.28),
               width: 0.7,
             ),
           ),
@@ -429,6 +454,8 @@ class DashboardMetricTile extends StatelessWidget {
               style: TextStyle(
                 color: trendOv.textColorValue != null
                     ? Color(trendOv.textColorValue!)
+                    : isNeonRibbon
+                    ? Colors.white
                     : trendColor ?? MemberTheme.green,
                 fontFamily: trendOv.fontFamily,
                 fontSize:
@@ -927,9 +954,13 @@ class DashboardMetricTile extends StatelessWidget {
                             final tileH = tileBox.maxHeight;
                             // Same art override chain as the shell path:
                             // Art-level source wins over tile-level (b61).
+                            final rawDefaultArt =
+                                (isNeonRibbon && tagId == 'PayKPI')
+                                ? 'assets/material_pack/inbox/PulseVault/sbi_card_glow_cutout.png'
+                                : asset;
                             final artSrc = dbg.effectiveImage(
                               '$tagId:Art',
-                              dbg.effectiveImage(tagId, asset),
+                              dbg.effectiveImage(tagId, rawDefaultArt),
                             );
                             final artImg = artSrc == null
                                 ? const SizedBox.shrink()
@@ -1004,9 +1035,14 @@ class DashboardMetricTile extends StatelessWidget {
                                             sigmaY: 12,
                                           ),
                                           child: ColoredBox(
-                                            color: Colors.white.withValues(
-                                              alpha: dbg.panelOpacity * 0.30,
-                                            ),
+                                            color: activeTheme.isDarkKpiCard
+                                                ? Colors.black.withValues(
+                                                    alpha: 0.14,
+                                                  )
+                                                : Colors.white.withValues(
+                                                    alpha:
+                                                        dbg.panelOpacity * 0.30,
+                                                  ),
                                           ),
                                         ),
                                       ),

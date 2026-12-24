@@ -34,7 +34,7 @@ When an AI finishes a major phase or uncovers a new permanent root cause/lesson,
 ---
 
 ## 3. Distilled Engineering Invariants (Never Regress These)
-- **Visual Authority Precedence**: `2026-12-24` owner override (`Training Floor Graphite` in `DESIGN.md` & `docs/ECOSYSTEM_REDESIGN_PLAN.md`) supersedes earlier default themes (`Emerald + Pearl`, `Neon Iron`, `Organic x ZERO`), while **preserving** all selectable theme presets, owner-uploaded assets, `BADGYM_STUDIO_SPEC.json`, and data contracts.
+- **Visual Authority Precedence**: `2026-12-25` owner override (`Neon Leather Cyber` in `DESIGN.md` & `kBuiltinDesignThemes`) supersedes `Training Floor Graphite` (`2026-12-24`) and earlier defaults (`Emerald + Pearl`, `Neon Iron`, `Organic x ZERO`) as the default dashboard appearance, while **preserving** `Training Floor Graphite`, all selectable theme presets, owner-uploaded assets, `BADGYM_STUDIO_SPEC.json`, and data contracts.
 - **No Overflow / Safe Scrolling**: Primary mobile target is `360dp` (support `320`, `360`, `390`, `393`, `412`, `430dp`, tablet split, desktop). Never shrink primary KPI/pass data to hide overflow.
 - **Studio Hit-Testing & Clip Parity**:
   - `Crop X / Y / Zoom` must transform the inner `:Art` image slot (`applyStudioImageFx`), NOT the outer frame.
