@@ -3468,6 +3468,33 @@ void main() {
       await tester.pump();
       expect(ctrl.overrideFor('PromoGfx').zLayer, 1);
 
+      // Canvas background is an explicit target; choosing an asset applies it
+      // immediately instead of inserting a placeholder or waiting for a later
+      // component tap.
+      await tester.tap(find.byKey(const ValueKey('assets-target-canvas-bg')));
+      await tester.pump();
+      final canvasAsset = ctrl.bundledAssets.first;
+      final canvasAssetTile = find.byKey(ValueKey('asset-tile-$canvasAsset'));
+      await tester.ensureVisible(canvasAssetTile);
+      await tester.tap(canvasAssetTile);
+      await tester.pump();
+      expect(ctrl.dashboardBgImage, canvasAsset);
+
+      // Free Layer inserts an independently movable image shape that can be
+      // ordered behind or above the dashboard's other layers.
+      await tester.tap(find.byKey(const ValueKey('assets-target-free-layer')));
+      await tester.pump();
+      await tester.ensureVisible(canvasAssetTile);
+      await tester.tap(canvasAssetTile);
+      await tester.pump();
+      final freeLayerId = ctrl.selectedId!;
+      expect(ctrl.shapeById(freeLayerId), isNotNull);
+      expect(ctrl.overrideFor(freeLayerId).bgImageSource, canvasAsset);
+      ctrl.bringToFront(freeLayerId);
+      expect(ctrl.overrideFor(freeLayerId).zLayer, 1);
+      ctrl.sendToBack(freeLayerId);
+      expect(ctrl.overrideFor(freeLayerId).zLayer, -1);
+
       // 4. Smart 1-tap Multi-Group chip selects all 4 KPI Values at once.
       if (ctrl.assetsTrayOpen) ctrl.toggleAssetsTray();
       ctrl.selectElement('Attend:Val');

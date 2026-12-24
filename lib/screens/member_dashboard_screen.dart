@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -301,10 +300,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                       Positioned.fill(
                         child: Opacity(
                           opacity: bgOpacity,
-                          child: _ThemeMotionBackdrop(
-                            preset: activeTheme.motionPreset,
-                            child: _DashboardBgImage(src: bgImg, fit: bgFit),
-                          ),
+                          // Theme motion is applied to theme-owned artwork
+                          // slots by LayoutDebugController.applyDesignTheme.
+                          // Keep a user-selected canvas background stationary;
+                          // otherwise selecting an animation for a menu/art
+                          // slot unexpectedly moves the full-screen backdrop.
+                          child: _DashboardBgImage(src: bgImg, fit: bgFit),
                         ),
                       ),
                     DecoratedBox(
@@ -3168,111 +3169,6 @@ class _ScanBarcodePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ScanBarcodePainter old) => old.color != color;
-}
-
-/// One controller owns theme backdrop motion. The child is kept stable so
-/// animation ticks only repaint/transform the already-built image subtree.
-class _ThemeMotionBackdrop extends StatefulWidget {
-  const _ThemeMotionBackdrop({required this.preset, required this.child});
-
-  final StudioThemeMotionPreset preset;
-  final Widget child;
-
-  @override
-  State<_ThemeMotionBackdrop> createState() => _ThemeMotionBackdropState();
-}
-
-class _ThemeMotionBackdropState extends State<_ThemeMotionBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  bool _reducedMotion = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3200),
-      animationBehavior: AnimationBehavior.preserve,
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncMotion();
-  }
-
-  @override
-  void didUpdateWidget(covariant _ThemeMotionBackdrop oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.preset != widget.preset) _syncMotion();
-  }
-
-  void _syncMotion() {
-    _reducedMotion = MediaQuery.disableAnimationsOf(context);
-    final shouldAnimate =
-        !_reducedMotion && widget.preset != StudioThemeMotionPreset.none;
-    if (shouldAnimate) {
-      if (!_controller.isAnimating) _controller.repeat(reverse: true);
-    } else {
-      _controller.stop();
-      _controller.value = 0.0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_reducedMotion || widget.preset == StudioThemeMotionPreset.none) {
-      return widget.child;
-    }
-    return AnimatedBuilder(
-      animation: _controller,
-      child: widget.child,
-      builder: (context, child) {
-        final t = Curves.easeInOut.transform(_controller.value);
-        final wave = math.sin(t * math.pi * 2.0);
-        final dy = switch (widget.preset) {
-          StudioThemeMotionPreset.floatY => wave * 4.0,
-          StudioThemeMotionPreset.ribbonDrift => wave * 2.0,
-          _ => 0.0,
-        };
-        final dx = switch (widget.preset) {
-          StudioThemeMotionPreset.parallaxSweep => wave * 8.0,
-          StudioThemeMotionPreset.ribbonDrift => wave * 5.0,
-          _ => 0.0,
-        };
-        final scale = switch (widget.preset) {
-          StudioThemeMotionPreset.glowPulse => 1.0 + wave.abs() * 0.012,
-          StudioThemeMotionPreset.parallaxSweep => 1.02,
-          StudioThemeMotionPreset.productReveal => 0.985 + t * 0.015,
-          StudioThemeMotionPreset.arcGlow => 1.0 + wave.abs() * 0.008,
-          _ => 1.0,
-        };
-        final opacity = switch (widget.preset) {
-          StudioThemeMotionPreset.glowPulse => 0.94 + wave.abs() * 0.06,
-          StudioThemeMotionPreset.productReveal => 0.92 + t * 0.08,
-          StudioThemeMotionPreset.arcGlow => 0.96 + wave.abs() * 0.04,
-          _ => 1.0,
-        };
-        Widget out = child!;
-        if (opacity < 0.999) out = Opacity(opacity: opacity, child: out);
-        if ((scale - 1.0).abs() > 0.001) {
-          out = Transform.scale(scale: scale, child: out);
-        }
-        if (dx.abs() > 0.001 || dy.abs() > 0.001) {
-          out = Transform.translate(offset: Offset(dx, dy), child: out);
-        }
-        return out;
-      },
-    );
-  }
 }
 
 /// Full-bleed owner-selected background image for the dashboard canvas

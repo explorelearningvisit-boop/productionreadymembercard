@@ -7351,6 +7351,11 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
   // asset tap karne par purani art ke peeche nayi image lag jati thi
   // (camel + icecream double-layer bug).
   bool _applyAsBg = false;
+  // Canvas is a first-class asset target. With no component selected, tapping
+  // an asset used to create a floating placeholder and queue a later drop;
+  // that was easy to mistake for a failed background selection.
+  bool _applyToCanvas = false;
+  bool _insertAsCanvasLayer = false;
   bool _urlBusy = false;
   bool _gridMode = true;
   bool _showUrlBar = false;
@@ -7808,6 +7813,29 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                 child: Row(
                   children: [
                     _TabChip(
+                      key: const ValueKey('assets-target-canvas-bg'),
+                      label: 'Canvas BG',
+                      active: _applyToCanvas,
+                      onTap: () => setState(() {
+                        _applyToCanvas = !_applyToCanvas;
+                        if (_applyToCanvas) {
+                          _applyAsBg = false;
+                          _insertAsCanvasLayer = false;
+                        }
+                      }),
+                    ),
+                    const SizedBox(width: 5),
+                    _TabChip(
+                      key: const ValueKey('assets-target-free-layer'),
+                      label: 'Free Layer',
+                      active: _insertAsCanvasLayer,
+                      onTap: () => setState(() {
+                        _insertAsCanvasLayer = !_insertAsCanvasLayer;
+                        if (_insertAsCanvasLayer) _applyToCanvas = false;
+                      }),
+                    ),
+                    const SizedBox(width: 5),
+                    _TabChip(
                       key: const ValueKey('assets-tab-vault'),
                       label: 'Asset Pack (${allAssets.length})',
                       active: ctrl.assetsSourceTab == 0,
@@ -8129,7 +8157,37 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                                 borderRadius: BorderRadius.circular(10),
                                 onTap: () {
                                   setState(() => _selectedAssetPath = src);
-                                  if (selected != null) {
+                                  if (_applyToCanvas) {
+                                    ctrl.setDashboardBgImagePath(src);
+                                    ScaffoldMessenger.of(context)
+                                      ..hideCurrentSnackBar()
+                                      ..showSnackBar(
+                                        SnackBar(
+                                          behavior: SnackBarBehavior.floating,
+                                          margin: EdgeInsets.only(
+                                            left: 16,
+                                            right: 16,
+                                            bottom:
+                                                (MediaQuery.sizeOf(context)
+                                                            .height -
+                                                        150)
+                                                    .clamp(160.0, 520.0),
+                                          ),
+                                          content: const Text(
+                                            'Canvas background set',
+                                          ),
+                                          duration: const Duration(
+                                            milliseconds: 1400,
+                                          ),
+                                          action: SnackBarAction(
+                                            label: 'Undo',
+                                            onPressed: ctrl.undo,
+                                          ),
+                                        ),
+                                      );
+                                  } else if (_insertAsCanvasLayer) {
+                                    _insertAsLayer(ctrl, src);
+                                  } else if (selected != null) {
                                     if (selected ==
                                         LayoutDebugController.canvasBgId) {
                                       // Owner b73: background itself selected —
@@ -8256,17 +8314,21 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                               right: 2,
                               bottom: 2,
                               child: InkWell(
+                                key: ValueKey('asset-layer-$src'),
                                 onTap: () => _insertAsLayer(ctrl, src),
-                                child: Container(
-                                  padding: const EdgeInsets.all(2),
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xCC2563EB),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.add,
-                                    size: 10,
-                                    color: Colors.white,
+                                child: Tooltip(
+                                  message: 'Add as movable canvas layer',
+                                  child: Container(
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xCC2563EB),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.add,
+                                      size: 10,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -8313,7 +8375,6 @@ class _AssetDrawerPanelState extends State<_AssetDrawerPanel> {
                       }
                       return GridView.builder(
                         key: const PageStorageKey('asset-drawer-grid'),
-                        shrinkWrap: true,
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 4,
