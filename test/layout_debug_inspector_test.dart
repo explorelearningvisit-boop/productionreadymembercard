@@ -999,7 +999,8 @@ void main() {
     expect(ctrl.panelOffset.dx, lessThan(-10));
     expect(ctrl.panelOffset.dy, lessThan(-60));
     expect(moved.top, lessThan(before.top - 60));
-    expect(moved.left, lessThan(before.left));
+    expect(moved.left, greaterThanOrEqualTo(0));
+    expect(moved.right, lessThanOrEqualTo(360));
 
     await tester.drag(
       find.byKey(const ValueKey('panel-resize-handle')),

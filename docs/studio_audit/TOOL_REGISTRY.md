@@ -1,6 +1,6 @@
 # Studio tool registry
 
-Updated: 2026-12-24 · source build: `1.0.5+233` · phone design snapshot: 2026-12-22
+Updated: 2026-12-24 · source build: `1.0.5+234` · phone design snapshot: 2026-12-22
 
 ## Toolbar controls
 
@@ -22,7 +22,7 @@ Updated: 2026-12-24 · source build: `1.0.5+233` · phone design snapshot: 2026-
 | HUD / HideBar / Pro mode | state toggles in `LayoutDebugController` | hide/show toolbar and dual-mode transitions have widget tests; HUD state visibility covered | Automated pass for tested state paths |
 | Undo / Redo | `undo`, `redo` | design state and image-editor history coverage | Automated pass; manual interaction pending |
 | Floating toolbar / panel drag and resize | `moveToolBarBy`, panel geometry handlers | panel grip drag/resize widget test | Automated pass; phone hit target pending |
-| Mobile toolbar rail / contextual inspector | `DebugInspectorOverlay` horizontal rail; selected `Properties` panel docks right at ≤480dp | b233 regression asserts horizontal scroll direction, non-zero scroll range, and right-edge alignment on 390dp; panel controls retain full phone width | Automated pass after CI; touch feel device pending |
+| Mobile toolbar rail / contextual inspector | `DebugInspectorOverlay` horizontal rail; selected `Properties` panel docks right at ≤480dp | b234 regression asserts horizontal scroll direction, non-zero scroll range, and right-edge alignment on 390dp; panel controls retain full phone width | Automated pass after CI; touch feel device pending |
 
 ## Image and asset editing
 
@@ -51,6 +51,6 @@ Before b205, `_resolveChain` combined exact element bounds with the expanded ove
 Automated pass means the specific behavior has a focused automated assertion and passed CI. It does not imply physical-device interaction QA. Source wired means only that a handler exists; keep it unverified until tests or device evidence cover it.
 
 
-## Mobile layout repair in b233
+## Mobile layout repair in b234
 
 The Studio toolbar now keeps its controls in one horizontal swipe rail on phone widths instead of wrapping them into several rows. Selecting a dashboard element opens its properties inspector docked to the right edge, with the panel extending above the compact toolbar. The inspector can still be dragged/resized through its existing chrome. The b230 focused widget test checks rail direction and the inspector right edge at 390dp; finger accuracy, drag continuity and actual Android frame pacing still need a physical device.
