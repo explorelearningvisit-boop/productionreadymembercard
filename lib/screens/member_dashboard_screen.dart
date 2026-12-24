@@ -362,11 +362,14 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                         1.4,
                                       ),
                                       colors: [
-                                        Color(dbgCtrl.spotlightColor)
-                                            .withValues(
-                                              alpha: dbgCtrl.spotlightOpacity
-                                                  .clamp(0.05, 0.95),
-                                            ),
+                                        Color(
+                                          dbgCtrl.spotlightColor,
+                                        ).withValues(
+                                          alpha: dbgCtrl.spotlightOpacity.clamp(
+                                            0.05,
+                                            0.95,
+                                          ),
+                                        ),
                                         Colors.transparent,
                                       ],
                                     ),
@@ -825,7 +828,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               Color(0xFFFFF1F6),
               Color(0xFFF9D5E5),
             ],
-            asset: 'assets/material_pack/inbox/PulseVault/attendance_sneakers_3d_cutout.png',
+            asset:
+                'assets/material_pack/inbox/PulseVault/attendance_sneakers_3d_cutout.png',
             campaign: DashboardCampaigns.protinexAttendance,
             selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.attendance,
@@ -891,7 +895,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                 : const Color(0xFF008E50),
             labelColor: const Color(0xFF1D0F3D),
             color: const Color(0xFFF1AF19),
-            asset: 'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
+            asset:
+                'assets/material_pack/inbox/PulseVault/11_sbi_payment_card_cutout.png',
             campaign: DashboardCampaigns.sbiPayment,
             selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.payment,
@@ -920,7 +925,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
               Color(0xFFF0FDF4),
               Color(0xFFC7F5D6),
             ],
-            asset: 'assets/material_pack/inbox/PulseVault/body_torso_front_3d_cutout.png',
+            asset:
+                'assets/material_pack/inbox/PulseVault/body_torso_front_3d_cutout.png',
             campaign: DashboardCampaigns.fatLossBody,
             selectionColor: const Color(0xFF7028D9),
             selected: _activeModule == DashboardModule.body,
@@ -1099,8 +1105,8 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
             borderRadius: BorderRadius.circular(
               (wsRadius - 2.0).clamp(2.0, 30.0),
             ),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+            child: _WorkspaceGlassBackdrop(
+              enabled: theme.surfaceStyle != StudioSurfaceStyle.skeuoMatte,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1563,8 +1569,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                               (isMasterPurpleRail &&
                                                   isNutritionItem)
                                               ? const Color(0xFFDDFB72)
-                                              : Color(railTheme.accentSecondary)
-                                                    .withValues(alpha: 0.85),
+                                              : Color(
+                                                  railTheme.accentSecondary,
+                                                ).withValues(alpha: 0.85),
                                           width: 1.2,
                                         )
                                       : null,
@@ -1821,8 +1828,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                               color: const Color(0xFF0F172A),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: const Color(0xFF38BDF8)
-                                    .withValues(alpha: 0.45),
+                                color: const Color(
+                                  0xFF38BDF8,
+                                ).withValues(alpha: 0.45),
                               ),
                             ),
                             child: Column(
@@ -1937,12 +1945,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      onPressed: () =>
-                                          alertService.triggerAlert(
-                                            type: 'apk_ready',
-                                            title: 'APK Build Ready (Test)',
-                                            body: 'नया BAD GYM APK डाउनलोड व इंस्टॉल के लिए तैयार है।',
-                                          ),
+                                      onPressed: () => alertService.triggerAlert(
+                                        type: 'apk_ready',
+                                        title: 'APK Build Ready (Test)',
+                                        body:
+                                            'नया BAD GYM APK डाउनलोड व इंस्टॉल के लिए तैयार है।',
+                                      ),
                                     ),
                                     ActionChip(
                                       key: const ValueKey(
@@ -1957,12 +1965,12 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      onPressed: () =>
-                                          alertService.triggerAlert(
-                                            type: 'question',
-                                            title: 'AI Question Waiting (Test)',
-                                            body: 'AI आपसे सवाल पूछकर रुका है — कृपया जवाब दें।',
-                                          ),
+                                      onPressed: () => alertService.triggerAlert(
+                                        type: 'question',
+                                        title: 'AI Question Waiting (Test)',
+                                        body:
+                                            'AI आपसे सवाल पूछकर रुका है — कृपया जवाब दें।',
+                                      ),
                                     ),
                                     ActionChip(
                                       key: const ValueKey('ai-dismiss-btn'),
@@ -2104,8 +2112,9 @@ class _MemberDashboardScreenState extends State<MemberDashboardScreen>
                                                     alertService
                                                         .dismissActive();
                                                     alertService.markAllRead();
-                                                    Navigator.of(sheetContext)
-                                                        .pop();
+                                                    Navigator.of(
+                                                      sheetContext,
+                                                    ).pop();
                                                   },
                                                   borderRadius:
                                                       BorderRadius.circular(8),
@@ -3173,6 +3182,23 @@ class _ScanBarcodePainter extends CustomPainter {
 
 /// Full-bleed owner-selected background image for the dashboard canvas
 /// (Global → Set BG Img). Falls back to nothing when the file is gone.
+class _WorkspaceGlassBackdrop extends StatelessWidget {
+  const _WorkspaceGlassBackdrop({required this.enabled, required this.child});
+
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!enabled) return child;
+    return BackdropFilter(
+      key: const ValueKey('workspace-glass-backdrop'),
+      filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+      child: child,
+    );
+  }
+}
+
 class _DashboardBgImage extends StatelessWidget {
   const _DashboardBgImage({required this.src, this.fit = BoxFit.cover});
 

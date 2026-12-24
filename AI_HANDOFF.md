@@ -1,6 +1,44 @@
 BAD GYM — Project Context & Task History Log
-Updated: 2026-12-08 12:25 IST
+Updated: 2026-12-24 IST
 ============================================================
+
+0. CURRENT CONTINUATION SNAPSHOT — 2026-12-24
+- User has delegated the BAD GYM dashboard + Studio redesign to engineering
+  judgment. Continue in small, reviewable commits; do not ask for another
+  setup command. User reports primary account quota is low and wants another
+  AI/tool to resume without losing context.
+- Read first: `DESIGN.md` (dated 2026-12-24 owner override at top),
+  `docs/ECOSYSTEM_REDESIGN_PLAN.md` (stages + acceptance evidence), and
+  `docs/studio_audit/TOOL_REGISTRY.md` (control evidence and release history).
+- Current branch: `grok/purple-neon-member-dashboard`. Latest committed build
+  is b243 / `7d0f9a1`, version `1.0.5+243`. Current uncommitted work is b244 /
+  `1.0.5+244`: restore the full historical DESIGN.md below the dated override,
+  skip the broad workspace backdrop blur for matte themes, preserve blur for
+  glass themes, and add a widget regression for both branches. Do not reset or
+  overwrite these user-facing changes.
+- Last focused run of `test/layout_debug_inspector_test.dart` reached at least
+  78 passing cases, including owner theme catalog, Training Floor palette,
+  matte/glass backdrop branches, image selection, layer order, undo/redo,
+  image editing, asset tray, animation and Studio controls. The terminal
+  session ended before the final summary was captured; treat the full suite as
+  unconfirmed until CI finishes.
+- b242 run `51637072970` passed formatting, analyze and widget tests but was
+  cancelled during APK build by a later push. b244 needs a fresh full CI run.
+- Installer source fix in b241 preserves the existing app when installation is
+  rejected and stages via `/data/local/tmp`. Current session had no ADB device;
+  `rish` said Shizuku was not running. Physical install/screenshot/touch checks
+  are not verified. Never infer the installed app's state from this.
+- Current product direction: Training Floor Graphite — graphite equipment
+  surfaces, chalk-readable text, one electric-lime active signal, restrained
+  component-scoped motion. User-selected themes/assets remain available.
+- Workspace in the Android app is at
+  `/data/user/0/ai.antigem/files/home/projects/bad-gym`; Ubuntu proot sees it as
+  `/data/data/ai.antigem/files/home/projects/bad-gym`. Flutter is available in
+  Ubuntu proot; do not install bulky SDKs on phone storage unnecessarily.
+- Next actions: finish formatting/analyze + complete CI for b244, record exact
+  run/artifact/version evidence, then continue the plan's remaining dashboard,
+  toolbar and persistence phases. Maintain the audit register as features are
+  checked. Do not claim device QA until a bridge is actually available.
 
 1. SHARED PROJECT & ASSET LOCATIONS
 - Local Code Repo: /data/user/0/ai.antigem/files/home/projects/bad-gym

@@ -50,9 +50,12 @@ Before b205, `_resolveChain` combined exact element bounds with the expanded ove
   It stages through `/data/local/tmp`, attempts in-place update first, and does
   not remove an app after a user/policy rejection.
 - b242 (`a2f14d2`) adds the Training Floor Graphite default design and a
-  focused palette/serialization assertion. Local `flutter analyze` and the
-  focused test passed. GitHub run `51637072970` passed analysis and widget
-  tests and was building the ARM64 APK at the last check.
+  focused palette/serialization assertion. GitHub run `51637072970` passed
+  analysis and widget tests, then was cancelled during the ARM64 build by a
+  later source push; it is not a successful release run.
+- b244 locally changes the dashboard workspace so matte themes skip the large
+  backdrop blur while glass themes retain it. A focused widget test now asserts
+  both branches. Full CI is pending for this source snapshot.
 - b239 install attempt returned `INSTALL_FAILED_USER_RESTRICTED`. This session's
   ADB list is empty and `rish` reports Shizuku is not running. Do not claim the
   user's current app state, touch behavior or new theme rendering is device

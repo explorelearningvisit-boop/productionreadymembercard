@@ -80,6 +80,42 @@ void main() {
     expect(StudioDesignTheme.fromJson(theme.toJson()).name, theme.name);
   });
 
+  testWidgets('matte default workspace skips full-panel glass blur', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final ctrl = LayoutDebugController.instance;
+    ctrl.resetAll();
+    await tester.pumpWidget(const BadGymApp());
+    await tester.pump();
+    ctrl.applyDesignTheme(
+      kAllBuiltinDesignThemes.firstWhere(
+        (theme) => theme.surfaceStyle == StudioSurfaceStyle.glass,
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('workspace-glass-backdrop')),
+      findsOneWidget,
+    );
+    ctrl.applyDesignTheme(
+      kAllBuiltinDesignThemes.firstWhere(
+        (theme) => theme.name == 'Training Floor Graphite',
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.byKey(const ValueKey('workspace-glass-backdrop')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('every Studio motion preset renders and disposes cleanly', (
     tester,
   ) async {
