@@ -2916,6 +2916,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               ctrl.enabled &&
               title.startsWith('Properties ·') &&
               size == null &&
+              ctrl.panelOffset == Offset.zero &&
               !maximized &&
               !minimized;
           final spec = StudioGlassSpec.resolve(
@@ -2933,7 +2934,7 @@ class DebugInspectorOverlay extends StatelessWidget {
               ? 220.0
               : (screen.width - 4);
           final w = dockInspectorRight
-              ? (screen.width * 0.86).clamp(280.0, maxPanelW)
+              ? (screen.width - 12).clamp(280.0, maxPanelW)
               : maximized
               ? maxPanelW
               : (size?.width ??

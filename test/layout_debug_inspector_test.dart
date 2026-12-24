@@ -137,24 +137,29 @@ void main() {
       expect(find.text('Tune'), findsOneWidget);
 
       // Enable all tags temporarily so every element tag renders & measures.
+      await tester.ensureVisible(find.text('Tags:Sel'));
       await tester.tap(find.text('Tags:Sel'));
       await tester.pump();
       expect(find.text('Tags:All'), findsOneWidget);
 
       // Toolbar tap path must really enable/disable canvas zoom and cycle the
       // responsive viewport, not just render the corresponding pills.
+      await tester.ensureVisible(find.text('Zoom'));
       await tester.tap(find.text('Zoom'));
       await tester.pump();
       expect(LayoutDebugController.instance.canvasZoomEnabled, isTrue);
       expect(find.text('Zoom:ON'), findsOneWidget);
+      await tester.ensureVisible(find.text('Zoom:ON'));
       await tester.tap(find.text('Zoom:ON'));
       await tester.pump();
       expect(LayoutDebugController.instance.canvasZoomEnabled, isFalse);
 
+      await tester.ensureVisible(find.text('W:Auto'));
       await tester.tap(find.text('W:Auto'));
       await tester.pump();
       expect(LayoutDebugController.instance.previewWidth, 320);
       expect(find.text('W:320'), findsOneWidget);
+      await tester.ensureVisible(find.text('W:320'));
       await tester.tap(find.text('W:320'));
       await tester.pump();
       expect(LayoutDebugController.instance.previewWidth, 360);
@@ -260,6 +265,7 @@ void main() {
       await tester.pump();
 
       // Open Assets tray.
+      await tester.ensureVisible(find.text('Assets'));
       await tester.tap(find.text('Assets'));
       await tester.pump();
       expect(find.text('Upload PNG/ZIP'), findsOneWidget);
@@ -1473,6 +1479,7 @@ void main() {
       expect(ctrl.overrideFor('PayKPI').locked, isFalse);
 
       // 6. Assets drawer has single Backup ZIP button (duplicate removed).
+      await tester.ensureVisible(find.text('Assets'));
       await tester.tap(find.text('Assets'));
       await tester.pump();
       expect(find.text('Backup ZIP'), findsOneWidget);
@@ -2101,6 +2108,7 @@ void main() {
       expect(ctrl.exportJson(), contains('"textUpper": true'));
 
       // 3. Features Lab exposes Purely Glass, Ad Yellow Stage, Flavor Caps toggles.
+      await tester.ensureVisible(find.text('Features'));
       await tester.tap(find.text('Features'));
       await tester.pump();
       expect(
@@ -3318,6 +3326,7 @@ void main() {
       );
 
       // 3. Inline Undo/Redo inside open Assets drawer + 2-Row Grid / 1-Row toggle.
+      await tester.ensureVisible(find.text('Assets'));
       await tester.tap(find.text('Assets'));
       await tester.pump();
       expect(find.byKey(const ValueKey('header-undo-assets')), findsOneWidget);
@@ -3469,6 +3478,9 @@ void main() {
       );
 
       // 2. Opening Gallery in Assets drawer lists albums + photos, multi-taps 2 photos & imports to Vault.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('toolbar-gallery-btn')),
+      );
       await tester.tap(find.byKey(const ValueKey('toolbar-gallery-btn')));
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 30));
@@ -4993,6 +5005,7 @@ void main() {
       ctrl.resetAll();
       if (!ctrl.enabled) ctrl.toggleEnabled();
       await tester.pump();
+      await tester.ensureVisible(find.text('Shapes'));
       await tester.ensureVisible(find.text('Shapes'));
       await tester.tap(find.text('Shapes'));
       await tester.pump();
