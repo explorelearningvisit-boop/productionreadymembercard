@@ -157,8 +157,14 @@ Active branch: `grok/purple-neon-member-dashboard`
   evidence.
 - b244 removes the full-workspace 8px backdrop blur from matte themes while
   preserving it for glass themes. Focused widget coverage checks both styles.
-  The previous formatting/analyzer/test run for the underlying b242 theme
-  change passed; b244 still needs a fresh complete CI run before release.
+  GitHub Actions run `51641606824` passed format, analysis, full widget tests,
+  optimized ARM64 build and APK signature check. APK SHA-256:
+  `32235cfbc0fe804e68aa4a8888b748615997021e8a8b59a4ecd826e6ddd37a0c`.
+  The QA APK is published at
+  `https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/tag/latest-qa`.
+  Firebase Test Lab was skipped because credentials were unavailable. Physical
+  install/touch checks remain unverified because this session had no ADB target
+  and Shizuku was not running.
 - The current terminal reports `rish: Shizuku is not running`; ADB has no
   attached device. Physical screenshots and install verification are therefore
   blocked on the phone bridge being available. Do not treat this as proof that

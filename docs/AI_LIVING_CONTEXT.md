@@ -18,6 +18,12 @@
 - `android/.../MainActivity.kt` & `AiAlertEngine.kt`: Native `SpeechRecognizer` (settled once per session) + custom synthesized notification tone/vibration.
 
 ## 3. Recent Live Milestones (Auto-Updated)
+<!-- AI_WORKLOG_LATEST -->
+- Last work-log update: 2026-12-24 23:58:15 IST
+- Full append-only record: `docs/AI_WORK_LOG.md`
+- Latest event: release-prep — Prepared next GitHub snapshot b245 / 1.0.5+245 to publish the shared AI work logger, handoff protocol, living-context pointer, b244 release evidence, and cross-tool defect/request summary. This commit/build has not yet been created or pushed.
+- The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
+<!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
 - **b182**: Added AntiGem 400-model cockpit (`Gemini 4 Hydrogen`, `Gemini Helium`), Thinking/Turbo/Full-Access/Memory HUD, Art Re-Gen & Auto-APK pipeline.
 - **b183**: Fixed chunked POST `HTTP 400` (`contentLength` + `_read_body`), pinned single persistent OpenCode session + rolling context compression, rated models (`★9.9`), clear `Send ➤`, `autoCorrectCommand`, Figma cubic Bezier Pen Tool.

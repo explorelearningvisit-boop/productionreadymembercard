@@ -54,8 +54,12 @@ Before b205, `_resolveChain` combined exact element bounds with the expanded ove
   analysis and widget tests, then was cancelled during the ARM64 build by a
   later source push; it is not a successful release run.
 - b244 locally changes the dashboard workspace so matte themes skip the large
-  backdrop blur while glass themes retain it. A focused widget test now asserts
-  both branches. Full CI is pending for this source snapshot.
+  backdrop blur while glass themes retain it. A focused widget test asserts
+  both branches. GitHub Actions run `51641606824` passed format, analysis, full
+  widget tests, optimized ARM64 APK build and signature verification. APK
+  SHA-256: `32235cfbc0fe804e68aa4a8888b748615997021e8a8b59a4ecd826e6ddd37a0c`.
+  Physical install/touch QA is still pending because the device bridge was
+  unavailable; Firebase Test Lab was skipped because credentials were absent.
 - b239 install attempt returned `INSTALL_FAILED_USER_RESTRICTED`. This session's
   ADB list is empty and `rish` reports Shizuku is not running. Do not claim the
   user's current app state, touch behavior or new theme rendering is device

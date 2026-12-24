@@ -22,6 +22,30 @@ GitHub is the durable shared bridge and source of truth for ChatGPT-assisted wor
 4. The agent reports root cause, changed files, commit/PR links, tests/build output and unresolved risks.
 5. ChatGPT fetches and reviews the resulting GitHub PR, diff, comments and CI results when asked.
 
+## Cross-agent live work ledger
+- Read `docs/AI_LIVING_CONTEXT.md`, then `docs/AI_WORK_LOG.md`, before any
+  coding or tool operation. The living context is the compact latest snapshot;
+  the work log is append-only evidence and continuation history.
+- After each meaningful user request, code edit, shell/tool command, validation,
+  CI transition, device/tool state change, or handoff, append one event using
+  `python3 tool/ai_worklog.py`. Keep events concise and update within the
+  current work turn; never wait for a periodic timer to preserve important
+  state. Concurrent writers are serialized by the script.
+- Include actual actor/model names only when the runtime exposes them. Use
+  `not exposed` when unavailable. Record the safe command, touched files,
+  result, and device/bridge state when known. Never guess that Android tools or
+  app installs exist; verify first.
+- Do not paste entire private chat transcripts. Summarize user intent,
+  decisions, corrections/frustration relevant to next steps, and outstanding
+  work. Chat history may be unavailable to another tool, so include enough
+  context for it to continue without pretending this ledger is a transcript.
+- Do not log passwords, API keys, tokens, signing material, private personal
+  data, or unsanitized command output. The helper redacts common inline secret
+  assignments, but each agent remains responsible for safe inputs.
+- This repository cannot observe separate chat runtimes or OS-level tool
+  installs by itself. Log only operations visible to the active agent; record
+  user-reported installs as `reported, not independently verified`.
+
 ## Jules API and monitor
 - API base URL: `https://jules.googleapis.com/v1alpha`
 - Authentication header: `x-goog-api-key`

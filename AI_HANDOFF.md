@@ -10,12 +10,14 @@ Updated: 2026-12-24 IST
 - Read first: `DESIGN.md` (dated 2026-12-24 owner override at top),
   `docs/ECOSYSTEM_REDESIGN_PLAN.md` (stages + acceptance evidence), and
   `docs/studio_audit/TOOL_REGISTRY.md` (control evidence and release history).
-- Current branch: `grok/purple-neon-member-dashboard`. Latest pushed commit is
-  b244 / `f13bf78`, version `1.0.5+244`. It restores the full historical
-  DESIGN.md below the dated override, skips broad workspace backdrop blur for
-  matte themes, preserves blur for glass themes, and tests both branches.
-  Current release workflow is GitHub Actions run `51641606824` (in progress at
-  this snapshot); poll it before claiming APK success. Run URL:
+- Current branch: `grok/purple-neon-member-dashboard`. b244 / `f13bf78`,
+  version `1.0.5+244`, passed GitHub Actions run `51641606824`: format,
+  analyzer, full widget tests, ARM64 APK build and signature check. APK SHA-256
+  is `32235cfbc0fe804e68aa4a8888b748615997021e8a8b59a4ecd826e6ddd37a0c`;
+  release: `https://github.com/explorelearningvisit-boop/productionreadymembercard/releases/tag/latest-qa`.
+  Firebase Test Lab skipped for missing credentials; phone install/touch is not
+  verified because no ADB target was available and Shizuku was not running.
+  Run URL:
   `https://github.com/explorelearningvisit-boop/productionreadymembercard/actions/runs/51641606824`.
 - Last focused run of `test/layout_debug_inspector_test.dart` reached at least
   78 passing cases, including owner theme catalog, Training Floor palette,
@@ -40,10 +42,16 @@ Updated: 2026-12-24 IST
   reached 78 passing cases but its terminal session ended before final summary;
   CI is the authoritative full-suite check. Whole-repo formatter check reports
   18 pre-existing files needing formatting; CI runs formatter before its check.
-- Next actions: complete CI for b244, record exact
-  run/artifact/version evidence, then continue the plan's remaining dashboard,
-  toolbar and persistence phases. Maintain the audit register as features are
-  checked. Do not claim device QA until a bridge is actually available.
+- Cross-agent continuing log: read `docs/AI_LIVING_CONTEXT.md` and
+  `docs/AI_WORK_LOG.md`; after each meaningful request/edit/command/test/CI or
+  device state, append with `python3 tool/ai_worklog.py`. This log stores
+  actionable summaries, not complete chat transcripts. Separate chat runtimes
+  and OS installs cannot be captured automatically; log only verified or
+  clearly marked user-reported facts.
+- Next actions: ship the cross-agent work logger at the next build number, then
+  continue remaining dashboard, toolbar and persistence phases. Maintain the
+  audit register as features are checked. Do not claim device QA until a bridge
+  is actually available.
 
 1. SHARED PROJECT & ASSET LOCATIONS
 - Local Code Repo: /data/user/0/ai.antigem/files/home/projects/bad-gym
