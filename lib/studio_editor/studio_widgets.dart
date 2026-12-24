@@ -3507,7 +3507,8 @@ class DebugInspectorOverlay extends StatelessWidget {
                   final tbMaxW = (screen.width - 8).clamp(200.0, 960.0);
                   final tbW = ctrl.toolBarMaximized
                       ? tbMaxW
-                      : ctrl.toolBarSize?.width.clamp(200.0, tbMaxW);
+                      : ctrl.toolBarSize?.width.clamp(200.0, tbMaxW) ??
+                            (screen.width <= 480 ? tbMaxW : null);
                   final tbH = ctrl.toolBarMaximized
                       ? (screen.height * 0.44).clamp(160.0, 380.0)
                       : ctrl.toolBarSize?.height.clamp(

@@ -123,6 +123,9 @@ void main() {
       );
       expect(find.text('Grid:ON'), findsNothing);
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -187,6 +190,7 @@ void main() {
       expect(find.textContaining('Workspace '), findsOneWidget);
 
       // Open live tuner panel and adjust values via controller.
+      await tester.ensureVisible(find.text('Tune'));
       await tester.tap(find.text('Tune'));
       await tester.pump();
       expect(find.text('Live Layout Tuner'), findsOneWidget);
@@ -220,6 +224,7 @@ void main() {
       );
 
       // Layers panel opens and lists registered layers.
+      await tester.ensureVisible(find.text('Layers'));
       await tester.tap(find.text('Layers'));
       await tester.pump();
       expect(find.textContaining('All Layers ('), findsOneWidget);
@@ -285,6 +290,9 @@ void main() {
       await tester.pump();
 
       // Toggle off restores normal clean UI (with no debug chrome).
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       expect(
@@ -309,6 +317,9 @@ void main() {
     await tester.pumpWidget(const BadGymApp());
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('studio-toggle-button')),
+    );
     await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
     await tester.pump();
     await tester.pump();
@@ -656,6 +667,9 @@ void main() {
     await settle();
     final ctrl = LayoutDebugController.instance;
     if (ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await settle();
     }
@@ -663,6 +677,9 @@ void main() {
     expect(shell, findsOneWidget);
     final before = tester.getSize(shell);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('studio-toggle-button')),
+    );
     await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
     await settle();
     expect(ctrl.enabled, isTrue);
@@ -706,6 +723,9 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -789,6 +809,9 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -857,6 +880,9 @@ void main() {
     await tester.pump();
     final ctrl = LayoutDebugController.instance;
     if (!ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -946,6 +972,9 @@ void main() {
     final ctrl = LayoutDebugController.instance;
     ctrl.resetPanelGeometry();
     if (!ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -1012,6 +1041,9 @@ void main() {
       ctrl.resetAll();
       await tester.pump();
       if (!ctrl.enabled) {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('studio-toggle-button')),
+        );
         await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
         await tester.pump();
         await tester.pump();
@@ -1072,6 +1104,9 @@ void main() {
       ctrl.updateElement(
         'Attend',
         ctrl.overrideFor('Attend').copyWith(hidden: true),
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
       );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
@@ -1138,6 +1173,9 @@ void main() {
     ctrl.resetAll();
     await tester.pump();
     if (!ctrl.enabled) {
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -1251,6 +1289,9 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -1424,6 +1465,9 @@ void main() {
       expect(ctrl.targetKindFor('PlanPill'), 'box');
 
       if (!ctrl.enabled) {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('studio-toggle-button')),
+        );
         await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
         await tester.pump();
       }
@@ -1506,6 +1550,9 @@ void main() {
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       await tester.pump();
@@ -1580,6 +1627,9 @@ void main() {
 
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -1653,6 +1703,9 @@ void main() {
 
       await tester.pumpWidget(const BadGymApp());
       await tester.pump();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -1743,6 +1796,9 @@ void main() {
         expect(t.style?.fontFamily, 'PlusJakartaSans');
       }
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -1806,6 +1862,9 @@ void main() {
       expect(find.byType(BackdropFilter), findsWidgets);
 
       // 2. Applying BG image to CheckIn immediately opens Img/Anim FX panel.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -1979,6 +2038,9 @@ void main() {
       expect(ctrl.effectiveDesignTheme.name, 'Futuristic Ice Glass');
 
       // 1. Applying 13_blinkit to Attend:Art unlocks & renders it + opens pinned Img/Anim dock.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2054,6 +2116,9 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2254,6 +2319,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2327,6 +2395,9 @@ void main() {
       final ctrl = LayoutDebugController.instance;
       expect(ctrl.exportJson(), contains('"specVersion": 2'));
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2389,6 +2460,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2446,6 +2520,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2508,6 +2585,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2570,6 +2650,9 @@ void main() {
       final ctrl = LayoutDebugController.instance;
       expect(ctrl.effectiveDesignTheme.kpiColors.toSet().length, 4);
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2646,6 +2729,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2701,6 +2787,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2763,6 +2852,9 @@ void main() {
       expect(ctrl.overrideFor('BodyKPI').animDelayMs, 270);
 
       // Switch to Preview mode and verify StudioSpringDragWrapper & StudioScrollParallaxWrapper mount cleanly.
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       expect(find.byType(StudioSpringDragWrapper), findsOneWidget);
@@ -2796,6 +2888,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -2835,6 +2930,9 @@ void main() {
       expect(ov.fresnelRim, closeTo(0.75, 0.01));
       expect(ctrl.shapes.length, greaterThanOrEqualTo(5));
 
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
       expect(find.byType(StudioLookAt3DWrapper), findsOneWidget);
@@ -2865,6 +2963,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
 
       final ctrl = LayoutDebugController.instance;
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('studio-toggle-button')),
+      );
       await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
       await tester.pump();
 
@@ -3822,11 +3923,19 @@ void main() {
         find.byKey(const ValueKey('studio-toolbar-control-rail')),
       );
       expect(toolbarRail.scrollDirection, Axis.horizontal);
+      final railScrollable = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(const ValueKey('studio-toolbar-control-rail')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(railScrollable.position.maxScrollExtent, greaterThan(0));
       await tester.drag(
         find.byKey(const ValueKey('studio-toolbar-control-rail')),
         const Offset(-620, 0),
       );
       await tester.pump();
+      expect(railScrollable.position.pixels, greaterThan(0));
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('toolbar-skin-btn')), findsOneWidget);
       expect(
