@@ -26,8 +26,11 @@ else
   echo "Android SDK command-line tools not installed"
 fi
 echo "===== AI CLIs & Cloud Bridge ====="
+command -v antigem || true
+command -v agy || true
+command -v claude || true
 command -v codex || true
 command -v opencode || true
+command -v adb || true
 command -v tailscale || true
 command -v gh || true
-echo "OPENROUTER_API_KEY configured: $([ -n "${OPENROUTER_API_KEY:-}" ] && echo yes || echo no)"

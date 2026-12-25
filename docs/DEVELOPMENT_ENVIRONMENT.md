@@ -1,49 +1,37 @@
-# Cloud Development & Tailscale Phone Sync Environment
+# Cloud Development, AntiGem PC & Tailscale Phone Sync
 
-## BAD GYM Codespaces + Tailscale profile
+## BAD GYM GitHub Codespaces Profile (Zero Phone Data Burn)
 
-The `.devcontainer` configuration provisions Ubuntu 24.04 with Node.js 22, Python 3.12, OpenJDK 17, Flutter 3.50.1, Dart, Android SDK command-line tools, Android platform API 36, build-tools 36.0.0, platform-tools, **Tailscale** (`ghcr.io/tailscale/codespace/tailscale`), **Codex CLI**, **OpenCode CLI** (`@opencode/cli`), **OpenRouter** (`OPENROUTER_API_KEY`), `pnpm`, and BAD GYM's live Studio AI Bridge (`tool/studio_bridge_server.py`, forwarded on port `8765`).
+When travelling on limited mobile data (2 GB/day), run ALL heavy Flutter/Android builds, `npm`/`pub` downloads, and AI workspaces inside **GitHub Codespaces** (4 cores, 16 GB RAM, 32 GB storage) using GitHub's cloud internet & CPU:
 
-Recommended Codespaces machine: 4 cores, 16 GB RAM, 32 GB storage. Firebase Test Lab is intentionally NOT required — APK builds are published directly via GitHub Releases (`latest-qa`), and real-device screenshot/control verification runs directly against your Xiaomi phone over **Tailscale**.
+- **AntiGem for PC (`antigem/antigem_for_pc`)**:
+  - **VS Code Extension**: `santoshkurmi.antigem-vscode-extension` is pre-configured in `.devcontainer/devcontainer.json`.
+  - **Browser Web UI (`antigem` / `agm`)**: lightweight `~10 MB` server on port `1270` (`--host 0.0.0.0`) with **Antigravity (`agy`)**, **Claude Code (`claude`)**, **Codex (`codex`)**, and **OpenCode (`opencode`)** all in one multi-tab chat, plus **Connect phone** support for the AntiGem Android app.
+- **Flutter + Android Toolchain**: Ubuntu 24.04, Flutter `3.50.1`, OpenJDK 17, Android SDK API 36, Build Tools 36.0.0, `adb` (`platform-tools`).
+- **Private Device Bridge**: **Tailscale** (`ghcr.io/tailscale/codespace/tailscale`) + BAD GYM Studio Bridge (`tool/studio_bridge_server.py`, port `8765`).
 
-## Open a Codespace & connect your phone
+## Launch in Cloud (No Laptop Needed)
 
-1. Open this repository on GitHub and switch to `grok/purple-neon-member-dashboard`.
-2. Select **Code → Codespaces → Create codespace** (4-core).
-3. Once ready, verify tools:
-   ```bash
-   bash scripts/dev-doctor.sh
-   python3 tool/ai_context_sync.py
-   ```
-4. Start Tailscale + BAD GYM Bridge (`port 8765`) inside the Codespace:
+1. Open [grok/purple-neon-member-dashboard](https://github.com/explorelearningvisit-boop/productionreadymembercard/tree/grok/purple-neon-member-dashboard) in Chrome (`Desktop site`).
+2. Tap **Code → Codespaces → Create codespace on grok/purple-neon-member-dashboard** (4-core).
+3. Once the container finishes `scripts/setup-dev-environment.sh`, run:
    ```bash
    bash scripts/start-cloud-studio.sh
    ```
-5. Connect phone ↔ cloud directly:
-   - **Direct APK download**: download `latest-qa` APK from GitHub Releases directly on your phone (or run `bash tool/ci_watch_and_stage.sh <run_id>` in AntiGem/Termux).
-   - **Live Phone QA over Tailscale**: trigger **Actions → BAD GYM Xiaomi Device QA → Run workflow** with your phone's Tailscale IP (`100.x.x.x`) and ADB port (`5555`). It installs the `latest-qa` APK using your existing `TAILSCALE_AUTHKEY` & `DEVICE_ADB_PRIVATE_KEY_B64` secrets and captures real screenshots + UI hierarchy!
-   - **GitHub Context Sync across AI tools**: every edit pushed to `grok/purple-neon-member-dashboard` updates `docs/AI_LIVING_CONTEXT.md`, `docs/AI_DISTILLED_KNOWLEDGE.md`, and `docs/AI_WORK_LOG.md`, so AntiGem on your phone and Codex/OpenCode/OpenRouter in Codespaces read the exact same state.
+   - Open the forwarded **port `1270` (`AntiGem Web UI`)** link (or paste the `antigem --key` URL) in your browser or connect your AntiGem phone app.
+   - Sign in once inside the Codespace to whichever AI CLI you want to use (`agy`, `codex`, `claude`, or `opencode` — no OpenRouter secret paste required).
 
-## Useful commands
+## Debug / Control Your Xiaomi Phone over Tailscale
 
-```bash
-flutter doctor -v
-flutter pub get
-flutter analyze
-flutter test
-flutter build apk --release --target-platform android-arm64
-codex
-opencode
-tailscale status
-gh auth status
-```
+1. Keep **Tailscale** ON on your phone and note its `100.x.x.x` IP.
+2. Connect from Codespaces directly via ADB over Tailscale:
+   ```bash
+   adb connect <phone_tailscale_ip>:5555
+   adb exec-out screencap -p > screen.png
+   ```
+   Or trigger **Actions → BAD GYM Xiaomi Device QA → Run workflow** (`device_host` = your `100.x.x.x` IP, `adb_port` = `5555`, `use_latest_qa_release` = `true`) to install the cloud-built `latest-qa` APK and capture live screenshots + UI hierarchy XML + `logcat`.
 
-## Security & platform boundaries
+## Security & Sync
 
-- Never store passwords, Google/Firebase tokens, signing keys, or API keys in Git or chat. Use GitHub Secrets / Codespaces Secrets (`TAILSCALE_AUTHKEY`, `DEVICE_ADB_PRIVATE_KEY_B64`, `OPENROUTER_API_KEY`).
-- AntiGem (`ai.antigem`) runs on your Android phone as a host client and has no public source repo; Codespaces runs `tool/studio_bridge_server.py`, `OpenCode`, `OpenRouter`, and `Codex CLI` instead, communicating cleanly via GitHub + Tailscale.
-- `flutter-ios-ci.yml` is `workflow_dispatch`-only so macOS runner minutes are only used when requested manually.
-
-## Reusable template
-
-A portable starter is stored at `templates/universal-devcontainer/`. Copy its `.devcontainer/` directory and `scripts/bootstrap.sh` into another repository.
+- Never store account passwords or private tokens in Git or chat.
+- GitHub docs (`docs/AI_LIVING_CONTEXT.md`, `docs/AI_DISTILLED_KNOWLEDGE.md`, `docs/AI_WORK_LOG.md`, and `python3 tool/ai_context_sync.py`) keep every AntiGem tab in Codespaces and on your phone synchronized.

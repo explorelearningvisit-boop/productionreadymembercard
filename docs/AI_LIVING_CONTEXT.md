@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 09:34:54 IST
+- Last work-log update: 2026-12-25 09:45:15 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: edit — Dropped Firebase cloud setup per owner directive and fixed xiaomi-tailscale-device-qa.yml (current branch, TAILSCALE_AUTHKEY, DEVICE_ADB_PRIVATE_KEY_B64, latest-qa download) for Tailscale + GitHub phone QA
+- Latest event: edit — Added official AntiGem for PC (antigem/antigem_for_pc web + santoshkurmi.antigem-vscode-extension), Antigravity CLI (agy), Claude Code, Codex, and OpenCode to GitHub Codespaces devcontainer & start-cloud-studio.sh
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.

@@ -34,8 +34,10 @@
   "remoteUser": "vscode",
   "updateRemoteUserUID": true,
   "postCreateCommand": "bash scripts/setup-dev-environment.sh",
-  "forwardPorts": [3000, 4173, 5000, 5173, 8000, 8080, 8765, 9000],
+  "forwardPorts": [1270, 1274, 1276, 1277, 3000, 4173, 5000, 5173, 8000, 8080, 8765, 9000],
   "portsAttributes": {
+    "1270": { "label": "AntiGem Web UI", "onAutoForward": "notify" },
+    "1274": { "label": "AntiGem Phone Connect / Bridge", "onAutoForward": "silent" },
     "3000": { "label": "Web app", "onAutoForward": "notify" },
     "5173": { "label": "Vite", "onAutoForward": "notify" },
     "8000": { "label": "API", "onAutoForward": "notify" },
@@ -44,6 +46,7 @@
   "customizations": {
     "vscode": {
       "extensions": [
+        "santoshkurmi.antigem-vscode-extension",
         "Dart-Code.dart-code",
         "Dart-Code.flutter",
         "GitHub.vscode-pull-request-github",

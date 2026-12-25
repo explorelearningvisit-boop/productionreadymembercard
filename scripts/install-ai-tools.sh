@@ -3,12 +3,24 @@ set -euo pipefail
 
 export PATH="$HOME/.local/bin:$HOME/.npm-global/bin:$PATH"
 
-mkdir -p "$HOME/.npm-global"
+mkdir -p "$HOME/.npm-global" "$HOME/.local/bin"
 npm config set prefix "$HOME/.npm-global"
 export PATH="$HOME/.npm-global/bin:$PATH"
 
+if ! command -v agy >/dev/null 2>&1; then
+  curl --connect-timeout 5 -fsSL https://antigravity.google/cli/install.sh | bash || true
+fi
+
+if ! command -v antigem >/dev/null 2>&1; then
+  curl --connect-timeout 5 -fsSL https://raw.githubusercontent.com/antigem/antigem_for_pc/master/install-web.sh | sh || true
+fi
+
+if ! command -v claude >/dev/null 2>&1; then
+  npm install --global @anthropic-ai/claude-code || true
+fi
+
 if ! command -v codex >/dev/null 2>&1; then
-  curl -fsSL https://chatgpt.com/codex/install.sh | sh || npm install --global @openai/codex || true
+  curl --connect-timeout 5 -fsSL https://chatgpt.com/codex/install.sh | sh || npm install --global @openai/codex || true
 fi
 
 if ! command -v opencode >/dev/null 2>&1; then
@@ -22,10 +34,12 @@ if ! command -v gh >/dev/null 2>&1; then
 fi
 
 echo "Installed CLI tools:"
+antigem --version || true
+agy --version || true
+claude --version || true
 codex --version || true
 opencode --version || true
 tailscale --version || true
 node --version
 npm --version
 pnpm --version
-echo "OPENROUTER_API_KEY configured: $([ -n "${OPENROUTER_API_KEY:-}" ] && echo yes || echo no)"
