@@ -47,3 +47,7 @@ Append-only operational ledger. Newest entries are at the bottom. For full chat 
 - [2026-12-25 18:31:26 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51788573658 (fd36193) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51788573658` | result: conclusion=failure | device: not installed
 
 - [2026-12-25 18:37:55 IST] actor: antigravity; model: gemini-3.1-pro; kind: fix | summary: b250: Compact Properties Inspector 1-row quick bar (FittedBox scaleDown) fixing b137/b140/b144/b149 layout regressions with zero mid-word clipping on 360dp | result: analyze=0, b137/b140/b144/b149/b248/b249=6/6, render_qa=1/1 | device: not checked
+
+- [2026-12-25 18:41:51 IST] actor: TermuxWatcher; model: none (pure script); kind: CI | summary: CI run 51789902654 (cb5e4cb) failed: failure | command: `bash tool/ci_watch_and_stage.sh 51789902654` | result: conclusion=failure | device: not installed
+
+- [2026-12-25 19:18:07 IST] actor: antigravity; model: gemini-3.1-pro; kind: fix | summary: b251: Wrapped Properties header Row-1 action buttons in FittedBox(scaleDown) fixing b59/b191 2.2px overflow on narrow 220-320dp panels | result: full_suite=118/118 pass | device: not checked

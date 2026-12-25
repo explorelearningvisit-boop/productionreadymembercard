@@ -10972,20 +10972,32 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                       ),
                     ),
                   ),
-                  _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
-                  if (selectedId != null) ...[
-                    const SizedBox(width: 3),
-                    _HeaderBtn(
-                      label: 'Reset El',
-                      color: const Color(0xFFF59E0B),
-                      onTap: () => ctrl.resetElement(selectedId),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
+                          if (selectedId != null) ...[
+                            const SizedBox(width: 3),
+                            _HeaderBtn(
+                              label: 'Reset El',
+                              color: const Color(0xFFF59E0B),
+                              onTap: () => ctrl.resetElement(selectedId),
+                            ),
+                          ],
+                          const SizedBox(width: 3),
+                          _HeaderBtn(
+                            label: 'Reset All',
+                            color: const Color(0xFFF87171),
+                            onTap: ctrl.resetAll,
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                  const SizedBox(width: 3),
-                  _HeaderBtn(
-                    label: 'Reset All',
-                    color: const Color(0xFFF87171),
-                    onTap: ctrl.resetAll,
                   ),
                 ],
               ),
