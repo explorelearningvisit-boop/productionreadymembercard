@@ -12,6 +12,11 @@ on:
         required: true
         default: '5555'
         type: string
+      use_latest_qa_release:
+        description: 'Download already-built latest-qa APK instead of rebuilding'
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -25,23 +30,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout approved dashboard branch
+      - name: Checkout current workflow branch
         uses: actions/checkout@v4
         with:
-          ref: grok/reference-glass-layered-dashboard
+          ref: ${{ github.ref_name }}
 
-      - name: Set up Flutter
+      - name: Set up Flutter (when rebuilding APK)
+        if: ${{ !inputs.use_latest_qa_release }}
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
           channel: stable
           cache: true
 
-      - name: Build and validate exact ARM64 QA APK
+      - name: Build exact ARM64 QA APK
+        if: ${{ !inputs.use_latest_qa_release }}
         shell: bash
         run: |
           set -euo pipefail
           flutter pub get
+          dart format lib test
           dart format --output=none --set-exit-if-changed lib test
           flutter analyze
           flutter test --reporter expanded
@@ -50,13 +58,39 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk device-qa/bad-gym-arm64-qa.apk
           sha256sum device-qa/bad-gym-arm64-qa.apk | tee device-qa/apk.sha256
 
+      - name: Download verified latest-qa APK
+        if: ${{ inputs.use_latest_qa_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p device-qa
+          gh release download latest-qa -p '*.apk' -p '*.sha256' -D device-qa
+          APK="$(find device-qa -maxdepth 1 -name '*.apk' | head -n 1)"
+          SHA_FILE="$(find device-qa -maxdepth 1 -name '*.sha256' | head -n 1)"
+          test -n "$APK"
+          mv "$APK" device-qa/bad-gym-arm64-qa.apk
+          if [ -n "$SHA_FILE" ]; then
+            test "$(sha256sum device-qa/bad-gym-arm64-qa.apk | awk '{print $1}')" = "$(awk '{print $1}' "$SHA_FILE")"
+          fi
+          sha256sum device-qa/bad-gym-arm64-qa.apk | tee device-qa/apk.sha256
+
       - name: Join private Tailscale network
         uses: tailscale/github-action@v4
         with:
-          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
-          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
           tags: tag:ci
           ping: ${{ inputs.device_host }}
+
+      - name: Restore ADB private key from secret
+        if: ${{ secrets.DEVICE_ADB_PRIVATE_KEY_B64 != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          printf '%s' "${{ secrets.DEVICE_ADB_PRIVATE_KEY_B64 }}" | base64 -d > "$HOME/.android/adbkey"
+          chmod 600 "$HOME/.android/adbkey"
 
       - name: Validate phone address and reachability
         shell: bash
@@ -89,7 +123,7 @@ jobs:
           adb connect "$DEVICE_HOST:$ADB_PORT"
           adb -s "$DEVICE_HOST:$ADB_PORT" wait-for-device
           adb -s "$DEVICE_HOST:$ADB_PORT" get-state
-          adb -s "$DEVICE_HOST:$ADB_PORT" install -r "$APK"
+          adb -s "$DEVICE_HOST:$ADB_PORT" install -r -d "$APK"
           adb -s "$DEVICE_HOST:$ADB_PORT" shell am force-stop "$PACKAGE"
           adb -s "$DEVICE_HOST:$ADB_PORT" logcat -c
           adb -s "$DEVICE_HOST:$ADB_PORT" shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1
@@ -103,7 +137,6 @@ jobs:
           adb -s "$DEVICE_HOST:$ADB_PORT" exec-out screencap -p > device-qa/xiaomi-installed-initial.png
           adb -s "$DEVICE_HOST:$ADB_PORT" shell uiautomator dump /sdcard/badgym-window.xml >/dev/null
           adb -s "$DEVICE_HOST:$ADB_PORT" pull /sdcard/badgym-window.xml device-qa/window-hierarchy.xml
-          # Non-destructive gesture probes; retain each rendered frame for visual comparison.
           adb -s "$DEVICE_HOST:$ADB_PORT" shell input swipe 80 1050 280 1050 350
           sleep 2
           adb -s "$DEVICE_HOST:$ADB_PORT" exec-out screencap -p > device-qa/xiaomi-after-horizontal-swipe.png

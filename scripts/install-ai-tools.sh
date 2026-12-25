@@ -15,7 +15,7 @@ if ! command -v opencode >/dev/null 2>&1; then
   npm install --global @opencode/cli || true
 fi
 
-npm install --global pnpm firebase-tools
+npm install --global pnpm
 
 if ! command -v gh >/dev/null 2>&1; then
   echo "GitHub CLI is not present in this image; install it from https://cli.github.com/ if needed."
@@ -28,5 +28,4 @@ tailscale --version || true
 node --version
 npm --version
 pnpm --version
-firebase --version
 echo "OPENROUTER_API_KEY configured: $([ -n "${OPENROUTER_API_KEY:-}" ] && echo yes || echo no)"

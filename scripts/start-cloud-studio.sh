@@ -25,7 +25,7 @@ echo "[cloud-studio] Starting BAD GYM Studio Bridge on 0.0.0.0:8765..."
 bash tool/start_bridge.sh --bg
 
 echo "[cloud-studio] Tool readiness:"
-for tool in flutter dart gh firebase opencode codex tailscale; do
+for tool in flutter dart gh opencode codex tailscale; do
   if command -v "$tool" >/dev/null 2>&1; then
     echo "  - $tool: $(command -v "$tool")"
   else
