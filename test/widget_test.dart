@@ -14,6 +14,7 @@ import 'package:bad_gym_member_intelligence/screens/member_dashboard_screen.dart
 import 'package:bad_gym_member_intelligence/services/ai_alert_service.dart';
 import 'package:bad_gym_member_intelligence/theme/member_theme.dart';
 import 'package:bad_gym_member_intelligence/widgets/ad_motion.dart';
+import 'package:bad_gym_member_intelligence/widgets/layout_debug_inspector.dart';
 import 'package:bad_gym_member_intelligence/widgets/perspective_tilt.dart';
 
 void setPhoneViewport(WidgetTester tester, Size size) {
@@ -792,7 +793,7 @@ void main() {
           find.byKey(const ValueKey('unified-footer-dock')),
           findsOneWidget,
         );
-        expect(find.text('Verified Plan'), findsOneWidget);
+        expect(find.text('Verified Plan'), findsNothing);
         expect(
           find.text(
             kIsUserEdition
@@ -952,6 +953,80 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('user-gate-pass-button')));
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'b254 Font binding on CheckIn:Title, per-edge PromoGfx clipping, Frosted Rail blur, and removed Verified Plan strip',
+    (tester) async {
+      setPhoneViewport(tester, const Size(360, 780));
+      addViewportReset(tester);
+
+      final ctrl = LayoutDebugController.instance;
+      ctrl.resetAll();
+      final glassTheme = kAllBuiltinDesignThemes.firstWhere(
+        (t) => t.name == 'Futuristic Ice Glass',
+      );
+      expect(glassTheme.isGlassSurface, isTrue);
+      ctrl.applyDesignTheme(glassTheme);
+      ctrl.updateElement(
+        'CheckIn:Title',
+        ctrl.overrideFor('CheckIn:Title').copyWith(fontFamily: 'Poppins'),
+      );
+      ctrl.setPerEdgeClip(
+        ['PromoGfx'],
+        top: false,
+        right: false,
+        bottom: true,
+        left: false,
+      );
+
+      await tester.pumpWidget(const BadGymApp());
+      await tester.pumpAndSettle();
+
+      expect(find.text('Verified Plan'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('navigation-rail')),
+          matching: find.byType(BackdropFilter),
+        ),
+        findsOneWidget,
+      );
+
+      final checkInText = tester.widget<Text>(find.text('CHECK-IN'));
+      expect(checkInText.style?.fontFamily, 'Poppins');
+
+      final clipWidgets = tester
+          .widgetList<ClipRect>(
+            find.byWidgetPredicate(
+              (w) => w is ClipRect && w.clipper is StudioPerEdgeClipper,
+            ),
+          )
+          .toList();
+      expect(clipWidgets, isNotEmpty);
+      for (final cw in clipWidgets) {
+        final clipper = cw.clipper as StudioPerEdgeClipper;
+        expect(clipper.clipTop, isFalse);
+        expect(clipper.clipRight, isFalse);
+        expect(clipper.clipLeft, isFalse);
+        expect(clipper.clipBottom, isTrue);
+      }
+
+      if (!kIsUserEdition) {
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('studio-toggle-button')),
+        );
+        await tester.tap(find.byKey(const ValueKey('studio-toggle-button')));
+        await tester.pumpAndSettle();
+        ctrl.selectElement('PromoGfx', openPanel: true);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('quick-edge-clip-bottom')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('hud-edge-bottom')), findsOneWidget);
+      }
       expect(tester.takeException(), isNull);
     },
   );

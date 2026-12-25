@@ -478,7 +478,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
       );
     } else if (ov.hasPerEdgeClip) {
       out = ClipRect(
-        clipper: _PerEdgeClipper(
+        clipper: StudioPerEdgeClipper(
           clipTop: ov.effectiveEdgeClip(true, 'top'),
           clipRight: ov.effectiveEdgeClip(true, 'right'),
           clipBottom: ov.effectiveEdgeClip(true, 'bottom'),
@@ -501,7 +501,7 @@ class _DebugBoundsTagState extends State<DebugBoundsTag> {
             ov.borderRadius != null ||
             ov.borderWidth != null)) {
       out = ClipRect(
-        clipper: _PerEdgeClipper(
+        clipper: StudioPerEdgeClipper(
           clipTop: ov.effectiveEdgeClip(true, 'top'),
           clipRight: ov.effectiveEdgeClip(true, 'right'),
           clipBottom: ov.effectiveEdgeClip(true, 'bottom'),
@@ -1823,42 +1823,7 @@ class _HeightClipRender extends RenderProxyBox {
       child!.getMaxIntrinsicHeight(width) * _factor;
 }
 
-/// Owner b70: directional crop box — cuts a chosen fraction off each
-/// side (top/bottom/left/right independently, or none at all). The
-/// child lays out naturally; the box reports the cropped size and
-/// paints the child shifted by (-left, -top) inside a clip. All-zero
-/// crops never instantiate this widget.
-class _PerEdgeClipper extends CustomClipper<Rect> {
-  const _PerEdgeClipper({
-    required this.clipTop,
-    required this.clipRight,
-    required this.clipBottom,
-    required this.clipLeft,
-  });
-
-  final bool clipTop;
-  final bool clipRight;
-  final bool clipBottom;
-  final bool clipLeft;
-
-  @override
-  Rect getClip(Size size) {
-    const bleed = 4000.0;
-    return Rect.fromLTRB(
-      clipLeft ? 0.0 : -bleed,
-      clipTop ? 0.0 : -bleed,
-      size.width + (clipRight ? 0.0 : bleed),
-      size.height + (clipBottom ? 0.0 : bleed),
-    );
-  }
-
-  @override
-  bool shouldReclip(covariant _PerEdgeClipper old) =>
-      old.clipTop != clipTop ||
-      old.clipRight != clipRight ||
-      old.clipBottom != clipBottom ||
-      old.clipLeft != clipLeft;
-}
+/// Shared directional clipper now lives in `studio_models.dart` (`StudioPerEdgeClipper`).
 
 class _CropBox extends StatelessWidget {
   const _CropBox({
@@ -4226,8 +4191,10 @@ class DebugInspectorOverlay extends StatelessWidget {
 
 /// Public entrypoint so MemberDashboardScreen can render `zLayer < 0` shapes
 /// behind dashboard cards using the identical vector/gradient/3D-text engine.
-Widget buildStudioBackShapeLayer(StudioShape shape) =>
-    _ShapeLayerItem(shape: shape, renderCleanOnly: true);
+Widget buildStudioBackShapeLayer(
+  StudioShape shape, {
+  bool interactive = false,
+}) => _ShapeLayerItem(shape: shape, renderCleanOnly: !interactive);
 
 Gradient? _buildShapeGradient(StudioShape s) {
   final List<Color> colors;
@@ -10326,11 +10293,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   }
 
   void _syncTextController(String? id) {
-    final target = id == null
+    final textId = id == null ? null : widget.ctrl.textTargetFor(id);
+    final target = textId == null
         ? ''
-        : (widget.ctrl.overrideFor(id).textOverride ?? '');
-    if (id != _syncedId || _textController.text != target) {
-      _syncedId = id;
+        : (widget.ctrl.overrideFor(textId).textOverride ?? '');
+    if (textId != _syncedId || _textController.text != target) {
+      _syncedId = textId;
       _textController.value = TextEditingValue(
         text: target,
         selection: TextSelection.collapsed(offset: target.length),
@@ -11207,7 +11175,32 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                             ctrl.setSyncedClipContent([selectedId], nextClip);
                           },
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 2.5),
+                        for (final edge in const [
+                          ('T', 'top'),
+                          ('R', 'right'),
+                          ('B', 'bottom'),
+                          ('L', 'left'),
+                        ]) ...[
+                          _TabChip(
+                            key: ValueKey('quick-edge-clip-${edge.$2}'),
+                            label:
+                                '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                            active: !ov.effectiveEdgeClip(true, edge.$2),
+                            onTap: () {
+                              final cur = ov.effectiveEdgeClip(true, edge.$2);
+                              ctrl.setPerEdgeClip(
+                                [selectedId],
+                                top: edge.$2 == 'top' ? !cur : null,
+                                right: edge.$2 == 'right' ? !cur : null,
+                                bottom: edge.$2 == 'bottom' ? !cur : null,
+                                left: edge.$2 == 'left' ? !cur : null,
+                              );
+                            },
+                          ),
+                          const SizedBox(width: 2),
+                        ],
+                        const SizedBox(width: 1),
                         _ActionChip(
                           key: const ValueKey('quick-add-box-btn'),
                           label: '+Box',
@@ -11579,6 +11572,91 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             max: 1.0,
             onChanged: ctrl.setDashboardBgOpacity,
           ),
+          _SliderRow(
+            label: 'Curve H',
+            valueText:
+                '${(ctrl.effectiveDesignTheme.waveHeightRatio * 100).round()}%',
+            value: ctrl.effectiveDesignTheme.waveHeightRatio.clamp(0.05, 0.72),
+            min: 0.05,
+            max: 0.72,
+            onChanged: (v) =>
+                ctrl.editActiveTheme((cur) => cur.copyWith(waveHeightRatio: v)),
+          ),
+          _SliderRow(
+            label: 'Swing',
+            valueText:
+                '${(ctrl.effectiveDesignTheme.curveSwing * 100).round()}%',
+            value: ctrl.effectiveDesignTheme.curveSwing.clamp(-0.6, 0.6),
+            min: -0.6,
+            max: 0.6,
+            onChanged: (v) =>
+                ctrl.editActiveTheme((cur) => cur.copyWith(curveSwing: v)),
+          ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const Text(
+                  'Back Layer ',
+                  style: TextStyle(color: Colors.white70, fontSize: 10),
+                ),
+                for (final sk in const [
+                  (StudioShapeKind.wave, '+Wave', 0xFF38BDF8),
+                  (StudioShapeKind.ribbon, '+Ribbon', 0xFFA855F7),
+                  (StudioShapeKind.sCurveSplit, '+S-Curve', 0xFF22C55E),
+                  (StudioShapeKind.rect, '+Stripe', 0xFFF59E0B),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: _ActionChip(
+                      label: sk.$2,
+                      color: Color(sk.$3),
+                      onTap: () {
+                        final added = ctrl.addShape(sk.$1);
+                        ctrl.setShapeZLayer(added.id, -1);
+                      },
+                    ),
+                  ),
+                _ActionChip(
+                  label: 'Draw Curve',
+                  color: const Color(0xFFEC4899),
+                  onTap: () {
+                    final pen = ctrl.addShape(StudioShapeKind.pen);
+                    ctrl.setShapeZLayer(pen.id, -1);
+                    if (!ctrl.penDrawMode) ctrl.togglePenDrawMode();
+                  },
+                ),
+              ],
+            ),
+          ),
+          if (ctrl.shapes
+              .where((s) => s.zLayer < 0 && !s.hidden)
+              .isNotEmpty) ...[
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Select Back ',
+                    style: TextStyle(color: Color(0xFF93C5FD), fontSize: 9.5),
+                  ),
+                  for (final bs in ctrl.shapes.where(
+                    (s) => s.zLayer < 0 && !s.hidden,
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        label:
+                            '${bs.kind.name} (${bs.width.round()}×${bs.height.round()})',
+                        active: ctrl.selectedId == bs.id,
+                        onTap: () => ctrl.selectElement(bs.id),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(

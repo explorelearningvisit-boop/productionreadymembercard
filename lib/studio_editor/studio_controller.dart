@@ -129,7 +129,7 @@ class LayoutDebugController extends ChangeNotifier {
   bool _uiDiagonalMarquee = false;
   bool _uiLimePillCta = false;
   bool _uiTwoToneHeaders = false;
-  bool _uiRadialCallouts = true;
+  bool _uiRadialCallouts = false;
   bool _uiPurelyGlass = true;
   bool _uiAdvertiserStage = true;
   bool _uiPurelyFlavorCaps = false;
@@ -2569,15 +2569,14 @@ class LayoutDebugController extends ChangeNotifier {
 
     // Feature-as-Theme routing: each theme carries its own clean UI/UX bundle
     // so changing themes transforms the full experience with zero visual clutter.
-    if (theme.surfaceStyle == StudioSurfaceStyle.glass &&
-        theme.name.toLowerCase().contains('frost')) {
+    if (theme.isGlassSurface && theme.name.toLowerCase().contains('frost')) {
       _uiCloudScallop = false;
       _uiBoundaryOverflow = true;
       _uiSquadBentoKpi = false;
       _uiDiagonalMarquee = false;
       _uiLimePillCta = false;
       _uiTwoToneHeaders = false;
-      _uiRadialCallouts = true;
+      _uiRadialCallouts = false;
       _uiPurelyGlass = true;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
@@ -2595,7 +2594,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiDiagonalMarquee = false;
       _uiLimePillCta = false;
       _uiTwoToneHeaders = false;
-      _uiRadialCallouts = true;
+      _uiRadialCallouts = false;
       _uiPurelyGlass = true;
       _uiAdvertiserStage = true;
       _uiPurelyFlavorCaps = false;
@@ -2622,7 +2621,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiDiagonalMarquee = false;
       _uiLimePillCta = false;
       _uiTwoToneHeaders = false;
-      _uiRadialCallouts = true;
+      _uiRadialCallouts = false;
       _uiPurelyGlass = true;
       _uiAdvertiserStage = true;
       _uiPurelyFlavorCaps = false;
@@ -2675,7 +2674,7 @@ class LayoutDebugController extends ChangeNotifier {
       _uiDiagonalMarquee = false;
       _uiLimePillCta = false;
       _uiTwoToneHeaders = false;
-      _uiRadialCallouts = true;
+      _uiRadialCallouts = false;
       _uiPurelyGlass = true;
       _uiAdvertiserStage = false;
       _uiPurelyFlavorCaps = false;
@@ -3924,7 +3923,7 @@ class LayoutDebugController extends ChangeNotifier {
     _uiDiagonalMarquee = (decoded['uiDiagonalMarquee'] as bool?) ?? false;
     _uiLimePillCta = (decoded['uiLimePillCta'] as bool?) ?? false;
     _uiTwoToneHeaders = (decoded['uiTwoToneHeaders'] as bool?) ?? false;
-    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? true;
+    _uiRadialCallouts = (decoded['uiRadialCallouts'] as bool?) ?? false;
     _uiPurelyGlass = (decoded['uiPurelyGlass'] as bool?) ?? true;
     _uiAdvertiserStage = (decoded['uiAdvertiserStage'] as bool?) ?? true;
     _uiPurelyFlavorCaps = (decoded['uiPurelyFlavorCaps'] as bool?) ?? false;
@@ -8574,19 +8573,16 @@ class LayoutDebugController extends ChangeNotifier {
       _applySpecMap(decoded, restorePages: true);
       final hasExplicitTheme =
           decoded['activeDesignThemeName'] != null ||
-          decoded['dashboardBgColor'] != null;
-      // Older persisted specs may have custom-tinted the canvas, so identify
-      // the pre-dark preset by its theme name rather than one exact color.
+          decoded['dashboardBgColor'] != null ||
+          decoded['elements'] != null;
+      // Older legacy specs without an explicit theme may fall back to Neon
+      // Leather Cyber, while saved specs (`hasExplicitTheme`) stay intact.
       final legacyLight = _activeDesignThemeName == 'Futuristic Ice Glass';
-      final legacyDefault =
-          _activeDesignThemeName == 'Cosmic Neon Glass' ||
-          _activeDesignThemeName == 'Training Floor Graphite';
       final shouldApplyNewDefault =
           _designMigrationVersion < 2 &&
-          (!hasExplicitTheme || legacyLight || legacyDefault);
-      if (shouldApplyNewDefault ||
-          (!_darkDashboardMigrationDone &&
-              (!hasExplicitTheme || legacyLight))) {
+          !hasExplicitTheme &&
+          (!_darkDashboardMigrationDone || legacyLight);
+      if (shouldApplyNewDefault) {
         _applyDarkDashboardDefaults();
       } else if (_designMigrationVersion < 2) {
         // Preserve an explicitly chosen owner theme while recording that this

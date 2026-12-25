@@ -162,6 +162,38 @@ class StudioTelemetryHudRibbon extends StatelessWidget {
                                 .withValues(alpha: 0.28),
                       ),
                     ),
+                    const SizedBox(width: 3),
+                    for (final edge in const [
+                      ('T', 'top'),
+                      ('R', 'right'),
+                      ('B', 'bottom'),
+                      ('L', 'left'),
+                    ]) ...[
+                      InkWell(
+                        key: ValueKey('hud-edge-${edge.$2}'),
+                        onTap: () {
+                          final cur = ov.effectiveEdgeClip(true, edge.$2);
+                          ctrl.setPerEdgeClip(
+                            [id],
+                            top: edge.$2 == 'top' ? !cur : null,
+                            right: edge.$2 == 'right' ? !cur : null,
+                            bottom: edge.$2 == 'bottom' ? !cur : null,
+                            left: edge.$2 == 'left' ? !cur : null,
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(5),
+                        child: chip(
+                          '${edge.$1}${ov.effectiveEdgeClip(true, edge.$2) ? "✓" : "↗"}',
+                          color: ov.effectiveEdgeClip(true, edge.$2)
+                              ? const Color(0xFF94A3B8)
+                              : const Color(0xFFFDE047),
+                          bg: ov.effectiveEdgeClip(true, edge.$2)
+                              ? Colors.black.withValues(alpha: 0.24)
+                              : const Color(0xFFD97706).withValues(alpha: 0.34),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                    ],
                     const SizedBox(width: 4),
                     chip(
                       'Δ(${ov.dx >= 0 ? '+' : ''}${ov.dx.toStringAsFixed(0)},${ov.dy >= 0 ? '+' : ''}${ov.dy.toStringAsFixed(0)})dp',

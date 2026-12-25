@@ -48,4 +48,7 @@ class DebugInspectorOverlay extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
-Widget buildStudioBackShapeLayer(StudioShape shape) => const SizedBox.shrink();
+Widget buildStudioBackShapeLayer(
+  StudioShape shape, {
+  bool interactive = false,
+}) => const SizedBox.shrink();

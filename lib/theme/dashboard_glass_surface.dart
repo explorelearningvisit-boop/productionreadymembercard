@@ -26,9 +26,7 @@ class DashboardSurfacePalette {
   factory DashboardSurfacePalette.resolve() {
     final dbg = LayoutDebugController.instance;
     final theme = dbg.effectiveDesignTheme;
-    final isFrosted =
-        theme.surfaceStyle == StudioSurfaceStyle.glass &&
-        theme.name.toLowerCase().contains('frost');
+    final isFrosted = theme.isGlassSurface;
     final isDarkSurface =
         theme.isDarkPassCard ||
         theme.isDarkKpiCard ||

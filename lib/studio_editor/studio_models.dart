@@ -3196,6 +3196,14 @@ class StudioDesignTheme {
   int get mutedInk => isDarkPassCard ? 0xFFE9D8FD : 0xFF6B537B;
   int get kpiInk => isDarkKpiCard ? 0xFFFFFFFF : 0xFF20182E;
 
+  /// True for any Glass or Frost preset (including `Edit Theme -> Glass` or
+  /// theme names such as `Futuristic Ice Glass`, `Frosted Crystal Obsidian`,
+  /// and `Aurora Tinted Frost`).
+  bool get isGlassSurface =>
+      surfaceStyle == StudioSurfaceStyle.glass ||
+      name.toLowerCase().contains('glass') ||
+      name.toLowerCase().contains('frost');
+
   StudioDesignTheme copyWith({
     String? name,
     String? subtitle,
@@ -3486,9 +3494,11 @@ const kBuiltinDesignThemes = <StudioDesignTheme>[
     railPillBottom: 0xFF7C3AED,
     railText: 0xFFDBEAFE,
     railActiveText: 0xFFFFFFFF,
-    workspaceSurface: 0xECF4F8FF,
+    workspaceSurface: 0x99EEF4FF,
     workspaceBorder: 0xD8FFFFFF,
     useNeumorph: true,
+    surfaceStyle: StudioSurfaceStyle.glass,
+    borderStyle: StudioBorderStyle.glassRim,
     fontFamily: 'PlusJakartaSans',
     radiusDelta: 3.0,
   ),
@@ -4783,3 +4793,39 @@ final kAllBuiltinDesignThemes = <StudioDesignTheme>[
   ...kBuiltinDesignThemes,
   ...kOwnerReferenceImageThemes,
 ];
+
+/// Independent 4-edge directional rectangle clipper: any edge marked
+/// `true` clips flush at that card border, while `false` lets overlapping
+/// artwork/graphics bleed past only the chosen side(s) (e.g., Top + Left +
+/// Right overflow with Bottom clipped).
+class StudioPerEdgeClipper extends CustomClipper<Rect> {
+  const StudioPerEdgeClipper({
+    required this.clipTop,
+    required this.clipRight,
+    required this.clipBottom,
+    required this.clipLeft,
+  });
+
+  final bool clipTop;
+  final bool clipRight;
+  final bool clipBottom;
+  final bool clipLeft;
+
+  @override
+  Rect getClip(Size size) {
+    const bleed = 4000.0;
+    return Rect.fromLTRB(
+      clipLeft ? 0.0 : -bleed,
+      clipTop ? 0.0 : -bleed,
+      size.width + (clipRight ? 0.0 : bleed),
+      size.height + (clipBottom ? 0.0 : bleed),
+    );
+  }
+
+  @override
+  bool shouldReclip(covariant StudioPerEdgeClipper old) =>
+      old.clipTop != clipTop ||
+      old.clipRight != clipRight ||
+      old.clipBottom != clipBottom ||
+      old.clipLeft != clipLeft;
+}
