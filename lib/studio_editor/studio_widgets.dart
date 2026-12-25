@@ -9126,6 +9126,7 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
   String? _syncedId;
   String? _autoRoutedId;
   bool _showLayerTree = false;
+  String _iconFilterCategory = 'All';
 
   static int _tabForKind(String kind) => switch (kind) {
     'text' => 1,
@@ -12647,6 +12648,36 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 }
               },
             ),
+            _SliderRow(
+              label: 'Box Op',
+              valueText: '${(ov.opacity * 100).round()}%',
+              value: ov.opacity.clamp(0.15, 1.0),
+              min: 0.15,
+              max: 1.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(opacity: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'ShdwBlur',
+              valueText: '${ov.shadowBlur.round()}dp',
+              value: ov.shadowBlur.clamp(0.0, 40.0),
+              min: 0.0,
+              max: 40.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(shadowBlur: v),
+                  );
+                }
+              },
+            ),
             _ColorSwatchRow(
               label: 'ShdwClr',
               selected: ov.shadowColorValue,
@@ -12875,90 +12906,196 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
             ),
           ],
         );
-      case 3: // Icon Picker
-        return Wrap(
-          spacing: 6,
-          runSpacing: 6,
+      case 3: // Icon & Clipart Vector Picker
+        const iconGroups = <String, List<String>>{
+          'Fitness': [
+            'dumbbell',
+            'flame',
+            'bolt',
+            'flash',
+            'body',
+            'weight',
+            'nutrition',
+            'trophy',
+          ],
+          'Status': [
+            'check',
+            'close',
+            'crown',
+            'star',
+            'verified',
+            'shield',
+            'heart',
+            'sparkles',
+            'lock',
+          ],
+          'UI': [
+            'clock',
+            'wallet',
+            'snow',
+            'fingerprint',
+            'calendar',
+            'insights',
+            'ruler',
+            'goal',
+            'tag',
+            'bell',
+            'person',
+            'qr',
+            'arrow_up',
+            'arrow_down',
+            'play',
+          ],
+        };
+        final filteredIcons = _iconFilterCategory == 'All'
+            ? kStudioIcons.entries.toList()
+            : kStudioIcons.entries
+                  .where(
+                    (e) => (iconGroups[_iconFilterCategory] ?? const [])
+                        .contains(e.key),
+                  )
+                  .toList();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InkWell(
-              onTap: () {
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final cat in const ['All', 'Fitness', 'Status', 'UI'])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('icon-cat-$cat'),
+                        label: cat,
+                        active: _iconFilterCategory == cat,
+                        onTap: () => setState(() => _iconFilterCategory = cat),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            _SliderRow(
+              label: 'Icon Δ',
+              valueText: '${ov.fontSizeDelta.toStringAsFixed(1)}dp',
+              value: ov.fontSizeDelta.clamp(-8.0, 24.0),
+              min: -8.0,
+              max: 24.0,
+              onChanged: (v) {
                 for (final t in targets) {
                   ctrl.updateElement(
                     t,
-                    ctrl
-                        .overrideFor(t)
-                        .copyWith(clearIconName: true, hidden: false),
+                    ctrl.overrideFor(t).copyWith(fontSizeDelta: v),
                   );
                 }
               },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: !ov.hidden && ov.iconName == null
-                      ? const Color(0xFF06B6D4)
-                      : Colors.white10,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Default',
-                  style: TextStyle(
-                    color: !ov.hidden && ov.iconName == null
-                        ? Colors.black
-                        : Colors.white70,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
             ),
-            _ActionChip(
-              label: ov.hidden ? 'Show Icon' : 'Remove Icon',
-              color: ov.hidden
-                  ? const Color(0xFF22C55E)
-                  : const Color(0xFFF87171),
-              onTap: () {
+            _ColorSwatchRow(
+              label: 'IconClr',
+              selected: ov.textColorValue,
+              onSelect: (c) {
                 for (final t in targets) {
                   final cur = ctrl.overrideFor(t);
                   ctrl.updateElement(
                     t,
-                    cur.hidden
-                        ? cur.copyWith(hidden: false)
-                        : cur.copyWith(hidden: true, clearIconName: true),
+                    c == null
+                        ? cur.copyWith(clearTextColor: true)
+                        : cur.copyWith(textColorValue: c),
                   );
                 }
               },
             ),
-            for (final entry in kStudioIcons.entries)
-              InkWell(
-                onTap: () {
-                  for (final t in targets) {
-                    ctrl.updateElement(
-                      t,
-                      ctrl
-                          .overrideFor(t)
-                          .copyWith(iconName: entry.key, hidden: false),
-                    );
-                  }
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: !ov.hidden && ov.iconName == entry.key
-                        ? const Color(0xFF06B6D4)
-                        : Colors.white10,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    entry.value,
-                    size: 16,
-                    color: !ov.hidden && ov.iconName == entry.key
-                        ? Colors.black
-                        : Colors.white,
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                InkWell(
+                  onTap: () {
+                    for (final t in targets) {
+                      ctrl.updateElement(
+                        t,
+                        ctrl
+                            .overrideFor(t)
+                            .copyWith(clearIconName: true, hidden: false),
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: !ov.hidden && ov.iconName == null
+                          ? const Color(0xFF06B6D4)
+                          : Colors.white10,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'Default',
+                      style: TextStyle(
+                        color: !ov.hidden && ov.iconName == null
+                            ? Colors.black
+                            : Colors.white70,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                _ActionChip(
+                  label: ov.hidden ? 'Show Icon' : 'Remove Icon',
+                  color: ov.hidden
+                      ? const Color(0xFF22C55E)
+                      : const Color(0xFFF87171),
+                  onTap: () {
+                    for (final t in targets) {
+                      final cur = ctrl.overrideFor(t);
+                      ctrl.updateElement(
+                        t,
+                        cur.hidden
+                            ? cur.copyWith(hidden: false)
+                            : cur.copyWith(hidden: true, clearIconName: true),
+                      );
+                    }
+                  },
+                ),
+                for (final entry in filteredIcons)
+                  InkWell(
+                    onTap: () {
+                      for (final t in targets) {
+                        ctrl.updateElement(
+                          t,
+                          ctrl
+                              .overrideFor(t)
+                              .copyWith(iconName: entry.key, hidden: false),
+                        );
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: !ov.hidden && ov.iconName == entry.key
+                            ? const Color(0xFF06B6D4)
+                            : Colors.white10,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Icon(
+                        entry.value,
+                        size: 16,
+                        color: !ov.hidden && ov.iconName == entry.key
+                            ? Colors.black
+                            : Colors.white,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
         );
       case 4: // Image & Animation
@@ -12971,6 +13108,10 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
         final hasFront =
             (ov.imageSource != null && ov.imageSource!.isNotEmpty) ||
             id.endsWith(':Art') ||
+            id.endsWith(':Img') ||
+            id == 'Store:HeroImg' ||
+            id.contains(':PickArt:') ||
+            id.contains(':WeekArt:') ||
             id == 'Portrait' ||
             id == 'PromoGfx';
         final activeSlot = ctrl.resolveActiveImageSlot(id);
@@ -13886,6 +14027,118 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                   ctrl.updateElement(
                     t,
                     ctrl.overrideFor(t).copyWith(pressScale: v),
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 3),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  const Text(
+                    'Curve ',
+                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                  ),
+                  for (final c in const [
+                    (0, 'Ease'),
+                    (1, 'Linear'),
+                    (2, 'Bouncy'),
+                    (3, 'Snappy'),
+                    (4, 'Elastic'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: _TabChip(
+                        key: ValueKey('anim-curve-${c.$1}'),
+                        label: c.$2,
+                        active: ov.motionCurveIndex == c.$1,
+                        onTap: () {
+                          for (final t in targets) {
+                            ctrl.updateElement(
+                              t,
+                              ctrl
+                                  .overrideFor(t)
+                                  .copyWith(motionCurveIndex: c.$1),
+                            );
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            _SliderRow(
+              label: 'Delay',
+              valueText: '${ov.animDelayMs}ms',
+              value: ov.animDelayMs.toDouble().clamp(0, 600),
+              min: 0,
+              max: 600,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(animDelayMs: v.round()),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'HoverLift',
+              valueText: '${ov.hoverLift.toStringAsFixed(1)}dp',
+              value: ov.hoverLift.clamp(0.0, 12.0),
+              min: 0.0,
+              max: 12.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(hoverLift: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Tilt X',
+              valueText: '${ov.tiltXDeg.round()}°',
+              value: ov.tiltXDeg.clamp(-24.0, 24.0),
+              min: -24.0,
+              max: 24.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(tiltXDeg: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Tilt Y',
+              valueText: '${ov.tiltYDeg.round()}°',
+              value: ov.tiltYDeg.clamp(-24.0, 24.0),
+              min: -24.0,
+              max: 24.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(tiltYDeg: v),
+                  );
+                }
+              },
+            ),
+            _SliderRow(
+              label: 'Rotate',
+              valueText: '${ov.rotationDeg.round()}°',
+              value: ov.rotationDeg.clamp(-180.0, 180.0),
+              min: -180.0,
+              max: 180.0,
+              onChanged: (v) {
+                for (final t in targets) {
+                  ctrl.updateElement(
+                    t,
+                    ctrl.overrideFor(t).copyWith(rotationDeg: v),
                   );
                 }
               },

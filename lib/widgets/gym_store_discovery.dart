@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/dashboard_campaigns.dart';
-import '../studio_editor/studio_controller.dart';
+import '../studio_editor/studio_editor.dart';
 import '../theme/dashboard_glass_surface.dart';
 import '../theme/member_theme.dart';
 import 'ad_motion.dart';
@@ -181,6 +181,19 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
         accent: widget.palette.accent,
       );
 
+  Widget _storeTag(
+    String id,
+    Widget child, {
+    double radius = 12,
+    bool isGraphic = false,
+  }) => DebugBoundsTag(
+    label: id,
+    radius: radius,
+    isGraphic: isGraphic,
+    color: const Color(0xFF8B5CF6),
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final campaigns = _visibleCampaigns;
@@ -211,105 +224,112 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            SizedBox(
-              height: tightLayout
-                  ? 22.0
-                  : compact
-                  ? 25.0
-                  : 29.0,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: surface.isDarkSurface
-                      ? surface.subtleFill
-                      : LayoutDebugController.instance.uiAuraPearlMode
-                      ? const Color(0xFFF1F5F9)
-                      : const Color(0xFFFFF4E3),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
+            _storeTag(
+              'Store:SearchBar',
+              SizedBox(
+                height: tightLayout
+                    ? 22.0
+                    : compact
+                    ? 25.0
+                    : 29.0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
                     color: surface.isDarkSurface
-                        ? surface.borderColor
+                        ? surface.subtleFill
                         : LayoutDebugController.instance.uiAuraPearlMode
-                        ? const Color(0xFFE2E8F0)
-                        : const Color(0xFFE9D7FF),
-                    width: 1.15,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x120F172A),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
+                        ? const Color(0xFFF1F5F9)
+                        : const Color(0xFFFFF4E3),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: surface.isDarkSurface
+                          ? surface.borderColor
+                          : LayoutDebugController.instance.uiAuraPearlMode
+                          ? const Color(0xFFE2E8F0)
+                          : const Color(0xFFE9D7FF),
+                      width: 1.15,
                     ),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    const SizedBox(width: 8),
-                    Icon(Icons.search_rounded, size: 16, color: surface.muted),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: TextField(
-                        key: const ValueKey('gym-store-search'),
-                        controller: _searchController,
-                        onChanged: (value) => setState(() => _query = value),
-                        style: TextStyle(
-                          color: surface.ink,
-                          fontSize: compact ? 10.8 : 11.8,
-                          height: 1,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          border: InputBorder.none,
-                          hintText: 'Search gym essentials',
-                          hintStyle: TextStyle(
-                            color: surface.muted,
-                            fontSize: compact ? 10.5 : 11.5,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x120F172A),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.search_rounded,
+                        size: 16,
+                        color: surface.muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: TextField(
+                          key: const ValueKey('gym-store-search'),
+                          controller: _searchController,
+                          onChanged: (value) => setState(() => _query = value),
+                          style: TextStyle(
+                            color: surface.ink,
+                            fontSize: compact ? 10.8 : 11.8,
+                            height: 1,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          decoration: InputDecoration(
+                            isDense: true,
+                            border: InputBorder.none,
+                            hintText: 'Search gym essentials',
+                            hintStyle: TextStyle(
+                              color: surface.muted,
+                              fontSize: compact ? 10.5 : 11.5,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    if (_query.isNotEmpty)
-                      IconButton(
-                        key: const ValueKey('gym-store-clear-search'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 26,
+                      if (_query.isNotEmpty)
+                        IconButton(
+                          key: const ValueKey('gym-store-clear-search'),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 28,
+                            height: 26,
+                          ),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                          icon: Icon(
+                            Icons.close_rounded,
+                            size: 14,
+                            color: surface.ink,
+                          ),
+                        )
+                      else
+                        IconButton(
+                          key: const ValueKey('gym-store-filter-search'),
+                          visualDensity: VisualDensity.compact,
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 28,
+                            height: 26,
+                          ),
+                          onPressed: () => _showCategorySheet(context),
+                          icon: Icon(
+                            LayoutDebugController.instance.uiAuraPearlMode
+                                ? Icons.mic_none_rounded
+                                : Icons.tune_rounded,
+                            size: 14,
+                            color: surface.isDarkSurface
+                                ? surface.muted
+                                : LayoutDebugController.instance.uiAuraPearlMode
+                                ? MemberTheme.muted
+                                : const Color(0xFF7028D9),
+                          ),
                         ),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                        icon: Icon(
-                          Icons.close_rounded,
-                          size: 14,
-                          color: surface.ink,
-                        ),
-                      )
-                    else
-                      IconButton(
-                        key: const ValueKey('gym-store-filter-search'),
-                        visualDensity: VisualDensity.compact,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 28,
-                          height: 26,
-                        ),
-                        onPressed: () => _showCategorySheet(context),
-                        icon: Icon(
-                          LayoutDebugController.instance.uiAuraPearlMode
-                              ? Icons.mic_none_rounded
-                              : Icons.tune_rounded,
-                          size: 14,
-                          color: surface.isDarkSurface
-                              ? surface.muted
-                              : LayoutDebugController.instance.uiAuraPearlMode
-                              ? MemberTheme.muted
-                              : const Color(0xFF7028D9),
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -702,74 +722,78 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
 
   /// Floating plan pill anchored to the bottom of the storefront.
   Widget _viewPlanPill() {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const ValueKey('gym-store-view-plan'),
-        borderRadius: BorderRadius.circular(999),
-        onTap: widget.onViewPlan,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2.5),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF00B96B), Color(0xFF17C76A)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: const Color(0xFF86EFAC).withValues(alpha: 0.72),
-              width: 1.0,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x3D00B96B),
-                blurRadius: 10,
-                offset: Offset(0, 3),
+    return _storeTag(
+      'Store:ViewPlan',
+      Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('gym-store-view-plan'),
+          borderRadius: BorderRadius.circular(999),
+          onTap: widget.onViewPlan,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2.5),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF00B96B), Color(0xFF17C76A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
-          ),
-          child: const FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.play_arrow_rounded,
-                  size: 13,
-                  color: Color(0xFFFFEA47),
-                ),
-                SizedBox(width: 3),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'View plan',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 9.4,
-                        height: 1.0,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 0.5),
-                    Text(
-                      'Get fitter. Live better.',
-                      style: TextStyle(
-                        color: Color(0xE6FFFFFF),
-                        fontSize: 5.8,
-                        height: 1.0,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: const Color(0xFF86EFAC).withValues(alpha: 0.72),
+                width: 1.0,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x3D00B96B),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
                 ),
               ],
+            ),
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.play_arrow_rounded,
+                    size: 13,
+                    color: Color(0xFFFFEA47),
+                  ),
+                  SizedBox(width: 3),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'View plan',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 9.4,
+                          height: 1.0,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(height: 0.5),
+                      Text(
+                        'Get fitter. Live better.',
+                        style: TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontSize: 5.8,
+                          height: 1.0,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
+      radius: 999,
     );
   }
 
@@ -872,134 +896,138 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   }) {
     final selected = _category == category.label;
     final surface = DashboardSurfacePalette.resolve();
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${category.label} category',
-      child: InkWell(
-        key: ValueKey('gym-store-category-${category.id}'),
-        borderRadius: BorderRadius.circular(9),
-        onTap: () =>
-            setState(() => _category = selected ? 'All' : category.label),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: tight
-                      ? 20
-                      : compact
-                      ? 23
-                      : 27,
-                  height: tight
-                      ? 20
-                      : compact
-                      ? 23
-                      : 27,
-                  decoration: BoxDecoration(
-                    gradient: selected
-                        ? const LinearGradient(
-                            colors: [Color(0xFF18C954), Color(0xFF0A8F4A)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          )
-                        : null,
-                    color: selected
-                        ? null
-                        : (surface.isDarkSurface
-                              ? Colors.white.withValues(alpha: 0.12)
-                              : const Color(0xFFF3FAF6)),
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: selected
-                          ? const Color(0xFFFFFFFF)
-                          : (surface.isDarkSurface
-                                ? Colors.white.withValues(alpha: 0.28)
-                                : const Color(0xFFBBF7D0)),
-                    ),
-                    boxShadow: selected
-                        ? const [
-                            BoxShadow(
-                              color: Color(0x400A8F4A),
-                              blurRadius: 4,
-                              offset: Offset(0, 1.5),
-                            ),
-                          ]
-                        : const [
-                            BoxShadow(
-                              color: Color(0x16086B35),
-                              blurRadius: 3.5,
-                              offset: Offset(1, 1.5),
-                            ),
-                            BoxShadow(
-                              color: Color(0x2EFFFFFF),
-                              blurRadius: 2.5,
-                              offset: Offset(-1, -1),
-                            ),
-                          ],
-                  ),
-                  child: Icon(
-                    category.icon,
-                    size: tight
-                        ? 12
-                        : compact
-                        ? 14
-                        : 16,
-                    color: selected
-                        ? Colors.white
-                        : surface.isDarkSurface
-                        ? const Color(0xFF6EE7B7)
-                        : LayoutDebugController.instance.uiAuraPearlMode
-                        ? switch (category.id) {
-                            'protein' => const Color(0xFF2563EB),
-                            'creatine' => const Color(0xFF0284C7),
-                            'pre-workout' => const Color(0xFF16A34A),
-                            'accessories' => const Color(0xFF1E3A8A),
-                            'training-gear' => const Color(0xFF15803D),
-                            _ => const Color(0xFF16A34A),
-                          }
-                        : const Color(0xFF0E7C44),
-                  ),
-                ),
-                const SizedBox(height: 1.5),
-                Text(
-                  category.label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: selected ? const Color(0xFF22C55E) : surface.ink,
-                    fontSize: tight
-                        ? 7.2
-                        : compact
-                        ? 7.7
-                        : 8.3,
-                    letterSpacing: -0.25,
-                    height: 1,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  ),
-                ),
-                if (selected) ...[
-                  const SizedBox(height: 1.5),
+    return _storeTag(
+      'Store:Cat:${category.id}',
+      Semantics(
+        button: true,
+        selected: selected,
+        label: '${category.label} category',
+        child: InkWell(
+          key: ValueKey('gym-store-category-${category.id}'),
+          borderRadius: BorderRadius.circular(9),
+          onTap: () =>
+              setState(() => _category = selected ? 'All' : category.label),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 1, vertical: 1),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Container(
-                    width: 16,
-                    height: 2,
+                    width: tight
+                        ? 20
+                        : compact
+                        ? 23
+                        : 27,
+                    height: tight
+                        ? 20
+                        : compact
+                        ? 23
+                        : 27,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0C831F),
-                      borderRadius: BorderRadius.circular(2),
+                      gradient: selected
+                          ? const LinearGradient(
+                              colors: [Color(0xFF18C954), Color(0xFF0A8F4A)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            )
+                          : null,
+                      color: selected
+                          ? null
+                          : (surface.isDarkSurface
+                                ? Colors.white.withValues(alpha: 0.12)
+                                : const Color(0xFFF3FAF6)),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: selected
+                            ? const Color(0xFFFFFFFF)
+                            : (surface.isDarkSurface
+                                  ? Colors.white.withValues(alpha: 0.28)
+                                  : const Color(0xFFBBF7D0)),
+                      ),
+                      boxShadow: selected
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x400A8F4A),
+                                blurRadius: 4,
+                                offset: Offset(0, 1.5),
+                              ),
+                            ]
+                          : const [
+                              BoxShadow(
+                                color: Color(0x16086B35),
+                                blurRadius: 3.5,
+                                offset: Offset(1, 1.5),
+                              ),
+                              BoxShadow(
+                                color: Color(0x2EFFFFFF),
+                                blurRadius: 2.5,
+                                offset: Offset(-1, -1),
+                              ),
+                            ],
+                    ),
+                    child: Icon(
+                      category.icon,
+                      size: tight
+                          ? 12
+                          : compact
+                          ? 14
+                          : 16,
+                      color: selected
+                          ? Colors.white
+                          : surface.isDarkSurface
+                          ? const Color(0xFF6EE7B7)
+                          : LayoutDebugController.instance.uiAuraPearlMode
+                          ? switch (category.id) {
+                              'protein' => const Color(0xFF2563EB),
+                              'creatine' => const Color(0xFF0284C7),
+                              'pre-workout' => const Color(0xFF16A34A),
+                              'accessories' => const Color(0xFF1E3A8A),
+                              'training-gear' => const Color(0xFF15803D),
+                              _ => const Color(0xFF16A34A),
+                            }
+                          : const Color(0xFF0E7C44),
                     ),
                   ),
+                  const SizedBox(height: 1.5),
+                  Text(
+                    category.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: selected ? const Color(0xFF22C55E) : surface.ink,
+                      fontSize: tight
+                          ? 7.2
+                          : compact
+                          ? 7.7
+                          : 8.3,
+                      letterSpacing: -0.25,
+                      height: 1,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                  if (selected) ...[
+                    const SizedBox(height: 1.5),
+                    Container(
+                      width: 16,
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C831F),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
       ),
+      radius: 9,
     );
   }
 
@@ -1009,160 +1037,175 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     bool tight = false,
   }) {
     final isWheyHero = campaign.id == DashboardCampaigns.wheyTop.id;
-    return InkWell(
-      key: const ValueKey('gym-store-featured-campaign'),
-      borderRadius: BorderRadius.circular(13),
-      onTap: () => _preview(campaign),
-      child: Container(
-        height: tight
-            ? 52
-            : compact
-            ? 60
-            : 70,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF7028D9), Color(0xFF853BEF), Color(0xFFA855F7)],
-            stops: [0.0, 0.55, 1.0],
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-          ),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: const Color(0xFFE9D7FF).withValues(alpha: 0.72),
-            width: 1.25,
-          ),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x3328105B),
-              blurRadius: 10,
-              offset: Offset(0, 3),
+    return _storeTag(
+      'Store:HeroBanner',
+      InkWell(
+        key: const ValueKey('gym-store-featured-campaign'),
+        borderRadius: BorderRadius.circular(13),
+        onTap: () => _preview(campaign),
+        child: Container(
+          height: tight
+              ? 52
+              : compact
+              ? 60
+              : 70,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF7028D9), Color(0xFF853BEF), Color(0xFFA855F7)],
+              stops: [0.0, 0.55, 1.0],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 7,
-                          height: 7,
-                          margin: const EdgeInsets.only(right: 4),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFB8EF32),
-                            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: const Color(0xFFE9D7FF).withValues(alpha: 0.72),
+              width: 1.25,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x3328105B),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            margin: const EdgeInsets.only(right: 4),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFB8EF32),
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                        Text(
-                          campaign.brand,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFE9D7FF),
-                            fontSize: 10.0,
-                            fontWeight: FontWeight.w800,
+                          Text(
+                            campaign.brand,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFFE9D7FF),
+                              fontSize: 10.0,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
+                        ],
+                      ),
+                      Text(
+                        isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18.0,
+                          height: 1.02,
+                          fontWeight: FontWeight.w900,
+                          fontStyle: FontStyle.italic,
+                          letterSpacing: -0.3,
                         ),
-                      ],
-                    ),
-                    Text(
-                      isWheyHero ? 'WHEY PROTEIN' : campaign.offer,
-                      maxLines: 1,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18.0,
-                        height: 1.02,
-                        fontWeight: FontWeight.w900,
-                        fontStyle: FontStyle.italic,
-                        letterSpacing: -0.3,
                       ),
-                    ),
-                    Text(
-                      isWheyHero
-                          ? '24g Protein | 5.5g BCAA | Low Sugar'
-                          : campaign.headline,
-                      style: const TextStyle(
-                        color: Color(0xFFF3EAFE),
-                        fontSize: 9.0,
-                        height: 1.05,
-                        fontWeight: FontWeight.w600,
+                      Text(
+                        isWheyHero
+                            ? '24g Protein | 5.5g BCAA | Low Sugar'
+                            : campaign.headline,
+                        style: const TextStyle(
+                          color: Color(0xFFF3EAFE),
+                          fontSize: 9.0,
+                          height: 1.05,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              if (isWheyHero)
+                _storeTag(
+                  'Store:HeroImg',
+                  LayoutDebugController.instance.buildResolvedImage(
+                    'Store:HeroImg',
+                    'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
+                    width: tight
+                        ? 90
+                        : compact
+                        ? 104
+                        : 118,
+                    height: tight
+                        ? 46
+                        : compact
+                        ? 54
+                        : 64,
+                    fit: BoxFit.contain,
+                  ),
+                  radius: 8,
+                  isGraphic: true,
+                )
+              else if (campaign.asset.isNotEmpty)
+                _storeTag(
+                  'Store:HeroImg',
+                  LayoutDebugController.instance.buildResolvedImage(
+                    'Store:HeroImg',
+                    campaign.asset,
+                    width: tight
+                        ? 56
+                        : compact
+                        ? 64
+                        : 76,
+                    height: tight
+                        ? 48
+                        : compact
+                        ? 54
+                        : 62,
+                    fit: BoxFit.contain,
+                  ),
+                  radius: 8,
+                  isGraphic: true,
+                )
+              else
+                Icon(
+                  campaign.fallbackIcon ?? Icons.local_offer_outlined,
+                  color: const Color(0xFF82B1FF),
+                  size: tight ? 28 : 34,
+                ),
+              const SizedBox(width: 4),
+              Container(
+                width: tight ? 22 : 26,
+                height: tight ? 22 : 26,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x28000000),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
                     ),
                   ],
                 ),
+                child: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: Color(0xFF065E2A),
+                  size: 18,
+                ),
               ),
-            ),
-            const SizedBox(width: 6),
-            if (isWheyHero)
-              Image.asset(
-                'assets/material_pack/inbox/PulseVault/01_whey_protein_tub_cutout.png',
-                width: tight
-                    ? 90
-                    : compact
-                    ? 104
-                    : 118,
-                height: tight
-                    ? 46
-                    : compact
-                    ? 54
-                    : 64,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.high,
-              )
-            else if (campaign.asset.isNotEmpty)
-              Image.asset(
-                campaign.asset,
-                width: tight
-                    ? 56
-                    : compact
-                    ? 64
-                    : 76,
-                height: tight
-                    ? 48
-                    : compact
-                    ? 54
-                    : 62,
-                fit: BoxFit.contain,
-              )
-            else
-              Icon(
-                campaign.fallbackIcon ?? Icons.local_offer_outlined,
-                color: const Color(0xFF82B1FF),
-                size: tight ? 28 : 34,
-              ),
-            const SizedBox(width: 4),
-            Container(
-              width: tight ? 22 : 26,
-              height: tight ? 22 : 26,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x28000000),
-                    blurRadius: 3,
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.chevron_right_rounded,
-                color: Color(0xFF065E2A),
-                size: 18,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+      radius: 13,
     );
   }
 
@@ -1185,168 +1228,178 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
   }) {
     final imgW = fillWidth ? (compact ? 24.0 : 28.0) : (compact ? 40.0 : 46.0);
     final surface = DashboardSurfacePalette.resolve();
-    return InkWell(
-      key: ValueKey('gym-store-product-${campaign.id}'),
-      borderRadius: BorderRadius.circular(11),
-      onTap: () => _preview(campaign),
-      child: SizedBox(
-        width: fillWidth
-            ? double.infinity
-            : (tight ? 98 : (compact ? 106 : 114)),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  gradient: surface.isDarkSurface
-                      ? surface.subCardGradient(
-                          tint: campaign.accent,
-                          tintStrength: 0.16,
-                        )
-                      : LinearGradient(
-                          colors: [
-                            Color.lerp(Colors.white, campaign.accent, 0.14)!,
-                            const Color(0xFFFFFFFF),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: campaign.accent.withValues(
-                      alpha: surface.isDarkSurface ? 0.50 : 0.34,
+    return _storeTag(
+      'Store:Pick:${campaign.id}',
+      InkWell(
+        key: ValueKey('gym-store-product-${campaign.id}'),
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => _preview(campaign),
+        child: SizedBox(
+          width: fillWidth
+              ? double.infinity
+              : (tight ? 98 : (compact ? 106 : 114)),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    gradient: surface.isDarkSurface
+                        ? surface.subCardGradient(
+                            tint: campaign.accent,
+                            tintStrength: 0.16,
+                          )
+                        : LinearGradient(
+                            colors: [
+                              Color.lerp(Colors.white, campaign.accent, 0.14)!,
+                              const Color(0xFFFFFFFF),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: campaign.accent.withValues(
+                        alpha: surface.isDarkSurface ? 0.50 : 0.34,
+                      ),
+                      width: 1.1,
                     ),
-                    width: 1.1,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x160F172A),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x160F172A),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: PurelySplashCurvePainter(
-                            splashColor: campaign.accent.withValues(
-                              alpha: surface.isDarkSurface ? 0.22 : 0.16,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: PurelySplashCurvePainter(
+                              splashColor: campaign.accent.withValues(
+                                alpha: surface.isDarkSurface ? 0.22 : 0.16,
+                              ),
+                              shadowColor: const Color(0x220F172A),
+                              rightAnchored: false,
                             ),
-                            shadowColor: const Color(0x220F172A),
-                            rightAnchored: false,
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              campaign.cardLabel,
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: surface.ink,
-                                fontSize: 10.8,
-                                height: 1,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 1.5),
-                            Text(
-                              _cardOffer(campaign),
-                              maxLines: 1,
-                              style: TextStyle(
-                                color: surface.isDarkSurface
-                                    ? const Color(0xFFFB7185)
-                                    : MemberTheme.rose,
-                                fontSize: 10.0,
-                                height: 1,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const SizedBox(height: 1.5),
-                            if (showStars)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    color: Color(0xFFF59E0B),
-                                    size: 9,
-                                  ),
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    color: Color(0xFFF59E0B),
-                                    size: 9,
-                                  ),
-                                  const Icon(
-                                    Icons.star_rounded,
-                                    color: Color(0xFFF59E0B),
-                                    size: 9,
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    '4.8 (2.5k)',
-                                    style: TextStyle(
-                                      color: surface.muted,
-                                      fontSize: 7.4,
-                                      height: 1,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(imgW + 5, 4, 5, 4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               Text(
-                                'Demo',
+                                campaign.cardLabel,
+                                maxLines: 1,
                                 style: TextStyle(
-                                  color: surface.muted,
-                                  fontSize: 8.8,
+                                  color: surface.ink,
+                                  fontSize: 10.8,
                                   height: 1,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
-                          ],
+                              const SizedBox(height: 1.5),
+                              Text(
+                                _cardOffer(campaign),
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: surface.isDarkSurface
+                                      ? const Color(0xFFFB7185)
+                                      : MemberTheme.rose,
+                                  fontSize: 10.0,
+                                  height: 1,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 1.5),
+                              if (showStars)
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      color: Color(0xFFF59E0B),
+                                      size: 9,
+                                    ),
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      color: Color(0xFFF59E0B),
+                                      size: 9,
+                                    ),
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      color: Color(0xFFF59E0B),
+                                      size: 9,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      '4.8 (2.5k)',
+                                      style: TextStyle(
+                                        color: surface.muted,
+                                        fontSize: 7.4,
+                                        height: 1,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              else
+                                Text(
+                                  'Demo',
+                                  style: TextStyle(
+                                    color: surface.muted,
+                                    fontSize: 8.8,
+                                    height: 1,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 2,
-              top: 2,
-              bottom: 2,
-              width: imgW,
-              child: IgnorePointer(
-                child: campaign.asset.isNotEmpty
-                    ? Image.asset(
-                        campaign.asset,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        filterQuality: FilterQuality.high,
-                      )
-                    : Icon(
-                        campaign.fallbackIcon ?? Icons.fitness_center_rounded,
-                        size: 26,
-                        color: campaign.accent,
-                      ),
+              Positioned(
+                left: 2,
+                top: 2,
+                bottom: 2,
+                width: imgW,
+                child: IgnorePointer(
+                  ignoring: !LayoutDebugController.instance.enabled,
+                  child: _storeTag(
+                    'Store:PickArt:${campaign.id}',
+                    campaign.asset.isNotEmpty
+                        ? LayoutDebugController.instance.buildResolvedImage(
+                            'Store:PickArt:${campaign.id}',
+                            campaign.asset,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                          )
+                        : Icon(
+                            campaign.fallbackIcon ??
+                                Icons.fitness_center_rounded,
+                            size: 26,
+                            color: campaign.accent,
+                          ),
+                    radius: 8,
+                    isGraphic: true,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -1366,175 +1419,186 @@ class _GymStoreDiscoveryState extends State<GymStoreDiscovery> {
     final price = _demoPrices[campaign.id];
     final origPrice = _demoOriginalPrices[campaign.id];
     final surface = DashboardSurfacePalette.resolve();
-    return InkWell(
-      key: ValueKey('gym-store-offer-${campaign.id}'),
-      borderRadius: BorderRadius.circular(11),
-      onTap: () => _preview(campaign),
-      child: SizedBox(
-        width: widthOverride ?? (tight ? 126 : (compact ? 134 : 142)),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  gradient: surface.isDarkSurface
-                      ? surface.subCardGradient(
-                          tint: campaign.accent,
-                          tintStrength: 0.14,
-                        )
-                      : LinearGradient(
-                          colors: [
-                            Color.lerp(Colors.white, campaign.accent, 0.12)!,
-                            const Color(0xFFFFFFFF),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: campaign.accent.withValues(
-                      alpha: surface.isDarkSurface ? 0.50 : 0.34,
+    return _storeTag(
+      'Store:Week:${campaign.id}',
+      InkWell(
+        key: ValueKey('gym-store-offer-${campaign.id}'),
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => _preview(campaign),
+        child: SizedBox(
+          width: widthOverride ?? (tight ? 126 : (compact ? 134 : 142)),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    gradient: surface.isDarkSurface
+                        ? surface.subCardGradient(
+                            tint: campaign.accent,
+                            tintStrength: 0.14,
+                          )
+                        : LinearGradient(
+                            colors: [
+                              Color.lerp(Colors.white, campaign.accent, 0.12)!,
+                              const Color(0xFFFFFFFF),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: campaign.accent.withValues(
+                        alpha: surface.isDarkSurface ? 0.50 : 0.34,
+                      ),
+                      width: 1.1,
                     ),
-                    width: 1.1,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x160F172A),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x160F172A),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: PurelySplashCurvePainter(
-                            splashColor: campaign.accent.withValues(
-                              alpha: surface.isDarkSurface ? 0.22 : 0.14,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: CustomPaint(
+                            painter: PurelySplashCurvePainter(
+                              splashColor: campaign.accent.withValues(
+                                alpha: surface.isDarkSurface ? 0.22 : 0.14,
+                              ),
+                              shadowColor: const Color(0x220F172A),
+                              rightAnchored: false,
                             ),
-                            shadowColor: const Color(0x220F172A),
-                            rightAnchored: false,
                           ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            campaign.cardLabel,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: surface.ink,
-                              fontSize: 9.8,
-                              height: 1,
-                              fontWeight: FontWeight.w800,
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(imgW + 5, 5, 5, 5),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              campaign.cardLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: surface.ink,
+                                fontSize: 9.8,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2.5),
-                          Text(
-                            _cardOffer(campaign),
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: surface.isDarkSurface
-                                  ? const Color(0xFFFB7185)
-                                  : MemberTheme.rose,
-                              fontSize: 9.0,
-                              height: 1,
-                              fontWeight: FontWeight.w900,
+                            const SizedBox(height: 2.5),
+                            Text(
+                              _cardOffer(campaign),
+                              maxLines: 1,
+                              style: TextStyle(
+                                color: surface.isDarkSurface
+                                    ? const Color(0xFFFB7185)
+                                    : MemberTheme.rose,
+                                fontSize: 9.0,
+                                height: 1,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4.5),
-                          Row(
-                            children: [
-                              if (price != null)
-                                // Scales down instead of overflowing the tight
-                                // card: the demo price row must never push the
-                                // Add affordance out of the hit area.
-                                Expanded(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          price,
-                                          style: TextStyle(
-                                            color: surface.isDarkSurface
-                                                ? const Color(0xFF4ADE80)
-                                                : const Color(0xFF008E50),
-                                            fontSize: 11,
-                                            height: 1,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                        if (origPrice != null) ...[
-                                          const SizedBox(width: 3),
+                            const SizedBox(height: 4.5),
+                            Row(
+                              children: [
+                                if (price != null)
+                                  // Scales down instead of overflowing the tight
+                                  // card: the demo price row must never push the
+                                  // Add affordance out of the hit area.
+                                  Expanded(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.baseline,
+                                        textBaseline: TextBaseline.alphabetic,
+                                        children: [
                                           Text(
-                                            origPrice,
+                                            price,
                                             style: TextStyle(
                                               color: surface.isDarkSurface
-                                                  ? surface.muted
-                                                  : const Color(0xFF898397),
-                                              fontSize: 8.6,
+                                                  ? const Color(0xFF4ADE80)
+                                                  : const Color(0xFF008E50),
+                                              fontSize: 11,
                                               height: 1,
-                                              fontWeight: FontWeight.w600,
-                                              decoration:
-                                                  TextDecoration.lineThrough,
+                                              fontWeight: FontWeight.w900,
                                             ),
                                           ),
+                                          if (origPrice != null) ...[
+                                            const SizedBox(width: 3),
+                                            Text(
+                                              origPrice,
+                                              style: TextStyle(
+                                                color: surface.isDarkSurface
+                                                    ? surface.muted
+                                                    : const Color(0xFF898397),
+                                                fontSize: 8.6,
+                                                height: 1,
+                                                fontWeight: FontWeight.w600,
+                                                decoration:
+                                                    TextDecoration.lineThrough,
+                                              ),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                              if (price == null) const Spacer(),
-                              _addButton(campaign, added),
-                            ],
-                          ),
-                        ],
+                                if (price == null) const Spacer(),
+                                _addButton(campaign, added),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              left: 2,
-              top: 2,
-              bottom: 2,
-              width: imgW,
-              child: IgnorePointer(
-                child: campaign.asset.isNotEmpty
-                    ? Image.asset(
-                        campaign.asset,
-                        fit: BoxFit.contain,
-                        alignment: Alignment.bottomCenter,
-                        filterQuality: FilterQuality.high,
-                      )
-                    : Icon(
-                        campaign.fallbackIcon ?? Icons.fitness_center_rounded,
-                        size: 24,
-                        color: campaign.accent,
-                      ),
+              Positioned(
+                left: 2,
+                top: 2,
+                bottom: 2,
+                width: imgW,
+                child: IgnorePointer(
+                  ignoring: !LayoutDebugController.instance.enabled,
+                  child: _storeTag(
+                    'Store:WeekArt:${campaign.id}',
+                    campaign.asset.isNotEmpty
+                        ? LayoutDebugController.instance.buildResolvedImage(
+                            'Store:WeekArt:${campaign.id}',
+                            campaign.asset,
+                            fit: BoxFit.contain,
+                            alignment: Alignment.bottomCenter,
+                          )
+                        : Icon(
+                            campaign.fallbackIcon ??
+                                Icons.fitness_center_rounded,
+                            size: 24,
+                            color: campaign.accent,
+                          ),
+                    radius: 8,
+                    isGraphic: true,
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+      radius: 12,
     );
   }
 

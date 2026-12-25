@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../app_edition.dart';
 import '../data/sample_member.dart';
 import '../data/dashboard_navigation.dart';
 import '../data/dashboard_campaigns.dart';
@@ -716,7 +717,7 @@ class AttendancePanel extends StatelessWidget {
               LayoutDebugController.instance.enabled) ...[
             SizedBox(height: compact ? 2 : 4),
             Padding(
-              padding: const EdgeInsets.only(right: 40),
+              padding: EdgeInsets.only(right: kIsUserEdition ? 12 : 172),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

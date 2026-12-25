@@ -19,9 +19,9 @@
 
 ## 3. Recent Live Milestones (Auto-Updated)
 <!-- AI_WORKLOG_LATEST -->
-- Last work-log update: 2026-12-25 23:09:52 IST
+- Last work-log update: 2026-12-26 00:55:12 IST
 - Full append-only record: `docs/AI_WORK_LOG.md`
-- Latest event: device — Verified live Xiaomi install of b254 (versionCode=254) + Runner HUD (versionCode=1, retry succeeded after 1st INSTALL_FAILED_USER_RESTRICTED) & documented Xiaomi retry rule
+- Latest event: edit — b255: Pro Studio Ultra Plan, tap-everywhere Store/Workspace tags, Transition/Hover/Icon/Shadow controls & footer overlap fix
 - The chat runtime cannot expose other chats or every tool/model invocation automatically; agents append events with `python3 tool/ai_worklog.py ...` after each meaningful action and at handoff.
 <!-- /AI_WORKLOG_LATEST -->
 - **b179**: Linked AntiGem Termux CLI tools (`opencode`, `codex`, `claude`, `gh`, `git`), fixed frost-glass button contrast & `Gemini 3.8 Flash`.
