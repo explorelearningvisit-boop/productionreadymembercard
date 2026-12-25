@@ -10973,16 +10973,64 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                     ),
                   ),
                   _HeaderUndoRedo(ctrl: ctrl, scope: 'inspector'),
+                  if (selectedId != null) ...[
+                    const SizedBox(width: 3),
+                    _HeaderBtn(
+                      label: 'Reset El',
+                      color: const Color(0xFFF59E0B),
+                      onTap: () => ctrl.resetElement(selectedId),
+                    ),
+                  ],
+                  const SizedBox(width: 3),
+                  _HeaderBtn(
+                    label: 'Reset All',
+                    color: const Color(0xFFF87171),
+                    onTap: ctrl.resetAll,
+                  ),
                 ],
               ),
               const SizedBox(height: 3),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 4,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              if (selectedId != null && ov.locked)
+                InkWell(
+                  key: const ValueKey('header-unlock-banner'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => ctrl.toggleElementLock(selectedId),
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 0.24),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFF59E0B)),
+                    ),
+                    child: Text(
+                      '🔓 $selectedId LOCKED hai — Move/Edit ke liye yahan tap karke UNLOCK karo',
+                      style: const TextStyle(
+                        color: Color(0xFFFEF08A),
+                        fontSize: 9.8,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
                   children: [
+                    _HeaderBtn(
+                      label: '↶ Undo',
+                      color: ctrl.canUndo ? Colors.white : Colors.white24,
+                      onTap: ctrl.canUndo ? ctrl.undo : null,
+                    ),
+                    _HeaderBtn(
+                      label: '↷ Redo',
+                      color: ctrl.canRedo ? Colors.white : Colors.white24,
+                      onTap: ctrl.canRedo ? ctrl.redo : null,
+                    ),
                     if (selectedId != null)
                       _HeaderBtn(
                         label: 'Global',
@@ -11063,18 +11111,12 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           );
                       },
                     ),
-                    if (selectedId != null)
-                      _HeaderBtn(
-                        label: 'Reset El',
-                        color: const Color(0xFFF59E0B),
-                        onTap: () => ctrl.resetElement(selectedId),
-                      ),
                     _HeaderBtn(
                       label: 'Fresh',
                       color: const Color(0xFF10B981),
                       onTap: ctrl.resetElementOverridesKeepTheme,
                     ),
-                    if (selectedId != null)
+                    if (selectedId != null) ...[
                       _HeaderBtn(
                         label: ov.hidden ? 'Restore' : 'Delete',
                         color: ov.hidden
@@ -11091,57 +11133,6 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                           }
                         },
                       ),
-                    _HeaderBtn(
-                      label: 'Reset All',
-                      color: const Color(0xFFF87171),
-                      onTap: ctrl.resetAll,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 3),
-              if (selectedId != null && ov.locked)
-                InkWell(
-                  key: const ValueKey('header-unlock-banner'),
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => ctrl.toggleElementLock(selectedId),
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.only(bottom: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF59E0B).withValues(alpha: 0.24),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFF59E0B)),
-                    ),
-                    child: Text(
-                      '🔓 $selectedId LOCKED hai — Move/Edit ke liye yahan tap karke UNLOCK karo',
-                      style: const TextStyle(
-                        color: Color(0xFFFEF08A),
-                        fontSize: 9.8,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    _HeaderBtn(
-                      label: '↶ Undo',
-                      color: ctrl.canUndo ? Colors.white : Colors.white24,
-                      onTap: ctrl.canUndo ? ctrl.undo : null,
-                    ),
-                    _HeaderBtn(
-                      label: '↷ Redo',
-                      color: ctrl.canRedo ? Colors.white : Colors.white24,
-                      onTap: ctrl.canRedo ? ctrl.redo : null,
-                    ),
-                    if (selectedId != null) ...[
                       _HeaderBtn(
                         label: 'Copy Style',
                         color: const Color(0xFFA78BFA),
@@ -11174,144 +11165,163 @@ class _StudioInspectorPanelState extends State<_StudioInspectorPanel> {
                 ),
               ],
               if (selectedId != null) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    key: const ValueKey('frequent-quick-bar'),
-                    spacing: 4,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _TabChip(
-                        key: const ValueKey('quick-layer-tree-toggle'),
-                        label:
-                            'Layers (${ctrl.componentLayerStackFor(selectedId).length})',
-                        active: _showLayerTree,
-                        onTap: () =>
-                            setState(() => _showLayerTree = !_showLayerTree),
-                      ),
-                      _TabChip(
-                        key: const ValueKey('quick-clip-toggle-btn'),
-                        label: ov.clipContent != false ? 'Clip ✓' : 'Free Ovfl',
-                        active: ov.clipContent != false,
-                        onTap: () {
-                          final nextClip = ov.clipContent == false;
-                          ctrl.setSyncedClipContent([selectedId], nextClip);
-                        },
-                      ),
-                      _ActionChip(
-                        key: const ValueKey('quick-add-box-btn'),
-                        label: '+Box',
-                        color: const Color(0xFF8B5CF6),
-                        onTap: () => ctrl.createSquareBoxForTarget(selectedId),
-                      ),
-                      _ActionChip(
-                        label: 'W-',
-                        color: const Color(0xFF38BDF8),
-                        onTap: () => ctrl.updateElement(
-                          selectedId,
-                          ov.copyWith(
-                            widthScale: (ov.widthScale - 0.1).clamp(
-                              0.05,
-                              100.0,
-                            ),
-                          ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      key: const ValueKey('frequent-quick-bar'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TabChip(
+                          key: const ValueKey('quick-layer-tree-toggle'),
+                          label:
+                              'Layers(${ctrl.componentLayerStackFor(selectedId).length})',
+                          active: _showLayerTree,
+                          onTap: () =>
+                              setState(() => _showLayerTree = !_showLayerTree),
                         ),
-                      ),
-                      _ActionChip(
-                        label: 'W+',
-                        color: const Color(0xFF22C55E),
-                        onTap: () => ctrl.updateElement(
-                          selectedId,
-                          ov.copyWith(
-                            widthScale: (ov.widthScale + 0.1).clamp(
-                              0.05,
-                              100.0,
-                            ),
-                          ),
+                        const SizedBox(width: 3),
+                        _TabChip(
+                          key: const ValueKey('quick-clip-toggle-btn'),
+                          label: ov.clipContent != false
+                              ? 'Clip ✓'
+                              : 'FreeOvfl',
+                          active: ov.clipContent != false,
+                          onTap: () {
+                            final nextClip = ov.clipContent == false;
+                            ctrl.setSyncedClipContent([selectedId], nextClip);
+                          },
                         ),
-                      ),
-                      _ActionChip(
-                        label: 'H-',
-                        color: const Color(0xFF38BDF8),
-                        onTap: () => ctrl.updateElement(
-                          selectedId,
-                          ov.copyWith(
-                            heightScale: (ov.heightScale - 0.1).clamp(
-                              0.05,
-                              100.0,
-                            ),
-                          ),
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          key: const ValueKey('quick-add-box-btn'),
+                          label: '+Box',
+                          color: const Color(0xFF8B5CF6),
+                          onTap: () =>
+                              ctrl.createSquareBoxForTarget(selectedId),
                         ),
-                      ),
-                      _ActionChip(
-                        label: 'H+',
-                        color: const Color(0xFF22C55E),
-                        onTap: () => ctrl.updateElement(
-                          selectedId,
-                          ov.copyWith(
-                            heightScale: (ov.heightScale + 0.1).clamp(
-                              0.05,
-                              100.0,
-                            ),
-                          ),
-                        ),
-                      ),
-                      _ActionChip(
-                        label: 'Img+',
-                        color: const Color(0xFF10B981),
-                        onTap: () {
-                          final cur = ov.imgScale;
-                          final step = cur >= 10
-                              ? 1.0
-                              : cur >= 4
-                              ? 0.5
-                              : 0.2;
-                          ctrl.updateElement(
+                        const SizedBox(width: 3),
+                        _ActionChip(
+                          label: 'W-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () => ctrl.updateElement(
                             selectedId,
                             ov.copyWith(
-                              imgScale: (cur + step).clamp(0.05, 100.0),
+                              widthScale: (ov.widthScale - 0.1).clamp(
+                                0.05,
+                                100.0,
+                              ),
                             ),
-                          );
-                        },
-                      ),
-                    ],
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
+                          label: 'W+',
+                          color: const Color(0xFF22C55E),
+                          onTap: () => ctrl.updateElement(
+                            selectedId,
+                            ov.copyWith(
+                              widthScale: (ov.widthScale + 0.1).clamp(
+                                0.05,
+                                100.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
+                          label: 'H-',
+                          color: const Color(0xFF38BDF8),
+                          onTap: () => ctrl.updateElement(
+                            selectedId,
+                            ov.copyWith(
+                              heightScale: (ov.heightScale - 0.1).clamp(
+                                0.05,
+                                100.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
+                          label: 'H+',
+                          color: const Color(0xFF22C55E),
+                          onTap: () => ctrl.updateElement(
+                            selectedId,
+                            ov.copyWith(
+                              heightScale: (ov.heightScale + 0.1).clamp(
+                                0.05,
+                                100.0,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2.5),
+                        _ActionChip(
+                          label: 'Img+',
+                          color: const Color(0xFF10B981),
+                          onTap: () {
+                            final cur = ov.imgScale;
+                            final step = cur >= 10
+                                ? 1.0
+                                : cur >= 4
+                                ? 0.5
+                                : 0.2;
+                            ctrl.updateElement(
+                              selectedId,
+                              ov.copyWith(
+                                imgScale: (cur + step).clamp(0.05, 100.0),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: [
-                      _TabChip(
-                        label: 'Move/Size',
-                        active: _tabIndex == 0,
-                        onTap: () => setState(() => _tabIndex = 0),
-                      ),
-                      _TabChip(
-                        label: 'Text',
-                        active: _tabIndex == 1,
-                        onTap: () => setState(() => _tabIndex = 1),
-                      ),
-                      _TabChip(
-                        label: 'Box/BG',
-                        active: _tabIndex == 2,
-                        onTap: () => setState(() => _tabIndex = 2),
-                      ),
-                      _TabChip(
-                        label: 'Icon',
-                        active: _tabIndex == 3,
-                        onTap: () => setState(() => _tabIndex = 3),
-                      ),
-                      _TabChip(
-                        label: 'Img/Anim',
-                        active: _tabIndex == 4,
-                        onTap: () => setState(() => _tabIndex = 4),
-                      ),
-                    ],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _TabChip(
+                          label: 'Move/Size',
+                          active: _tabIndex == 0,
+                          onTap: () => setState(() => _tabIndex = 0),
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          label: 'Text',
+                          active: _tabIndex == 1,
+                          onTap: () => setState(() => _tabIndex = 1),
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          label: 'Box/BG',
+                          active: _tabIndex == 2,
+                          onTap: () => setState(() => _tabIndex = 2),
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          label: 'Icon',
+                          active: _tabIndex == 3,
+                          onTap: () => setState(() => _tabIndex = 3),
+                        ),
+                        const SizedBox(width: 4),
+                        _TabChip(
+                          label: 'Img/Anim',
+                          active: _tabIndex == 4,
+                          onTap: () => setState(() => _tabIndex = 4),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 3),
