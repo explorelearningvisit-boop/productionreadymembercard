@@ -195,7 +195,7 @@ def main() -> None:
         if p.exists():
             p.unlink()
 
-    # Remove ML Kit segmentation dependency (Studio PhotoLab only)
+    # Remove ML Kit segmentation dependency & stub Android channel (Studio PhotoLab only)
     gradle_path = work_dir / "android" / "app" / "build.gradle.kts"
     gradle_text = gradle_path.read_text(encoding="utf-8")
     gradle_text = re.sub(
@@ -204,6 +204,45 @@ def main() -> None:
         gradle_text,
     )
     gradle_path.write_text(gradle_text, encoding="utf-8")
+
+    main_kt = (
+        work_dir
+        / "android"
+        / "app"
+        / "src"
+        / "main"
+        / "kotlin"
+        / "com"
+        / "badgym"
+        / "bad_gym_member_intelligence"
+        / "MainActivity.kt"
+    )
+    kt_text = main_kt.read_text(encoding="utf-8")
+    for imp in [
+        "import com.google.mlkit.vision.common.InputImage\n",
+        "import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation\n",
+        "import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions\n",
+    ]:
+        kt_text = kt_text.replace(imp, "")
+    kt_text = kt_text.replace(
+        '"isAvailable" -> result.success(true)',
+        '"isAvailable" -> result.success(false)',
+    )
+    kt_text = re.sub(
+        r"  private fun runMlKitForeground\(bytes: ByteArray, result: MethodChannel\.Result\) \{.*?\n  private fun runEncodeImage\(",
+        (
+            "  private fun runMlKitForeground(bytes: ByteArray, result: MethodChannel.Result) {\n"
+            '    result.error("UNAVAILABLE", "ML Kit segmentation is Studio-only", null)\n'
+            "  }\n\n"
+            "  private fun runMlKitMultiSubjects(bytes: ByteArray, result: MethodChannel.Result) {\n"
+            '    result.error("UNAVAILABLE", "ML Kit segmentation is Studio-only", null)\n'
+            "  }\n\n"
+            "  private fun runEncodeImage("
+        ),
+        kt_text,
+        flags=re.DOTALL,
+    )
+    main_kt.write_text(kt_text, encoding="utf-8")
 
     # 3. Trim unused Studio assets (`owner_reference_batch/`, `studio_reference_themes/`, unused fonts/Vault files)
     used_assets = find_used_member_assets(work_dir)
